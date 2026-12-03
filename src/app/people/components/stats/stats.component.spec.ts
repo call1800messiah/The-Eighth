@@ -5,6 +5,8 @@ import { of } from 'rxjs';
 import { StatsComponent } from './stats.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { AuthService } from '../../../core/services/auth.service';
+import { EnemyService } from '../../../enemies/services/enemy.service';
+import { dsa4 } from '../../../../../libs/stat-blocks/testing/dsa4';
 
 describe('StatsComponent', () => {
   let component: StatsComponent;
@@ -20,6 +22,7 @@ describe('StatsComponent', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: AuthService, useValue: auth },
+        { provide: EnemyService, useValue: { getSchema: () => Promise.resolve(dsa4) } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -41,5 +44,22 @@ describe('StatsComponent', () => {
   it('lets a GM edit once the GM role arrives after creation', () => {
     auth.user = { id: 'gm-1', isGM: true };
     expect(component.isOwnerOrCan('editStats')).toBeTrue();
+  });
+
+  it('shows combat stats from an enemy with the stat block', async () => {
+    component.person$ = of({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: { gs: '4/5/20' } } as any);
+    component.ngOnInit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const block = fixture.nativeElement.querySelector('app-stat-block');
+    expect(block).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Kampfwerte');
+  });
+
+  it('shows no combat stats section without combat stats', async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-stat-block')).toBeNull();
   });
 });

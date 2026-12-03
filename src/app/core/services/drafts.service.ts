@@ -6,7 +6,7 @@ import { ApiService } from './api.service';
 import { RealtimeService } from './supabase-realtime.service';
 import { MentionRoute, mentionRoute } from '../../shared/markdown/mentions';
 
-export type DraftType = 'person' | 'place' | 'quest';
+export type DraftType = 'person' | 'place' | 'quest' | 'enemy';
 
 /** Something Claude created through the MCP server, waiting for a GM. */
 export interface Draft {
@@ -31,12 +31,14 @@ export const DRAFT_TYPE_LABELS: Record<DraftType, string> = {
   person: 'Person',
   place: 'Ort',
   quest: 'Quest',
+  enemy: 'Gegner',
 };
 
-const TABLES: Record<DraftType, 'people' | 'places' | 'quests'> = {
+const TABLES: Record<DraftType, 'people' | 'places' | 'quests' | 'enemies'> = {
   person: 'people',
   place: 'places',
   quest: 'quests',
+  enemy: 'enemies',
 };
 
 /**
@@ -71,7 +73,7 @@ export class DraftsService {
           route: mentionRoute(type, row.id),
         }))),
       );
-      this.drafts$ = combineLatest([watch('person'), watch('place'), watch('quest')]).pipe(
+      this.drafts$ = combineLatest([watch('person'), watch('place'), watch('quest'), watch('enemy')]).pipe(
         map(lists => lists.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())),
       );
     }

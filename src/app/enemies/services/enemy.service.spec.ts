@@ -45,10 +45,13 @@ describe('EnemyService', () => {
         { provide: DataService, useValue: data },
         { provide: RealtimeService, useValue: realtime },
         { provide: StorageService, useValue: createMockStorageService() },
-        { provide: RulesService, useValue: { getDynamicRules: () => of([
-          { id: 'r1', name: 'Wuchtschlag', type: 'feat' },
-          { id: 'r2', name: 'Balsam', type: 'spell' },
-        ]) } },
+        { provide: RulesService, useValue: {
+          getRulesConfig: () => Promise.resolve({ allowedAttributes: [{ shortCode: 'lep' }, { shortCode: 'asp' }] }),
+          getDynamicRules: () => of([
+            { id: 'r1', name: 'Wuchtschlag', type: 'feat' },
+            { id: 'r2', name: 'Balsam', type: 'spell' },
+          ]),
+        } },
       ],
     });
     service = TestBed.inject(EnemyService);
@@ -116,5 +119,26 @@ describe('EnemyService', () => {
     data.delete.and.returnValue(Promise.resolve(false));
     expect(await service.delete(base, 'delete')).toBeFalse();
     expect(data.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates an NPC from the resolved stat block in one call', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const [, variant] = await enemies();
+    api.rpc.and.returnValue(Promise.resolve({ data: 'person-1', error: null }));
+    expect(await service.createNpc(variant, ' Uul ')).toBe('person-1');
+    expect(api.rpc).toHaveBeenCalledWith('create_person_with_stats', {
+      p_name: 'Uul',
+      p_combat_stats: { attacks: [{ id: 'biss', name: 'Biss', at: 10, tp: '1W6+2' }] },
+      p_attributes: [{ type: 'lep', value: 30 }, { type: 'asp', value: 25 }],
+      p_feat_ids: [],
+      p_infos: [],
+    });
+  });
+
+  it('reports a failed NPC as null', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const [base] = await enemies();
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: { message: 'nope' } }));
+    expect(await service.createNpc(base, 'Uul')).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, combineLatest, from } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { EnemySchema, Stats, diffStats, mergeStats } from '@the-eighth/stat-blocks';
+import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, splitForPerson } from '@the-eighth/stat-blocks';
 
 import type { Enemy, RuleChoice } from '../models/enemy';
 import { ApiService } from '../../core/services/api.service';
@@ -100,6 +100,42 @@ export class EnemyService {
       row.parent_id = input.parentId;
     }
     return this.data.store(row, EnemyService.collection, id);
+  }
+
+
+  /**
+   * How "create NPC" would distribute the enemy's resolved stat block over a
+   * person: attributes, feats, info boxes, combat_stats (see splitForPerson).
+   */
+  async npcSplit(enemy: Enemy, options: SplitOptions = {}): Promise<PersonSplit | null> {
+    const schema = await this.getSchema();
+    if (!schema) return null;
+    const config = await this.rules.getRulesConfig();
+    const codes = (config?.allowedAttributes ?? []).map((attribute: any) => attribute.shortCode);
+    return splitForPerson(schema, enemy.stats, codes, options);
+  }
+
+
+  /**
+   * Creates a person from the enemy's resolved stat block, in one
+   * transaction (create_person_with_stats, migration 020). The person is a
+   * copy: it is not linked to the enemy afterwards. Resolves with its id.
+   */
+  async createNpc(enemy: Enemy, name: string, options: SplitOptions = {}): Promise<string | null> {
+    const split = await this.npcSplit(enemy, options);
+    if (!split) return null;
+    const { data, error } = await this.api.rpc('create_person_with_stats' as any, {
+      p_name: name.trim(),
+      p_combat_stats: split.combatStats,
+      p_attributes: split.attributes,
+      p_feat_ids: split.featIds,
+      p_infos: split.infos.map((info) => ({ content: `**${info.label}**\n\n${info.text}` })),
+    });
+    if (error) {
+      console.error(error);
+      return null;
+    }
+    return data as string;
   }
 
 

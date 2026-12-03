@@ -1,6 +1,7 @@
 @if (enemy) {
   <div class="enemy">
     <app-container width="medium">
+      <app-draft-banner entityType="enemy" [entity]="enemy"></app-draft-banner>
       <div class="action-buttons">
         <button type="button" id="btn-menu" class="btn-icon" (click)="toggleMenu($event)">
           <fa-icon [fixedWidth]="true" [icon]="faBars"></fa-icon>
@@ -50,6 +51,8 @@
       } @else {
         <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
       }
+
+      <app-backlinks entityType="enemy" [entityId]="enemy.id"></app-backlinks>
     </app-container>
   </div>
 }

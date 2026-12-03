@@ -23,6 +23,8 @@ export interface Person extends AccessControlledItem {
   /** Text from before structured dates (e.g. '9. Rondra 1011'); shown only while `birth` is empty. */
   birthLegacy: string | null;
   cantrips?: Cantrip[];
+  /** Combat values without an attribute or feat row (from an enemy, #82), keyed like rules_config.enemy_schema. */
+  combatStats?: Record<string, unknown> | null;
   children?: Relative[];
   culture: string;
   death: InGameDate | null;

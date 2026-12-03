@@ -14,6 +14,8 @@ const QUEST = '44444444-4444-4444-8444-444444444444';
 const NOTE = '55555555-5555-4555-8555-555555555555';
 const INFO = '66666666-6666-4666-8666-666666666666';
 
+const ENEMY = 'e0000000-0000-4000-8000-000000000001';
+
 describe('MentionService', () => {
   let service: MentionService;
   let api: any;
@@ -26,6 +28,8 @@ describe('MentionService', () => {
       places: [{ id: 'p1', name: 'Gareth' }],
       quests: [{ id: QUEST, name: 'Der Schatz' }],
       notes: [{ id: NOTE, title: null, content: '**Notiz** über Alrik', category: 'Plot' }],
+      // GM-only: a player's watch returns no rows.
+      enemies: [{ id: ENEMY, name: 'Mholure' }],
       mentions: [],
     };
 
@@ -60,6 +64,7 @@ describe('MentionService', () => {
       ['person', 'Alrik'],
       ['quest', 'Der Schatz'],
       ['place', 'Gareth'],
+      ['enemy', 'Mholure'],
       ['note', 'Notiz über Alrik'],
     ]);
   });
@@ -174,5 +179,11 @@ describe('MentionService', () => {
     call.args[1](query);
     expect(query.eq).toHaveBeenCalledWith('entity_type', 'place');
     expect(query.eq).toHaveBeenCalledWith('entity_id', 'p1');
+  });
+
+  it('lists an enemy whose stat block mentions the entity as a backlink', async () => {
+    tables['mentions'] = [{ source_type: 'enemy', source_id: ENEMY }];
+    const [backlink] = await firstValueFrom(service.getBacklinks('person', PERSON));
+    expect(backlink).toEqual(jasmine.objectContaining({ kind: 'Gegner', label: 'Mholure', route: { path: `/enemies/${ENEMY}` } }));
   });
 });

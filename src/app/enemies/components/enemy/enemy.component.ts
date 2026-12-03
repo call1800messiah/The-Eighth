@@ -15,6 +15,7 @@ import { ConfigService } from '../../../core/services/config.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
 import { EditEnemyComponent } from '../edit-enemy/edit-enemy.component';
 import { DeleteEnemyComponent } from '../delete-enemy/delete-enemy.component';
+import { CreateNpcComponent } from '../create-npc/create-npc.component';
 
 @Component({
   selector: 'app-enemy',
@@ -79,6 +80,7 @@ export class EnemyComponent implements OnInit, OnDestroy {
         action: () => this.popover.showPopover(`Variante von ${this.enemy.name}`, EditEnemyComponent, { base: this.enemy }),
       });
     }
+    actions.push({ label: 'NPC daraus erstellen', action: () => this.popover.showPopover('NPC erstellen', CreateNpcComponent, { enemy: this.enemy }) });
     actions.push({ label: 'Löschen', action: () => this.popover.showPopover('Gegner löschen', DeleteEnemyComponent, { enemy: this.enemy }) });
     return { actions };
   }
