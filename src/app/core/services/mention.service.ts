@@ -41,6 +41,7 @@ export const MENTION_TYPE_LABELS: Record<MentionEntityType, string> = {
   place: 'Ort',
   quest: 'Quest',
   note: 'Notiz',
+  enemy: 'Gegner',
 };
 
 interface MentionRow {
@@ -71,7 +72,7 @@ export class MentionService {
   /** Everything the viewer can mention, sorted by name. */
   getTargets(): Observable<MentionTarget[]> {
     if (!this.targets$) {
-      const watchNames = (table: 'people' | 'places' | 'quests', entityType: MentionEntityType) =>
+      const watchNames = (table: 'people' | 'places' | 'quests' | 'enemies', entityType: MentionEntityType) =>
         this.realtime.watch<{ id: string; name: string }>(
           table,
           query => query.select('id, name'),
@@ -100,6 +101,8 @@ export class MentionService {
         watchNames('places', 'place'),
         watchNames('quests', 'quest'),
         notes$,
+        // GM-only by RLS: players get no enemies, so their mentions show the label.
+        watchNames('enemies', 'enemy'),
       ]).pipe(
         map(lists => lists.flat().sort((a, b) => a.name.localeCompare(b.name))),
         shareReplay({ bufferSize: 1, refCount: true }),
@@ -228,7 +231,8 @@ export class MentionService {
       const base = { sourceType, sourceId };
       switch (sourceType) {
         case 'quest':
-        case 'note': {
+        case 'note':
+        case 'enemy': {
           const name = names.get(mentionKey(sourceType, sourceId));
           if (name !== undefined) {
             backlinks.push({ ...base, kind: MENTION_TYPE_LABELS[sourceType], label: name, route: mentionRoute(sourceType, sourceId) });

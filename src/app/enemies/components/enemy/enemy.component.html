@@ -1,0 +1,58 @@
+@if (enemy) {
+  <div class="enemy">
+    <app-container width="medium">
+      <app-draft-banner entityType="enemy" [entity]="enemy"></app-draft-banner>
+      <div class="action-buttons">
+        <button type="button" id="btn-menu" class="btn-icon" (click)="toggleMenu($event)">
+          <fa-icon [fixedWidth]="true" [icon]="faBars"></fa-icon>
+          @if (menuOpen) {
+            <app-context-menu [owner]="enemy.owner" [menu]="menu"></app-context-menu>
+          }
+        </button>
+      </div>
+
+      <div class="head">
+        @if (enemy.image) {
+          <a class="image" [href]="enemy.image" target="_blank">
+            <img appImageFallback [src]="enemy.image" [alt]="enemy.name" />
+          </a>
+        }
+        <div class="info">
+          <h1>
+            {{enemy.name}}
+            @if (enemy.status === 'draft') {
+              <span class="draft-tag">Entwurf</span>
+            }
+          </h1>
+          @if (enemy.category) {
+            <div class="category">{{enemy.category}}</div>
+          }
+          @if (enemy.base) {
+            <div class="base">
+              Variante von <a [routerLink]="['/enemies', enemy.base.id]">{{enemy.base.name}}</a>
+              @if (enemy.differs.length) {
+                <span class="legend">· * weicht ab</span>
+              }
+            </div>
+          }
+          @if (enemy.variants.length) {
+            <div class="variants">
+              Varianten:
+              @for (variant of enemy.variants; track variant.id; let last = $last) {
+                <a [routerLink]="['/enemies', variant.id]">{{variant.name}}</a>{{last ? '' : ', '}}
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (schema) {
+        <app-stat-block class="box" [schema]="schema" [stats]="enemy.stats" [differs]="enemy.differs"></app-stat-block>
+      } @else {
+        <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
+      }
+
+      <app-backlinks entityType="enemy" [entityId]="enemy.id"></app-backlinks>
+    </app-container>
+  </div>
+}

@@ -1,0 +1,39 @@
+@import '../../../../scss/mixins.scss';
+
+h2 {
+  @include text-label;
+  margin: var(--container-horizontal-padding) 0 0;
+}
+
+.enemy {
+  border-bottom: var(--border-line-width) dotted var(--color-primary);
+  padding: var(--item-padding) 0;
+
+  .variants & {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+.name {
+  font-size: var(--item-title-font-size);
+  font-weight: bold;
+  line-height: var(--item-title-line-height);
+}
+
+.variants {
+  padding-left: var(--item-padding);
+
+  .name {
+    font-weight: normal;
+  }
+}
+
+.base {
+  @include text-label;
+  margin-left: var(--item-padding);
+}
+
+.no-schema {
+  font-style: italic;
+}

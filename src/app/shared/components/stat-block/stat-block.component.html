@@ -1,0 +1,65 @@
+@if (isEmpty) {
+  <p class="empty">Noch keine Werte.</p>
+}
+
+@if (values.length) {
+  <dl class="values">
+    @for (cell of values; track cell.field.key) {
+      <div class="value" [class.differs]="cell.differs">
+        <dt>{{cell.field.label || cell.field.key}}</dt>
+        <dd>{{cell.text}}</dd>
+      </div>
+    }
+  </dl>
+}
+
+@for (table of tables; track table.field.key) {
+  <h3>{{table.field.label || table.field.key}}</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          @for (column of table.columns; track column.key) {
+            <th>{{column.label || column.key}}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of table.rows; track row.id) {
+          <tr [class.differs]="row.differs">
+            @for (cell of row.cells; track cell.field.key) {
+              <td [class.differs]="cell.differs">{{cell.text}}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@for (section of sections; track section.field.key) {
+  <div class="section" [class.differs]="section.differs">
+    <h3>{{section.field.label || section.field.key}}</h3>
+    @if (section.kind === 'markdown') {
+      <app-markdown [text]="section.text"></app-markdown>
+    } @else {
+      <p>{{section.text}}</p>
+    }
+  </div>
+}
+
+@if (other.length) {
+  <div class="section other">
+    <h3>Sonstiges</h3>
+    <dl>
+      @for (entry of other; track entry.key) {
+        <dt>{{entry.key}}</dt>
+        <dd>{{entry.text}}</dd>
+      }
+    </dl>
+  </div>
+}
+
+@if (source) {
+  <p class="source" [class.differs]="source.differs">{{source.label}}: {{source.text}}</p>
+}

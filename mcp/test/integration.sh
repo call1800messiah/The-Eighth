@@ -32,6 +32,28 @@ trap cleanup EXIT
 echo "Starting Postgres with all migrations..."
 PGTEST_DIR="$WORK/pg" PGTEST_PORT="$PG_PORT" KEEP=1 bash "$ROOT/supabase/tests/run.sh" __no_db_tests__ >/dev/null
 
+# The enemy tools need a game system: the-eighth's row, attributes, and the
+# DSA 4 schema exactly as migration 021 sets it (019's and 021's UPDATEs found no row then).
+PSQL_SEED=(psql -h "$WORK/pg" -p "$PG_PORT" -U postgres -d postgres -X -q -v ON_ERROR_STOP=1)
+if [ "$(id -u)" = 0 ]; then PSQL_SEED=(runuser -u postgres -- "${PSQL_SEED[@]}"); fi
+{
+  cat <<'SQL'
+INSERT INTO rules_config (tenant, edition, addable_rule_types) VALUES ('the-eighth', 4, '{}');
+INSERT INTO allowed_attributes (tenant, name, short_code, display_style, sort_order) VALUES
+  ('the-eighth', 'Lebensenergie', 'lep', 'bar', 1),
+  ('the-eighth', 'Ausdauer', 'aup', 'bar', 2),
+  ('the-eighth', 'Astralenergie', 'asp', 'bar', 3),
+  ('the-eighth', 'Rüstungsschutz', 'rs', 'number', 4),
+  ('the-eighth', 'Magieresistenz', 'mr', 'number', 5),
+  ('the-eighth', 'INI-Basiswert', 'ini', 'number', 6),
+  ('the-eighth', 'Geschwindigkeit', 'gs', 'number', 7),
+  ('the-eighth', 'Mut', 'mu', 'number', 8),
+  ('the-eighth', 'Körperkraft', 'kk', 'number', 9);
+INSERT INTO rules (id, category, name) VALUES ('f0000000-0000-4000-8000-000000000001', 'feat', 'Wuchtschlag');
+SQL
+  awk '/^UPDATE rules_config SET enemy_schema/,/^WHERE tenant = .the-eighth.;/' "$ROOT/supabase/migrations/021_enemy_schema_fields.sql"
+} | "${PSQL_SEED[@]}"
+
 POSTGREST="${POSTGREST_BIN:-}"
 if [ -z "$POSTGREST" ]; then
   echo "Downloading PostgREST..."

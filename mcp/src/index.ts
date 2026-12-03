@@ -3,6 +3,7 @@ import { AssistantSession, SupabaseGmApprover } from './supabase.js';
 import { SupabaseOAuthStore } from './oauth/store.js';
 import { TheEighthOAuthProvider } from './oauth/provider.js';
 import { EntityRepository } from './tools/entities.js';
+import { EnemyRepository } from './tools/enemies.js';
 import { QueryReader } from './tools/query.js';
 import { SchemaCatalog } from './tools/schema.js';
 import { createApp } from './app.js';
@@ -24,8 +25,9 @@ const provider = new TheEighthOAuthProvider(
   new URL('/mcp', config.publicUrl),
 );
 const repo = new EntityRepository(() => session.ready(), config.publicUrl);
+const enemies = new EnemyRepository(() => session.ready(), config.publicUrl);
 const reader = new QueryReader(() => session.ready(), new SchemaCatalog(() => session.ready()));
-const app = createApp({ publicUrl: config.publicUrl, provider, repo, reader, ready: () => session.ready() });
+const app = createApp({ publicUrl: config.publicUrl, provider, repo, enemies, reader, ready: () => session.ready() });
 
 const cleanup = setInterval(() => {
   provider.cleanup().catch(error => console.error('cleanup failed', error));

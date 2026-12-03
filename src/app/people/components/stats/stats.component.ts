@@ -1,9 +1,11 @@
 import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import type { Person } from '../../models';
 import type { Attribute } from '../../../shared';
+import type { EnemySchema } from '@the-eighth/stat-blocks';
 import { AuthService } from '../../../core/services/auth.service';
+import { EnemyService } from '../../../enemies/services/enemy.service';
 
 @Component({
   selector: 'app-stats',
@@ -14,10 +16,13 @@ import { AuthService } from '../../../core/services/auth.service';
 })
 export class StatsComponent implements OnDestroy, OnInit {
   private auth = inject(AuthService);
+  private enemyService = inject(EnemyService);
 
   @Input() person$: Observable<Person>;
   attributes$: Observable<Attribute[]>;
   person: Person;
+  /** The stat block fields, to show combat_stats (attacks, GS, ...) the way enemies show them. */
+  schema$: Observable<EnemySchema | null>;
   private subscription = new Subscription();
 
   ngOnInit() {
@@ -25,6 +30,7 @@ export class StatsComponent implements OnDestroy, OnInit {
       map((person) => person.attributes || [])
     );
     this.subscription = this.person$.subscribe((person) => this.person = person);
+    this.schema$ = from(this.enemyService.getSchema());
   }
 
   ngOnDestroy() {
