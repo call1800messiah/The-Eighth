@@ -68,6 +68,6 @@ export class QuestListComponent implements OnInit {
   private filterQuestsByText(data: [Quest[], string]): Quest[] {
     const [quests, text] = data;
     const query = parseFilterQuery(text);
-    return quests.filter((quest) => matchesFilterQuery(query, [quest.name, quest.type, quest.description]));
+    return quests.filter((quest) => matchesFilterQuery(query, [quest.name, QuestsService.questTypes[quest.type], quest.description]));
   }
 }
