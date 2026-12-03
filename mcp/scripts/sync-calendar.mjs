@@ -1,4 +1,5 @@
 // Copies the calendar engine and the tenant's calendar definitions into src/calendar/,
+// and the stat block lib into src/stat-blocks/,
 // so the MCP image (built with mcp/ as its context) needs nothing from outside it.
 // Node fs only: runs the same on Windows and Linux.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,15 +20,21 @@ function tenant() {
   return 'the-eighth';
 }
 
-const source = join(repoRoot, 'libs', 'fantasy-calendar');
-const target = join(mcpRoot, 'src', 'calendar', 'engine');
-rmSync(target, { recursive: true, force: true });
-mkdirSync(target, { recursive: true });
-for (const entry of readdirSync(source, { withFileTypes: true })) {
-  if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')) {
-    copyFileSync(join(source, entry.name), join(target, entry.name));
+// Copies a framework-free lib's top-level sources (no specs, no testing/).
+function copyLib(name, target) {
+  const source = join(repoRoot, 'libs', name);
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')) {
+      copyFileSync(join(source, entry.name), join(target, entry.name));
+    }
   }
 }
+
+copyLib('fantasy-calendar', join(mcpRoot, 'src', 'calendar', 'engine'));
+// The enemy stat block validator and variant merge (#82), shared with the app.
+copyLib('stat-blocks', join(mcpRoot, 'src', 'stat-blocks'));
 
 const name = tenant();
 const rulesFile = join(repoRoot, 'src', 'assets', name, 'rules.json');
@@ -37,4 +44,4 @@ if (!calendars?.default || !Array.isArray(calendars.list)) {
   throw new Error(`sync-calendar: ${rulesFile} has no calendars { default, list }`);
 }
 writeFileSync(join(mcpRoot, 'src', 'calendar', 'calendars.json'), JSON.stringify(calendars, null, 2) + '\n');
-console.log(`sync-calendar: engine + calendars of "${name}" copied to src/calendar`);
+console.log(`sync-calendar: engine + calendars of "${name}" copied to src/calendar, stat-blocks to src/stat-blocks`);

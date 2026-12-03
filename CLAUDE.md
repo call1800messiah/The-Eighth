@@ -189,6 +189,9 @@ The combat view has a third mode (map icon): `CombatMapComponent` draws the runn
 ### Calendar
 In-game dates are integer day numbers on one shared day line; a calendar (a JSON `CalendarDefinition`) only names those day numbers (months, week, leap rules, era). The engine lives in `libs/fantasy-calendar/` and is framework-free: no Angular, RxJS, Supabase, Node or DOM imports, relative imports with `.js` extensions so it also compiles under the MCP server's `NodeNext` + `strict`. The app imports it as `@the-eighth/fantasy-calendar` (only `index.ts` is public). `fromDay`/`toDay` jump whole leap cycles, so far-past dates cost nothing. Specs under `libs/` run with `ng test` (`angular.json` includes `../libs/**/*.spec.ts`); the Gregorian fixture in `libs/fantasy-calendar/testing/` is for specs only.
 
+### Enemy library (#82, in progress)
+GM-only stat blocks for combat prep; design in `docs/superpowers/specs/2026-12-03-enemy-library-design.md`. The fields of a stat block come from `rules_config.enemy_schema` (the first config the app reads from that table; the rest still comes from `rules.json`). Null means the game system has none yet (tde5). Validation (`validateStats`, field-level errors, unknown keys kept), dice parsing and the variant merge (`mergeStats`: scalars replace, `null` removes, repeatable groups merge by item `id` with `_remove`, lists replace whole) live in `libs/stat-blocks/` (`@the-eighth/stat-blocks`), which has the same framework-free rules as the calendar lib and is copied into the MCP server by `npm run sync-calendar`. Variants are one level deep (trigger) and a base with variants cannot be deleted (FK `RESTRICT`).
+
 ### Realtime
 `RealtimeService.watch(table, queryFn, cacheKey, triggerTables)` re-runs the query when the watched table changes. **`triggerTables` matters for junction tables**: a write to `person_skills` changes no `people` row, so without listing it there the UI only updates after a reload. A table must also be a member of the `supabase_realtime` publication for any event to fire — see `supabase/migrations/004_person_capability_realtime.sql`.
 
@@ -197,7 +200,7 @@ In-game dates are integer day numbers on one shared day line; a calendar (a JSON
 - **`document_access` table** for explicit per-document sharing (not owners, not GMs)
 - **Owners** (`owner_id`) and **GMs** (`is_gm()`, via `user_roles`) are handled inside the policies
 - **Do not** add access filters in queries — RLS already scopes results. A query that returns too much is a policy bug, not a client bug.
-- All 43 tables have RLS enabled; policies live in `supabase/migrations/002_rls_policies.sql` and later migrations (`010_scenes.sql` for scenes)
+- All 44 tables have RLS enabled; policies live in `supabase/migrations/002_rls_policies.sql` and later migrations (`010_scenes.sql` for scenes)
 
 ### Database Schema
 `supabase/migrations/` holds the schema, applied in filename order by `scripts/run-migrations.sh --schema`. There is no migration-tracking table on the production path — the files are a build script, so they are applied once to a fresh database.
@@ -205,7 +208,7 @@ In-game dates are integer day numbers on one shared day line; a calendar (a JSON
 - `001_initial_schema.sql` — enums, tables, indexes, replica identity, realtime publication
 - `002_rls_policies.sql` — helper functions (`is_gm()`, `is_entity_owner()`) and every policy
 - `003_storage_buckets.sql` — bucket and storage.objects policies
-- `004_…` onward — incremental changes (`012` mentions, `013` drafts, the assistant role, and MCP OAuth state, `014` combat map, `015` `assistant_schema()` and table comments for Claude's `describe`, `016` the values in use split out into `assistant_column_values()`, `017` `save_project()`, which writes a project and its milestones and requirements in one transaction, `018` in-game dates as a BIGINT day number plus a precision, the old text kept in `*_legacy` columns until `scripts/convert-dates.ts` converts it)
+- `004_…` onward — incremental changes (`012` mentions, `013` drafts, the assistant role, and MCP OAuth state, `014` combat map, `015` `assistant_schema()` and table comments for Claude's `describe`, `016` the values in use split out into `assistant_column_values()`, `017` `save_project()`, which writes a project and its milestones and requirements in one transaction, `018` in-game dates as a BIGINT day number plus a precision, the old text kept in `*_legacy` columns until `scripts/convert-dates.ts` converts it, `019` the enemy library: `rules_config.enemy_schema`, `enemies`, `people.combat_stats`, `enemy` as a mention and draft type)
 
 Junction tables replace Firestore's `Record<id, value>` maps (`person_skills`, `project_milestones`, …). Query them with PostgREST embedding: `query.select('*, person_skills(rule_id, value)')`.
 
@@ -259,7 +262,7 @@ All services use `providedIn: 'root'`.
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (698 passing as of 2026-11-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (766 passing as of 2026-12-03). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

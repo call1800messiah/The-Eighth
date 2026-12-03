@@ -70,7 +70,7 @@ People, the campaign and timeline events store dates as a day number plus a prec
 
 Deploying this onto an existing database needs migration 018 applied on its own (after a backup) and the app and this server recreated together: the old image of either one reads or writes the renamed date columns. Then `bash scripts/run-migrations.sh --dates` (dry run) and `--dates --apply` convert the old text. The full order is in `docker-compose.portainer.yml`.
 
-The calendar engine lives in `libs/fantasy-calendar/` and the definitions in `src/assets/<tenant>/rules.json`. `npm run sync-calendar` copies both into `src/calendar/` (git-ignored); `build`, `typecheck` and `test` run it first, and `scripts/package-for-deploy.*` runs it before `docker build`. The tenant comes from `NG_APP_TENANT` or the root `.env`, default `the-eighth`.
+The calendar engine lives in `libs/fantasy-calendar/` and the definitions in `src/assets/<tenant>/rules.json`. `npm run sync-calendar` copies both into `src/calendar/` (git-ignored), and the enemy stat block lib `libs/stat-blocks/` into `src/stat-blocks/` (git-ignored, too); `build`, `typecheck` and `test` run it first, and `scripts/package-for-deploy.*` runs it before `docker build`. The tenant comes from `NG_APP_TENANT` or the root `.env`, default `the-eighth`.
 
 ## Development
 
