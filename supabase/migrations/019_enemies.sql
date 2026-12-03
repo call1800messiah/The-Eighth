@@ -385,6 +385,41 @@ AS $$
 $$;
 
 -- ============================================================================
+-- STORAGE: enemies/<enemy id>/… is GM-only
+-- ============================================================================
+
+-- Reading needs no policy: the bucket is public, and the file names carry a
+-- nanoid. Inside the subquery the object path must be written objects.name
+-- (see 006). The assistant uploads nothing (013's restrictive policies).
+CREATE POLICY "GMs can upload enemy files"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'the-eighth'
+  AND split_part(name, '/', 1) = 'enemies'
+  AND is_gm()
+  AND EXISTS (SELECT 1 FROM enemies WHERE id::text = split_part(objects.name, '/', 2))
+);
+
+CREATE POLICY "GMs can update enemy files"
+ON storage.objects FOR UPDATE
+TO authenticated
+USING (
+  bucket_id = 'the-eighth'
+  AND split_part(name, '/', 1) = 'enemies'
+  AND is_gm()
+);
+
+CREATE POLICY "GMs can delete enemy files"
+ON storage.objects FOR DELETE
+TO authenticated
+USING (
+  bucket_id = 'the-eighth'
+  AND split_part(name, '/', 1) = 'enemies'
+  AND is_gm()
+);
+
+-- ============================================================================
 -- REALTIME
 -- ============================================================================
 

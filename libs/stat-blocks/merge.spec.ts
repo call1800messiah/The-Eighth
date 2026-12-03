@@ -1,4 +1,4 @@
-import { diffStats, mergeStats } from './merge';
+import { diffStats, mergeStats, overridesFrom } from './merge';
 import { dsa4 } from './testing/dsa4';
 
 const krieger = {
@@ -90,5 +90,49 @@ describe('stat-blocks diffStats', () => {
   it('marks a removed attack', () => {
     const resolved = mergeStats(dsa4, krieger, { attacks: [{ id: 'biss', _remove: true }] });
     expect(diffStats(dsa4, krieger, resolved)).toEqual(['attacks[biss]']);
+  });
+});
+
+describe('stat-blocks overridesFrom', () => {
+  const roundTrip = (edited: Record<string, unknown>) => {
+    const overrides = overridesFrom(dsa4, krieger, edited);
+    expect(mergeStats(dsa4, krieger, overrides)).toEqual(edited);
+    return overrides;
+  };
+
+  it('is empty when nothing changed', () => {
+    expect(roundTrip(structuredClone(krieger))).toEqual({});
+  });
+
+  it('keeps changed scalars and marks removed ones with null', () => {
+    const { asp, ...rest } = krieger;
+    expect(roundTrip({ ...rest, lep: 40 })).toEqual({ lep: 40, asp: null });
+  });
+
+  it('stores only the changed fields of an attack', () => {
+    const edited = { ...krieger, attacks: [krieger.attacks[0], { ...krieger.attacks[1], at: 13 }] };
+    expect(roundTrip(edited)).toEqual({ attacks: [{ id: 'klaue', at: 13 }] });
+  });
+
+  it('removes a field inside an attack with null', () => {
+    const base = { attacks: [{ id: 'biss', name: 'Biss', at: 12, pa: 6, tp: '1W6' }] };
+    const edited = { attacks: [{ id: 'biss', name: 'Biss', at: 12, tp: '1W6' }] };
+    const overrides = overridesFrom(dsa4, base, edited);
+    expect(overrides).toEqual({ attacks: [{ id: 'biss', pa: null }] });
+    expect(mergeStats(dsa4, base, overrides)).toEqual(edited);
+  });
+
+  it('adds and removes attacks', () => {
+    const dampf = { id: 'dampf', name: 'Dampfstrahl', kind: 'fern', at: 14, tp: '2W6' };
+    const edited = { ...krieger, attacks: [krieger.attacks[1], dampf] };
+    expect(roundTrip(edited)).toEqual({ attacks: [{ id: 'biss', _remove: true }, dampf] });
+  });
+
+  it('replaces lists as a whole', () => {
+    expect(roundTrip({ ...krieger, vulnerabilities: ['Feuer', 'Eis'] })).toEqual({ vulnerabilities: ['Feuer', 'Eis'] });
+  });
+
+  it('keeps values of keys the schema does not know', () => {
+    expect(roundTrip({ ...krieger, ko: 14 })).toEqual({ ko: 14 });
   });
 });

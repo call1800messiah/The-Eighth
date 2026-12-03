@@ -102,3 +102,58 @@ function diffItems(fields: FieldDef[], base: unknown[], resolved: unknown[], pat
 function sameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+/**
+ * The overrides that turn `base` into `edited`: the inverse of mergeStats, so
+ * `mergeStats(schema, base, overridesFrom(schema, base, edited))` equals
+ * `edited`. Lets a variant be edited as a whole stat block and stored as only
+ * what differs. Attacks the variant adds come after the inherited ones; a
+ * different order of inherited attacks is not kept.
+ */
+export function overridesFrom(schema: EnemySchema, base: Stats, edited: Stats): Stats {
+  return overrideRecord(schema.fields, base ?? {}, edited ?? {});
+}
+
+function overrideRecord(fields: FieldDef[], base: Stats, edited: Stats): Stats {
+  const byKey = new Map(fields.map((f) => [f.key, f]));
+  const out: Stats = {};
+  for (const key of new Set([...Object.keys(base), ...Object.keys(edited)])) {
+    const a = base[key];
+    const b = edited[key];
+    if (b === undefined || b === null) {
+      if (a !== undefined && a !== null) out[key] = null;
+      continue;
+    }
+    const field = byKey.get(key);
+    if (field?.type === 'group' && field.repeat && Array.isArray(a) && Array.isArray(b)) {
+      const items = overrideItems(field.fields ?? [], a, b);
+      if (items.length) out[key] = items;
+    } else if (field?.type === 'group' && !field.repeat && isRecord(a) && isRecord(b)) {
+      const nested = overrideRecord(field.fields ?? [], a, b);
+      if (Object.keys(nested).length) out[key] = nested;
+    } else if (!sameValue(a, b)) {
+      out[key] = structuredClone(b);
+    }
+  }
+  return out;
+}
+
+function overrideItems(fields: FieldDef[], base: unknown[], edited: unknown[]): unknown[] {
+  const id = (item: unknown) => (isRecord(item) ? item['id'] : undefined);
+  const editedIds = new Set(edited.map(id));
+  const out: unknown[] = [];
+  for (const item of base) {
+    if (!editedIds.has(id(item))) out.push({ id: id(item), [REMOVE]: true });
+  }
+  for (const item of edited) {
+    if (!isRecord(item)) continue;
+    const original = base.find((candidate) => id(candidate) === item['id']);
+    if (!isRecord(original)) {
+      out.push(structuredClone(item));
+      continue;
+    }
+    const { id: _id, ...changes } = overrideRecord(fields, original, item);
+    if (Object.keys(changes).length) out.push({ id: item['id'], ...changes });
+  }
+  return out;
+}

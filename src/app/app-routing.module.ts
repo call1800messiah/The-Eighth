@@ -46,6 +46,11 @@ const routes: Routes = [
     canLoad: [AuthGuardService]
   },
   {
+    path: 'enemies',
+    loadChildren: () => import('./enemies/enemies.module').then(m => m.EnemiesModule),
+    canLoad: [AuthGuardService]
+  },
+  {
     path: 'people',
     loadChildren: () => import('./people/people.module').then(m => m.PeopleModule),
     canLoad: [AuthGuardService]

@@ -9,6 +9,7 @@
 \set note '\'e0000000-0000-4000-8000-0000000000a1\''
 \echo '019 enemies'
 BEGIN;
+INSERT INTO storage.buckets (id, name, public) VALUES ('the-eighth', 'the-eighth', true) ON CONFLICT DO NOTHING;
 
 -- ── The schema lives with the game system ─────────────────────────────────
 INSERT INTO rules_config (tenant, edition, addable_rule_types) VALUES ('the-eighth', 4, '{}')
@@ -56,8 +57,13 @@ END $$;
 UPDATE enemies SET modified_at = '2000-01-01', name = 'Mholuren-Krieger' WHERE id = :krieger;
 SELECT test.eq((SELECT modified_at > '2000-01-02' FROM enemies WHERE id = :krieger), true, 'modified_at follows writes');
 
+INSERT INTO storage.objects (bucket_id, name) VALUES ('the-eighth', 'enemies/' || :krieger || '/krieger-abc.webp');
+SELECT test.denied($$INSERT INTO storage.objects (bucket_id, name) VALUES ('the-eighth', 'enemies/e0000000-0000-4000-8000-0000000000ff/x.webp')$$, 'no files for an enemy that does not exist');
+
 -- ── Players see nothing ───────────────────────────────────────────────────
 SELECT test.login(:p1);
+SELECT test.denied($$INSERT INTO storage.objects (bucket_id, name) VALUES ('the-eighth', 'enemies/e0000000-0000-4000-8000-000000000001/y.webp')$$, 'players cannot upload enemy images');
+SELECT test.eq(test.affected($$DELETE FROM storage.objects WHERE name LIKE 'enemies/%'$$), 0, 'players cannot delete enemy images');
 SELECT test.eq((SELECT count(*) FROM enemies), 0::BIGINT, 'players cannot read enemies');
 SELECT test.denied($$INSERT INTO enemies (name, owner_id) VALUES ('Spion', '00000000-0000-4000-8000-00000000000b')$$, 'players cannot create enemies');
 SELECT test.eq(test.affected($$UPDATE enemies SET name = 'x'$$), 0, 'players cannot change enemies');

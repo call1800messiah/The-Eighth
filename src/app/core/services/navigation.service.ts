@@ -10,6 +10,7 @@ import {
   faNoteSticky,
   faScaleBalanced,
   faShoppingBag,
+  faSkull,
   faStream,
   faTrophy,
   faUsers,
@@ -42,6 +43,12 @@ export class NavigationService {
       label: 'Kampf',
       icon: faFistRaised,
       link: '/combat'
+    },
+    {
+      label: 'Gegner',
+      icon: faSkull,
+      link: '/enemies',
+      gmOnly: true,
     },
     {
       label: 'Sessions',
