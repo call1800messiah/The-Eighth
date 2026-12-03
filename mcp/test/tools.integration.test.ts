@@ -344,7 +344,7 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
   const call = async (name: string, args: Record<string, unknown>) => mcp.callTool({ name, arguments: args });
 
   const kriegerStats = {
-    ini: '10+1W6', lep: 30, aup: 30, rs: 2, mr: 4, gs: '4/5/20', source: 'UdS 146',
+    mu: 12, kk: 14, ini: '10+1W6', lep: 30, aup: 30, rs: 2, mr: 4, gs: '4/5/20', source: 'UdS 146',
     attacks: [{ id: 'dreizack', name: 'Dreizack', kind: 'nah', at: 12, pa: 8, tp: '1W6+4' }],
     feats: [{ ruleId: WUCHTSCHLAG, name: 'Wuchtschlag' }, { name: 'Unterwasserkampf' }],
     special: 'Ziehen Opfer unter Wasser.',
@@ -458,7 +458,7 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
     const person = data as any;
     assert.equal(person.status, 'draft');
     assert.equal(person.owner_id, CLAUDE);
-    assert.deepEqual(person.person_attributes.map((a: any) => a.type).sort(), ['aup', 'lep', 'mr', 'rs']);
+    assert.deepEqual(person.person_attributes.map((a: any) => a.type).sort(), ['aup', 'kk', 'lep', 'mr', 'mu', 'rs']);
     assert.deepEqual(person.person_feats, [{ rule_id: WUCHTSCHLAG }]);
     assert.equal(person.combat_stats.ini, '10+1W6', 'dice stay in the combat values');
     assert.deepEqual(person.combat_stats.feats, [{ name: 'Unterwasserkampf' }], 'unlinked feats stay by name');

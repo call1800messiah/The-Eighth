@@ -14,7 +14,7 @@ const ork = {
   gs: '7',
   attacks: [{ id: 'a1', name: 'Säbel', kind: 'nah', at: 12, pa: 8, tp: '1W6+3' }],
   feats: [{ ruleId: 'r-wucht', name: 'Wuchtschlag' }, { name: 'Niederwerfen' }],
-  vulnerabilities: ['Feuer', 'Eis'],
+  skills: ['Feuer', 'Eis'],
   special: 'Greift in Rudeln an.',
   source: 'ZBA 120',
 };
@@ -27,16 +27,16 @@ describe('enemies stat form', () => {
 
   it('shows tags and rule references as comma-separated text', () => {
     const form = buildStatsForm(dsa4, ork);
-    expect(form.get('vulnerabilities').value).toBe('Feuer, Eis');
+    expect(form.get('skills').value).toBe('Feuer, Eis');
     expect(form.get('feats').value).toBe('Wuchtschlag, Niederwerfen');
   });
 
   it('drops empty values instead of storing blanks', () => {
     const form = buildStatsForm(dsa4, ork);
-    form.patchValue({ special: '', vulnerabilities: ' , ', rs: null });
+    form.patchValue({ special: '', skills: ' , ', rs: null });
     const stats = formToStats(dsa4, form.getRawValue(), ork, { feats });
     expect('special' in stats).toBeFalse();
-    expect('vulnerabilities' in stats).toBeFalse();
+    expect('skills' in stats).toBeFalse();
     expect('rs' in stats).toBeFalse();
   });
 
@@ -48,8 +48,8 @@ describe('enemies stat form', () => {
   });
 
   it('keeps keys the schema does not know', () => {
-    const form = buildStatsForm(dsa4, { ...ork, ko: 14 });
-    expect(formToStats(dsa4, form.getRawValue(), { ...ork, ko: 14 }, { feats })['ko']).toBe(14);
+    const form = buildStatsForm(dsa4, { ...ork, gw: 14 });
+    expect(formToStats(dsa4, form.getRawValue(), { ...ork, gw: 14 }, { feats })['gw']).toBe(14);
   });
 
   it('requires no field, but marks bad dice as invalid', () => {

@@ -10,7 +10,7 @@ const krieger = {
     { id: 'klaue', name: 'Klauen', kind: 'nah', at: 10, tp: '1W6' },
   ],
   feats: [{ name: 'Wuchtschlag' }],
-  vulnerabilities: ['Feuer'],
+  skills: ['Feuer'],
   special: 'Ziehen Opfer unter Wasser.',
 };
 
@@ -50,13 +50,13 @@ describe('stat-blocks mergeStats', () => {
   });
 
   it('replaces tags and rule references as a whole', () => {
-    const merged = mergeStats(dsa4, krieger, { vulnerabilities: ['Eis'], feats: [] });
-    expect(merged['vulnerabilities']).toEqual(['Eis']);
+    const merged = mergeStats(dsa4, krieger, { skills: ['Eis'], feats: [] });
+    expect(merged['skills']).toEqual(['Eis']);
     expect(merged['feats']).toEqual([]);
   });
 
   it('keeps unknown keys of both sides', () => {
-    expect(mergeStats(dsa4, { ...krieger, ko: 12 }, { zz: 1 })).toEqual({ ...krieger, ko: 12, zz: 1 });
+    expect(mergeStats(dsa4, { ...krieger, gw: 12 }, { zz: 1 })).toEqual({ ...krieger, gw: 12, zz: 1 });
   });
 
   it('does not touch its inputs', () => {
@@ -80,10 +80,10 @@ describe('stat-blocks diffStats', () => {
       lep: 40,
       asp: null,
       attacks: [{ id: 'klaue', at: 13 }, { id: 'dampf', name: 'Dampfstrahl', kind: 'fern', at: 14, tp: '2W6' }],
-      vulnerabilities: ['Eis'],
+      skills: ['Eis'],
     });
     expect(diffStats(dsa4, krieger, resolved)).toEqual([
-      'asp', 'attacks[dampf]', 'attacks[klaue].at', 'lep', 'vulnerabilities',
+      'asp', 'attacks[dampf]', 'attacks[klaue].at', 'lep', 'skills',
     ]);
   });
 
@@ -129,10 +129,10 @@ describe('stat-blocks overridesFrom', () => {
   });
 
   it('replaces lists as a whole', () => {
-    expect(roundTrip({ ...krieger, vulnerabilities: ['Feuer', 'Eis'] })).toEqual({ vulnerabilities: ['Feuer', 'Eis'] });
+    expect(roundTrip({ ...krieger, skills: ['Feuer', 'Eis'] })).toEqual({ skills: ['Feuer', 'Eis'] });
   });
 
   it('keeps values of keys the schema does not know', () => {
-    expect(roundTrip({ ...krieger, ko: 14 })).toEqual({ ko: 14 });
+    expect(roundTrip({ ...krieger, gw: 14 })).toEqual({ gw: 14 });
   });
 });

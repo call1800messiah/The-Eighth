@@ -10,7 +10,7 @@ const ork = {
   gs: '7',
   attacks: [{ id: 'a1', name: 'Säbel', kind: 'nah', at: 12, pa: 8, tp: '1W6+3' }],
   feats: [{ ruleId: 'rule-wuchtschlag', name: 'Wuchtschlag' }, { name: 'Niederwerfen' }],
-  vulnerabilities: [],
+  skills: [],
   special: 'Greift in Rudeln an.',
   source: 'ZBA 120',
 };
@@ -46,7 +46,7 @@ describe('stat-blocks validateStats', () => {
   });
 
   it('treats lists, markdown and groups as empty when missing', () => {
-    const { attacks, feats, vulnerabilities, special, ...bare } = ork;
+    const { attacks, feats, skills, special, ...bare } = ork;
     expect(validateStats(dsa4, bare).errors).toEqual([]);
   });
 
@@ -59,14 +59,14 @@ describe('stat-blocks validateStats', () => {
   });
 
   it('checks list types', () => {
-    const result = validateStats(dsa4, { ...ork, resistances: ['Feuer', 3], feats: [{ ruleId: 'x' }] });
-    expect(result.errors.map((e) => e.path)).toEqual(['feats[0].name', 'resistances[1]']);
+    const result = validateStats(dsa4, { ...ork, equipment: ['Feuer', 3], feats: [{ ruleId: 'x' }] });
+    expect(result.errors.map((e) => e.path)).toEqual(['feats[0].name', 'equipment[1]']);
   });
 
   it('keeps unknown keys and reports them instead of failing', () => {
-    const result = validateStats(dsa4, { ...ork, ko: 14, attacks: [{ ...ork.attacks[0], reach: 'lang' }] });
+    const result = validateStats(dsa4, { ...ork, gw: 14, attacks: [{ ...ork.attacks[0], reach: 'lang' }] });
     expect(result.errors).toEqual([]);
-    expect(result.unknown).toEqual(['attacks[0].reach', 'ko']);
+    expect(result.unknown).toEqual(['attacks[0].reach', 'gw']);
   });
 
   it('in partial mode (variant overrides) requires nothing and allows null', () => {

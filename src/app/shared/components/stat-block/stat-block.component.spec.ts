@@ -17,7 +17,7 @@ describe('StatBlockComponent', () => {
     ],
     feats: [{ name: 'Wuchtschlag' }, { name: 'Finte' }],
     special: 'Zieht Opfer unter Wasser.',
-    ko: 14,
+    gw: 14,
     source: 'UdS 146',
   };
 
@@ -51,7 +51,7 @@ describe('StatBlockComponent', () => {
   it('lists rule references by name and lists unknown keys under Sonstiges', () => {
     render();
     expect(element.textContent).toContain('Wuchtschlag, Finte');
-    expect(texts('.other dt')).toEqual(['ko']);
+    expect(texts('.other dt')).toEqual(['gw']);
   });
 
   it('highlights what a variant changes', () => {
