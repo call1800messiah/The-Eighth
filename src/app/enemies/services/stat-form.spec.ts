@@ -52,10 +52,9 @@ describe('enemies stat form', () => {
     expect(formToStats(dsa4, form.getRawValue(), { ...ork, ko: 14 }, { feats })['ko']).toBe(14);
   });
 
-  it('marks required fields and bad dice as invalid', () => {
+  it('requires no field, but marks bad dice as invalid', () => {
     const form = buildStatsForm(dsa4, {});
-    expect(form.get('lep').hasError('required')).toBeTrue();
-    expect(form.get('asp').valid).toBeTrue();
+    expect(form.valid).toBeTrue();
     form.patchValue({ ini: '4/5/20' });
     expect(form.get('ini').hasError('dice')).toBeTrue();
     form.patchValue({ ini: '16+1W6' });

@@ -66,6 +66,11 @@ td {
   }
 }
 
+.empty {
+  font-style: italic;
+  margin: 0;
+}
+
 // "Quelle: UdS 146", under everything else.
 .source {
   @include text-label;

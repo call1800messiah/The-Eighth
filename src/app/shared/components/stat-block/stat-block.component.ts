@@ -48,6 +48,11 @@ export class StatBlockComponent implements OnChanges {
   other: { key: string; text: string }[] = [];
   source: { label: string; text: string; differs: boolean } | null = null;
 
+  /** Nothing filled in yet, e.g. an invented enemy with only a name. */
+  get isEmpty(): boolean {
+    return !this.values.length && !this.tables.length && !this.sections.length && !this.other.length && !this.source;
+  }
+
   ngOnChanges(): void {
     const stats = this.stats ?? {};
     const differs = new Set(this.differs ?? []);

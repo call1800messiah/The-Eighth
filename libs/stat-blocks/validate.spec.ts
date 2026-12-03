@@ -31,10 +31,18 @@ describe('stat-blocks validateStats', () => {
     expect(result.errors[0].message).toContain('dice');
   });
 
-  it('requires non-optional scalar fields but not optional ones', () => {
-    const { lep, ...noLep } = ork;
-    expect(validateStats(dsa4, noLep).errors.map((e) => e.path)).toEqual(['lep']);
-    expect(validateStats(dsa4, ork).errors).toEqual([]); // asp, gw, size are optional and absent
+  it('requires no field, so an invented enemy needs no source or full stats', () => {
+    expect(validateStats(dsa4, {})).toEqual({ errors: [], unknown: [] });
+    expect(validateStats(dsa4, { lep: 12, special: 'Erfunden.' }).errors).toEqual([]);
+  });
+
+  it('treats null as a missing value', () => {
+    expect(validateStats(dsa4, { lep: null, source: null }).errors).toEqual([]);
+  });
+
+  it('still needs a name for each rule reference and an id for each attack', () => {
+    const result = validateStats(dsa4, { feats: [{ ruleId: 'x' }], attacks: [{ name: 'Biss' }] });
+    expect(result.errors.map((e) => e.path)).toEqual(['attacks[0].id', 'feats[0].name']);
   });
 
   it('treats lists, markdown and groups as empty when missing', () => {

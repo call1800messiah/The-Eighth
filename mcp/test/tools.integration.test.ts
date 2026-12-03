@@ -434,6 +434,13 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
     assert.equal(published.isError, true, 'published enemies are read-only');
   });
 
+  it('creates an invented enemy with no stats at all', async () => {
+    const result = parse(await call('create_enemy', { name: 'Nebelgeist', stats: {} }));
+    assert.equal(result.created.status, 'draft');
+    const read = parse(await call('get_entity', { type: 'enemy', id: result.created.id }));
+    assert.deepEqual(read.stats, {});
+  });
+
   it('refuses a duplicate name unless asked', async () => {
     const duplicate = await call('create_enemy', { name: 'mholuren-krieger', stats: kriegerStats });
     assert.equal(duplicate.isError, true);

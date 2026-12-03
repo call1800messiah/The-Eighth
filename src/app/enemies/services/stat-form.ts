@@ -1,4 +1,4 @@
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup, ValidationErrors } from '@angular/forms';
 import { EnemySchema, FieldDef, RuleRef, Stats, isDice, isRecord } from '@the-eighth/stat-blocks';
 
 import { ConfigService } from '../../core/services/config.service';
@@ -56,15 +56,14 @@ function buildItem(fields: FieldDef[], item: Stats): UntypedFormGroup {
 }
 
 function buildControl(field: FieldDef, value: unknown): AbstractControl {
-  const required = !field.optional ? [Validators.required] : [];
   switch (field.type) {
     case 'number':
-      return new UntypedFormControl(typeof value === 'number' ? value : null, required);
+      return new UntypedFormControl(typeof value === 'number' ? value : null);
     case 'dice':
-      return new UntypedFormControl(typeof value === 'string' ? value : '', [...required, diceValidator]);
+      return new UntypedFormControl(typeof value === 'string' ? value : '', diceValidator);
     case 'text':
     case 'enum':
-      return new UntypedFormControl(typeof value === 'string' ? value : '', required);
+      return new UntypedFormControl(typeof value === 'string' ? value : '');
     case 'markdown':
       return new UntypedFormControl(typeof value === 'string' ? value : '');
     case 'tags':

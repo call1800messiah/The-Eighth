@@ -3,21 +3,18 @@ import { EnemySchema, FieldDef, FieldError, FieldType, REMOVE, Stats, Validation
 
 const TYPES: FieldType[] = ['number', 'dice', 'text', 'enum', 'tags', 'rule_refs', 'markdown', 'group'];
 
-/** Types whose absence means "empty", so they are never required. */
-const ALWAYS_OPTIONAL: FieldType[] = ['tags', 'rule_refs', 'markdown', 'group'];
-
 export interface ValidateOptions {
   /**
-   * For a variant's overrides: nothing is required, null removes a value, and
-   * a repeatable group item needs only its id (or `_remove: true`).
+   * For a variant's overrides: null removes a value, and a repeatable group
+   * item needs only its id (or `_remove: true`).
    */
   partial?: boolean;
 }
 
 /**
- * Checks a stat block against its schema. Lenient about schema changes: a
- * missing optional field is fine, and a key the schema does not know is kept
- * and reported in `unknown`, not as an error.
+ * Checks a stat block against its schema. No field is required: only the
+ * values that are there are checked. Lenient about schema changes: a key the
+ * schema does not know is kept and reported in `unknown`, not as an error.
  */
 export function validateStats(schema: EnemySchema, stats: Stats, options: ValidateOptions = {}): ValidationResult {
   const result: ValidationResult = { errors: [], unknown: [] };
@@ -39,12 +36,7 @@ function checkRecord(fields: FieldDef[], record: Stats, prefix: string, partial:
   for (const field of fields) {
     const path = prefix + field.key;
     const value = record[field.key];
-    if (value === undefined || (partial && value === null)) {
-      if (!partial && !field.optional && !ALWAYS_OPTIONAL.includes(field.type)) {
-        result.errors.push({ path, message: 'is required' });
-      }
-      continue;
-    }
+    if (value === undefined || value === null) continue;
     checkValue(field, value, path, partial, result);
   }
 }

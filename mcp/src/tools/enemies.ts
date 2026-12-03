@@ -191,9 +191,9 @@ export class EnemyRepository {
   // ── Writing drafts ─────────────────────────────────────────────────────
 
   /**
-   * Checks a stat block before it is stored. A base must be complete; a
-   * variant's overrides are checked on their own (null removes, attacks by
-   * id) and then merged with the base, which must be complete too.
+   * Checks a stat block before it is stored. No field is required, only the
+   * given values are checked. A variant's overrides are checked on their own
+   * (null removes, attacks by id) and then merged with the base.
    */
   private async check(schema: EnemySchema, stats: Stats, parentId: string | null): Promise<void> {
     if (parentId) {

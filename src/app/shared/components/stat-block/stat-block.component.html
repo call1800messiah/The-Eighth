@@ -1,3 +1,7 @@
+@if (isEmpty) {
+  <p class="empty">Noch keine Werte.</p>
+}
+
 @if (values.length) {
   <dl class="values">
     @for (cell of values; track cell.field.key) {

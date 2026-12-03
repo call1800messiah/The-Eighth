@@ -96,6 +96,15 @@ describe('EditEnemyComponent', () => {
     expect(enemyService.store).not.toHaveBeenCalled();
   });
 
+  it('saves an invented enemy with nothing but a name', async () => {
+    const component = await create({});
+    component.form.patchValue({ name: 'Nebelgeist' });
+    expect(component.form.valid).toBeTrue();
+    await component.save();
+    expect(component.errors).toEqual([]);
+    expect(enemyService.store).toHaveBeenCalledWith({ name: 'Nebelgeist', category: '', parentId: null, stats: {} }, undefined);
+  });
+
   it('does nothing without a schema', async () => {
     const component = await create({}, null);
     expect(component.schema).toBeNull();

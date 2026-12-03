@@ -18,7 +18,10 @@ export interface FieldDef {
   key: string;
   label?: string;
   type: FieldType;
-  /** A missing value is not an error. Lists, Markdown and groups are always optional. */
+  /**
+   * Ignored: every field may be left empty, so a GM can sketch an enemy
+   * without a source or full stats. Kept so schemas that set it still parse.
+   */
   optional?: boolean;
   /** enum: the choices. */
   values?: string[];

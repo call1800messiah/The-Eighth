@@ -352,7 +352,7 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
 
   server.registerTool('describe_enemy_schema', {
     title: 'Describe enemy stat blocks',
-    description: 'The fields an enemy stat block has in this game system (key, label, type, optional, choices, sub-fields), ' +
+    description: 'The fields an enemy stat block has in this game system (key, label, type, choices, sub-fields), ' +
       'the attribute codes a person can have, and the enemy categories in use. Call this before create_enemy.',
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -373,7 +373,7 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
         markdown: 'Markdown with mention links',
         group: 'a sub-record of "fields"; with "repeat" a list of them, each with a unique "id" you choose (e.g. "biss")',
       },
-      required: 'Fields without "optional" are required, except tags, rule_refs, markdown and group, which may be left out.',
+      required: 'No field is required: leave out what you do not know (e.g. the source of an invented enemy). Each attack needs an id, each rule reference a name.',
       attributeCodes: system.attributeCodes,
       categoriesInUse: await enemies.categories(),
     });

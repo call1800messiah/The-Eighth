@@ -27,19 +27,19 @@
         @switch (field.type) {
           @case ('number') {
             <div class="form-group">
-              <input type="number" step="any" [id]="id" [formControl]="control(group, field.key)" [required]="!field.optional">
-              <label [for]="id">{{field.label || field.key}}{{field.optional ? '' : ' *'}}</label>
+              <input type="number" step="any" [id]="id" [formControl]="control(group, field.key)">
+              <label [for]="id">{{field.label || field.key}}</label>
             </div>
           }
           @case ('enum') {
             <div class="form-group">
-              <select [id]="id" [formControl]="control(group, field.key)" [required]="!field.optional">
+              <select [id]="id" [formControl]="control(group, field.key)">
                 <option value=""></option>
                 @for (value of field.values; track value) {
                   <option [value]="value">{{value}}</option>
                 }
               </select>
-              <label [for]="id">{{field.label || field.key}}{{field.optional ? '' : ' *'}}</label>
+              <label [for]="id">{{field.label || field.key}}</label>
             </div>
           }
           @case ('markdown') {
@@ -67,9 +67,9 @@
           }
           @default {
             <div class="form-group">
-              <input type="text" [id]="id" [formControl]="control(group, field.key)" [required]="!field.optional"
+              <input type="text" [id]="id" [formControl]="control(group, field.key)"
                 [placeholder]="field.type === 'dice' ? 'z.B. 1W6+3' : ''">
-              <label [for]="id">{{field.label || field.key}}{{field.optional ? '' : ' *'}}</label>
+              <label [for]="id">{{field.label || field.key}}</label>
               @if (field.type === 'dice' && control(group, field.key).hasError('dice')) {
                 <span class="field-error">Kein Würfelausdruck (z.B. 1W6+3)</span>
               }

@@ -66,4 +66,13 @@ describe('StatBlockComponent', () => {
     expect(texts('.value dt')).not.toContain('Quelle');
     expect(texts('.source.differs')).toEqual(['Quelle: UdS 146']);
   });
+
+  it('says so when there are no values yet', () => {
+    TestBed.configureTestingModule({ declarations: [StatBlockComponent], schemas: [NO_ERRORS_SCHEMA] });
+    fixture = TestBed.createComponent(StatBlockComponent);
+    fixture.componentRef.setInput('schema', dsa4);
+    fixture.componentRef.setInput('stats', {});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.empty')?.textContent).toContain('Noch keine Werte');
+  });
 });
