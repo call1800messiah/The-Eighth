@@ -7,6 +7,7 @@ import { QuestsService } from '../../services/quests.service';
 import { Quest } from '../../models/quest';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditQuestComponent } from '../edit-quest/edit-quest.component';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -66,12 +67,7 @@ export class QuestListComponent implements OnInit {
 
   private filterQuestsByText(data: [Quest[], string]): Quest[] {
     const [quests, text] = data;
-    const lowText = text.trim().toLowerCase();
-    return quests.filter((quest) => {
-      return text === ''
-        || quest.name.toLowerCase().indexOf(lowText) !== -1
-        || (quest.type && quest.type.toLowerCase().indexOf(lowText) !== -1)
-        || (quest.description && quest.description.toLowerCase().indexOf(lowText) !== -1);
-    });
+    const query = parseFilterQuery(text);
+    return quests.filter((quest) => matchesFilterQuery(query, [quest.name, QuestsService.questTypes[quest.type], quest.description]));
   }
 }

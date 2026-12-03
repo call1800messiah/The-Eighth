@@ -23,4 +23,12 @@ describe('PlaceListComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('filters by query on the name', () => {
+    const gareth = { id: 'a', name: 'Gareth' };
+    const punin = { id: 'b', name: 'Punin' };
+    const ids = (text: string) => (component as any).filterPlacesByText([[gareth, punin], text]).map((p: any) => p.id);
+    expect(ids('gareth | punin')).toEqual(['a', 'b']);
+    expect(ids('-gareth')).toEqual(['b']);
+  });
 });

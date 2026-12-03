@@ -6,6 +6,7 @@ import type { AddableRule } from '../../models';
 import { RulesService } from '../../services/rules.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditRuleComponent } from '../edit-rule/edit-rule.component';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -56,11 +57,8 @@ export class RulesListComponent {
 
 
   private filterRulesByText([rules, text]: [AddableRule[], string]): AddableRule[] {
-    const lowerCaseText = text.toLowerCase();
-    return rules.filter((rule) => {
-      return text === '' || rule.name.toLowerCase().includes(lowerCaseText)
-        || RulesService.ruleTypes[rule.type].label.toLowerCase().includes(lowerCaseText);
-    });
+    const query = parseFilterQuery(text);
+    return rules.filter((rule) => matchesFilterQuery(query, [rule.name, RulesService.ruleTypes[rule.type].label]));
   }
 
 

@@ -14,6 +14,7 @@ import { EditNoteComponent } from '../../../notes/components/edit-note/edit-note
 import { EditFlowComponent } from '../edit-flow/edit-flow.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthUser } from '../../../auth/models/auth-user';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 @Component({
   selector: 'app-flow-view',
@@ -156,34 +157,16 @@ export class FlowViewComponent implements OnInit, OnDestroy {
   }
 
   private filterItems(items: EnrichedFlowItem[], filterText: string): EnrichedFlowItem[] {
-    const text = filterText.trim().toLowerCase();
-    if (!text) {
+    const query = parseFilterQuery(filterText);
+    if (query.length === 0) {
       return items;
     }
 
+    // An item whose entity is gone or hidden has nothing to match, so it
+    // is left out whenever a filter is set, even one that only excludes.
     return items.filter(item => {
-      if (item.type === 'quest' || item.type === 'person' || item.type === 'place' || item.type === 'note') {
-        const entity = (item as any).entity;
-        if (!entity) {
-          return false;
-        }
-        // Search in name/title
-        if (entity.name?.toLowerCase().includes(text)) {
-          return true;
-        }
-        if (entity.title?.toLowerCase().includes(text)) {
-          return true;
-        }
-        // Search in description/content
-        if (entity.description?.toLowerCase().includes(text)) {
-          return true;
-        }
-        if (entity.content?.toLowerCase().includes(text)) {
-          return true;
-        }
-        return false;
-      }
-      return false;
+      const entity = (item as any).entity;
+      return !!entity && matchesFilterQuery(query, [entity.name, entity.title, entity.description, entity.content]);
     });
   }
 }

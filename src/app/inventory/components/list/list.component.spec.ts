@@ -23,4 +23,12 @@ describe('ListComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('filters by query across name and owner', () => {
+    const sword = { id: 'a', name: 'Schwert', character: 'Alrik' };
+    const rope = { id: 'b', name: 'Seil', character: 'Bosper' };
+    const ids = (text: string) => (component as any).filterItems([[sword, rope], text]).map((i: any) => i.id);
+    expect(ids('schwert alrik')).toEqual(['a']);
+    expect(ids('alrik | seil')).toEqual(['a', 'b']);
+  });
 });

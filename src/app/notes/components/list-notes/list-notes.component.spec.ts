@@ -26,6 +26,14 @@ describe('ListNotesComponent', () => {
     expect(component).toBeTruthy();
     expect(component.highlightedNoteId).toBeNull();
   });
+
+  it('filters by query across title, category and content', () => {
+    const rumour = { id: 'a', title: 'Gerücht', category: 'Gardetal', content: 'Die Brücke ist eingestürzt' };
+    const letter = { id: 'b', title: 'Brief', category: 'Gardetal', content: 'Von der Baronin' };
+    const ids = (text: string) => (component as any).filterNotesByText([[rumour, letter], text]).map((n: any) => n.id);
+    expect(ids('gardetal brücke')).toEqual(['a']);
+    expect(ids('gardetal -baronin')).toEqual(['a']);
+  });
 });
 
 

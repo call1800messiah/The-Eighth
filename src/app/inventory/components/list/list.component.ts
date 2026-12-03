@@ -7,6 +7,7 @@ import { InventoryService } from '../../services/inventory.service';
 import { InventoryItem } from '../../models/inventory-item';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditItemComponent } from '../edit-item/edit-item.component';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -59,10 +60,7 @@ export class ListComponent implements OnInit {
 
   private filterItems(data): InventoryItem[] {
     const [items, text] = data;
-    return items.filter((item: InventoryItem) => {
-      return text === ''
-        || item.name.toLowerCase().indexOf(text.toLowerCase()) !== -1
-        || item.character.toLowerCase().indexOf(text.toLowerCase()) !== -1;
-    });
+    const query = parseFilterQuery(text);
+    return items.filter((item: InventoryItem) => matchesFilterQuery(query, [item.name, item.character]));
   }
 }

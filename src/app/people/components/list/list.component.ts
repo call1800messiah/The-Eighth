@@ -7,6 +7,7 @@ import { isDead, type Person } from '../../models/person';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditPersonComponent } from '../edit-person/edit-person.component';
 import { PeopleService } from '../../services/people.service';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -77,16 +78,10 @@ export class ListComponent implements OnInit {
 
   private filterPeopleByText(data: [Person[], string, boolean]): Person[] {
     const [people, text, showDead] = data;
-    const lowText = text.toLowerCase();
-    return people.filter((person) => {
-      return (
-        text === ''
-        || person.name.toLowerCase().indexOf(lowText) !== -1
-        || (person.title && person.title.toLowerCase().indexOf(lowText) !== -1)
-        || (person.race && person.race.toLowerCase().indexOf(lowText) !== -1)
-        || (person.culture && person.culture.toLowerCase().indexOf(lowText) !== -1)
-        || (person.tags && person.tags.find((tag) => tag.toLowerCase().indexOf(lowText) !== -1) !== undefined)
-      ) && (!isDead(person) || showDead);
-    });
+    const query = parseFilterQuery(text);
+    return people.filter((person) => (
+      matchesFilterQuery(query, [person.name, person.title, person.race, person.culture, ...(person.tags ?? [])])
+      && (!isDead(person) || showDead)
+    ));
   }
 }
