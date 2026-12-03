@@ -67,6 +67,18 @@ The issue text is the spec; this note records the decisions made on top of it.
 3. **NPC from enemy + mentions + review queue.**
 4. **MCP:** schema, search/get, create enemy/variant/NPC, update_draft.
 
+## For the multi-campaign plan
+
+The issue asks to note these in `claude/the-eighth-multi-campaign-plan.md`,
+which is not in this repository; they are kept here until it is:
+
+- **PR 1 (`game_systems`):** move `rules_config.enemy_schema` (and the health
+  thresholds) to `game_systems`. The MCP server's `EnemyRepository.gameSystem()`
+  currently takes the single `rules_config` row.
+- **PR 2 (campaigns):** `enemies` gets `campaign_id`, with the generated
+  policies and leak test. Enemies stay per campaign (no shared bestiary in v1).
+- **PR 5 (MCP):** the enemy tools respect the campaign scope.
+
 ## Left to the builder
 
 The exact visual layout of the compact stat block; naming of components.

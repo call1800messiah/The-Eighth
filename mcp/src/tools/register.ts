@@ -14,13 +14,15 @@ import {
   ToolError,
 } from './entities.js';
 import { parseDateInput, formatDateColumns } from '../calendar/dates.js';
+import type { EnemyRepository } from './enemies.js';
+import type { Stats } from '../stat-blocks/index.js';
 import { FILTER_OPS, MAX_LIMIT, type QueryReader } from './query.js';
 
 const MARKDOWN_NOTE =
-  'Markdown. Refer to existing people, places, quests and notes with mention links exactly as search_entities returns them, ' +
+  'Markdown. Refer to existing people, places, quests, notes and enemies with mention links exactly as search_entities returns them, ' +
   'e.g. [Alrik](mention:person/<uuid>); the app turns them into links and backlinks.';
 
-export const INSTRUCTIONS = `This server is a tabletop RPG campaign ("TheEighth"). It lets you read everything in the campaign, and add new people, places and quests as drafts.
+export const INSTRUCTIONS = `This server is a tabletop RPG campaign ("TheEighth"). It lets you read everything in the campaign, and add new people, places, quests and enemies as drafts.
 
 Reading:
 - To look up one person, place, quest or note, use search_entities and get_entity. They also give you mention links.
@@ -31,9 +33,27 @@ Writing:
 - Everything you create is a draft. Only GMs and you can see drafts until a GM approves them in the app's review queue. Tell the user that, and give them the review link from the tool result.
 - You can change only your own drafts (update_draft, link_entities). Published entities are read-only for you; if one should change, say so to the user.
 - Give birth and death as "3. Praios 1010 BF", "Phex 1027 BF" or "1010 BF"; an empty value clears the date.
-- Write in the language of the existing entries (usually German), in Markdown. Keep the GM's facts; mark your own inventions as suggestions where it matters.`;
+- Write in the language of the existing entries (usually German), in Markdown. Keep the GM's facts; mark your own inventions as suggestions where it matters.
+
+Enemies (GM-only stat blocks for fights):
+- Call describe_enemy_schema first: the fields of a stat block depend on the game system. Dice are written like 16+1W6 or 1W6+3.
+- search_entities and get_entity read enemies like other entities; get_entity returns the resolved stat block, and for a variant also its base and overrides.
+- create_enemy creates a base, or with parent_id a variant that stores only what differs: values replace the base's, null removes one, attacks (and other repeatable groups) change by their id, and {"id": "...", "_remove": true} drops one. Variants have no variants.
+- create_person_from_enemy creates a draft NPC with the enemy's values (attributes, linked feats, the rest as combat values). It is a copy, not linked to the enemy.
+- Players never see enemies; in texts they see only the label of an enemy mention.`;
 
 const id = z.string().uuid();
+
+/** A stat block or a variant's overrides; checked against the schema by the repository. */
+const statsInput = z.record(z.string(), z.unknown());
+
+/** Every string in a stat block, for the mention check. */
+function markdownIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(markdownIn);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(markdownIn);
+  return [];
+}
 const draftType = z.enum(['person', 'place', 'quest']);
 
 const markdown = (what: string) => z.string().max(20000).describe(`${what} ${MARKDOWN_NOTE}`);
@@ -114,7 +134,7 @@ function texts(fields: Record<string, unknown>, infos: Infos | undefined): strin
 }
 
 
-export function createMcpServer(repo: EntityRepository, reader: QueryReader): McpServer {
+export function createMcpServer(repo: EntityRepository, reader: QueryReader, enemies: EnemyRepository): McpServer {
   const server = new McpServer(
     { name: 'the-eighth', version: '0.1.0' },
     { instructions: INSTRUCTIONS },
@@ -141,7 +161,7 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader): Mc
 
   server.registerTool('search_entities', {
     title: 'Search the campaign',
-    description: 'Finds people, places, quests and notes by name (notes also by content). Call this before creating anything, ' +
+    description: 'Finds people, places, quests, notes and enemies by name (notes also by content). Call this before creating anything, ' +
       'and to get mention links for entities you refer to. Results include drafts.',
     inputSchema: {
       query: z.string().min(1).max(200).describe('Name or part of it.'),
@@ -155,14 +175,16 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader): Mc
 
   server.registerTool('get_entity', {
     title: 'Read an entity',
-    description: 'Everything about one person, place, quest or note: fields, text sections (Markdown), and links to related entities. ' +
-      'For a person also tags, attributes, advantages, disadvantages, feats, skills, spells, cantrips and liturgies.',
+    description: 'Everything about one person, place, quest, note or enemy: fields, text sections (Markdown), and links to related entities. ' +
+      'For a person also tags, attributes, advantages, disadvantages, feats, skills, spells, cantrips and liturgies. ' +
+      'For an enemy the resolved stat block; for a variant also its base, its overrides and which values differ.',
     inputSchema: {
       type: z.enum(ENTITY_TYPES),
       id,
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, ({ type, id: entityId }) => run(async () => text(formatDateColumns(await repo.get(type, entityId)))));
+  }, ({ type, id: entityId }) => run(async () =>
+    text(type === 'enemy' ? await enemies.get(entityId) : formatDateColumns(await repo.get(type, entityId)))));
 
   server.registerTool('describe', {
     title: 'Describe the campaign database',
@@ -277,11 +299,14 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader): Mc
   server.registerTool('update_draft', {
     title: 'Change one of your drafts',
     description: 'Changes fields or text sections of a draft you created. Only the given fields change; ' +
-      'a text section given as "" is removed. Published entities cannot be changed.',
+      'a text section given as "" is removed. Published entities cannot be changed. ' +
+      'For an enemy: name, category and stats (stats replaces the whole stored stat block, for a variant its overrides).',
     inputSchema: {
-      type: draftType,
+      type: z.enum(['person', 'place', 'quest', 'enemy']),
       id,
       name: z.string().min(1).max(200).optional(),
+      category: z.string().max(100).nullable().optional().describe('Enemy only: category such as "Fußvolk".'),
+      stats: statsInput.optional().describe('Enemy only: the new stat block (a variant: its overrides), see describe_enemy_schema.'),
       fields: z.object({
         ...personFields,
         ...placeFields,
@@ -291,7 +316,17 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader): Mc
       infos: infoShape(['appearance', 'background', 'character', 'goals', 'reward', 'note']).describe('Text sections to replace.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-  }, ({ type, id: draftId, name, fields = {}, infos }) => run(async () => {
+  }, ({ type, id: draftId, name, category, stats, fields = {}, infos }) => run(async () => {
+    if (type === 'enemy') {
+      if (Object.keys(fields).length || infos) {
+        return error('An enemy has no fields or infos here; change name, category or stats.');
+      }
+      const warnings = await enemies.updateDraft(draftId, { name, category, stats: stats as Stats | undefined });
+      return text({ updated: { type, id: draftId }, url: enemies.url(draftId), ...(warnings.length ? { warning: warnings.join(' ') } : {}) });
+    }
+    if (category !== undefined || stats !== undefined) {
+      return error(`category and stats are for enemies; a ${type} has neither.`);
+    }
     const allowed: Record<string, string[]> = {
       person: Object.keys(personFields),
       place: [...Object.keys(placeFields), 'type'],
@@ -312,6 +347,90 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader): Mc
       updated: { type, id: draftId },
       url: repo.url(type, draftId),
       ...(unknown.length ? { warning: `These mention links point at nothing: ${unknown.join(', ')}.` } : {}),
+    });
+  }));
+
+  server.registerTool('describe_enemy_schema', {
+    title: 'Describe enemy stat blocks',
+    description: 'The fields an enemy stat block has in this game system (key, label, type, optional, choices, sub-fields), ' +
+      'the attribute codes a person can have, and the enemy categories in use. Call this before create_enemy.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, () => run(async () => {
+    const system = await enemies.gameSystem();
+    if (!system.schema) {
+      return text('This game system has no enemy stat block schema yet, so there are no enemies. Tell the GM.');
+    }
+    return text({
+      fields: system.schema.fields,
+      types: {
+        number: 'a number',
+        dice: 'a dice expression with W or d, e.g. 16+1W6, 2W6+6, 1d20-2',
+        text: 'short text, e.g. GS 4/5/20',
+        enum: 'one of "values"',
+        tags: 'a list of short strings',
+        rule_refs: 'a list of { "ruleId"?: uuid of a rule of "category" (find with query on rules), "name": string }; name alone if the rule is not in the campaign',
+        markdown: 'Markdown with mention links',
+        group: 'a sub-record of "fields"; with "repeat" a list of them, each with a unique "id" you choose (e.g. "biss")',
+      },
+      required: 'Fields without "optional" are required, except tags, rule_refs, markdown and group, which may be left out.',
+      attributeCodes: system.attributeCodes,
+      categoriesInUse: await enemies.categories(),
+    });
+  }));
+
+  server.registerTool('create_enemy', {
+    title: 'Create an enemy (draft)',
+    description: 'Adds an enemy stat block as a draft for GM review. Call describe_enemy_schema first, and search_entities to avoid duplicates. ' +
+      'With parent_id it is a variant of that enemy: stats then holds only what differs (null removes a value; attacks change, ' +
+      'get added or get removed by id with {"id": "...", "_remove": true}). Invalid stats are refused with the field that is wrong.',
+    inputSchema: {
+      name: z.string().min(1).max(200),
+      category: z.string().max(100).nullable().optional().describe('Grouping such as "Fußvolk" or "Spezialgegner"; reuse the spelling in use.'),
+      stats: statsInput.describe('The stat block, keyed by the schema fields (a variant: its overrides).'),
+      parent_id: id.optional().describe('Make it a variant of this (base) enemy.'),
+      allow_duplicate: z.boolean().optional().describe('Create even though one with the same name exists.'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, ({ name, category, stats, parent_id, allow_duplicate }) => run(async () => {
+    if (!allow_duplicate) {
+      const same = await enemies.sameName(name);
+      if (same.length) {
+        return error(`An enemy named "${name}" already exists:\n${JSON.stringify(same, null, 2)}\n` +
+          'Use it, or make a variant of it with parent_id. If this really is a different one, call again with allow_duplicate: true.');
+      }
+    }
+    const { id: newId, warnings } = await enemies.createDraft({ name, category, stats: stats as Stats, parentId: parent_id });
+    const unknown = await repo.unknownMentions(markdownIn(stats));
+    return text({
+      created: { type: 'enemy', id: newId, name, status: 'draft', ...(parent_id ? { variantOf: parent_id } : {}) },
+      mention: `[${name}](mention:enemy/${newId})`,
+      url: enemies.url(newId),
+      review: `A GM approves or discards it at ${repo.reviewUrl}`,
+      ...(warnings.length || unknown.length ? {
+        warning: [...warnings, ...(unknown.length ? [`These mention links point at nothing: ${unknown.join(', ')}.`] : [])].join(' '),
+      } : {}),
+    });
+  }));
+
+  server.registerTool('create_person_from_enemy', {
+    title: 'Create an NPC from an enemy (draft)',
+    description: 'Creates a draft person with the enemy\'s resolved stat block: numbers that are attributes (LE, AU, RS, ...) become attributes, ' +
+      'feats that link a rule become feats, everything else (attacks, dice, special rules, source) becomes the person\'s combat values. ' +
+      'The person is a copy and is not linked to the enemy. Give it its own name if it is a particular individual.',
+    inputSchema: {
+      enemy_id: id,
+      name: z.string().min(1).max(200).optional().describe('Name of the person. Default: the enemy\'s name.'),
+      special_as_info: z.boolean().optional().describe('Put the Markdown fields (special rules) into a note on the person page instead of the combat values.'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, ({ enemy_id, name, special_as_info }) => run(async () => {
+    const person = await enemies.createPerson(enemy_id, name, !!special_as_info);
+    return text({
+      created: { type: 'person', id: person.id, name: person.name, status: 'draft' },
+      mention: `[${person.name}](mention:person/${person.id})`,
+      url: enemies.personUrl(person.id),
+      review: `A GM approves or discards it at ${repo.reviewUrl}`,
     });
   }));
 

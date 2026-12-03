@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * useful message instead of a bare policy violation.
  */
 
-export const ENTITY_TYPES = ['person', 'place', 'quest', 'note'] as const;
+export const ENTITY_TYPES = ['person', 'place', 'quest', 'note', 'enemy'] as const;
 export type EntityType = typeof ENTITY_TYPES[number];
 export type DraftType = Exclude<EntityType, 'note'>;
 
@@ -16,6 +16,7 @@ const TABLES: Record<EntityType, string> = {
   place: 'places',
   quest: 'quests',
   note: 'notes',
+  enemy: 'enemies',
 };
 
 const PATHS: Record<EntityType, string> = {
@@ -23,6 +24,7 @@ const PATHS: Record<EntityType, string> = {
   place: '/places/',
   quest: '/quests/',
   note: '/notes?note=',
+  enemy: '/enemies/',
 };
 
 /** Info box kinds as stored (info_type enum) and how the app labels them. */
@@ -110,7 +112,7 @@ export interface SearchHit {
 export class ToolError extends Error {}
 
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
-const MENTION = new RegExp(`\\]\\(mention:(person|place|quest|note)\\/(${UUID})\\)`, 'g');
+const MENTION = new RegExp(`\\]\\(mention:(person|place|quest|note|enemy)\\/(${UUID})\\)`, 'g');
 
 export function mentionLink(type: EntityType, id: string, name: string): string {
   return `[${name.replace(/\s+/g, ' ').trim().replace(/([\\[\]])/g, '\\$1')}](mention:${type}/${id})`;
@@ -224,6 +226,15 @@ export class EntityRepository {
           return (data ?? []).map(row => ({
             type, id: row.id, name: row.name, status: row.status,
             detail: `${QUEST_TYPES[row.type as keyof typeof QUEST_TYPES] ?? row.type}${row.completed ? ', abgeschlossen' : ''}`,
+            mention: mentionLink(type, row.id, row.name),
+          }));
+        }
+        case 'enemy': {
+          const { data, error } = await db.from('enemies').select('id, name, category, parent_id, status').ilike('name', pattern).order('name').limit(limit);
+          if (error) failure(error, 'Searching enemies');
+          return (data ?? []).map(row => ({
+            type, id: row.id, name: row.name, status: row.status,
+            detail: [row.category, row.parent_id ? 'Variante' : null].filter(Boolean).join(', ') || undefined,
             mention: mentionLink(type, row.id, row.name),
           }));
         }
@@ -505,6 +516,7 @@ const FIELDS: Record<EntityType, string[]> = {
   place: ['id', 'name', 'type', 'inhabitants', 'status', 'created_at'],
   quest: ['id', 'name', 'type', 'description', 'completed', 'status', 'created_at'],
   note: ['id', 'title', 'category', 'content', 'created_at', 'modified_at'],
+  enemy: ['id', 'name', 'category', 'parent_id', 'status', 'created_at'],
 };
 
 function pick(row: Record<string, unknown>, keys: string[]): Record<string, unknown> {
