@@ -23,4 +23,12 @@ describe('QuestListComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('filters by query across name, type and description', () => {
+    const rescue = { id: 'a', name: 'Die Entführung', type: 'Hauptquest', description: 'Rettet die Baronin' };
+    const errand = { id: 'b', name: 'Botengang', type: 'Nebenquest', description: 'Ein Brief an die Baronin' };
+    const ids = (text: string) => (component as any).filterQuestsByText([[rescue, errand], text]).map((q: any) => q.id);
+    expect(ids('hauptquest baronin')).toEqual(['a']);
+    expect(ids('baronin -brief')).toEqual(['a']);
+  });
 });

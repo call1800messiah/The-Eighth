@@ -23,4 +23,12 @@ describe('ListComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('filters by query across name and description', () => {
+    const slayer = { id: 'a', name: 'Drachentöter', description: 'Einen Drachen besiegt' };
+    const digger = { id: 'b', name: 'Goldgräber', description: 'Drachengold gefunden' };
+    const ids = (text: string) => (component as any).filterAchievements([[slayer, digger], text]).map((a: any) => a.id);
+    expect(ids('drachen besiegt')).toEqual(['a']);
+    expect(ids('drachen -gold')).toEqual(['a']);
+  });
 });

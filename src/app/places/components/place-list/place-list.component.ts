@@ -7,6 +7,7 @@ import type { Place } from '../../models/place';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditPlaceComponent } from '../edit-place/edit-place.component';
 import { PlaceService } from '../../services/place.service';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -59,9 +60,7 @@ export class PlaceListComponent implements OnInit {
 
   private filterPlacesByText(data): Place[] {
     const [places, text] = data;
-    return places.filter((place) => {
-      return text === ''
-        || place.name.toLowerCase().indexOf(text.toLowerCase()) !== -1;
-    });
+    const query = parseFilterQuery(text);
+    return places.filter((place) => matchesFilterQuery(query, [place.name]));
   }
 }

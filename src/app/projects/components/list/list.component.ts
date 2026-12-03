@@ -8,6 +8,7 @@ import { Project } from '../../models/project';
 import { ProjectService } from '../../services/project.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditProjectComponent } from '../edit-project/edit-project.component';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -63,14 +64,14 @@ export class ListComponent implements OnInit {
 
   private filterProjectsByText(data): [Project[], boolean] {
     const [projects, text, showCompleted] = data;
-    return [projects.filter((project) => {
-      return text === ''
-        || project.name.toLowerCase().indexOf(text.toLowerCase()) !== -1
-        || project.interval.toLowerCase().indexOf(text.toLowerCase()) !== -1
-        || project.benefit.toLowerCase().indexOf(text.toLowerCase()) !== -1
-        || project.requirements.some((requirement) => requirement.skill.toLowerCase().indexOf(text.toLowerCase()) !== -1)
-        || project.milestones.some((milestone) => milestone.description.toLowerCase().indexOf(text.toLowerCase()) !== -1);
-    }), showCompleted];
+    const query = parseFilterQuery(text);
+    return [projects.filter((project) => matchesFilterQuery(query, [
+      project.name,
+      project.interval,
+      project.benefit,
+      ...project.requirements.map((requirement) => requirement.skill),
+      ...project.milestones.map((milestone) => milestone.description),
+    ])), showCompleted];
   }
 
 

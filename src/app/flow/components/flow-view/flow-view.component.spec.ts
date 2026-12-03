@@ -71,4 +71,24 @@ describe('FlowViewComponent', () => {
     component.removeItem('item1');
     expect(flowServiceSpy.removeItem).toHaveBeenCalledWith('flow1', 'item1');
   });
+
+  describe('filter', () => {
+    const person = { id: 'i1', type: 'person', entity: { name: 'Alrik', description: 'Ritter aus Gareth' } };
+    const note = { id: 'i2', type: 'note', entity: { title: 'Gerücht', content: 'Gareth brennt' } };
+    const missing = { id: 'i3', type: 'quest', entity: null };
+    const ids = (text: string) => (component as any).filterItems([person, note, missing], text).map((i: any) => i.id);
+
+    it('keeps every item, even without an entity, when the filter is empty', () => {
+      expect(ids('  ')).toEqual(['i1', 'i2', 'i3']);
+    });
+
+    it('filters by query across the entity fields', () => {
+      expect(ids('gareth ritter')).toEqual(['i1']);
+      expect(ids('alrik | gerücht')).toEqual(['i1', 'i2']);
+    });
+
+    it('hides items without an entity whenever a filter is set', () => {
+      expect(ids('-alrik')).toEqual(['i2']);
+    });
+  });
 });

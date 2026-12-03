@@ -23,4 +23,12 @@ describe('RulesListComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('filters by query across name and type label', () => {
+    const luck = { id: 'a', name: 'Glück', type: 'advantage' };
+    const spark = { id: 'b', name: 'Funkenflug', type: 'cantrip' };
+    const ids = (text: string) => (component as any).filterRulesByText([[luck, spark], text]).map((r: any) => r.id);
+    expect(ids('vorteile glück')).toEqual(['a']);
+    expect(ids('glück | funken')).toEqual(['a', 'b']);
+  });
 });
