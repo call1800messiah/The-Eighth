@@ -1,6 +1,4 @@
-import { Component, Input, OnChanges, ChangeDetectionStrategy, SimpleChanges, inject } from '@angular/core';
-import { combineLatest, from, Observable } from 'rxjs';
-import { map, shareReplay } from 'rxjs/operators';
+import { Component, Input, OnChanges, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import type { Attribute, EditAttributeProps } from '../../models';
 import type { AllowedAttribute } from '../../../rules';
@@ -22,42 +20,28 @@ export class BarAttributesComponent implements OnChanges {
   private popover = inject(PopoverService);
   private rulesService = inject(RulesService);
 
-  @Input() attributeValues$: Observable<Attribute[]>;
+  @Input() attributeValues: Attribute[] = [];
   @Input() canEdit: boolean;
   @Input() altCollection: null | string;
   @Input() personId: string;
-  allowedAttributes$: Observable<AllowedAttribute[]>;
-  attributes$: Observable<Attribute[]>;
+  /** The attributes shown as bars, in the order the rules give. */
+  bars: Attribute[] = [];
+  private barAttributes: AllowedAttribute[] = [];
 
   constructor() {
-    this.allowedAttributes$ = from(this.rulesService.getRulesConfig()).pipe(
-      map((rules) => rules.allowedAttributes),
-      // Replayed synchronously, so a new attribute stream renders at once
-      // instead of blanking the bars until the promise settles again.
-      shareReplay(1),
-    );
+    this.rulesService.getRulesConfig().then((rules) => {
+      // Sorted as a copy: the rules config is shared app-wide.
+      this.barAttributes = [...(rules.allowedAttributes || [])]
+        .sort(UtilService.orderByOrder)
+        .filter((attribute) => attribute.displayStyle === 'bar');
+      this.updateBars();
+    });
   }
 
-  // The combat view passes a new stream whenever a combatant changes and keeps
-  // this component, so the stream is re-read on every change, not just once.
-  ngOnChanges(changes: SimpleChanges) {
-    if (!changes['attributeValues$']) {
-      return;
-    }
-    this.attributes$ = combineLatest([
-      this.attributeValues$,
-      this.allowedAttributes$,
-    ]).pipe(
-      map(([attributes, allowed]) => {
-        return allowed.sort(UtilService.orderByOrder).reduce((acc,attribute) => {
-          const attValues = attributes.find((att) => att.type === attribute.shortCode);
-          if (attribute.displayStyle === 'bar' && attValues) {
-            acc.push(attValues);
-          }
-          return acc;
-        }, []);
-      })
-    );
+  // The combat view keeps this component across realtime updates and only
+  // swaps the input, so the bars are rebuilt on every change.
+  ngOnChanges() {
+    this.updateBars();
   }
 
 
@@ -70,5 +54,17 @@ export class BarAttributesComponent implements OnChanges {
         altCollection: this.altCollection,
       });
     }
+  }
+
+
+  private updateBars() {
+    const attributes = this.attributeValues || [];
+    this.bars = this.barAttributes.reduce((acc: Attribute[], allowed) => {
+      const values = attributes.find((att) => att.type === allowed.shortCode);
+      if (values) {
+        acc.push(values);
+      }
+      return acc;
+    }, []);
   }
 }

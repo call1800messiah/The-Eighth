@@ -6,7 +6,7 @@
       [personId]="person.id"
     ></app-attributes>
     <app-bar-attributes
-      [attributeValues$]="attributes$"
+      [attributeValues]="person.attributes || []"
       [canEdit]="isOwnerOrCan('editHitPoints')"
       [personId]="person.id"
       >
