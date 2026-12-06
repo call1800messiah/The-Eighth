@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { combineLatest, from, Observable } from 'rxjs';
-import { map, take } from 'rxjs/operators';
+import { combineLatest, from, Observable, of } from 'rxjs';
+import { catchError, map, take } from 'rxjs/operators';
 
 import type { Combatant } from '../models/combatant';
 import type { Person } from '../../people';
@@ -88,6 +88,9 @@ export class CombatService {
     if (!this.combatants$) {
       this.combatants$ = combineLatest([
         this.peopleService.getPeople(),
+        // The rules only add the details of each state; if they fail to load,
+        // the combatants are still listed, with their states' names alone.
+        from(this.rulesService.getRulesConfig()).pipe(catchError(() => of(null as Rules))),
         this.realtime.watch<any>(
           'combatants',
           query => query.select('*, combatant_attributes(*), combatant_states(*)'),
@@ -95,7 +98,7 @@ export class CombatService {
           ['combatant_attributes', 'combatant_states'],
         ),
       ]).pipe(
-        map(([people, fighters]) => this.transformCombatants(people, fighters)),
+        map(([people, rules, fighters]) => this.transformCombatants(people, rules, fighters)),
       );
     }
     return this.combatants$;
@@ -211,7 +214,8 @@ export class CombatService {
   }
 
 
-  private transformCombatants(people: Person[], fighters: any[]): Combatant[] {
+  private transformCombatants(people: Person[], rules: Rules, fighters: any[]): Combatant[] {
+    const statesByName = new Map((rules?.states || []).map((state) => [state.name, state]));
     return fighters.map(row => {
       const person = row.person_id ? people.find((p) => p.id === row.person_id) : undefined;
       const attrs = (row.combatant_attributes || []).map((a: any) => ({
@@ -219,15 +223,16 @@ export class CombatService {
         current: a.current,
         max: a.max,
       }));
-      const states = (row.combatant_states || []).map((s: any) => ({
-        name: s.state,
-        modifiers: [],
-      }));
+      // Only the state's name is stored; its modifiers and link are in the rules.
+      const states: CombatState[] = (row.combatant_states || []).map((s: any) =>
+        // Copied, so no combatant shares an object with the rules config.
+        ({ ...(statesByName.get(s.state) ?? { name: s.state, modifiers: [] }) }),
+      );
 
       return {
         id: row.id,
         active: row.active,
-        attributes: from([person?.attributes || attrs]),
+        attributes: person?.attributes || attrs,
         initiative: row.initiative,
         name: row.name || null,
         person: person || undefined,

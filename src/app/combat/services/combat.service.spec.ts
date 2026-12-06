@@ -17,6 +17,8 @@ describe('CombatService', () => {
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
   let mockPeople: any;
   let people$: BehaviorSubject<any[]>;
+  let rules: any;
+  let mockRules: any;
 
   const mockPeopleList = [
     { id: 'p1', name: 'Alice', attributes: [{ type: 'lep', current: 30, max: 30 }] },
@@ -30,10 +32,20 @@ describe('CombatService', () => {
     mockPeople = {
       getPeople: jasmine.createSpy('getPeople').and.returnValue(people$),
     };
-    const mockRules = {
-      getRulesConfig: jasmine.createSpy('getRulesConfig').and.returnValue(
-        Promise.resolve({ edition: 5, allowedAttributes: [{ shortCode: 'lep' }] })
-      ),
+    rules = {
+      edition: 5,
+      allowedAttributes: [{ shortCode: 'lep' }],
+      states: [
+        {
+          name: 'Schmerz I',
+          exclusive: true,
+          link: 'https://example.org/schmerz',
+          modifiers: [{ target: 'alle Proben', value: -1 }, { target: 'GS', value: -1 }],
+        },
+      ],
+    };
+    mockRules = {
+      getRulesConfig: jasmine.createSpy('getRulesConfig').and.callFake(() => Promise.resolve(rules)),
     };
 
     TestBed.configureTestingModule({
@@ -84,12 +96,9 @@ describe('CombatService', () => {
     it('should transform combatant attributes', (done) => {
       service.getCombatants().subscribe(combatants => {
         expect(combatants.length).toBe(1);
-        // attributes is an Observable, subscribe to it
-        combatants[0].attributes.subscribe(attrs => {
-          // When person is linked, uses person attributes
-          expect(attrs).toBeDefined();
-          done();
-        });
+        // When a person is linked, their own attributes are shown
+        expect(combatants[0].attributes).toEqual([{ type: 'lep', current: 30, max: 30 }]);
+        done();
       });
 
       mockRealtime.emitRows('combatants', [{
@@ -99,7 +108,7 @@ describe('CombatService', () => {
       }]);
     });
 
-    it('should transform combatant states with name mapping', (done) => {
+    it('should keep a state that is not in the rules, without modifiers', (done) => {
       service.getCombatants().subscribe(combatants => {
         expect(combatants[0].states).toBeDefined();
         expect(combatants[0].states.length).toBe(1);
@@ -112,6 +121,60 @@ describe('CombatService', () => {
         id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 5,
         combatant_attributes: [],
         combatant_states: [{ state: 'stunned' }],
+      }]);
+    });
+
+    // Only the state's name is stored; its modifiers and link come from the
+    // rules, as they did when Firestore kept the whole state object.
+    it('should take the modifiers and link of a state from the rules', (done) => {
+      service.getCombatants().subscribe(combatants => {
+        expect(combatants[0].states).toEqual([{
+          name: 'Schmerz I',
+          exclusive: true,
+          link: 'https://example.org/schmerz',
+          modifiers: [{ target: 'alle Proben', value: -1 }, { target: 'GS', value: -1 }],
+        }]);
+        expect(combatants[0].states[0]).not.toBe(rules.states[0]);
+        done();
+      });
+
+      mockRealtime.emitRows('combatants', [{
+        id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 5,
+        combatant_attributes: [],
+        combatant_states: [{ state: 'Schmerz I' }],
+      }]);
+    });
+
+    // rules.json only adds the state details; without it the combat view
+    // must still list everyone.
+    it('should still list combatants when the rules fail to load', (done) => {
+      mockRules.getRulesConfig.and.returnValue(Promise.reject(new Error('404')));
+      service.getCombatants().subscribe({
+        next: combatants => {
+          expect(combatants.map(c => c.name)).toEqual(['Goblin']);
+          expect(combatants[0].states).toEqual([{ name: 'Schmerz I', modifiers: [] }]);
+          done();
+        },
+        error: done.fail,
+      });
+
+      mockRealtime.emitRows('combatants', [{
+        id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 5,
+        combatant_attributes: [],
+        combatant_states: [{ state: 'Schmerz I' }],
+      }]);
+    });
+
+    it('should show its own attributes for a combatant without a person', (done) => {
+      service.getCombatants().subscribe(combatants => {
+        expect(combatants[0].attributes).toEqual([{ type: 'lep', current: 12, max: 30 }]);
+        done();
+      });
+
+      mockRealtime.emitRows('combatants', [{
+        id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 5,
+        combatant_attributes: [{ id: 'a1', combatant_id: 'c1', type: 'lep', current: 12, max: 30 }],
+        combatant_states: [],
       }]);
     });
 
