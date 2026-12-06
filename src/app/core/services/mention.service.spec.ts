@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
 
 import { MentionService, MentionTarget } from './mention.service';
 import { CalendarService } from '../calendar/calendar.service';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
 import { RealtimeService } from './supabase-realtime.service';
 import { createMockQueryBuilder } from '../../testing/supabase-test-helpers';
 
@@ -20,6 +21,7 @@ describe('MentionService', () => {
   let service: MentionService;
   let api: any;
   let realtime: any;
+  let user$: BehaviorSubject<any>;
   let tables: Record<string, any[]>;
 
   beforeEach(() => {
@@ -47,10 +49,12 @@ describe('MentionService', () => {
       })),
     };
 
+    user$ = new BehaviorSubject<any>({ id: 'gm', isGM: true });
     TestBed.configureTestingModule({
       providers: [
         MentionService,
         { provide: ApiService, useValue: api },
+        { provide: AuthService, useValue: { user$: user$ } },
         { provide: RealtimeService, useValue: realtime },
         { provide: CalendarService, useValue: { format: (date: any) => date ? `${date.day} BF` : '' } },
       ],
@@ -179,6 +183,15 @@ describe('MentionService', () => {
     call.args[1](query);
     expect(query.eq).toHaveBeenCalledWith('entity_type', 'place');
     expect(query.eq).toHaveBeenCalledWith('entity_id', 'p1');
+  });
+
+  it('does not watch enemies for players, and starts when the GM role arrives', async () => {
+    user$.next({ id: 'p1' });
+    const targets$ = service.getTargets();
+    expect((await firstValueFrom(targets$)).some(t => t.entityType === 'enemy')).toBeFalse();
+    expect(realtime.watch.calls.allArgs().some((args: any[]) => args[0] === 'enemies')).toBeFalse();
+    user$.next({ id: 'p1', isGM: true });
+    expect((await firstValueFrom(targets$)).some(t => t.entityType === 'enemy')).toBeTrue();
   });
 
   it('lists an enemy whose stat block mentions the entity as a backlink', async () => {

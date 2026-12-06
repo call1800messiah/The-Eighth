@@ -110,27 +110,33 @@ describe('EnemyService', () => {
       { name: 'Abishai', category: null, stats: { lep: 1 }, parent_id: 'krieger' }, 'enemies', undefined);
   });
 
-  it('deletes the variants before the base', async () => {
-    setUp([{ enemy_schema: dsa4 }]);
-    const [base] = await enemies();
-    expect(await service.delete(base, 'delete')).toBeTrue();
-    expect(data.delete.calls.allArgs()).toEqual([['schamane', 'enemies'], ['krieger', 'enemies']]);
-  });
-
-  it('flattens variants into standalone enemies with their resolved stats', async () => {
+  it('deletes a base and its variants in one call', async () => {
     setUp([{ enemy_schema: dsa4 }]);
     const [base, variant] = await enemies();
-    await service.delete(base, 'flatten');
-    expect(data.store).toHaveBeenCalledWith({ parent_id: null, stats: variant.stats }, 'enemies', 'schamane');
-    expect(data.delete.calls.allArgs()).toEqual([['krieger', 'enemies']]);
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: null }));
+    expect(await service.delete(base, 'delete')).toBeTrue();
+    expect(api.rpc).toHaveBeenCalledWith('delete_enemy', {
+      p_id: 'krieger', p_variants: [{ id: 'schamane', stats: variant.stats }], p_flatten: false,
+    });
+    expect(data.delete).not.toHaveBeenCalled();
   });
 
-  it('keeps the base when a variant cannot be dealt with', async () => {
+  it('flattens variants with their resolved stats', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const [base, variant] = await enemies();
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: null }));
+    await service.delete(base, 'flatten');
+    expect(api.rpc).toHaveBeenCalledWith('delete_enemy', {
+      p_id: 'krieger', p_variants: [{ id: 'schamane', stats: variant.stats }], p_flatten: true,
+    });
+  });
+
+  it('reports a refused delete', async () => {
     setUp([{ enemy_schema: dsa4 }]);
     const [base] = await enemies();
-    data.delete.and.returnValue(Promise.resolve(false));
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: { code: '40001', message: 'changed' } }));
+    spyOn(console, 'error');
     expect(await service.delete(base, 'delete')).toBeFalse();
-    expect(data.delete).toHaveBeenCalledTimes(1);
   });
 
   it('creates an NPC from the resolved stat block in one call', async () => {

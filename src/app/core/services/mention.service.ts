@@ -5,6 +5,7 @@ import { catchError, distinctUntilChanged, map, shareReplay, switchMap } from 'r
 import { CalendarService } from '../calendar/calendar.service';
 import { readDate } from '../calendar/date-columns';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
 import { RealtimeService } from './supabase-realtime.service';
 import type { MentionResolution, MentionResolver } from '../../shared/markdown/markdown-renderer';
 import {
@@ -63,6 +64,7 @@ interface MentionRow {
 })
 export class MentionService {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
   private realtime = inject(RealtimeService);
   private calendar = inject(CalendarService);
 
@@ -101,8 +103,13 @@ export class MentionService {
         watchNames('places', 'place'),
         watchNames('quests', 'quest'),
         notes$,
-        // GM-only by RLS: players get no enemies, so their mentions show the label.
-        watchNames('enemies', 'enemy'),
+        // GM-only by RLS: players would get no rows, so they open no channel
+        // either and their enemy mentions show the stored label.
+        this.auth.user$.pipe(
+          map(user => !!user?.isGM),
+          distinctUntilChanged(),
+          switchMap(isGM => isGM ? watchNames('enemies', 'enemy') : of([])),
+        ),
       ]).pipe(
         map(lists => lists.flat().sort((a, b) => a.name.localeCompare(b.name))),
         shareReplay({ bufferSize: 1, refCount: true }),

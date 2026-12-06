@@ -119,7 +119,7 @@ export function mentionLink(type: EntityType, id: string, name: string): string 
 }
 
 /** Escapes LIKE wildcards so a search for "50%" means that. */
-function likePattern(text: string, anywhere = true): string {
+export function likePattern(text: string, anywhere = true): string {
   const escaped = text.replace(/[\\%_]/g, c => `\\${c}`);
   return anywhere ? `%${escaped}%` : escaped;
 }
@@ -140,17 +140,29 @@ export function compareNames(a: string | null, b: string | null): number {
   return a.localeCompare(b, 'de');
 }
 
-function failure(error: { code?: string; message: string }, action: string): never {
+/** Turns a database error into a message Claude can act on. Shared by every repository. */
+export function failure(error: { code?: string; message: string }, action: string): never {
   if (error.code === '42501') {
     throw new ToolError(`${action}: not allowed. Claude can only create drafts and change its own drafts that a GM has not published yet.`);
   }
   if (error.code === '23503') {
-    throw new ToolError(`${action}: a referenced entity does not exist.`);
+    throw new ToolError(`${action}: a referenced entity does not exist, or another one still refers to it (e.g. an enemy with variants).`);
   }
   if (error.code === '22P02') {
     throw new ToolError(`${action}: an id is not a valid UUID.`);
   }
+  if (error.code === '23514' || error.code === '22023') {
+    // Check constraints and the database functions' own checks say what is wrong.
+    throw new ToolError(`${action}: ${error.message}.`);
+  }
   throw new Error(`${action}: ${error.message}`);
+}
+
+/** The id of the user the MCP server's session belongs to (the assistant). */
+export async function sessionUserId(db: SupabaseClient): Promise<string> {
+  const { data, error } = await db.auth.getUser();
+  if (error || !data.user) throw new Error('No assistant session');
+  return data.user.id;
 }
 
 
@@ -172,11 +184,7 @@ export class EntityRepository {
   }
 
   private async me(): Promise<string> {
-    if (!this.userId) {
-      const { data, error } = await (await this.db()).auth.getUser();
-      if (error || !data.user) throw new Error('No assistant session');
-      this.userId = data.user.id;
-    }
+    this.userId ??= await sessionUserId(await this.db());
     return this.userId;
   }
 

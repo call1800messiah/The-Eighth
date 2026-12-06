@@ -5,7 +5,7 @@ import type { Person } from '../../models';
 import type { Attribute } from '../../../shared';
 import type { EnemySchema } from '@the-eighth/stat-blocks';
 import { AuthService } from '../../../core/services/auth.service';
-import { EnemyService } from '../../../enemies/services/enemy.service';
+import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 
 @Component({
   selector: 'app-stats',
@@ -16,7 +16,7 @@ import { EnemyService } from '../../../enemies/services/enemy.service';
 })
 export class StatsComponent implements OnDestroy, OnInit {
   private auth = inject(AuthService);
-  private enemyService = inject(EnemyService);
+  private schemas = inject(EnemySchemaService);
 
   @Input() person$: Observable<Person>;
   attributes$: Observable<Attribute[]>;
@@ -30,7 +30,7 @@ export class StatsComponent implements OnDestroy, OnInit {
       map((person) => person.attributes || [])
     );
     this.subscription = this.person$.subscribe((person) => this.person = person);
-    this.schema$ = from(this.enemyService.getSchema());
+    this.schema$ = from(this.schemas.getSchema());
   }
 
   ngOnDestroy() {

@@ -10,7 +10,7 @@ import {
   validateSchema,
   validateStats,
 } from '../stat-blocks/index.js';
-import { ToolError, mentionLink } from './entities.js';
+import { ToolError, failure, likePattern, mentionLink, sessionUserId } from './entities.js';
 
 /**
  * The enemy library (#82) as the assistant sees it: read every enemy, create
@@ -52,23 +52,6 @@ export function describeErrors(errors: FieldError[]): string {
   return errors.map((e) => `- ${e.path || '(stat block)'}: ${e.message}`).join('\n');
 }
 
-function failure(error: { code?: string; message: string }, action: string): never {
-  if (error.code === '42501') {
-    throw new ToolError(`${action}: not allowed. Claude can only create drafts and change its own drafts that a GM has not published yet.`);
-  }
-  if (error.code === '23503') {
-    throw new ToolError(`${action}: a referenced entity does not exist, or an enemy still has variants.`);
-  }
-  if (error.code === '23514') {
-    throw new ToolError(`${action}: ${error.message}.`);
-  }
-  if (error.code === '22023') {
-    throw new ToolError(`${action}: ${error.message}.`);
-  }
-  throw new Error(`${action}: ${error.message}`);
-}
-
-
 export class EnemyRepository {
   private system: GameSystem | null = null;
   private userId: string | null = null;
@@ -87,11 +70,7 @@ export class EnemyRepository {
   }
 
   private async me(): Promise<string> {
-    if (!this.userId) {
-      const { data, error } = await (await this.db()).auth.getUser();
-      if (error || !data.user) throw new Error('No assistant session');
-      this.userId = data.user.id;
-    }
+    this.userId ??= await sessionUserId(await this.db());
     return this.userId;
   }
 
@@ -218,8 +197,8 @@ export class EnemyRepository {
   }
 
   async sameName(name: string): Promise<{ id: string; name: string; status: string }[]> {
-    const pattern = name.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
-    const { data, error } = await (await this.db()).from('enemies').select('id, name, status').ilike('name', pattern);
+    const { data, error } = await (await this.db()).from('enemies').select('id, name, status')
+      .ilike('name', likePattern(name.trim(), false));
     if (error) failure(error, 'Checking for duplicates');
     return (data ?? []) as { id: string; name: string; status: string }[];
   }

@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { StatsComponent } from './stats.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { AuthService } from '../../../core/services/auth.service';
-import { EnemyService } from '../../../enemies/services/enemy.service';
+import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { dsa4 } from '../../../../../libs/stat-blocks/testing/dsa4';
 
 describe('StatsComponent', () => {
@@ -22,7 +22,7 @@ describe('StatsComponent', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: AuthService, useValue: auth },
-        { provide: EnemyService, useValue: { getSchema: () => Promise.resolve(dsa4) } },
+        { provide: EnemySchemaService, useValue: { getSchema: () => Promise.resolve(dsa4) } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

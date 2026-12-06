@@ -6,6 +6,7 @@ import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, s
 import type { Enemy, RuleChoice } from '../models/enemy';
 import { ApiService } from '../../core/services/api.service';
 import { DataService } from '../../core/services/data.service';
+import { EnemySchemaService } from '../../core/services/enemy-schema.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service';
 import { UtilService } from '../../core/services/util.service';
@@ -34,32 +35,16 @@ export class EnemyService {
   private data = inject(DataService);
   private realtime = inject(RealtimeService);
   private rules = inject(RulesService);
+  private schemas = inject(EnemySchemaService);
   private storage = inject(StorageService);
 
   static readonly collection = 'enemies';
   private enemies$: BehaviorSubject<Enemy[]>;
-  private schema: Promise<EnemySchema | null>;
 
 
   /** The game system's stat block schema, or null when it has none yet. */
   getSchema(): Promise<EnemySchema | null> {
-    if (!this.schema) {
-      this.schema = (async () => {
-        const { data, error } = await (this.api.from('rules_config' as any)
-          .select('enemy_schema')
-          .eq('tenant', environment.tenant) as any);
-        if (error) {
-          // Not cached: the next call asks again instead of the session
-          // treating one failed read as "no schema".
-          console.error(error);
-          this.schema = undefined;
-          return null;
-        }
-        const schema = data?.[0]?.enemy_schema;
-        return schema && Array.isArray(schema.fields) ? schema as EnemySchema : null;
-      })();
-    }
-    return this.schema;
+    return this.schemas.getSchema();
   }
 
 
@@ -160,20 +145,22 @@ export class EnemyService {
   /**
    * Deletes an enemy. A base with variants needs a decision first: delete
    * them too, or flatten them into standalone enemies with their resolved
-   * stat blocks. The variants are dealt with before the base, so the
-   * database (which refuses to delete a base with variants) never loses one
-   * half-way.
+   * stat blocks. It happens in one transaction (delete_enemy, migration 023),
+   * which changes nothing if the base has a variant this enemy does not list,
+   * e.g. one Claude drafted in the meantime.
    */
   async delete(enemy: Enemy, variants: 'delete' | 'flatten' = 'delete'): Promise<boolean> {
-    for (const variant of enemy.variants) {
-      const ok = variants === 'flatten'
-        ? (await this.data.store({ parent_id: null, stats: variant.stats }, EnemyService.collection, variant.id)).success
-        : await this.data.delete(variant.id, EnemyService.collection);
-      if (!ok) return false;
+    const { error } = await this.api.rpc('delete_enemy' as any, {
+      p_id: enemy.id,
+      p_variants: enemy.variants.map((variant) => ({ id: variant.id, stats: variant.stats })),
+      p_flatten: variants === 'flatten',
+    });
+    if (error) {
+      console.error(error);
+      return false;
     }
-    return this.data.delete(enemy.id, EnemyService.collection);
+    return true;
   }
-
 
 
   private transform(schema: EnemySchema, rows: any[]): Enemy[] {
