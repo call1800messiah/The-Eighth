@@ -19,17 +19,14 @@ export function buildStatsForm(schema: EnemySchema, stats: Stats): UntypedFormGr
 export type RuleChoices = Record<string, RuleChoice[]>;
 
 /**
- * The stat block a form holds. Empty values are left out, keys the schema
- * does not know are taken over from `original`, and rule names that match a
- * rule of the field's category (ignoring case) are linked to it.
+ * The stat block a form holds. Empty values are left out and keys the schema
+ * does not know are taken over from `original`, at every level (an attack
+ * keeps its unknown keys, matched by id). A rule name keeps the link it had
+ * in `original`; otherwise a name that matches a rule of the field's
+ * category (ignoring case) is linked to it.
  */
 export function formToStats(schema: EnemySchema, value: any, original: Stats, rules: RuleChoices): Stats {
-  const known = new Set(schema.fields.map((f) => f.key));
-  const stats: Stats = {};
-  for (const [key, kept] of Object.entries(original ?? {})) {
-    if (!known.has(key)) stats[key] = kept;
-  }
-  return { ...stats, ...readGroup(schema.fields, value ?? {}, rules) };
+  return readGroup(schema.fields, value ?? {}, rules, original ?? {});
 }
 
 export function addGroupItem(field: FieldDef, array: UntypedFormArray): void {
@@ -81,16 +78,20 @@ function buildControl(field: FieldDef, value: unknown): AbstractControl {
   }
 }
 
-function readGroup(fields: FieldDef[], value: Record<string, any>, rules: RuleChoices): Stats {
+function readGroup(fields: FieldDef[], value: Record<string, any>, rules: RuleChoices, original: Stats): Stats {
+  const known = new Set(fields.map((f) => f.key));
   const stats: Stats = {};
+  for (const [key, kept] of Object.entries(original)) {
+    if (!known.has(key) && key !== 'id') stats[key] = kept;
+  }
   for (const field of fields) {
-    const read = readField(field, value[field.key], rules);
+    const read = readField(field, value[field.key], rules, original[field.key]);
     if (read !== undefined) stats[field.key] = read;
   }
   return stats;
 }
 
-function readField(field: FieldDef, raw: any, rules: RuleChoices): unknown {
+function readField(field: FieldDef, raw: any, rules: RuleChoices, original: unknown): unknown {
   switch (field.type) {
     case 'number': {
       if (raw === null || raw === undefined || raw === '') return undefined;
@@ -109,23 +110,57 @@ function readField(field: FieldDef, raw: any, rules: RuleChoices): unknown {
       return tags.length ? tags : undefined;
     }
     case 'rule_refs': {
-      const choices = rules[field.key] ?? [];
-      const refs = splitList(raw).map((name): RuleRef => {
-        const rule = choices.find((c) => c.name.toLowerCase() === name.toLowerCase());
-        return rule ? { ruleId: rule.id, name: rule.name } : { name };
-      });
+      const refs = readRuleRefs(raw, rules[field.key] ?? [], Array.isArray(original) ? original.filter(isRecord) : []);
       return refs.length ? refs : undefined;
     }
     case 'group': {
       if (field.repeat) {
-        const items = (Array.isArray(raw) ? raw : [])
-          .map((item) => ({ id: item?.id, ...readGroup(field.fields ?? [], item ?? {}, rules) }));
+        const before = Array.isArray(original) ? original.filter(isRecord) : [];
+        const items = (Array.isArray(raw) ? raw : []).map((item) => {
+          const was = before.find((b) => item?.id !== undefined && b['id'] === item.id) ?? {};
+          return { id: item?.id, ...readGroup(field.fields ?? [], item ?? {}, rules, was) };
+        });
         return items.length ? items : undefined;
       }
-      const nested = readGroup(field.fields ?? [], raw ?? {}, rules);
+      const nested = readGroup(field.fields ?? [], raw ?? {}, rules, isRecord(original) ? original : {});
       return Object.keys(nested).length ? nested : undefined;
     }
   }
+}
+
+/**
+ * Rule references from comma-separated text. A name that was linked before
+ * keeps its link (so a save does not depend on the rules having loaded, or
+ * on the rule's current name); a new name is linked to a matching rule.
+ * Commas inside a known name do not split it.
+ */
+function readRuleRefs(raw: unknown, choices: RuleChoice[], before: Stats[]): RuleRef[] {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const lookup = (name: string): RuleRef | undefined => {
+    const linked = before.find((ref) => typeof ref['name'] === 'string' && same(ref['name'], name)
+      && typeof ref['ruleId'] === 'string' && ref['ruleId']);
+    if (linked) return { ruleId: linked['ruleId'] as string, name: linked['name'] as string };
+    const rule = choices.find((c) => same(c.name, name));
+    if (rule) return { ruleId: rule.id, name: rule.name };
+    const plain = before.find((ref) => typeof ref['name'] === 'string' && same(ref['name'], name));
+    return plain ? { name: plain['name'] as string } : undefined;
+  };
+  const parts = typeof raw === 'string' ? raw.split(',').map((s) => s.trim()) : [];
+  const refs: RuleRef[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    let match: { ref: RuleRef; end: number } | undefined;
+    for (let j = parts.length - 1; j > i && !match; j--) {
+      const ref = lookup(parts.slice(i, j + 1).join(', '));
+      if (ref) match = { ref, end: j };
+    }
+    if (match) {
+      refs.push(match.ref);
+      i = match.end;
+    } else if (parts[i]) {
+      refs.push(lookup(parts[i]) ?? { name: parts[i] });
+    }
+  }
+  return refs;
 }
 
 function splitList(raw: unknown): string[] {

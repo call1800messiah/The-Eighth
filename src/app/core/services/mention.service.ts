@@ -230,6 +230,7 @@ export class MentionService {
     for (const { source_type: sourceType, source_id: sourceId } of rows) {
       const base = { sourceType, sourceId };
       switch (sourceType) {
+        case 'person':
         case 'quest':
         case 'note':
         case 'enemy': {

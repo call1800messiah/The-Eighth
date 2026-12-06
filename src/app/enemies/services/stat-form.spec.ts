@@ -52,6 +52,31 @@ describe('enemies stat form', () => {
     expect(formToStats(dsa4, form.getRawValue(), { ...ork, gw: 14 }, { feats })['gw']).toBe(14);
   });
 
+  it('keeps rule links on save when the rules have not loaded', () => {
+    const form = buildStatsForm(dsa4, ork);
+    expect(formToStats(dsa4, form.getRawValue(), ork, {})['feats']).toEqual(ork.feats);
+  });
+
+  it('keeps a rule link whose rule was renamed since', () => {
+    const form = buildStatsForm(dsa4, ork);
+    const renamed = [{ id: 'r-wucht', name: 'Wuchtiger Schlag' }];
+    expect(formToStats(dsa4, form.getRawValue(), ork, { feats: renamed })['feats']).toEqual(ork.feats);
+  });
+
+  it('does not split a known rule name at its comma', () => {
+    const stats = { feats: [{ ruleId: 'r-k', name: 'Kampf im Wasser, Unterwasser' }, { name: 'Finte' }] };
+    const form = buildStatsForm(dsa4, stats);
+    expect(formToStats(dsa4, form.getRawValue(), stats, {})['feats']).toEqual(stats.feats);
+  });
+
+  it('keeps unknown keys inside an attack', () => {
+    const stats = { attacks: [{ id: 'a1', name: 'Bogen', reichweite: '10/20/40' }] };
+    const form = buildStatsForm(dsa4, stats);
+    form.get('attacks.0.name').setValue('Langbogen');
+    expect(formToStats(dsa4, form.getRawValue(), stats, {})['attacks'])
+      .toEqual([{ id: 'a1', name: 'Langbogen', reichweite: '10/20/40' }]);
+  });
+
   it('requires no field, but marks bad dice as invalid', () => {
     const form = buildStatsForm(dsa4, {});
     expect(form.valid).toBeTrue();

@@ -7,6 +7,7 @@ import {
   EntityRepository,
   INFO_TYPES,
   type Infos,
+  mentionLink,
   PLACE_TYPES,
   type PersonFields,
   QUEST_TYPES,
@@ -144,7 +145,7 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
     const unknown = await repo.unknownMentions(written);
     return text({
       created: { type, id: newId, name, status: 'draft' },
-      mention: `[${name}](mention:${type}/${newId})`,
+      mention: mentionLink(type, newId, name),
       url: repo.url(type, newId),
       review: `A GM approves or discards it at ${repo.reviewUrl}`,
       ...(unknown.length ? { warning: `These mention links point at nothing: ${unknown.join(', ')}. Fix them with update_draft.` } : {}),
@@ -404,7 +405,7 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
     const unknown = await repo.unknownMentions(markdownIn(stats));
     return text({
       created: { type: 'enemy', id: newId, name, status: 'draft', ...(parent_id ? { variantOf: parent_id } : {}) },
-      mention: `[${name}](mention:enemy/${newId})`,
+      mention: mentionLink('enemy', newId, name),
       url: enemies.url(newId),
       review: `A GM approves or discards it at ${repo.reviewUrl}`,
       ...(warnings.length || unknown.length ? {
@@ -428,7 +429,7 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
     const person = await enemies.createPerson(enemy_id, name, !!special_as_info);
     return text({
       created: { type: 'person', id: person.id, name: person.name, status: 'draft' },
-      mention: `[${person.name}](mention:person/${person.id})`,
+      mention: mentionLink('person', person.id, person.name),
       url: enemies.personUrl(person.id),
       review: `A GM approves or discards it at ${repo.reviewUrl}`,
     });

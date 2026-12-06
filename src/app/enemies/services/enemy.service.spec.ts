@@ -35,7 +35,9 @@ describe('EnemyService', () => {
 
   function setUp(schemaRows: any[]) {
     api = createMockApiService();
-    api.from.and.returnValue(createMockQueryBuilder({ data: schemaRows }));
+    api.from.and.callFake((table: string) => createMockQueryBuilder({
+      data: table === 'allowed_attributes' ? [{ short_code: 'lep' }, { short_code: 'asp' }] : schemaRows,
+    }));
     data = createMockDataService();
     realtime = createMockRealtimeService();
     TestBed.configureTestingModule({
@@ -46,7 +48,6 @@ describe('EnemyService', () => {
         { provide: RealtimeService, useValue: realtime },
         { provide: StorageService, useValue: createMockStorageService() },
         { provide: RulesService, useValue: {
-          getRulesConfig: () => Promise.resolve({ allowedAttributes: [{ shortCode: 'lep' }, { shortCode: 'asp' }] }),
           getDynamicRules: () => of([
             { id: 'r1', name: 'Wuchtschlag', type: 'feat' },
             { id: 'r2', name: 'Balsam', type: 'spell' },
@@ -73,6 +74,17 @@ describe('EnemyService', () => {
   it('reports a missing schema as null', async () => {
     setUp([{ enemy_schema: null }]);
     expect(await service.getSchema()).toBeNull();
+  });
+
+  it('reads the schema again after a failed read', async () => {
+    setUp([]);
+    api.from.and.returnValues(
+      createMockQueryBuilder({ data: null, error: { message: 'offline' } }),
+      createMockQueryBuilder({ data: [{ enemy_schema: dsa4 }] }),
+    );
+    spyOn(console, 'error');
+    expect(await service.getSchema()).toBeNull();
+    expect(await service.getSchema()).toEqual(dsa4);
   });
 
   it('resolves variants against their base and marks what differs', async () => {

@@ -49,7 +49,10 @@ export class EnemyService {
           .select('enemy_schema')
           .eq('tenant', environment.tenant) as any);
         if (error) {
+          // Not cached: the next call asks again instead of the session
+          // treating one failed read as "no schema".
           console.error(error);
+          this.schema = undefined;
           return null;
         }
         const schema = data?.[0]?.enemy_schema;
@@ -110,9 +113,24 @@ export class EnemyService {
   async npcSplit(enemy: Enemy, options: SplitOptions = {}): Promise<PersonSplit | null> {
     const schema = await this.getSchema();
     if (!schema) return null;
-    const config = await this.rules.getRulesConfig();
-    const codes = (config?.allowedAttributes ?? []).map((attribute: any) => attribute.shortCode);
-    return splitForPerson(schema, enemy.stats, codes, options);
+    return splitForPerson(schema, enemy.stats, await this.attributeCodes(), options);
+  }
+
+
+  /**
+   * The attribute short codes of the tenant, from the allowed_attributes
+   * table: create_person_with_stats checks against it, and the MCP server
+   * reads it too, so both split a stat block the same way.
+   */
+  private async attributeCodes(): Promise<string[]> {
+    const { data, error } = await (this.api.from('allowed_attributes' as any)
+      .select('short_code')
+      .eq('tenant', environment.tenant) as any);
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    return ((data ?? []) as { short_code: string }[]).map((row) => row.short_code);
   }
 
 
