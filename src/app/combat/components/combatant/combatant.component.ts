@@ -2,7 +2,6 @@ import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core
 import { faDizzy, faUserNinja } from '@fortawesome/free-solid-svg-icons';
 
 import type { Combatant } from '../../models/combatant';
-import type { AuthUser } from '../../../auth/models/auth-user';
 import { environment } from '../../../../environments/environment';
 import { EditInitiativeComponent } from '../edit-initiative/edit-initiative.component';
 import { PopoverService } from '../../../core/services/popover.service';
@@ -29,11 +28,9 @@ export class CombatantComponent {
   displayAsBox: boolean;
   faDizzy = faDizzy;
   faUserNinja = faUserNinja;
-  private readonly user: AuthUser;
 
   constructor() {
     this.displayAsBox = environment.tenant === 'tde5';
-    this.user = this.auth.user;
   }
 
 
@@ -45,8 +42,11 @@ export class CombatantComponent {
   }
 
 
+  // Read the user each time: the GM role arrives after the session user, and
+  // this component outlives realtime updates.
   isOwnerOrCan(access: string, owner?: string): boolean {
-    return this.user && (this.user.isGM || this.user[access] || this.user.id === owner);
+    const user = this.auth.user;
+    return user && (user.isGM || user[access] || user.id === owner);
   }
 
 

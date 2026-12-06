@@ -1,6 +1,6 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, Input, OnChanges, ChangeDetectionStrategy, SimpleChanges, inject } from '@angular/core';
 import { combineLatest, from, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, shareReplay } from 'rxjs/operators';
 
 import type { Attribute, EditAttributeProps } from '../../models';
 import type { AllowedAttribute } from '../../../rules';
@@ -18,7 +18,7 @@ import { UtilService } from '../../../core/services/util.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class BarAttributesComponent implements OnInit {
+export class BarAttributesComponent implements OnChanges {
   private popover = inject(PopoverService);
   private rulesService = inject(RulesService);
 
@@ -31,11 +31,19 @@ export class BarAttributesComponent implements OnInit {
 
   constructor() {
     this.allowedAttributes$ = from(this.rulesService.getRulesConfig()).pipe(
-      map((rules) => rules.allowedAttributes)
+      map((rules) => rules.allowedAttributes),
+      // Replayed synchronously, so a new attribute stream renders at once
+      // instead of blanking the bars until the promise settles again.
+      shareReplay(1),
     );
   }
 
-  ngOnInit() {
+  // The combat view passes a new stream whenever a combatant changes and keeps
+  // this component, so the stream is re-read on every change, not just once.
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['attributeValues$']) {
+      return;
+    }
     this.attributes$ = combineLatest([
       this.attributeValues$,
       this.allowedAttributes$,

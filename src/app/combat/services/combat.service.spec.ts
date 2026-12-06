@@ -32,7 +32,18 @@ describe('CombatService', () => {
     };
     const mockRules = {
       getRulesConfig: jasmine.createSpy('getRulesConfig').and.returnValue(
-        Promise.resolve({ edition: 5, allowedAttributes: [{ shortCode: 'lep' }] })
+        Promise.resolve({
+          edition: 5,
+          allowedAttributes: [{ shortCode: 'lep' }],
+          states: [
+            {
+              name: 'Schmerz I',
+              exclusive: true,
+              link: 'https://example.org/schmerz',
+              modifiers: [{ target: 'alle Proben', value: -1 }, { target: 'GS', value: -1 }],
+            },
+          ],
+        })
       ),
     };
 
@@ -99,7 +110,7 @@ describe('CombatService', () => {
       }]);
     });
 
-    it('should transform combatant states with name mapping', (done) => {
+    it('should keep a state that is not in the rules, without modifiers', (done) => {
       service.getCombatants().subscribe(combatants => {
         expect(combatants[0].states).toBeDefined();
         expect(combatants[0].states.length).toBe(1);
@@ -112,6 +123,26 @@ describe('CombatService', () => {
         id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 5,
         combatant_attributes: [],
         combatant_states: [{ state: 'stunned' }],
+      }]);
+    });
+
+    // Only the state's name is stored; its modifiers and link come from the
+    // rules, as they did when Firestore kept the whole state object.
+    it('should take the modifiers and link of a state from the rules', (done) => {
+      service.getCombatants().subscribe(combatants => {
+        expect(combatants[0].states).toEqual([{
+          name: 'Schmerz I',
+          exclusive: true,
+          link: 'https://example.org/schmerz',
+          modifiers: [{ target: 'alle Proben', value: -1 }, { target: 'GS', value: -1 }],
+        }]);
+        done();
+      });
+
+      mockRealtime.emitRows('combatants', [{
+        id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 5,
+        combatant_attributes: [],
+        combatant_states: [{ state: 'Schmerz I' }],
       }]);
     });
 
