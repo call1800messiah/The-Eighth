@@ -27,7 +27,7 @@
 
   @if (combatant.person?.pc || isOwnerOrCan('viewHitPoints', $safeNavigationMigration(combatant.person?.owner))) {
     <app-bar-attributes
-      [attributeValues$]="combatant.attributes"
+      [attributeValues]="combatant.attributes"
       [altCollection]="combatant.person ? null : CombatService.combatCollection"
       [canEdit]="isOwnerOrCan('editHitPoints', $safeNavigationMigration(combatant.person?.owner))"
       [personId]="combatant.person ? combatant.person.id : combatant.id"

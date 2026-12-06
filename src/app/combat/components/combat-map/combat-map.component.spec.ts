@@ -1,6 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import Konva from 'konva';
 
 import { CombatMapComponent } from './combat-map.component';
@@ -17,7 +17,7 @@ describe('CombatMapComponent', () => {
   let user$: BehaviorSubject<any>;
 
   const combatant = (id: string, extra: Partial<Combatant> = {}): Combatant =>
-    ({ id, active: true, initiative: 0, attributes: of([]), name: id, ...extra });
+    ({ id, active: true, initiative: 0, attributes: [], name: id, ...extra });
 
   const stage = () => (component as any).stage as Konva.Stage;
   const token = (id: string) => stage().findOne(`#${id}`) as Konva.Group;
