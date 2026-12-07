@@ -7,8 +7,8 @@ export const FEAT_CATEGORY = 'feat';
 export interface PersonSplit {
   /** person_attributes rows: current and max both get the value. */
   attributes: { type: string; value: number }[];
-  /** person_feats rows: rules the stat block links. */
-  featIds: string[];
+  /** Linked feat candidates, including the field and name for a missing rule. */
+  featRefs: { field: string; rule_id: string; name: string }[];
   /** Markdown fields as info boxes, when asked for. */
   infos: { label: string; text: string }[];
   /** Everything else, for people.combat_stats (same shape as the stat block). */
@@ -28,8 +28,8 @@ export interface SplitOptions {
  *   (rounded, as person_attributes holds integers). A `dice` or `text` field
  *   with such a key (INI 16+1W6, GS 4/5/20) does not fit there and stays in
  *   combat stats.
- * - References to feats that name a rule become feats; references by name
- *   only stay in combat stats.
+ * - Linked feats carry their stored name to the database, which can fall
+ *   back to it. Name-only references stay in combat stats.
  * - Everything else, unknown keys included, goes to combat stats.
  */
 export function splitForPerson(
@@ -40,7 +40,7 @@ export function splitForPerson(
 ): PersonSplit {
   const codes = new Set(attributeCodes);
   const combatStats: Stats = structuredClone(stats ?? {});
-  const result: PersonSplit = { attributes: [], featIds: [], infos: [], combatStats };
+  const result: PersonSplit = { attributes: [], featRefs: [], infos: [], combatStats };
 
   for (const field of schema.fields) {
     const value = combatStats[field.key];
@@ -50,10 +50,12 @@ export function splitForPerson(
       result.attributes.push({ type: field.key, value: Math.round(value) });
       delete combatStats[field.key];
     } else if (field.type === 'rule_refs' && field.category === FEAT_CATEGORY && Array.isArray(value)) {
-      const byName = value.filter((ref) => !(isRecord(ref) && typeof ref['ruleId'] === 'string' && ref['ruleId']));
+      const byName: unknown[] = [];
       for (const ref of value) {
-        if (isRecord(ref) && typeof ref['ruleId'] === 'string' && ref['ruleId'] && !result.featIds.includes(ref['ruleId'])) {
-          result.featIds.push(ref['ruleId']);
+        if (isRecord(ref) && typeof ref['ruleId'] === 'string' && ref['ruleId'] && typeof ref['name'] === 'string') {
+          result.featRefs.push({ field: field.key, rule_id: ref['ruleId'], name: ref['name'] });
+        } else {
+          byName.push(ref);
         }
       }
       if (byName.length) combatStats[field.key] = byName;

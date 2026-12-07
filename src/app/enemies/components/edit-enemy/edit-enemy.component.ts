@@ -47,26 +47,24 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
   ruleChoices: RuleChoices = {};
   saving = false;
   schema: EnemySchema | null = null;
-  private base?: Enemy;
+  private baseStats?: Stats;
   private original: Stats = {};
   private subscription = new Subscription();
 
 
   async ngOnInit(): Promise<void> {
     const enemy = this.props?.enemy;
-    this.base = this.props?.base ?? undefined;
+    const base = this.props?.base;
+    // Compare against the base that supplied the form's inherited values.
+    // Comparing against a newer base would turn stale form values into overrides.
+    this.baseStats = enemy ? enemy.base?.stats : base?.ownStats;
     this.schema = await this.enemyService.getSchema();
-    if (enemy?.parentId) {
-      this.subscription.add(this.enemyService.getEnemyById(enemy.parentId).subscribe((base) => {
-        this.base = base && base !== 'error' ? base : undefined;
-      }));
-    }
 
     // A variant is edited whole: base and overrides merged.
-    this.original = enemy ? enemy.stats : this.base ? this.base.stats : {};
+    this.original = enemy?.stats ?? base?.stats ?? {};
     this.form = new UntypedFormGroup({
       name: new UntypedFormControl(enemy?.name ?? '', Validators.required),
-      category: new UntypedFormControl(enemy?.category ?? this.base?.category ?? ''),
+      category: new UntypedFormControl(enemy?.category ?? base?.category ?? ''),
       stats: buildStatsForm(this.schema ?? { fields: [] }, this.original),
     });
 
@@ -92,7 +90,7 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
 
 
   get isVariant(): boolean {
-    return !!(this.base || this.props?.enemy?.parentId);
+    return !!(this.props?.base || this.props?.enemy?.parentId);
   }
 
   get statsForm(): UntypedFormGroup {
@@ -132,12 +130,12 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
     if (this.errors.length) return;
 
     const enemy = this.props?.enemy;
-    const parentId = enemy ? enemy.parentId : this.base?.id ?? null;
-    if (parentId && !this.base) {
+    const parentId = enemy ? enemy.parentId : this.props?.base?.id ?? null;
+    if (parentId && !this.baseStats) {
       this.errors = [{ label: 'Basis', message: 'ist noch nicht geladen' }];
       return;
     }
-    const stats = parentId ? overridesFrom(this.schema, this.base.ownStats, edited) : edited;
+    const stats = parentId ? overridesFrom(this.schema, this.baseStats, edited) : edited;
 
     this.saving = true;
     const { name, category } = this.form.value;

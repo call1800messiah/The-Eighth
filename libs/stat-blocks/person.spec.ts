@@ -34,8 +34,8 @@ describe('stat-blocks splitForPerson', () => {
   });
 
   it('links feats that point at a rule and keeps the rest by name', () => {
-    const { featIds, combatStats } = splitForPerson(dsa4, stats, codes);
-    expect(featIds).toEqual(['r-wucht']);
+    const { featRefs, combatStats } = splitForPerson(dsa4, stats, codes);
+    expect(featRefs).toEqual([{ field: 'feats', rule_id: 'r-wucht', name: 'Wuchtschlag' }]);
     expect(combatStats['feats']).toEqual([{ name: 'Unterwasserkampf' }]);
   });
 

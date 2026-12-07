@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { UntypedFormArray } from '@angular/forms';
+import { mergeStats } from '@the-eighth/stat-blocks';
 
 import { EditEnemyComponent } from './edit-enemy.component';
 import { EnemyService } from '../../services/enemy.service';
@@ -12,6 +13,7 @@ import { dsa4 } from '../../../../../libs/stat-blocks/testing/dsa4';
 describe('EditEnemyComponent', () => {
   let enemyService: jasmine.SpyObj<EnemyService>;
   let router: jasmine.SpyObj<Router>;
+  let enemies$: BehaviorSubject<Enemy[]>;
 
   const baseStats = {
     ini: '10+1W6', lep: 30, aup: 30, rs: 2, mr: 1, gs: '7', source: 'ZBA 120',
@@ -23,11 +25,11 @@ describe('EditEnemyComponent', () => {
   };
 
   async function create(props: any, schema = dsa4) {
-    const enemies$ = new BehaviorSubject<Enemy[]>([base]);
+    enemies$ = new BehaviorSubject<Enemy[]>([base]);
     enemyService = jasmine.createSpyObj('EnemyService', ['getSchema', 'getEnemies', 'getEnemyById', 'getRuleChoices', 'store']);
     enemyService.getSchema.and.returnValue(Promise.resolve(schema));
     enemyService.getEnemies.and.returnValue(enemies$);
-    enemyService.getEnemyById.and.callFake((id) => enemies$.pipe(map((list) => list.find((e) => e.id === id))));
+    enemyService.getEnemyById.and.callFake(id => enemies$.pipe(map(list => list.find(enemy => enemy.id === id))));
     enemyService.getRuleChoices.and.returnValue(of([{ id: 'r1', name: 'Wuchtschlag' }]));
     enemyService.store.and.returnValue(Promise.resolve({ success: true, id: 'new' }));
     router = jasmine.createSpyObj('Router', ['navigate']);
@@ -83,6 +85,24 @@ describe('EditEnemyComponent', () => {
     await component.save();
     expect(enemyService.store).toHaveBeenCalledWith(
       { name: 'Schamane', category: 'Fußvolk', parentId: 'krieger', stats: { asp: 25 } }, 'schamane');
+  });
+
+  it('keeps inheriting newer base values and attacks when saving unrelated variant edits', async () => {
+    const variant: Enemy = {
+      ...base, id: 'schamane', name: 'Schamane', parentId: base.id,
+      ownStats: { asp: 20 }, stats: { ...baseStats, asp: 20 },
+      base: { id: base.id, name: base.name, stats: baseStats },
+    };
+    const component = await create({ enemy: variant });
+
+    const newerStats = { ...baseStats, lep: 35, attacks: [{ id: 'klaue', name: 'Klaue', at: 14 }] };
+    enemies$.next([{ ...base, ownStats: newerStats, stats: newerStats }]);
+    component.form.patchValue({ stats: { asp: 25 } });
+    await component.save();
+
+    const [saved] = enemyService.store.calls.mostRecent().args;
+    expect(saved.stats).toEqual({ asp: 25 });
+    expect(mergeStats(dsa4, newerStats, saved.stats)).toEqual({ ...newerStats, asp: 25 });
   });
 
   it('names the field of a validation error and does not save', async () => {

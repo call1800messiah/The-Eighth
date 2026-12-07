@@ -1926,6 +1926,7 @@ export type Database = {
           p_attributes?: Json
           p_combat_stats?: Json
           p_feat_ids?: string[]
+          p_feat_refs?: Json
           p_infos?: Json
           p_name: string
           p_status?: Database["public"]["Enums"]["entity_status"]

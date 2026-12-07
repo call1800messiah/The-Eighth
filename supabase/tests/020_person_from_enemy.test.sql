@@ -27,6 +27,21 @@ SELECT test.eq((SELECT count(*) FROM person_attributes WHERE person_id = :'uul' 
 SELECT test.eq((SELECT rule_id FROM person_feats WHERE person_id = :'uul'), :feat::UUID, 'feats are linked');
 SELECT test.eq((SELECT type::TEXT FROM info_boxes WHERE entity_id = :'uul'), 'note', 'special rules become a note');
 
+INSERT INTO rules (id, category, name, is_custom)
+VALUES ('f0000000-0000-4000-8000-000000000002', 'feat', 'Alter Name', true);
+DELETE FROM rules WHERE id = 'f0000000-0000-4000-8000-000000000002';
+SELECT create_person_with_stats(
+  'Ork mit gelöschter Sonderfertigkeit',
+  '{"feats": [{"name": "Finte"}]}',
+  p_feat_refs => '[{"field": "feats", "rule_id": "f0000000-0000-4000-8000-000000000002", "name": "Gespeicherter Name"},
+                   {"field": "feats", "rule_id": "f0000000-0000-4000-8000-000000000001", "name": "Wuchtschlag"}]'
+) AS ork \gset
+SELECT test.eq((SELECT combat_stats->'feats' FROM people WHERE id = :'ork'),
+  '[{"name": "Finte"}, {"name": "Gespeicherter Name"}]'::JSONB,
+  'a deleted feat is copied as its stored name beside name-only feats');
+SELECT test.eq((SELECT rule_id FROM person_feats WHERE person_id = :'ork'), :feat::UUID,
+  'the remaining linked feat still creates its junction row');
+
 DO $$ BEGIN
   PERFORM create_person_with_stats('Kaputt', NULL, '[{"type": "xyz", "value": 1}]');
   RAISE EXCEPTION 'FAIL unknown attribute was allowed';

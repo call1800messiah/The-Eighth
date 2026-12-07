@@ -148,11 +148,11 @@ export class EnemyService {
   async createNpc(enemy: Enemy, name: string, options: SplitOptions = {}): Promise<string | null> {
     const split = await this.npcSplit(enemy, options);
     if (!split) return null;
-    const { data, error } = await this.api.rpc('create_person_with_stats' as any, {
+    const { data, error } = await this.api.rpc('create_person_with_stats', {
       p_name: name.trim(),
-      p_combat_stats: split.combatStats,
+      p_combat_stats: split.combatStats as Json,
       p_attributes: split.attributes,
-      p_feat_ids: split.featIds,
+      p_feat_refs: split.featRefs,
       p_infos: split.infos.map((info) => ({ content: `**${info.label}**\n\n${info.text}` })),
     });
     if (error) {

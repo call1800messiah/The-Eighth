@@ -475,4 +475,24 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
     const { data: infos } = await gm().from('info_boxes').select('type, content').eq('entity_id', uul);
     assert.deepEqual(infos, [{ type: 'note', content: '**Besonderheiten**\n\nZiehen Opfer unter Wasser.' }]);
   });
+
+  it('creates a draft NPC with the stored feat name after its linked rule is deleted', async () => {
+    const ruleId = 'f0000000-0000-4000-8000-000000000033';
+    const { error: insertError } = await gm().from('rules')
+      .insert({ id: ruleId, category: 'feat', name: 'Alter Regelname', is_custom: true });
+    assert.equal(insertError, null);
+    const enemy = parse(await call('create_enemy', {
+      name: 'Ork mit Regelverweis',
+      stats: { feats: [{ ruleId, name: 'Gespeicherte Finte' }] },
+    }));
+    const { error: deleteError } = await gm().from('rules').delete().eq('id', ruleId);
+    assert.equal(deleteError, null);
+
+    const response = await call('create_person_from_enemy', { enemy_id: enemy.created.id });
+    assert.equal(response.isError, undefined, (response.content as any)[0].text);
+    const { data: person, error } = await gm().from('people').select('combat_stats, person_feats(rule_id)')
+      .eq('id', parse(response).created.id).single();
+    assert.equal(error, null);
+    assert.deepEqual(person, { combat_stats: { feats: [{ name: 'Gespeicherte Finte' }] }, person_feats: [] });
+  });
 });
