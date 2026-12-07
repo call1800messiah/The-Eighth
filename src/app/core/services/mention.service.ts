@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, combineLatest, from, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 
 import { CalendarService } from '../calendar/calendar.service';
 import { readDate } from '../calendar/date-columns';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
+import { gmUserId } from '../../auth/models/auth-user';
 import { RealtimeService } from './supabase-realtime.service';
 import type { MentionResolution, MentionResolver } from '../../shared/markdown/markdown-renderer';
 import {
@@ -99,17 +100,17 @@ export class MentionService {
       );
 
       this.targets$ = combineLatest([
+        // GM-only by RLS: players would get no rows, so they open no channel
+        // either and their enemy mentions show the stored label.
+        this.auth.user$.pipe(
+          map(gmUserId),
+          distinctUntilChanged(),
+          switchMap(id => id ? watchNames('enemies', 'enemy').pipe(startWith([] as MentionTarget[])) : of([])),
+        ),
         watchNames('people', 'person'),
         watchNames('places', 'place'),
         watchNames('quests', 'quest'),
         notes$,
-        // GM-only by RLS: players would get no rows, so they open no channel
-        // either and their enemy mentions show the stored label.
-        this.auth.user$.pipe(
-          map(user => !!user?.isGM),
-          distinctUntilChanged(),
-          switchMap(isGM => isGM ? watchNames('enemies', 'enemy') : of([])),
-        ),
       ]).pipe(
         map(lists => lists.flat().sort((a, b) => a.name.localeCompare(b.name))),
         shareReplay({ bufferSize: 1, refCount: true }),

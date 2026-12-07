@@ -55,13 +55,28 @@ describe('AuthService', () => {
       let callCount = 0;
       service.user$.subscribe(user => {
         callCount++;
-        // Skip the initial BehaviorSubject null, wait for combineLatest emission
+        // Skip the initial BehaviorSubject value.
         if (callCount === 2 && user === null) {
           expect(user).toBeNull();
           done();
         }
       });
       authStateSubject.next(null);
+    });
+
+    it('loads roles after sign-in and clears the previous user while new roles are pending', () => {
+      const directory = new Subject<any[]>();
+      mockUserService.getUsers.and.returnValue(directory);
+      authStateSubject.next(null);
+      expect(mockUserService.getUsers).not.toHaveBeenCalled();
+      authStateSubject.next({ id: 'u1' });
+      directory.next([{ id: 'u1', isGM: true }]);
+      expect(service.user?.isGM).toBeTrue();
+      authStateSubject.next({ id: 'u2' });
+      expect(service.user).toBeNull();
+      directory.next([{ id: 'u2', isGM: false }]);
+      expect(service.user.id).toBe('u2');
+      expect(service.user.isGM).toBeFalse();
     });
 
     it('should merge supabase user with user service data', (done) => {

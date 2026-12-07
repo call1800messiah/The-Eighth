@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
-import { firstValueFrom } from 'rxjs';
+import { BehaviorSubject, Subject, firstValueFrom, of } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
 import { EnemyService } from './enemy.service';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { StorageService } from '../../core/services/storage.service';
@@ -23,6 +23,7 @@ describe('EnemyService', () => {
   let api: ReturnType<typeof createMockApiService>;
   let data: ReturnType<typeof createMockDataService>;
   let realtime: ReturnType<typeof createMockRealtimeService>;
+  let user$: BehaviorSubject<{ id: string; isGM: boolean } | null>;
 
   const krieger = {
     id: 'krieger', name: 'Mholuren-Krieger', category: 'Fußvolk', parent_id: null, status: 'published',
@@ -40,10 +41,12 @@ describe('EnemyService', () => {
     }));
     data = createMockDataService();
     realtime = createMockRealtimeService();
+    user$ = new BehaviorSubject({ id: 'gm', isGM: true });
     TestBed.configureTestingModule({
       providers: [
         EnemyService,
         { provide: ApiService, useValue: api },
+        { provide: AuthService, useValue: { user$ } },
         { provide: DataService, useValue: data },
         { provide: RealtimeService, useValue: realtime },
         { provide: StorageService, useValue: createMockStorageService() },
@@ -59,11 +62,57 @@ describe('EnemyService', () => {
   }
 
   async function enemies() {
-    const list$ = service.getEnemies();
-    await service.getSchema();
+    const result = firstValueFrom(service.getEnemies().pipe(filter(list => list.length > 0)));
     realtime.emitRows('enemies', [schamane, krieger]);
-    return firstValueFrom(list$.pipe(filter((list) => list.length > 0)));
+    return result;
   }
+
+  it('clears rows on logout and role loss and refetches only for a GM', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const list$ = service.getEnemies();
+    const emissions: string[][] = [];
+    const sub = list$.subscribe(list => emissions.push(list.map(enemy => enemy.id)));
+    realtime.emitRows('enemies', [krieger]);
+    await service.getSchema();
+    expect(emissions.at(-1)).toEqual(['krieger']);
+
+    user$.next(null);
+    expect(emissions.at(-1)).toEqual([]);
+    user$.next({ id: 'player', isGM: false });
+    expect(await firstValueFrom(list$)).toEqual([]);
+    expect(realtime.watch).toHaveBeenCalledTimes(1);
+
+    user$.next({ id: 'player', isGM: true });
+    realtime.emitRows('enemies', [schamane]);
+    await service.getSchema();
+    expect(emissions.at(-1)).toEqual(['schamane']);
+    user$.next({ id: 'player', isGM: false });
+    realtime.emitRows('enemies', [krieger]);
+    expect(emissions.at(-1)).toEqual([]);
+    expect(realtime.watch).toHaveBeenCalledTimes(2);
+    sub.unsubscribe();
+  });
+
+  it('discards late results from the previous GM when switching directly between accounts', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const previous = new Subject<any[]>();
+    const current = new Subject<any[]>();
+    realtime.watch.and.returnValues(previous, current);
+    const emissions: string[][] = [];
+    const sub = service.getEnemies().subscribe(list => emissions.push(list.map(enemy => enemy.id)));
+    previous.next([krieger]);
+    await service.getSchema();
+    user$.next({ id: 'gm', isGM: true });
+    expect(realtime.watch).toHaveBeenCalledTimes(1);
+    user$.next({ id: 'next-gm', isGM: true });
+    expect(previous.observed).toBeFalse();
+    previous.next([krieger]);
+    current.next([schamane]);
+    await service.getSchema();
+    expect(emissions).toEqual([[], ['krieger'], [], ['schamane']]);
+    sub.unsubscribe();
+    expect(current.observed).toBeFalse();
+  });
 
   it('reads the schema of the tenant', async () => {
     setUp([{ enemy_schema: dsa4 }]);

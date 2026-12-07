@@ -42,6 +42,7 @@ export class UserService {
         'users',
         query => query.select('*, user_roles(role)'),
         'users',
+        ['user_roles'],
       ).pipe(
         map(UserService.transformUsers),
       );

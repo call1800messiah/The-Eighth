@@ -214,5 +214,5 @@ Write-Host ""
 Write-Host "Root .env on the server (used by run-migrations.sh) needs:" -ForegroundColor Yellow
 Write-Host "  SUPABASE_URL=http://<server-LAN-IP>:8000   (same as GATEWAY_BIND_IP in deploy/supabase/.env, not the public domain)"
 Write-Host "  SUPABASE_SERVICE_ROLE_KEY=<same value as SERVICE_ROLE_KEY in deploy/supabase/.env>"
-Write-Host "  NG_APP_TENANT=$Tenant   (read by run-migrations.sh --dates; the-eighth if unset)"
+Write-Host "  NG_APP_TENANT=$Tenant   (used for data seeding and date conversion; defaults to the-eighth)"
 Write-Host ""

@@ -49,6 +49,11 @@ export class EnemyComponent implements OnInit, OnDestroy {
       ),
     ]).subscribe(([schema, enemy]) => {
       this.schema = schema;
+      if (this.enemy && !enemy) {
+        this.navigation.setPageLabel('Gegner', '/enemies');
+        this.menuOpen = false;
+        this.menu = undefined;
+      }
       this.enemy = enemy;
       if (enemy) {
         this.navigation.setPageLabel(enemy.name, enemy.base ? `/enemies/${enemy.base.id}` : '/enemies');

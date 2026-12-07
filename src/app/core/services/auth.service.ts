@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, combineLatest } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 import type { AuthUser } from '../../auth/models/auth-user';
@@ -25,11 +25,16 @@ export class AuthService {
   constructor() {
     this.user$ = new BehaviorSubject<AuthUser>(null);
 
-    combineLatest([
-      this.api.getAuthState(),
-      this.userService.getUsers().pipe(startWith([])),
-    ]).pipe(
-      map(([supabaseUser, users]) => AuthService.transformUser(supabaseUser, users)),
+    this.api.getAuthState().pipe(
+      distinctUntilChanged((a, b) => a?.id === b?.id && a?.email === b?.email),
+      switchMap(user => user ? this.userService.getUsers().pipe(
+        map(users => AuthService.transformUser(user, users)),
+        catchError(error => {
+          console.error(error);
+          return of(null);
+        }),
+        startWith(null),
+      ) : of(null)),
     ).subscribe(user => {
       this.user = user;
       this.user$.next(this.user);

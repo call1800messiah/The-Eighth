@@ -1,10 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, combineLatest, from } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, combineLatest, from, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, splitForPerson } from '@the-eighth/stat-blocks';
 
 import type { Enemy, RuleChoice } from '../models/enemy';
+import { gmUserId } from '../../auth/models/auth-user';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
 import { EnemySchemaService } from '../../core/services/enemy-schema.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
@@ -32,6 +34,7 @@ export interface EnemyInput {
 })
 export class EnemyService {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
   private data = inject(DataService);
   private realtime = inject(RealtimeService);
   private rules = inject(RulesService);
@@ -39,7 +42,26 @@ export class EnemyService {
   private storage = inject(StorageService);
 
   static readonly collection = 'enemies';
-  private enemies$: BehaviorSubject<Enemy[]>;
+  private readonly enemies$ = this.auth.user$.pipe(
+    map(gmUserId),
+    distinctUntilChanged(),
+    switchMap(gmId => {
+      if (!gmId) return of<Enemy[]>([]);
+      return combineLatest([
+        from(this.getSchema()),
+        this.realtime.watch<any>(EnemyService.collection),
+      ]).pipe(
+        map(([schema, rows]) => this.transform(schema ?? NO_FIELDS, rows)),
+        catchError(error => {
+          console.error(error);
+          return of<Enemy[]>([]);
+        }),
+        // Clear the previous GM's rows while the new query is in flight.
+        startWith([] as Enemy[]),
+      );
+    }),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
 
   /** The game system's stat block schema, or null when it has none yet. */
@@ -50,16 +72,7 @@ export class EnemyService {
 
   /** Every enemy, sorted by name, variants resolved and attached to their base. */
   getEnemies(): Observable<Enemy[]> {
-    if (!this.enemies$) {
-      this.enemies$ = new BehaviorSubject<Enemy[]>([]);
-      combineLatest([
-        from(this.getSchema()),
-        this.realtime.watch<any>(EnemyService.collection, undefined, EnemyService.collection),
-      ]).pipe(
-        map(([schema, rows]) => this.transform(schema ?? NO_FIELDS, rows)),
-      ).subscribe((enemies) => this.enemies$.next(enemies));
-    }
-    return this.enemies$.asObservable();
+    return this.enemies$;
   }
 
 
