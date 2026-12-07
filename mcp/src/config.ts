@@ -1,9 +1,12 @@
+import tenantCalendar from './calendar/calendars.json' with { type: 'json' };
+
 /**
- * Runtime configuration, all from the environment (see docker-compose.portainer.yml).
+ * Runtime settings and the tenant baked into the image alongside its calendar.
  */
 export interface Config {
   /** Public origin of the app, e.g. https://campaign.example.com. The MCP endpoint is <origin>/mcp. */
   publicUrl: URL;
+  tenant: string;
   port: number;
   supabase: {
     /** Supabase gateway as seen from this container, e.g. http://envoy:8000. */
@@ -30,6 +33,7 @@ export function loadConfig(): Config {
   }
   return {
     publicUrl,
+    tenant: tenantCalendar.tenant,
     port: Number(process.env['PORT'] ?? 3000),
     // Missing credentials are reported per request (503), not at startup,
     // so a stack deployed before the Claude user exists does not crash-loop.

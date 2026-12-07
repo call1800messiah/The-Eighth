@@ -45,10 +45,10 @@ export class EnemyService {
   static readonly collection = 'enemies';
   readonly schema$ = this.schemas.schema$;
   private readonly enemies$ = this.auth.user$.pipe(
-    map(gmUserId),
-    distinctUntilChanged(),
-    switchMap(gmId => {
-      if (!gmId) return of<Enemy[]>([]);
+    distinctUntilChanged((previous, current) => previous?.id === current?.id && gmUserId(previous) === gmUserId(current)),
+    switchMap(user => {
+      if (!user) return of(undefined);
+      if (!gmUserId(user)) return of<Enemy[]>([]);
       return combineLatest([
         this.schema$.pipe(filter((schema): schema is EnemySchema | null => typeof schema !== 'string')),
         this.realtime.watch<any>(EnemyService.collection),
@@ -56,10 +56,10 @@ export class EnemyService {
         map(([schema, rows]) => this.transform(schema ?? NO_FIELDS, rows)),
         catchError(error => {
           console.error(error);
-          return of<Enemy[]>([]);
+          return of('error' as const);
         }),
         // Clear the previous GM's rows while the new query is in flight.
-        startWith([] as Enemy[]),
+        startWith(undefined),
       );
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
@@ -74,12 +74,15 @@ export class EnemyService {
 
   /** Every enemy, sorted by name, variants resolved and attached to their base. */
   getEnemies(): Observable<Enemy[]> {
-    return this.enemies$;
+    return this.enemies$.pipe(map(rows => Array.isArray(rows) ? rows : []));
   }
 
 
-  getEnemyById(id: string): Observable<Enemy | undefined> {
-    return this.getEnemies().pipe(map((enemies) => enemies.find((enemy) => enemy.id === id)));
+  /** undefined while loading, null once loaded if the row is unavailable. */
+  getEnemyById(id: string): Observable<Enemy | null | undefined | 'error'> {
+    return this.enemies$.pipe(map(rows => Array.isArray(rows)
+      ? rows.find(enemy => enemy.id === id) ?? null
+      : rows));
   }
 
 

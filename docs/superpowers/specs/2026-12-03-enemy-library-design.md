@@ -76,7 +76,7 @@ which is not in this repository; they are kept here until it is:
   thresholds) to `game_systems`. Move the tenant-specific seed from migration
   024 to the game-system seed, and scope the browser's enemy watch to both
   the GM and the selected campaign. The MCP server's `EnemyRepository.gameSystem()`
-  currently takes the single `rules_config` row.
+  currently reads `rules_config` for the tenant selected when the image is built.
 - **PR 2 (campaigns):** `enemies` gets `campaign_id`, with the generated
   policies and leak test. Enemies stay per campaign (no shared bestiary in v1).
   Keep the base and variant locks and stat snapshot checks in `delete_enemy()`

@@ -3,6 +3,18 @@
     <p class="error">Das Gegner-Schema konnte nicht geladen werden.</p>
     <button type="button" class="btn" (click)="retrySchema()">Erneut versuchen</button>
   </app-container>
+} @else if (schema === null || (schema !== 'loading' && (notFound || loadFailed))) {
+  <app-container width="medium">
+    @if (schema === null) {
+      <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
+    }
+    @if (notFound) {
+      <p>Dieser Gegner ist nicht verfügbar.</p>
+    } @else if (loadFailed) {
+      <p class="error">Der Gegner konnte nicht geladen werden.</p>
+    }
+    <a routerLink="/enemies">Zur Gegnerliste</a>
+  </app-container>
 } @else if (enemy) {
   <div class="enemy">
     <app-container width="medium">
@@ -54,8 +66,6 @@
       @if (schema && schema !== 'loading') {
         <app-stat-block class="box" [schema]="schema" [stats]="enemy.stats"
           [baseStats]="enemy.base?.stats" [differs]="enemy.differs"></app-stat-block>
-      } @else if (schema === null) {
-        <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
       }
 
       <app-backlinks entityType="enemy" [entityId]="enemy.id"></app-backlinks>

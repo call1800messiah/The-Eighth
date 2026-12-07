@@ -71,7 +71,7 @@ describe('tools against the database', { skip: !URL_ && 'TEST_POSTGREST_URL not 
     mainQuest = await insert('quests', { name: 'Der Schatz im Silbersee', type: 'main', owner_id: GM });
     await insert('notes', { title: 'Geheimplot', content: 'Alrik ist eigentlich ein Spion.', owner_id: GM });
 
-    const server = createMcpServer(repo, new QueryReader(async () => claude, new SchemaCatalog(async () => claude)), new EnemyRepository(async () => claude, APP));
+    const server = createMcpServer(repo, new QueryReader(async () => claude, new SchemaCatalog(async () => claude)), new EnemyRepository(async () => claude, APP, 'the-eighth'));
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     mcp = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(serverSide), mcp.connect(clientSide)]);
@@ -309,7 +309,7 @@ describe('query and describe against the database', { skip: !URL_ && 'TEST_POSTG
   });
 
   it('offers query and describe as MCP tools', async () => {
-    const server = createMcpServer(repo, reader, new EnemyRepository(async () => claude, APP));
+    const server = createMcpServer(repo, reader, new EnemyRepository(async () => claude, APP, 'the-eighth'));
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -336,7 +336,7 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
   const player = () => as(PLAYER);
   const claude = as(CLAUDE);
   const repo = new EntityRepository(async () => claude, APP);
-  const enemies = new EnemyRepository(async () => claude, APP);
+  const enemies = new EnemyRepository(async () => claude, APP, 'the-eighth');
   const WUCHTSCHLAG = 'f0000000-0000-4000-8000-000000000001';
   let mcp: Client;
   let krieger: string;
@@ -360,6 +360,14 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     mcp = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(serverSide), mcp.connect(clientSide)]);
+  });
+
+  it('uses the configured tenant even when another rules_config row has a schema', async () => {
+    const tde5 = new EnemyRepository(async () => claude, APP, 'tde5');
+    assert.deepEqual(await tde5.gameSystem(), { tenant: 'tde5', schema: null, attributeCodes: ['le'] });
+    await assert.rejects(tde5.createDraft({ name: 'Ork', stats: {} }), /no enemy stat block schema/);
+    const missing = new EnemyRepository(async () => claude, APP, 'unseeded');
+    assert.deepEqual(await missing.gameSystem(), { tenant: 'unseeded', schema: null, attributeCodes: [] });
   });
 
   it('describes the schema, the attribute codes and the categories in use', async () => {

@@ -58,7 +58,7 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
     this.schema = await this.enemyService.getSchema();
     if (enemy?.parentId) {
       this.subscription.add(this.enemyService.getEnemyById(enemy.parentId).subscribe((base) => {
-        this.base = base;
+        this.base = base && base !== 'error' ? base : undefined;
       }));
     }
 

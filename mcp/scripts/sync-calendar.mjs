@@ -43,5 +43,5 @@ const { calendars } = JSON.parse(readFileSync(rulesFile, 'utf8'));
 if (!calendars?.default || !Array.isArray(calendars.list)) {
   throw new Error(`sync-calendar: ${rulesFile} has no calendars { default, list }`);
 }
-writeFileSync(join(mcpRoot, 'src', 'calendar', 'calendars.json'), JSON.stringify(calendars, null, 2) + '\n');
+writeFileSync(join(mcpRoot, 'src', 'calendar', 'calendars.json'), JSON.stringify({ ...calendars, tenant: name }, null, 2) + '\n');
 console.log(`sync-calendar: engine + calendars of "${name}" copied to src/calendar, stat-blocks to src/stat-blocks`);

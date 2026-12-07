@@ -37,7 +37,9 @@ PSQL_SEED=(psql -h "$WORK/pg" -p "$PG_PORT" -U postgres -d postgres -X -q -v ON_
 if [ "$(id -u)" = 0 ]; then PSQL_SEED=(runuser -u postgres -- "${PSQL_SEED[@]}"); fi
 "${PSQL_SEED[@]}" <<'SQL'
 INSERT INTO rules_config (tenant, edition, addable_rule_types) VALUES ('the-eighth', 4, '{}');
+INSERT INTO rules_config (tenant, edition, addable_rule_types) VALUES ('tde5', 5, '{}');
 INSERT INTO allowed_attributes (tenant, name, short_code, display_style, sort_order) VALUES
+  ('tde5', 'Lebensenergie', 'le', 'bar', 1),
   ('the-eighth', 'Lebensenergie', 'lep', 'bar', 1),
   ('the-eighth', 'Ausdauer', 'aup', 'bar', 2),
   ('the-eighth', 'Astralenergie', 'asp', 'bar', 3),

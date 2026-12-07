@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription, combineLatest } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { Subscription, combineLatest, of } from 'rxjs';
+import { map, startWith, switchMap } from 'rxjs/operators';
 import { faBars } from '@fortawesome/free-solid-svg-icons';
 import type { EnemySchemaState } from '../../../core/services/enemy-schema.service';
 
@@ -30,12 +30,14 @@ export class EnemyComponent implements OnInit, OnDestroy {
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
   private util = inject(UtilService);
+  private cdr = inject(ChangeDetectorRef);
 
   enemy: Enemy;
   faBars = faBars;
   menu: Menu;
   menuOpen = false;
   notFound = false;
+  loadFailed = false;
   schema: EnemySchemaState = 'loading';
   private subscription = new Subscription();
 
@@ -45,10 +47,13 @@ export class EnemyComponent implements OnInit, OnDestroy {
       this.enemyService.schema$,
       this.route.paramMap.pipe(
         map((params) => params.get('id')),
-        switchMap((id) => this.enemyService.getEnemyById(id)),
+        switchMap(id => id ? this.enemyService.getEnemyById(id).pipe(startWith(undefined)) : of(null)),
       ),
-    ]).subscribe(([schema, enemy]) => {
+    ]).subscribe(([schema, result]) => {
       this.schema = schema;
+      this.notFound = result === null;
+      this.loadFailed = result === 'error';
+      const enemy = result && result !== 'error' && schema && typeof schema !== 'string' ? result : undefined;
       if (this.enemy && !enemy) {
         this.navigation.setPageLabel('Gegner', '/enemies');
         this.menuOpen = false;
@@ -59,6 +64,7 @@ export class EnemyComponent implements OnInit, OnDestroy {
         this.navigation.setPageLabel(enemy.name, enemy.base ? `/enemies/${enemy.base.id}` : '/enemies');
         this.menu = this.buildMenu(enemy);
       }
+      this.cdr.markForCheck();
     }));
   }
 

@@ -59,6 +59,7 @@ export class EnemyRepository {
   constructor(
     private db: () => Promise<SupabaseClient>,
     private appUrl: URL,
+    private tenant: string,
   ) {}
 
   url(id: string): string {
@@ -74,28 +75,21 @@ export class EnemyRepository {
     return this.userId;
   }
 
-  /**
-   * The game system's stat block schema and attribute codes. A deployment
-   * holds one game system; if there are several rows, the one with an enemy
-   * schema counts.
-   */
+  /** The stat block schema and attribute codes of the deployment's tenant. */
   async gameSystem(): Promise<GameSystem> {
     if (this.system) return this.system;
     const db = await this.db();
-    const { data, error } = await db.from('rules_config').select('tenant, enemy_schema');
+    const { data, error } = await db.from('rules_config').select('enemy_schema').eq('tenant', this.tenant).maybeSingle();
     if (error) failure(error, 'Reading the game system');
-    const rows = (data ?? []) as { tenant: string; enemy_schema: EnemySchema | null }[];
-    const withSchema = rows.filter((row) => row.enemy_schema);
-    const row = withSchema.length === 1 ? withSchema[0] : rows.length === 1 ? rows[0] : undefined;
-    if (!row) {
-      return { tenant: '', schema: null, attributeCodes: [] };
+    if (!data) {
+      return { tenant: this.tenant, schema: null, attributeCodes: [] };
     }
-    const schema = row.enemy_schema && validateSchema(row.enemy_schema).length === 0 ? row.enemy_schema : null;
+    const schema = data.enemy_schema && validateSchema(data.enemy_schema).length === 0 ? data.enemy_schema : null;
     const { data: attributes, error: attributeError } = await db.from('allowed_attributes')
-      .select('short_code').eq('tenant', row.tenant).order('sort_order');
+      .select('short_code').eq('tenant', this.tenant).order('sort_order');
     if (attributeError) failure(attributeError, 'Reading the attributes');
     this.system = {
-      tenant: row.tenant,
+      tenant: this.tenant,
       schema,
       attributeCodes: ((attributes ?? []) as { short_code: string }[]).map((a) => a.short_code),
     };

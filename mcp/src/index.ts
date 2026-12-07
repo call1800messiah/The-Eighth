@@ -25,7 +25,7 @@ const provider = new TheEighthOAuthProvider(
   new URL('/mcp', config.publicUrl),
 );
 const repo = new EntityRepository(() => session.ready(), config.publicUrl);
-const enemies = new EnemyRepository(() => session.ready(), config.publicUrl);
+const enemies = new EnemyRepository(() => session.ready(), config.publicUrl, config.tenant);
 const reader = new QueryReader(() => session.ready(), new SchemaCatalog(() => session.ready()));
 const app = createApp({ publicUrl: config.publicUrl, provider, repo, enemies, reader, ready: () => session.ready() });
 
