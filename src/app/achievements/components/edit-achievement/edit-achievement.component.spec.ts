@@ -39,6 +39,70 @@ describe('EditAchievementComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('form', () => {
+    it('is invalid without a name', () => {
+      create({});
+      expect(component.achievementForm.valid).toBe(false);
+      component.achievementForm.patchValue({ name: 'Neu' });
+      expect(component.achievementForm.valid).toBe(true);
+    });
+
+    it('defaults the unlock date to today as an ISO date that save() can parse', () => {
+      create({});
+      const unlocked = component.achievementForm.value.unlocked;
+      expect(unlocked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+
+    it('stores a parseable date for a new achievement saved without touching the date', async () => {
+      create({});
+      component.achievementForm.patchValue({ name: 'Neu' });
+
+      component.save();
+      await achievementService.store.calls.mostRecent().returnValue;
+
+      const stored = achievementService.store.calls.mostRecent().args[0];
+      expect(stored.unlocked instanceof Date).toBe(true);
+      expect(isNaN(stored.unlocked.getTime())).toBe(false);
+    });
+  });
+
+  it('crops achievement images as PNG, keeping transparency', () => {
+    expect(ConfigService.imageSettings.achievement.fileType).toBe('image/png');
+  });
+
+  describe('double clicks', () => {
+    let resolveStore: (value: any) => void;
+
+    beforeEach(() => {
+      achievementService.store.and.returnValue(new Promise((resolve) => { resolveStore = resolve; }));
+      create({});
+      component.achievementForm.patchValue({ name: 'Neu' });
+    });
+
+    it('inserts a new achievement only once when the image button is clicked twice', async () => {
+      const first = component.editImage();
+      const second = component.editImage();
+      expect(component.saving).toBe(true);
+
+      resolveStore({ success: true, id: 'new-id' });
+      await Promise.all([first, second]);
+
+      expect(achievementService.store).toHaveBeenCalledTimes(1);
+      expect(popover.showPopover).toHaveBeenCalledTimes(1);
+      expect(component.saving).toBe(false);
+    });
+
+    it('ignores Speichern while the image button is still saving', async () => {
+      const pending = component.editImage();
+      component.save();
+
+      resolveStore({ success: true, id: 'new-id' });
+      await pending;
+
+      expect(achievementService.store).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('editImage()', () => {
     const existing = {
       id: 'a1',

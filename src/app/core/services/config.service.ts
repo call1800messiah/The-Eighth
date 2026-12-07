@@ -27,11 +27,11 @@ export class ConfigService {
   static nanoid = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_', 10);
 
   static imageSettings: Record<string, ICropperSettings> = {
+    // PNG keeps the transparency achievement icons have.
     achievement: {
-      compressRatio: 0.9,
       croppedHeight: 500,
       croppedWidth: 500,
-      fileType: 'image/jpg',
+      fileType: 'image/png',
       height: 100,
       width: 100,
     },

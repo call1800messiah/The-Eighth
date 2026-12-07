@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Observable, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DateTime } from 'luxon';
@@ -36,10 +36,13 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
   @Output() dismissPopover = new EventEmitter<boolean>();
   achievementForm = new UntypedFormGroup({
     description: new UntypedFormControl(''),
-    name: new UntypedFormControl(''),
+    name: new UntypedFormControl('', Validators.required),
     people: new UntypedFormControl([]),
-    unlocked: new UntypedFormControl(new Date())
+    // An ISO date like the <input type="date"> writes; save() parses it with fromISO.
+    unlocked: new UntypedFormControl(DateTime.now().toISODate(), Validators.required),
   });
+  /** True while a save runs, so a second click can't insert the achievement twice. */
+  saving = false;
   userID: string;
   playerCharacter$: Observable<Person[]>;
   private subscription = new Subscription();
@@ -89,6 +92,9 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
    * to an existing one are saved too, so they aren't lost with the dialog.
    */
   async editImage() {
+    if (this.saving) {
+      return;
+    }
     let id = this.props.id;
     if (!id || this.achievementForm.dirty) {
       const result = await this.persist();
@@ -104,7 +110,7 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
       bucket: AchievementService.collection,
       cropperSettings: ConfigService.imageSettings.achievement,
       imageName: this.util.slugify(name),
-      imageUrl: this.props.id ? this.props.icon ?? undefined : undefined,
+      imageUrl: this.props.icon ?? undefined,
       updateRef: {
         attribute: 'icon',
         collection: AchievementService.collection,
@@ -115,13 +121,26 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
 
 
   save() {
+    if (this.saving) {
+      return;
+    }
     this.persist().then(() => {
       this.dismissPopover.emit(true);
     });
   }
 
 
-  private persist(): Promise<{ success: boolean; id?: string }> {
+  private async persist(): Promise<{ success: boolean; id?: string }> {
+    this.saving = true;
+    try {
+      return await this.store();
+    } finally {
+      this.saving = false;
+    }
+  }
+
+
+  private store(): Promise<{ success: boolean; id?: string }> {
     const achievement: Partial<Achievement> = {
       ...this.achievementForm.value,
       people: this.achievementForm.value.people.map((person) => person.id),
