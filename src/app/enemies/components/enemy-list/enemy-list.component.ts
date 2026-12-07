@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { BehaviorSubject, Observable, combineLatest, from } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
-import type { EnemySchema } from '@the-eighth/stat-blocks';
 
 import type { Enemy } from '../../models/enemy';
 import { EnemyService } from '../../services/enemy.service';
@@ -45,12 +44,11 @@ export class EnemyListComponent {
   filtered$: Observable<Enemy[]>;
   filterText: BehaviorSubject<string>;
   initialFilterText: string;
-  schema$: Observable<EnemySchema | null>;
+  readonly schema$ = this.enemyService.schema$;
 
   constructor() {
     this.initialFilterText = readFilter();
     this.filterText = new BehaviorSubject<string>(this.initialFilterText);
-    this.schema$ = from(this.enemyService.getSchema());
     const enemies$ = this.enemyService.getEnemies();
     this.categories$ = enemies$.pipe(map(groupByCategory));
     this.filtered$ = combineLatest([enemies$, this.filterText]).pipe(
@@ -74,6 +72,10 @@ export class EnemyListComponent {
 
   showAddDialog(): void {
     this.popover.showPopover('Neuer Gegner', EditEnemyComponent, {});
+  }
+
+  retrySchema(): void {
+    void this.enemyService.getSchema();
   }
 }
 

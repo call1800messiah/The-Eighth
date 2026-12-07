@@ -27,6 +27,11 @@
     <p class="hint">Die Person ist eine Kopie und bleibt nicht mit dem Gegner verbunden.</p>
   }
 
+  @if (previewFailed) {
+    <p class="error">Die Werte für die Person konnten nicht geladen werden.</p>
+    <button type="button" class="btn" (click)="refresh()">Erneut versuchen</button>
+  }
+
   @if (failed) {
     <p class="error">Die Person konnte nicht angelegt werden.</p>
   }

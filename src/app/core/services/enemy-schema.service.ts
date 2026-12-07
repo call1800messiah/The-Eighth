@@ -1,8 +1,11 @@
 import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, defer } from 'rxjs';
 import type { EnemySchema } from '@the-eighth/stat-blocks';
 
 import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
+
+export type EnemySchemaState = EnemySchema | null | 'loading' | 'error';
 
 /**
  * The game system's stat block schema (rules_config.enemy_schema, #82).
@@ -15,6 +18,11 @@ import { environment } from '../../../environments/environment';
 export class EnemySchemaService {
   private api = inject(ApiService);
   private schema: Promise<EnemySchema | null> | undefined;
+  private readonly schemaState = new BehaviorSubject<EnemySchemaState>('loading');
+  readonly schema$ = defer(() => {
+    void this.getSchema();
+    return this.schemaState;
+  });
 
 
   /** The schema, or null when the game system has none yet. */
@@ -24,16 +32,18 @@ export class EnemySchemaService {
         const { data, error } = await (this.api.from('rules_config' as any)
           .select('enemy_schema')
           .eq('tenant', environment.tenant) as any);
-        if (error) {
-          // Not cached: the next call asks again instead of the session
-          // treating one failed read as "no schema".
-          console.error(error);
-          this.schema = undefined;
-          return null;
-        }
+        if (error) throw error;
         const schema = data?.[0]?.enemy_schema;
-        return schema && Array.isArray(schema.fields) ? schema as EnemySchema : null;
-      })();
+        const result = schema && Array.isArray(schema.fields) ? schema as EnemySchema : null;
+        this.schemaState.next(result);
+        return result;
+      })().catch(error => {
+        console.error(error);
+        this.schema = undefined;
+        this.schemaState.next('error');
+        return null;
+      });
+      this.schemaState.next('loading');
     }
     return this.schema;
   }

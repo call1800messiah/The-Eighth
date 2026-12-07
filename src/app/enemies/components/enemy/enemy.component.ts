@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription, combineLatest, from } from 'rxjs';
+import { Subscription, combineLatest } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { faBars } from '@fortawesome/free-solid-svg-icons';
-import type { EnemySchema } from '@the-eighth/stat-blocks';
+import type { EnemySchemaState } from '../../../core/services/enemy-schema.service';
 
 import type { Enemy } from '../../models/enemy';
 import type { Menu } from '../../../shared/models/menu';
@@ -36,13 +36,13 @@ export class EnemyComponent implements OnInit, OnDestroy {
   menu: Menu;
   menuOpen = false;
   notFound = false;
-  schema: EnemySchema | null = null;
+  schema: EnemySchemaState = 'loading';
   private subscription = new Subscription();
 
 
   ngOnInit(): void {
     this.subscription.add(combineLatest([
-      from(this.enemyService.getSchema()),
+      this.enemyService.schema$,
       this.route.paramMap.pipe(
         map((params) => params.get('id')),
         switchMap((id) => this.enemyService.getEnemyById(id)),
@@ -70,6 +70,10 @@ export class EnemyComponent implements OnInit, OnDestroy {
   toggleMenu(e: Event): void {
     e.preventDefault();
     this.menuOpen = !this.menuOpen;
+  }
+
+  retrySchema(): void {
+    void this.enemyService.getSchema();
   }
 
 

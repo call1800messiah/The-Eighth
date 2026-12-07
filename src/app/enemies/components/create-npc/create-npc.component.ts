@@ -29,6 +29,8 @@ export class CreateNpcComponent implements OnInit, PopoverChild {
   name = '';
   saving = false;
   split: PersonSplit | null = null;
+  previewFailed = false;
+  private previewRequest = 0;
 
 
   ngOnInit(): void {
@@ -48,13 +50,19 @@ export class CreateNpcComponent implements OnInit, PopoverChild {
 
 
   async refresh(): Promise<void> {
-    this.split = await this.enemyService.npcSplit(this.props.enemy, { markdownAsInfo: this.markdownAsInfo });
+    const request = ++this.previewRequest;
+    this.split = null;
+    this.previewFailed = false;
+    const split = await this.enemyService.npcSplit(this.props.enemy, { markdownAsInfo: this.markdownAsInfo });
+    if (request !== this.previewRequest) return;
+    this.split = split;
+    this.previewFailed = !split;
     this.cdr.markForCheck();
   }
 
 
   async create(): Promise<void> {
-    if (!this.name.trim() || this.saving) return;
+    if (!this.name.trim() || this.saving || !this.split) return;
     this.saving = true;
     const id = await this.enemyService.createNpc(this.props.enemy, this.name, { markdownAsInfo: this.markdownAsInfo });
     this.saving = false;

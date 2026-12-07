@@ -1,4 +1,9 @@
-@if (enemy) {
+@if (schema === 'error') {
+  <app-container width="medium">
+    <p class="error">Das Gegner-Schema konnte nicht geladen werden.</p>
+    <button type="button" class="btn" (click)="retrySchema()">Erneut versuchen</button>
+  </app-container>
+} @else if (enemy) {
   <div class="enemy">
     <app-container width="medium">
       <app-draft-banner entityType="enemy" [entity]="enemy"></app-draft-banner>
@@ -46,10 +51,10 @@
         </div>
       </div>
 
-      @if (schema) {
+      @if (schema && schema !== 'loading') {
         <app-stat-block class="box" [schema]="schema" [stats]="enemy.stats"
           [baseStats]="enemy.base?.stats" [differs]="enemy.differs"></app-stat-block>
-      } @else {
+      } @else if (schema === null) {
         <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
       }
 

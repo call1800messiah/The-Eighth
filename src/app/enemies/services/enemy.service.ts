@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, combineLatest, from, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { Observable, combineLatest, of } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, splitForPerson } from '@the-eighth/stat-blocks';
 
 import type { Enemy, RuleChoice } from '../models/enemy';
@@ -43,13 +43,14 @@ export class EnemyService {
   private storage = inject(StorageService);
 
   static readonly collection = 'enemies';
+  readonly schema$ = this.schemas.schema$;
   private readonly enemies$ = this.auth.user$.pipe(
     map(gmUserId),
     distinctUntilChanged(),
     switchMap(gmId => {
       if (!gmId) return of<Enemy[]>([]);
       return combineLatest([
-        from(this.getSchema()),
+        this.schema$.pipe(filter((schema): schema is EnemySchema | null => typeof schema !== 'string')),
         this.realtime.watch<any>(EnemyService.collection),
       ]).pipe(
         map(([schema, rows]) => this.transform(schema ?? NO_FIELDS, rows)),
@@ -112,7 +113,8 @@ export class EnemyService {
   async npcSplit(enemy: Enemy, options: SplitOptions = {}): Promise<PersonSplit | null> {
     const schema = await this.getSchema();
     if (!schema) return null;
-    return splitForPerson(schema, enemy.stats, await this.attributeCodes(), options);
+    const codes = await this.attributeCodes();
+    return codes === null ? null : splitForPerson(schema, enemy.stats, codes, options);
   }
 
 
@@ -121,15 +123,17 @@ export class EnemyService {
    * table: create_person_with_stats checks against it, and the MCP server
    * reads it too, so both split a stat block the same way.
    */
-  private async attributeCodes(): Promise<string[]> {
-    const { data, error } = await (this.api.from('allowed_attributes' as any)
-      .select('short_code')
-      .eq('tenant', environment.tenant) as any);
-    if (error) {
+  private async attributeCodes(): Promise<string[] | null> {
+    try {
+      const { data, error } = await this.api.from('allowed_attributes')
+        .select('short_code')
+        .eq('tenant', environment.tenant);
+      if (error) throw error;
+      return (data ?? []).map(row => row.short_code);
+    } catch (error) {
       console.error(error);
-      return [];
+      return null;
     }
-    return ((data ?? []) as { short_code: string }[]).map((row) => row.short_code);
   }
 
 

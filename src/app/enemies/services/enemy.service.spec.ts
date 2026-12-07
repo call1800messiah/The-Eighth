@@ -3,6 +3,7 @@ import { BehaviorSubject, Subject, firstValueFrom, of } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
 import { EnemyService } from './enemy.service';
+import type { Enemy } from '../models/enemy';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
@@ -136,6 +137,26 @@ describe('EnemyService', () => {
     expect(await service.getSchema()).toEqual(dsa4);
   });
 
+  it('resolves variants for an existing subscriber when the schema lookup recovers', async () => {
+    setUp([]);
+    api.from.and.returnValues(
+      createMockQueryBuilder({ data: null, error: { message: 'offline' } }),
+      createMockQueryBuilder({ data: [{ enemy_schema: dsa4 }] }),
+    );
+    spyOn(console, 'error');
+    let rows: Enemy[] = [];
+    const sub = service.getEnemies().subscribe(list => rows = list);
+    realtime.emitRows('enemies', [schamane, krieger]);
+    expect(await service.getSchema()).toBeNull();
+    expect(rows).toEqual([]);
+
+    expect(await service.getSchema()).toEqual(dsa4);
+    const [, variant] = rows;
+    expect(variant.stats['attacks']).toEqual([{ id: 'biss', name: 'Biss', at: 10, tp: '1W6+2' }]);
+    expect(realtime.watch).toHaveBeenCalledTimes(1);
+    sub.unsubscribe();
+  });
+
   it('resolves variants against their base and marks what differs', async () => {
     setUp([{ enemy_schema: dsa4 }]);
     const [base, variant] = await enemies();
@@ -208,5 +229,22 @@ describe('EnemyService', () => {
     const [base] = await enemies();
     api.rpc.and.returnValue(Promise.resolve({ data: null, error: { message: 'nope' } }));
     expect(await service.createNpc(base, 'Uul')).toBeNull();
+  });
+
+  it('stops NPC creation when the attribute lookup fails and can retry', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const [base] = await enemies();
+    api.from.and.returnValue(createMockQueryBuilder({ data: null, error: { message: 'offline' } }));
+    spyOn(console, 'error');
+    expect(await service.npcSplit(base)).toBeNull();
+    expect(await service.createNpc(base, 'Uul')).toBeNull();
+    expect(api.rpc).not.toHaveBeenCalled();
+
+    api.from.and.returnValue(createMockQueryBuilder({ data: [{ short_code: 'lep' }] }));
+    api.rpc.and.returnValue(Promise.resolve({ data: 'person-1', error: null }));
+    expect(await service.createNpc(base, 'Uul')).toBe('person-1');
+    expect(api.rpc).toHaveBeenCalledWith('create_person_with_stats', jasmine.objectContaining({
+      p_attributes: [{ type: 'lep', value: 30 }],
+    }));
   });
 });
