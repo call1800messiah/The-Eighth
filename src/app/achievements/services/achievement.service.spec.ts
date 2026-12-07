@@ -6,10 +6,12 @@ import { ApiService } from '../../core/services/api.service';
 import { DataService } from '../../core/services/data.service';
 import { PeopleService } from '../../people/services/people.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { StorageService } from '../../core/services/storage.service';
 import {
   createMockApiService,
   createMockDataService,
   createMockRealtimeService,
+  createMockStorageService,
 } from '../../testing/supabase-test-helpers';
 
 describe('AchievementService', () => {
@@ -44,6 +46,7 @@ describe('AchievementService', () => {
         { provide: DataService, useValue: mockData },
         { provide: PeopleService, useValue: mockPeople },
         { provide: RealtimeService, useValue: mockRealtime },
+        { provide: StorageService, useValue: createMockStorageService() },
       ],
     });
     service = TestBed.inject(AchievementService);
@@ -71,7 +74,7 @@ describe('AchievementService', () => {
           id: 'a1',
           name: 'First Blood',
           description: 'Win first combat',
-          icon: 'sword',
+          icon: 'https://example.com/render/achievements/a1/sword-x.jpg?width=400',
           owner: 'u1',
           collection: 'achievements',
         }));
@@ -84,10 +87,22 @@ describe('AchievementService', () => {
         name: 'First Blood',
         description: 'Win first combat',
         unlocked: '2024-06-01T00:00:00Z',
-        icon: 'sword',
+        icon: 'achievements/a1/sword-x.jpg',
         owner_id: 'u1',
         achievement_people: [],
       }]);
+    });
+
+    it('should leave icon null when no image is stored', (done) => {
+      service.getAchievements().subscribe(achievements => {
+        expect(achievements.map(a => a.icon)).toEqual([null, null]);
+        done();
+      });
+
+      mockRealtime.emitRows('achievements', [
+        { id: 'a1', name: 'A', description: '', unlocked: '2024-01-01T00:00:00Z', icon: null, owner_id: 'u1', achievement_people: [] },
+        { id: 'a2', name: 'B', description: '', unlocked: '2024-01-01T00:00:00Z', icon: '', owner_id: 'u1', achievement_people: [] },
+      ]);
     });
 
     it('should resolve people from junction table', (done) => {
