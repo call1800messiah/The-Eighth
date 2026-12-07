@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { IMAGE_WIDTH, MAX_RENDER_PIXELS, StorageService } from './storage.service';
 import { ApiService } from './api.service';
 import { createMockApiService, createMockQueryBuilder } from '../../testing/supabase-test-helpers';
+import { environment } from '../../../environments/environment';
 
 describe('StorageService', () => {
   let service: StorageService;
@@ -134,6 +135,18 @@ describe('StorageService', () => {
   });
 
   describe('uploadFile()', () => {
+    it('uploads enemy images to the configured tenant bucket and enemy folder', async () => {
+      const file = new Blob(['image']);
+      const path = await service.uploadFile('ork.webp', file, 'enemies', {
+        collection: 'enemies', id: 'enemy-1', attribute: 'image',
+      });
+
+      expect(path).toMatch(/^enemies\/enemy-1\/ork-[\w-]+\.webp$/);
+      expect(mockApi.storage.from).toHaveBeenCalledOnceWith(environment.tenant);
+      expect(mockApi.storage.from.calls.mostRecent().returnValue.upload)
+        .toHaveBeenCalledWith(path, file, jasmine.objectContaining({ cacheControl: '259200' }));
+    });
+
     const storageBucket = () => mockApi.storage.from.calls.mostRecent().returnValue;
     const uploadedPath = () => storageBucket().upload.calls.mostRecent().args[0];
 

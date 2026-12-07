@@ -81,6 +81,9 @@ which is not in this repository; they are kept here until it is:
   policies and leak test. Enemies stay per campaign (no shared bestiary in v1).
   Keep the base and variant locks and stat snapshot checks in `delete_enemy()`
   when scoping that operation to the selected campaign.
+  Update migration 026's enemy-image policies for campaign-scoped storage.
+  Today they match the bucket to a configured tenant and the path to an enemy
+  in the deployment's single campaign.
 - **PR 5 (MCP):** the enemy tools respect the campaign scope.
 
 ## Left to the builder
