@@ -53,7 +53,11 @@ BEGIN
   FOR v_ref IN
     SELECT * FROM jsonb_to_recordset(COALESCE(p_feat_refs, '[]')) AS ref(field TEXT, rule_id TEXT, name TEXT)
   LOOP
-    v_rule_id := CASE WHEN pg_input_is_valid(v_ref.rule_id, 'uuid') THEN v_ref.rule_id::UUID END;
+    -- A regular expression instead of pg_input_is_valid(), which needs PostgreSQL 16.
+    v_rule_id := CASE
+      WHEN v_ref.rule_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN v_ref.rule_id::UUID
+    END;
     BEGIN
       INSERT INTO person_feats (person_id, rule_id)
       SELECT v_id, id FROM rules WHERE id = v_rule_id AND category = 'feat'
