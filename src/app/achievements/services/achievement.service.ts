@@ -9,6 +9,7 @@ import { PeopleService } from '../../people/services/people.service';
 import { DataService } from '../../core/services/data.service';
 import { ApiService } from '../../core/services/api.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service';
 
 
 
@@ -20,6 +21,7 @@ export class AchievementService {
   private data = inject(DataService);
   private peopleService = inject(PeopleService);
   private realtime = inject(RealtimeService);
+  private storage = inject(StorageService);
 
   static readonly collection = 'achievements';
   private achievements$: Observable<Achievement[]>;
@@ -75,7 +77,7 @@ export class AchievementService {
         name: row.name,
         description: row.description,
         unlocked: new Date(row.unlocked),
-        icon: row.icon,
+        icon: row.icon ? this.storage.getImageURL(row.icon, IMAGE_WIDTH.thumb) : null,
         people: people.filter((person) => personIds.includes(person.id)),
         owner: row.owner_id,
       };

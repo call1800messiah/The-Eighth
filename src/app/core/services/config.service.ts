@@ -27,6 +27,14 @@ export class ConfigService {
   static nanoid = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_', 10);
 
   static imageSettings: Record<string, ICropperSettings> = {
+    achievement: {
+      compressRatio: 0.9,
+      croppedHeight: 500,
+      croppedWidth: 500,
+      fileType: 'image/jpg',
+      height: 100,
+      width: 100,
+    },
     banner: {
       croppedHeight: 150,
       croppedWidth: 142.5,

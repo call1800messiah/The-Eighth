@@ -3,10 +3,24 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { EditAchievementComponent } from './edit-achievement.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
+import { AchievementService } from '../../services/achievement.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { ConfigService } from '../../../core/services/config.service';
+import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
 
 describe('EditAchievementComponent', () => {
   let component: EditAchievementComponent;
   let fixture: ComponentFixture<EditAchievementComponent>;
+  let achievementService: any;
+  let popover: any;
+
+  function create(props: any) {
+    fixture = TestBed.createComponent(EditAchievementComponent);
+    component = fixture.componentInstance;
+    component.props = props;
+    spyOn(component.dismissPopover, 'emit');
+    fixture.detectChanges();
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -15,13 +29,74 @@ describe('EditAchievementComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(EditAchievementComponent);
-    component = fixture.componentInstance;
-    component.props = {} as any;
-    fixture.detectChanges();
+    achievementService = TestBed.inject(AchievementService);
+    achievementService.store.and.returnValue(Promise.resolve({ success: true, id: 'new-id' }));
+    popover = TestBed.inject(PopoverService);
   });
 
   it('should create', () => {
+    create({});
     expect(component).toBeTruthy();
+  });
+
+  describe('editImage()', () => {
+    const existing = {
+      id: 'a1',
+      name: 'Drachentöter',
+      description: '',
+      icon: 'https://example.com/render/achievements/a1/drachentoter-x.jpg',
+      owner: 'u2',
+      people: [],
+      unlocked: new Date('2024-06-01'),
+    };
+
+    it('opens the cropper for an existing achievement without saving it', async () => {
+      create(existing);
+
+      await component.editImage();
+
+      expect(achievementService.store).not.toHaveBeenCalled();
+      expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
+      expect(popover.showPopover).toHaveBeenCalledWith('Bild ändern', EditImageComponent, {
+        bucket: 'achievements',
+        cropperSettings: ConfigService.imageSettings.achievement,
+        imageName: 'Drachentöter',
+        imageUrl: existing.icon,
+        updateRef: { attribute: 'icon', collection: 'achievements', id: 'a1' },
+      });
+    });
+
+    it('saves unsaved edits of an existing achievement before opening the cropper', async () => {
+      create(existing);
+      component.achievementForm.markAsDirty();
+
+      await component.editImage();
+
+      expect(achievementService.store).toHaveBeenCalledWith(jasmine.objectContaining({ owner: 'u2' }), 'a1');
+      expect(popover.showPopover).toHaveBeenCalled();
+    });
+
+    it('saves a new achievement first and uploads against its new id', async () => {
+      create({});
+      component.achievementForm.patchValue({ name: 'Neu', unlocked: '2024-06-01' });
+
+      await component.editImage();
+
+      expect(achievementService.store).toHaveBeenCalledWith(jasmine.any(Object), undefined);
+      const props = popover.showPopover.calls.mostRecent().args[2];
+      expect(props.updateRef).toEqual({ attribute: 'icon', collection: 'achievements', id: 'new-id' });
+      expect(props.imageUrl).toBeUndefined();
+    });
+
+    it('stays in the dialog when saving fails', async () => {
+      achievementService.store.and.returnValue(Promise.resolve({ success: false }));
+      create({});
+      component.achievementForm.patchValue({ name: 'Neu', unlocked: '2024-06-01' });
+
+      await component.editImage();
+
+      expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+      expect(popover.showPopover).not.toHaveBeenCalled();
+    });
   });
 });

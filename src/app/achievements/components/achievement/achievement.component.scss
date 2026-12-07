@@ -14,6 +14,13 @@
   margin-right: var(--item-padding);
   text-align: center;
   width: var(--item-image-size);
+
+  img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
 }
 
 .text {

@@ -3,7 +3,8 @@ import { AccessControlledItem } from '../../core/models/access-controlled-item';
 
 export interface Achievement extends AccessControlledItem {
   description: string;
-  icon: string;
+  /** Render URL of the uploaded image, or null for the default trophy. */
+  icon: string | null;
   id: string;
   name: string;
   people: Person[];

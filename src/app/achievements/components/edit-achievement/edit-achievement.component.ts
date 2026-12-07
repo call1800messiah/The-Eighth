@@ -7,9 +7,14 @@ import { DateTime } from 'luxon';
 import type { Achievement } from '../../models/achievement';
 import type { Person } from '../../../people/models/person';
 import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfigService } from '../../../core/services/config.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { UtilService } from '../../../core/services/util.service';
 import { AchievementService } from '../../services/achievement.service';
 import { PeopleService } from '../../../people/services/people.service';
+import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
 
 
 
@@ -24,6 +29,8 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
   private achievementService = inject(AchievementService);
   private auth = inject(AuthService);
   private peopleService = inject(PeopleService);
+  private popover = inject(PopoverService);
+  private util = inject(UtilService);
 
   @Input() props: Achievement;
   @Output() dismissPopover = new EventEmitter<boolean>();
@@ -76,7 +83,45 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
   }
 
 
+  /**
+   * Switches the popover to the image cropper. A new achievement is saved
+   * first, since the upload path and `updateRef` need its id; unsaved edits
+   * to an existing one are saved too, so they aren't lost with the dialog.
+   */
+  async editImage() {
+    let id = this.props.id;
+    if (!id || this.achievementForm.dirty) {
+      const result = await this.persist();
+      if (!result?.success || !result.id) {
+        return;
+      }
+      id = result.id;
+    }
+
+    const name = this.achievementForm.value.name || this.props.name || id;
+    this.dismissPopover.emit(true);
+    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
+      bucket: AchievementService.collection,
+      cropperSettings: ConfigService.imageSettings.achievement,
+      imageName: this.util.slugify(name),
+      imageUrl: this.props.id ? this.props.icon ?? undefined : undefined,
+      updateRef: {
+        attribute: 'icon',
+        collection: AchievementService.collection,
+        id,
+      },
+    });
+  }
+
+
   save() {
+    this.persist().then(() => {
+      this.dismissPopover.emit(true);
+    });
+  }
+
+
+  private persist(): Promise<{ success: boolean; id?: string }> {
     const achievement: Partial<Achievement> = {
       ...this.achievementForm.value,
       people: this.achievementForm.value.people.map((person) => person.id),
@@ -87,8 +132,6 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
     } else {
       achievement.owner = this.userID;
     }
-    this.achievementService.store(achievement, this.props.id).then(() => {
-      this.dismissPopover.emit(true);
-    });
+    return this.achievementService.store(achievement, this.props.id);
   }
 }
