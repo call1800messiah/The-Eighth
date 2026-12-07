@@ -67,6 +67,29 @@ describe('StatBlockComponent', () => {
     expect(texts('.source.differs')).toEqual(['Quelle: UdS 146']);
   });
 
+  it('shows removed inherited scalars, attacks and individual attack values', () => {
+    render();
+    fixture.componentRef.setInput('baseStats', {
+      lep: 30,
+      attacks: [{ id: 'biss', name: 'Biss', pa: 8 }, stats.attacks[1]],
+    });
+    fixture.componentRef.setInput('stats', { attacks: [stats.attacks[0]] });
+    fixture.detectChanges();
+    expect(texts('.removed dt')).toEqual(['LE', 'Angriffe › Biss › PA', 'Angriffe › Dampfstrahl']);
+    expect(texts('.removed dd')).toEqual(['30', '8', 'Art: fern · AT: 14 · TP: 2W6']);
+    expect(texts('tbody tr')).toHaveSize(1);
+  });
+
+  it('shows unknown attack fields with their owning attack', () => {
+    render();
+    fixture.componentRef.setInput('stats', {
+      attacks: [{ ...stats.attacks[0], reach: 'lang' }, { ...stats.attacks[1], reach: 'kurz' }],
+    });
+    fixture.detectChanges();
+    expect(texts('.other dt')).toEqual(['Angriffe › Biss › reach', 'Angriffe › Dampfstrahl › reach']);
+    expect(texts('.other dd')).toEqual(['lang', 'kurz']);
+  });
+
   it('says so when there are no values yet', () => {
     TestBed.configureTestingModule({ declarations: [StatBlockComponent], schemas: [NO_ERRORS_SCHEMA] });
     fixture = TestBed.createComponent(StatBlockComponent);

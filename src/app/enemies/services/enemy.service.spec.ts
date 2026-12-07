@@ -141,7 +141,7 @@ describe('EnemyService', () => {
     const [base, variant] = await enemies();
     expect(base.name).toBe('Mholuren-Krieger');
     expect(base.variants.map((v) => v.id)).toEqual(['schamane']);
-    expect(variant.base).toEqual({ id: 'krieger', name: 'Mholuren-Krieger' });
+    expect(variant.base).toEqual({ id: 'krieger', name: 'Mholuren-Krieger', stats: krieger.stats });
     expect(variant.stats).toEqual({ lep: 30, asp: 25, attacks: [{ id: 'biss', name: 'Biss', at: 10, tp: '1W6+2' }] });
     expect(variant.ownStats).toEqual(schamane.stats);
     expect(variant.differs).toEqual(['asp', 'attacks[biss].at']);
@@ -165,7 +165,7 @@ describe('EnemyService', () => {
     api.rpc.and.returnValue(Promise.resolve({ data: null, error: null }));
     expect(await service.delete(base, 'delete')).toBeTrue();
     expect(api.rpc).toHaveBeenCalledWith('delete_enemy', {
-      p_id: 'krieger', p_variants: [{ id: 'schamane', stats: variant.stats }], p_flatten: false,
+      p_id: 'krieger', p_variants: [{ id: 'schamane' }], p_flatten: false,
     });
     expect(data.delete).not.toHaveBeenCalled();
   });
@@ -176,7 +176,8 @@ describe('EnemyService', () => {
     api.rpc.and.returnValue(Promise.resolve({ data: null, error: null }));
     await service.delete(base, 'flatten');
     expect(api.rpc).toHaveBeenCalledWith('delete_enemy', {
-      p_id: 'krieger', p_variants: [{ id: 'schamane', stats: variant.stats }], p_flatten: true,
+      p_id: 'krieger', p_base_stats: krieger.stats, p_flatten: true,
+      p_variants: [{ id: 'schamane', own_stats: schamane.stats, stats: variant.stats }],
     });
   });
 

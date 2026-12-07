@@ -79,6 +79,8 @@ which is not in this repository; they are kept here until it is:
   currently takes the single `rules_config` row.
 - **PR 2 (campaigns):** `enemies` gets `campaign_id`, with the generated
   policies and leak test. Enemies stay per campaign (no shared bestiary in v1).
+  Keep the base and variant locks and stat snapshot checks in `delete_enemy()`
+  when scoping that operation to the selected campaign.
 - **PR 5 (MCP):** the enemy tools respect the campaign scope.
 
 ## Left to the builder

@@ -52,8 +52,20 @@
   <div class="section other">
     <h3>Sonstiges</h3>
     <dl>
-      @for (entry of other; track entry.key) {
-        <dt>{{entry.key}}</dt>
+      @for (entry of other; track $index) {
+        <dt>{{entry.label}}</dt>
+        <dd>{{entry.text}}</dd>
+      }
+    </dl>
+  </div>
+}
+
+@if (removed.length) {
+  <div class="section removed">
+    <h3>Aus der Basis entfernt</h3>
+    <dl>
+      @for (entry of removed; track $index) {
+        <dt>{{entry.label}}</dt>
         <dd>{{entry.text}}</dd>
       }
     </dl>

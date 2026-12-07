@@ -1933,6 +1933,10 @@ export type Database = {
         Returns: string
       }
       current_user_id: { Args: never; Returns: string }
+      delete_enemy: {
+        Args: { p_id: string; p_variants?: Json; p_flatten?: boolean; p_base_stats?: Json }
+        Returns: undefined
+      }
       discard_draft: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined

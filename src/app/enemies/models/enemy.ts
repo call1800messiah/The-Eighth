@@ -18,7 +18,7 @@ export interface Enemy {
   differs: string[];
   status: EnemyStatus;
   owner: string | null;
-  base?: { id: string; name: string };
+  base?: Pick<Enemy, 'id' | 'name' | 'stats'>;
   variants: Enemy[];
 }
 

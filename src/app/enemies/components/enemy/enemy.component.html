@@ -47,7 +47,8 @@
       </div>
 
       @if (schema) {
-        <app-stat-block class="box" [schema]="schema" [stats]="enemy.stats" [differs]="enemy.differs"></app-stat-block>
+        <app-stat-block class="box" [schema]="schema" [stats]="enemy.stats"
+          [baseStats]="enemy.base?.stats" [differs]="enemy.differs"></app-stat-block>
       } @else {
         <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
       }

@@ -7,6 +7,11 @@ interface Cell {
   differs: boolean;
 }
 
+interface StatEntry {
+  label: string;
+  text: string;
+}
+
 interface Table {
   field: FieldDef;
   columns: FieldDef[];
@@ -39,18 +44,20 @@ interface Section {
 export class StatBlockComponent implements OnChanges {
   @Input() schema: EnemySchema;
   @Input() stats: Stats;
+  @Input() baseStats?: Stats;
   /** Paths from diffStats(): `lep`, `attacks[klaue].at`, `attacks[dampf]`. */
   @Input() differs: string[] = [];
 
   values: Cell[] = [];
   tables: Table[] = [];
   sections: Section[] = [];
-  other: { key: string; text: string }[] = [];
+  other: StatEntry[] = [];
+  removed: StatEntry[] = [];
   source: { label: string; text: string; differs: boolean } | null = null;
 
   /** Nothing filled in yet, e.g. an invented enemy with only a name. */
   get isEmpty(): boolean {
-    return !this.values.length && !this.tables.length && !this.sections.length && !this.other.length && !this.source;
+    return !this.values.length && !this.tables.length && !this.sections.length && !this.other.length && !this.removed.length && !this.source;
   }
 
   ngOnChanges(): void {
@@ -61,6 +68,8 @@ export class StatBlockComponent implements OnChanges {
     this.tables = [];
     this.sections = [];
     this.source = null;
+    this.removed = removedEntries(fields, this.baseStats ?? {}, stats);
+    this.other = unknownEntries(fields, stats);
 
     for (const field of fields) {
       const value = stats[field.key];
@@ -102,16 +111,15 @@ export class StatBlockComponent implements OnChanges {
       }
     }
 
-    const known = new Set(fields.map((f) => f.key));
-    this.other = Object.keys(stats)
-      .filter((key) => !known.has(key) && stats[key] != null)
-      .sort()
-      .map((key) => ({ key, text: typeof stats[key] === 'object' ? JSON.stringify(stats[key]) : String(stats[key]) }));
   }
 
 
   private table(field: FieldDef, items: unknown[], differs: Set<string>): Table {
     const records = items.filter(isRecord);
+    for (const { id, name, _remove, ...rest } of records) {
+      const prefix = `${field.label ?? field.key} › ${name || id} › `;
+      this.other.push(...unknownEntries(field.fields ?? [], { ...rest, name }, prefix));
+    }
     // Only the columns some item fills, so an all-empty PA column disappears.
     const columns = (field.fields ?? []).filter((column) => records.some((item) => item[column.key] != null && item[column.key] !== ''));
     return {
@@ -131,6 +139,55 @@ export class StatBlockComponent implements OnChanges {
       }),
     };
   }
+}
+
+function valueText(value: unknown): string {
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+function unknownEntries(fields: FieldDef[], stats: Stats, prefix = ''): StatEntry[] {
+  const known = new Set(fields.map(field => field.key));
+  return Object.keys(stats).sort()
+    .filter(key => !known.has(key) && stats[key] != null)
+    .map(key => ({ label: prefix + key, text: valueText(stats[key]) }));
+}
+
+/** Compare inherited values by field key and repeatable items by stable ID. */
+function removedEntries(fields: FieldDef[], base: Stats, current: Stats, prefix = ''): StatEntry[] {
+  const removed: StatEntry[] = [];
+  for (const [key, before] of Object.entries(base)) {
+    if (before == null) continue;
+    const field = fields.find(f => f.key === key);
+    const label = prefix + (field?.label ?? key);
+    const after = current[key];
+    if (field?.type === 'group' && field.repeat && Array.isArray(before)) {
+      const remaining = new Map((Array.isArray(after) ? after : []).filter(isRecord).map(item => [item['id'], item]));
+      for (const item of before.filter(isRecord)) {
+        const { id, name, _remove, ...values } = item;
+        const itemLabel = `${label} › ${name || id}`;
+        const match = remaining.get(id);
+        if (match) {
+          removed.push(...removedEntries(field.fields ?? [], item, match, itemLabel + ' › '));
+        } else {
+          const details = Object.entries(values).filter(([, value]) => value != null).map(([columnKey, value]) => {
+            const column = field.fields?.find(f => f.key === columnKey);
+            return `${column?.label ?? columnKey}: ${valueText(value)}`;
+          });
+          removed.push({ label: itemLabel, text: details.join(' · ') });
+        }
+      }
+    } else if (field?.type === 'group' && isRecord(before)) {
+      removed.push(...removedEntries(field.fields ?? [], before, isRecord(after) ? after : {}, label + ' › '));
+    } else if ((field?.type === 'tags' || field?.type === 'rule_refs') && Array.isArray(before)) {
+      const identity = (entry: unknown) => isRecord(entry) ? entry['ruleId'] || entry['name'] : entry;
+      const remaining = new Set((Array.isArray(after) ? after : []).map(identity));
+      const missing = before.filter(entry => !remaining.has(identity(entry)));
+      if (missing.length) removed.push({ label, text: listText(missing) });
+    } else if (after == null) {
+      removed.push({ label, text: valueText(before) });
+    }
+  }
+  return removed;
 }
 
 function listText(value: unknown[]): string {

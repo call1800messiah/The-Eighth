@@ -75,7 +75,7 @@ describe('EditEnemyComponent', () => {
   it('edits a variant as its resolved stat block', async () => {
     const variant: Enemy = {
       ...base, id: 'schamane', name: 'Schamane', parentId: 'krieger',
-      ownStats: { asp: 20 }, stats: { ...baseStats, asp: 20 }, base: { id: 'krieger', name: 'Krieger' },
+      ownStats: { asp: 20 }, stats: { ...baseStats, asp: 20 }, base: { id: 'krieger', name: 'Krieger', stats: baseStats },
     };
     const component = await create({ enemy: variant });
     expect(component.form.get('stats.asp').value).toBe(20);

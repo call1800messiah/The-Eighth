@@ -14,6 +14,7 @@ import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service
 import { UtilService } from '../../core/services/util.service';
 import { RulesService } from '../../rules/services/rules.service';
 import { environment } from '../../../environments/environment';
+import type { Json } from '../../../types/supabase';
 
 const NO_FIELDS: EnemySchema = { fields: [] };
 
@@ -158,15 +159,18 @@ export class EnemyService {
   /**
    * Deletes an enemy. A base with variants needs a decision first: delete
    * them too, or flatten them into standalone enemies with their resolved
-   * stat blocks. It happens in one transaction (delete_enemy, migration 023),
-   * which changes nothing if the base has a variant this enemy does not list,
-   * e.g. one Claude drafted in the meantime.
+   * stat blocks. The database checks the family membership and the inputs
+   * to the merge under lock before it flattens any variant.
    */
   async delete(enemy: Enemy, variants: 'delete' | 'flatten' = 'delete'): Promise<boolean> {
-    const { error } = await this.api.rpc('delete_enemy' as any, {
+    const flatten = variants === 'flatten' && enemy.variants.length > 0;
+    const { error } = await this.api.rpc('delete_enemy', {
       p_id: enemy.id,
-      p_variants: enemy.variants.map((variant) => ({ id: variant.id, stats: variant.stats })),
-      p_flatten: variants === 'flatten',
+      p_variants: enemy.variants.map(variant => flatten
+        ? { id: variant.id, stats: variant.stats, own_stats: variant.ownStats }
+        : { id: variant.id }) as Json,
+      p_flatten: flatten,
+      ...(flatten && { p_base_stats: enemy.ownStats as Json }),
     });
     if (error) {
       console.error(error);
@@ -195,7 +199,7 @@ export class EnemyService {
     for (const enemy of enemies) {
       const base = enemy.parentId ? byId.get(enemy.parentId) : undefined;
       if (!base) continue;
-      enemy.base = { id: base.id, name: base.name };
+      enemy.base = { id: base.id, name: base.name, stats: base.ownStats };
       enemy.stats = mergeStats(schema, base.ownStats, enemy.ownStats);
       enemy.differs = diffStats(schema, base.ownStats, enemy.stats);
       base.variants.push(enemy);

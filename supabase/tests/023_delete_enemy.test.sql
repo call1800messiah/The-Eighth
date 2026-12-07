@@ -35,11 +35,38 @@ END $$;
 
 -- ── Flatten ───────────────────────────────────────────────────────────────
 SELECT test.login(:gm);
+DO $$
+DECLARE
+  base_id UUID := 'e3000000-0000-4000-8000-000000000001';
+  variant_id UUID := 'e3000000-0000-4000-8000-000000000002';
+  snapshot JSONB := '[{"id": "e3000000-0000-4000-8000-000000000002", "own_stats": {"lep": 40}, "stats": {"lep": 40}},
+                      {"id": "e3000000-0000-4000-8000-000000000003", "own_stats": {}, "stats": {"lep": 30}}]';
+BEGIN
+  UPDATE enemies SET stats = '{"lep": 31}' WHERE id = base_id;
+  BEGIN
+    PERFORM delete_enemy(base_id, snapshot, true, '{"lep": 30}');
+    RAISE EXCEPTION 'FAIL flattened after the base changed';
+  EXCEPTION WHEN serialization_failure THEN
+    PERFORM test.eq((SELECT stats FROM enemies WHERE id = base_id), '{"lep": 31}'::JSONB, 'the newer base stats survive');
+  END;
+  UPDATE enemies SET stats = '{"lep": 30}' WHERE id = base_id;
+  UPDATE enemies SET stats = '{"lep": 41}' WHERE id = variant_id;
+  BEGIN
+    PERFORM delete_enemy(base_id, snapshot, true, '{"lep": 30}');
+    RAISE EXCEPTION 'FAIL flattened after the variant changed';
+  EXCEPTION WHEN serialization_failure THEN
+    PERFORM test.eq((SELECT stats FROM enemies WHERE id = variant_id AND parent_id = base_id),
+      '{"lep": 41}'::JSONB, 'the newer variant stats and parent survive');
+    PERFORM test.eq((SELECT count(*) FROM enemies WHERE parent_id = base_id), 2::BIGINT, 'both variants stay attached');
+  END;
+  UPDATE enemies SET stats = '{"lep": 40}' WHERE id = variant_id;
+END;
+$$;
 SELECT delete_enemy(:base,
-  '[{"id": "e3000000-0000-4000-8000-000000000002", "stats": {"lep": 40, "rs": 2}},
-    {"id": "e3000000-0000-4000-8000-000000000003", "stats": {"lep": 30}}]', true);
+  '[{"id": "e3000000-0000-4000-8000-000000000002", "own_stats": {"lep": 40}, "stats": {"lep": 40}},
+    {"id": "e3000000-0000-4000-8000-000000000003", "own_stats": {}, "stats": {"lep": 30}}]', true, '{"lep": 30}');
 SELECT test.eq((SELECT count(*) FROM enemies WHERE id = :base), 0::BIGINT, 'flatten deletes the base');
-SELECT test.eq((SELECT stats::TEXT FROM enemies WHERE id = :variant AND parent_id IS NULL), '{"rs": 2, "lep": 40}',
+SELECT test.eq((SELECT stats::TEXT FROM enemies WHERE id = :variant AND parent_id IS NULL), '{"lep": 40}',
   'and keeps the variants standalone with their resolved stats');
 
 -- ── Delete ────────────────────────────────────────────────────────────────
