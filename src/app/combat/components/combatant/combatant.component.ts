@@ -28,7 +28,6 @@ import { CombatService } from '../../services/combat.service';
 export class CombatantComponent {
   private auth = inject(AuthService);
   private popover = inject(PopoverService);
-  private combatService = inject(CombatService);
   protected enemySchema = inject(EnemySchemaService);
 
   private current: Combatant;
@@ -53,7 +52,7 @@ export class CombatantComponent {
 
   constructor() {
     this.displayAsBox = environment.tenant === 'tde5';
-    void this.combatService.getHealthThresholds().then(thresholds => this.thresholds = thresholds);
+    void this.enemySchema.getHealthThresholds().then(thresholds => this.thresholds = thresholds);
   }
 
 

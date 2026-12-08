@@ -12,8 +12,7 @@ import { ApiService } from '../../core/services/api.service';
 import { PeopleService } from '../../people/services/people.service';
 import { RulesService } from '../../rules/services/rules.service';
 import type { Enemy } from '../../enemies/models/enemy';
-import { environment } from '../../../environments/environment';
-import { DEFAULT_THRESHOLDS, POOL_ATTRIBUTES } from '../health';
+import { POOL_ATTRIBUTES } from '../health';
 import { placeAround, type Point } from '../map/geometry';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
@@ -30,7 +29,6 @@ export class CombatService {
   private rulesService = inject(RulesService);
   // CombatMapService injects this service, so it is resolved on first use.
   private injector = inject(Injector);
-  private healthThresholds: Promise<number[]> | undefined;
 
   static readonly collection = 'combatants';
   static readonly combatCollection = 'combatants';
@@ -78,24 +76,6 @@ export class CombatService {
         });
       }
     }
-  }
-
-
-  /** Percentages at which players see an enemy's condition change; [75, 50, 25] unless the tenant sets others. */
-  getHealthThresholds(): Promise<number[]> {
-    if (!this.healthThresholds) {
-      this.healthThresholds = (async () => {
-        const { data, error } = await (this.api.from('rules_config' as any)
-          .select('health_thresholds')
-          .eq('tenant', environment.tenant) as any);
-        const stored = data?.[0]?.health_thresholds;
-        if (error || !Array.isArray(stored) || stored.length !== 3 || !stored.every(n => typeof n === 'number' && Number.isFinite(n))) {
-          return [...DEFAULT_THRESHOLDS];
-        }
-        return stored as number[];
-      })().catch(() => [...DEFAULT_THRESHOLDS]);
-    }
-    return this.healthThresholds;
   }
 
 

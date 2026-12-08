@@ -1,8 +1,7 @@
 /** The pools a combatant tracks, in the order they are shown. */
 export const POOL_ATTRIBUTES = ['lep', 'aup', 'asp', 'kep'] as const;
 
-/** Percentages at which the state worsens when the tenant sets none. */
-export const DEFAULT_THRESHOLDS = [75, 50, 25];
+export { DEFAULT_THRESHOLDS } from '../core/services/health-thresholds';
 
 export type HealthState = 'fine' | 'hurt' | 'badly-hurt' | 'critical' | 'down';
 

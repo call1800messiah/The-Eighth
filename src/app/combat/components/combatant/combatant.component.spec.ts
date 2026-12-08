@@ -3,7 +3,6 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { CombatantComponent } from './combatant.component';
 import { AuthService } from '../../../core/services/auth.service';
-import { CombatService } from '../../services/combat.service';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { BehaviorSubject } from 'rxjs';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
@@ -17,8 +16,7 @@ describe('CombatantComponent', () => {
       declarations: [CombatantComponent],
       providers: [
         ...createComponentTestProviders(),
-        { provide: CombatService, useValue: { getHealthThresholds: () => Promise.resolve([75, 50, 25]) } },
-        { provide: EnemySchemaService, useValue: { schema$: new BehaviorSubject({ fields: [] }) } },
+        { provide: EnemySchemaService, useValue: { schema$: new BehaviorSubject({ fields: [] }), getHealthThresholds: () => Promise.resolve([75, 50, 25]) } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -105,7 +103,7 @@ describe('CombatantComponent', () => {
     });
 
     it('does not show "kritisch" while the thresholds are still loading', () => {
-      (TestBed.inject(CombatService) as any).getHealthThresholds = () => new Promise(() => {});
+      (TestBed.inject(EnemySchemaService) as any).getHealthThresholds = () => new Promise(() => {});
       fixture = TestBed.createComponent(CombatantComponent);
       auth = TestBed.inject(AuthService) as any;
       auth.user = { id: 'p', isGM: false };

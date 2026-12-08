@@ -14,11 +14,24 @@ ALTER TABLE combatants
   ADD COLUMN stats JSONB CHECK (jsonb_typeof(stats) = 'object');
 
 ALTER TABLE rules_config
-  ADD COLUMN health_thresholds JSONB NOT NULL DEFAULT '[75, 50, 25]';
+  ADD COLUMN health_thresholds JSONB NOT NULL DEFAULT '[75, 50, 25]'
+    CONSTRAINT rules_config_health_thresholds_check CHECK (
+      CASE
+        WHEN jsonb_typeof(health_thresholds) = 'array' AND jsonb_array_length(health_thresholds) = 3
+          AND jsonb_typeof(health_thresholds -> 0) = 'number'
+          AND jsonb_typeof(health_thresholds -> 1) = 'number'
+          AND jsonb_typeof(health_thresholds -> 2) = 'number'
+        THEN (health_thresholds ->> 0)::NUMERIC < 100
+          AND (health_thresholds ->> 0)::NUMERIC > (health_thresholds ->> 1)::NUMERIC
+          AND (health_thresholds ->> 1)::NUMERIC > (health_thresholds ->> 2)::NUMERIC
+          AND (health_thresholds ->> 2)::NUMERIC > 0
+        ELSE FALSE
+      END
+    );
 
 COMMENT ON COLUMN combatants.enemy_id IS 'The enemy library entry this combatant was added from; null for people and for hand-made enemies, and after the enemy was deleted.';
 COMMENT ON COLUMN combatants.stats IS 'Copy of the enemy''s resolved stat block (rules_config.enemy_schema) taken when it was added to the fight. The GM can edit the copy of one combatant afterwards, so it may differ from the enemy and from its siblings.';
-COMMENT ON COLUMN rules_config.health_thresholds IS 'Descending percentages of maximum life at which an enemy''s condition shown to players changes.';
+COMMENT ON COLUMN rules_config.health_thresholds IS 'Exactly three strictly descending percentages (0 < x < 100) of maximum life at which an enemy''s condition shown to players changes.';
 
 CREATE FUNCTION add_enemy_combatants(
   p_session_id UUID,

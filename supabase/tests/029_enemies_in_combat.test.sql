@@ -9,6 +9,21 @@ BEGIN;
 INSERT INTO rules_config (tenant, edition, addable_rule_types) VALUES ('the-eighth', 4, '{}')
   ON CONFLICT (tenant) DO NOTHING;
 SELECT test.eq((SELECT health_thresholds FROM rules_config WHERE tenant = 'the-eighth'), '[75, 50, 25]'::JSONB, 'default health thresholds');
+DO $$
+DECLARE bad TEXT;
+BEGIN
+  FOREACH bad IN ARRAY ARRAY['[25, 50, 75]', '[75, 50, 50]', '[100, 50, 25]', '[75, 50, 0]', '[75, 50]', '{"a": 1}', '[75, 50, "25"]'] LOOP
+    BEGIN
+      UPDATE rules_config SET health_thresholds = bad::JSONB WHERE tenant = 'the-eighth';
+      RAISE EXCEPTION 'FAIL thresholds %: was accepted', bad;
+    EXCEPTION WHEN check_violation THEN
+      RAISE NOTICE 'ok   thresholds % refused', bad;
+    END;
+  END LOOP;
+END $$;
+UPDATE rules_config SET health_thresholds = '[80, 60, 30]' WHERE tenant = 'the-eighth';
+SELECT test.eq((SELECT health_thresholds FROM rules_config WHERE tenant = 'the-eighth'), '[80, 60, 30]'::JSONB, 'valid thresholds accepted');
+UPDATE rules_config SET health_thresholds = '[75, 50, 25]' WHERE tenant = 'the-eighth';
 
 SELECT test.login(:gm);
 INSERT INTO combat_sessions (id, name) VALUES (:sess, 'Hinterhalt');

@@ -322,26 +322,6 @@ describe('CombatService', () => {
     });
   });
 
-  describe('getHealthThresholds()', () => {
-    const answer = (data: any, error: any = null) =>
-      mockApi._queryBuilder.then.and.callFake((resolve: any) => Promise.resolve({ data, error }).then(resolve));
-
-    it('should return the stored thresholds', async () => {
-      answer([{ health_thresholds: [80, 40, 10] }]);
-      expect(await service.getHealthThresholds()).toEqual([80, 40, 10]);
-    });
-
-    it('should fall back on an error', async () => {
-      answer(null, { message: 'x' });
-      expect(await service.getHealthThresholds()).toEqual([75, 50, 25]);
-    });
-
-    it('should fall back on a malformed value', async () => {
-      answer([{ health_thresholds: [80, '40'] }]);
-      expect(await service.getHealthThresholds()).toEqual([75, 50, 25]);
-    });
-  });
-
   describe('addCombatant()', () => {
     it('should not insert attributes itself for a person', async () => {
       mockApi._queryBuilder.then.and.callFake((resolve: any) =>
