@@ -340,7 +340,7 @@ export class DiceRollerService {
         roll = { ...roll, attribute: row.attribute, modifier: row.modifier, name: row.name, roll: row.roll };
         break;
       case RollType.Damage:
-        if (!/^d?\d+$/i.test(String(row.dice_type))) {
+        if (row.name != null) {
           const modifier = row.modifier ?? 0;
           const dice: number[] = row.dice_rolls ?? [];
           roll = {

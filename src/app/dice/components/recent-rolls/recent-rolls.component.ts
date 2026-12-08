@@ -40,7 +40,7 @@ export class RecentRollsComponent implements OnInit {
     this.enemySchema.getCombatRollRules().then(rules => {
       this.combatRules = rules;
       this.cdr.markForCheck();
-    });
+    }).catch(error => console.error(error));
     this.rolls$ = combineLatest([
       this.dice.getRecentRolls(this.amount),
       this.userService.getUsers(),

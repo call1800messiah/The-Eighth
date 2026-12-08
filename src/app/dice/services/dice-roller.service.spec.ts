@@ -353,6 +353,23 @@ describe('DiceRollerService', () => {
       }));
     });
 
+    it('transformRoll maps a flat-TP weapon row with a name to WeaponDamageRoll', () => {
+      const roll = DiceRollerService.transformRoll({
+        id: 'r4', type: 'damage', owner_id: 'u', name: 'Dolch', dice_type: '7', dice_rolls: [7], modifier: 0,
+      }) as any;
+      expect(roll.expression).toBe('7');
+      expect(roll.total).toBe(7);
+      expect(roll.name).toBe('Dolch');
+    });
+
+    it('transformRoll keeps an unnamed d6 damage row legacy', () => {
+      const roll = DiceRollerService.transformRoll({
+        id: 'r5', type: 'damage', owner_id: 'u', dice_type: 'd6', dice_rolls: [2], modifier: 0,
+      }) as any;
+      expect(roll.diceType).toBe(6);
+      expect(roll.expression).toBeUndefined();
+    });
+
     it('transformRoll keeps the old damage shape for dN rows', () => {
       const roll = DiceRollerService.transformRoll({
         id: 'r3', type: 'damage', owner_id: 'u', dice_type: 'd6', dice_rolls: [3, 4], modifier: 1,
