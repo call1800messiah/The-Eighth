@@ -3,6 +3,9 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { CombatantComponent } from './combatant.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { CombatService } from '../../services/combat.service';
+import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
+import { BehaviorSubject } from 'rxjs';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('CombatantComponent', () => {
@@ -12,7 +15,11 @@ describe('CombatantComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [CombatantComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: CombatService, useValue: { getHealthThresholds: () => Promise.resolve([75, 50, 25]) } },
+        { provide: EnemySchemaService, useValue: { schema$: new BehaviorSubject({ fields: [] }) } },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -37,5 +44,77 @@ describe('CombatantComponent', () => {
 
     auth.user = { id: 'u1', isGM: true };
     expect(component.isOwnerOrCan('editHitPoints', 'someone')).toBeTrue();
+  });
+
+  describe('with a viewer role', () => {
+    let auth: any;
+    const lep = (current: number, max: number) => [{ type: 'lep', current, max }];
+
+    function render(combatant: any, user: any) {
+      auth = TestBed.inject(AuthService) as any;
+      auth.user = user;
+      fixture.componentRef.setInput('combatant', { id: 'c1', active: true, initiative: 1, states: [], attributes: [], ...combatant });
+      fixture.detectChanges();
+    }
+    const query = (selector: string) => fixture.nativeElement.querySelector(selector);
+    const settle = async () => { await fixture.whenStable(); fixture.detectChanges(); };
+
+    it('lets a GM expand an enemy to its stat block', async () => {
+      render({ name: 'Ork 1', enemyId: 'e1', stats: { le: 30 } }, { id: 'gm', isGM: true });
+      expect(query('.expand')).toBeTruthy();
+      expect(query('app-stat-block')).toBeNull();
+      query('.expand').click();
+      fixture.detectChanges();
+      expect(query('app-stat-block')).toBeTruthy();
+    });
+
+    it('shows an NPC read-only attributes and its combat stats', () => {
+      render({ person: { id: 'p1', name: 'Bob', owner: 'x', attributes: lep(5, 10), combatStats: { le: 9 } } }, { id: 'gm', isGM: true });
+      query('.expand').click();
+      fixture.detectChanges();
+      expect(query('app-attributes')).toBeTruthy();
+      expect(query('app-stat-block')).toBeTruthy();
+    });
+
+    it('gives a non-GM no toggle', () => {
+      render({ name: 'Ork 1', enemyId: 'e1', stats: { le: 30 } }, { id: 'p', isGM: false });
+      expect(query('.expand')).toBeNull();
+    });
+
+    it('shows the toggle once the GM role arrives', () => {
+      render({ name: 'Ork 1', enemyId: 'e1', stats: { le: 30 } }, { id: 'u' });
+      expect(query('.expand')).toBeNull();
+      auth.user = { id: 'u', isGM: true };
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(query('.expand')).toBeTruthy();
+    });
+
+    it('shows a non-GM the health label instead of the bar', async () => {
+      render({ name: 'Ork 1', enemyId: 'e1', attributes: lep(7, 30) }, { id: 'p', isGM: false });
+      await settle();
+      expect(query('.health-label').textContent).toContain('kritisch');
+      expect(query('app-bar-attributes')).toBeNull();
+    });
+
+    it('still shows the bar of a PC to everyone', async () => {
+      render({ person: { id: 'p1', name: 'Hero', pc: true, owner: 'x' }, attributes: lep(7, 30) }, { id: 'p', isGM: false });
+      await settle();
+      expect(query('app-bar-attributes')).toBeTruthy();
+      expect(query('.health-label')).toBeNull();
+    });
+
+    it('shows no health label when max is 0', async () => {
+      render({ name: 'Ork 1', attributes: lep(0, 0) }, { id: 'p', isGM: false });
+      await settle();
+      expect(query('.health-label')).toBeNull();
+    });
+
+    it('shows a GM the bar, not the label', async () => {
+      render({ name: 'Ork 1', attributes: lep(7, 30) }, { id: 'gm', isGM: true });
+      await settle();
+      expect(query('app-bar-attributes')).toBeTruthy();
+      expect(query('.health-label')).toBeNull();
+    });
   });
 });

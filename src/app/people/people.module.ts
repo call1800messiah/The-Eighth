@@ -39,6 +39,7 @@ import { RulesModule } from '../rules/rules.module';
     RulesModule,
   ],
   exports: [
+    AttributesComponent,
     EditPersonComponent,
     PersonComponent,
     PersonSelectorComponent,

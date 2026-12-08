@@ -115,6 +115,36 @@ app-avatar,
   }
 }
 
+.expand {
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.health {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  padding: var(--combatant-content-padding);
+
+  .dot {
+    background-color: var(--color-gray);
+    border-radius: 50%;
+    height: 0.8rem;
+    width: 0.8rem;
+  }
+
+  &.health-fine .dot { background-color: var(--color-low); }
+  &.health-hurt .dot { background-color: var(--color-medium); }
+  &.health-badly-hurt .dot,
+  &.health-critical .dot { background-color: var(--color-high); }
+  &.health-down .dot { background-color: var(--color-gray); }
+}
+
+.details {
+  grid-area: details;
+  padding: var(--combatant-content-padding);
+}
+
 .states {
   align-items: flex-start;
   background-color: var(--combatant-states-background-color);
@@ -151,9 +181,10 @@ app-avatar,
     gap: var(--combatant-gap);
     grid-template-areas:
       "name bars"
-      "states bars";
+      "states bars"
+      "details details";
     grid-template-columns: 2fr 1fr;
-    grid-template-rows: var(--combatant-circle-size) 1fr;
+    grid-template-rows: var(--combatant-circle-size) 1fr auto;
   }
 
   .name {

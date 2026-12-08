@@ -23,15 +23,31 @@
     isOwnerOrCan('viewName', combatant.person.owner) ? combatant.person.name : combatant.person.name.split(' ')[0] :
     combatant.name
     }}
+    @if (canExpand) {
+      <button
+        type="button"
+        class="btn-text expand"
+        [attr.aria-expanded]="expanded"
+        title="Werte"
+        (click)="toggleExpanded($event)"
+      >
+        <fa-icon [icon]="expanded ? faChevronUp : faChevronDown" [fixedWidth]="true"></fa-icon>
+      </button>
+    }
   </div>
 
-  @if (combatant.person?.pc || isOwnerOrCan('viewHitPoints', $safeNavigationMigration(combatant.person?.owner))) {
+  @if (showsBar()) {
     <app-bar-attributes
       [attributeValues]="combatant.attributes"
       [altCollection]="combatant.person ? null : CombatService.combatCollection"
       [canEdit]="isOwnerOrCan('editHitPoints', $safeNavigationMigration(combatant.person?.owner))"
       [personId]="combatant.person ? combatant.person.id : combatant.id"
     ></app-bar-attributes>
+  } @else if (health) {
+    <div class="health bars" [ngClass]="'health-' + health.state">
+      <span class="dot"></span>
+      <span class="health-label">{{health.label}}</span>
+    </div>
   }
 
   <div class="states" (click)="setStates()">
@@ -46,4 +62,21 @@
       </span>
     }
   </div>
+
+  @if (expanded && canExpand) {
+    <div class="details">
+      @if (combatant.person) {
+        <app-attributes
+          [attributeValues$]="personAttributes$"
+          [canEdit]="false"
+          [personId]="combatant.person.id"
+        ></app-attributes>
+      }
+      @if (stats && (enemySchema.schema$ | async); as schema) {
+        @if (schema !== 'loading' && schema !== 'error') {
+          <app-stat-block [schema]="schema" [stats]="stats"></app-stat-block>
+        }
+      }
+    </div>
+  }
 </div>

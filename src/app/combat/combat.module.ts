@@ -10,6 +10,7 @@ import { CombatantMenuComponent } from './components/combatant-menu/combatant-me
 import { CombatantComponent } from './components/combatant/combatant.component';
 import { EditStatesComponent } from './components/edit-states/edit-states.component';
 import { AddEnemiesComponent } from './components/add-enemies/add-enemies.component';
+import { PeopleModule } from '../people/people.module';
 import { CombatMapComponent } from './components/combat-map/combat-map.component';
 
 
@@ -29,6 +30,7 @@ import { CombatMapComponent } from './components/combat-map/combat-map.component
     CommonModule,
     CombatRoutingModule,
     SharedModule,
+    PeopleModule,
   ]
 })
 export class CombatModule { }
