@@ -6,7 +6,7 @@ import { UntypedFormArray } from '@angular/forms';
 import { mergeStats } from '@the-eighth/stat-blocks';
 
 import { EditEnemyComponent } from './edit-enemy.component';
-import { addGroupItem } from '../../services/stat-form';
+import { addGroupItem } from '../../../shared/utils/stat-form';
 import { EnemyService } from '../../services/enemy.service';
 import type { Enemy } from '../../models/enemy';
 import { dsa4 } from '../../../../../libs/stat-blocks/testing/dsa4';

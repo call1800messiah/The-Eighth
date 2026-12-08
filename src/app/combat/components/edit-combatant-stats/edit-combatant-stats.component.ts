@@ -6,7 +6,7 @@ import { EnemySchema, validateStats } from '@the-eighth/stat-blocks';
 import type { PopoverChild } from '../../../shared';
 import type { RuleChoice } from '../../../enemies/models/enemy';
 import { EnemyService } from '../../../enemies/services/enemy.service';
-import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../enemies/services/stat-form';
+import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 import type { Combatant } from '../../models/combatant';
 import { CombatService } from '../../services/combat.service';
 

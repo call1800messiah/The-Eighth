@@ -2,7 +2,7 @@ import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup
 import { EnemySchema, FieldDef, FieldError, RuleRef, Stats, isDice, isRecord } from '@the-eighth/stat-blocks';
 
 import { ConfigService } from '../../core/services/config.service';
-import type { RuleChoice } from '../models/enemy';
+import type { RuleChoice } from '../models/rule-choice';
 
 /**
  * A reactive form for a stat block, generated from the schema.

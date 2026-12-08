@@ -3,7 +3,7 @@ import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import type { EnemySchema, FieldDef } from '@the-eighth/stat-blocks';
 
-import { RuleChoices, addGroupItem } from '../../../enemies/services/stat-form';
+import { RuleChoices, addGroupItem } from '../../utils/stat-form';
 
 /**
  * The inputs of a stat block, generated from the game system's schema.

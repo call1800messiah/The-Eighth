@@ -7,7 +7,7 @@ import { EnemySchema, FieldError, Stats, overridesFrom, validateStats } from '@t
 import type { Enemy, RuleChoice } from '../../models/enemy';
 import type { PopoverChild } from '../../../shared';
 import { EnemyService } from '../../services/enemy.service';
-import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../services/stat-form';
+import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 
 export interface EditEnemyProps {
   /** The enemy to edit; absent to create one. */

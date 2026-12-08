@@ -5,7 +5,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import type { EnemySchema } from '@the-eighth/stat-blocks';
 
 import { StatFieldsComponent } from './stat-fields.component';
-import { buildStatsForm } from '../../../enemies/services/stat-form';
+import { buildStatsForm } from '../../utils/stat-form';
 
 // No markdown field, so the rich-text editor is not needed.
 const schema = {
