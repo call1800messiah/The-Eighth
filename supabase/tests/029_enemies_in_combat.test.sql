@@ -28,22 +28,22 @@ SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON
 SELECT test.eq((SELECT count(*) FROM combat_tokens), 0::BIGINT, 'no tokens without positions');
 
 -- ── numbering continues ───────────────────────────────────────────────────
-SELECT count(*) AS _n FROM add_enemy_combatants(:sess, :krieger, 'Mholuren-Krieger', '{}', '[]', ARRAY[5, 5]) gset
+SELECT count(*) AS _n FROM add_enemy_combatants(:sess, :krieger, 'Mholuren-Krieger', '{}', '[]', ARRAY[5, 5]) \gset
 SELECT test.eq((SELECT string_agg(right(name, 1), ',' ORDER BY name) FROM combatants WHERE combat_session_id = :sess), '1,2,3,4,5', 'continues with 4 and 5');
 DELETE FROM combatants WHERE name = 'Mholuren-Krieger 5';
 UPDATE combatants SET name = 'Anführer' WHERE name = 'Mholuren-Krieger 2';
-SELECT count(*) AS _n FROM add_enemy_combatants(:sess, :krieger, 'Mholuren-Krieger', '{}', '[]', ARRAY[1]) gset
+SELECT count(*) AS _n FROM add_enemy_combatants(:sess, :krieger, 'Mholuren-Krieger', '{}', '[]', ARRAY[1]) \gset
 SELECT test.eq((SELECT count(*) FROM combatants WHERE name = 'Mholuren-Krieger 5'), 1::BIGINT, 'the next one is 5 again');
 SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id WHERE c.name = 'Mholuren-Krieger 4'), 0::BIGINT, 'attributes [] writes no rows');
 
 -- ── regex characters ──────────────────────────────────────────────────────
-SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Ork (Hauptmann)', '{}', '[]', ARRAY[3]) gset
-SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Ork (Hauptmann)', '{}', '[]', ARRAY[3]) gset
+SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Ork (Hauptmann)', '{}', '[]', ARRAY[3]) \gset
+SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Ork (Hauptmann)', '{}', '[]', ARRAY[3]) \gset
 SELECT test.eq((SELECT string_agg(name, ',' ORDER BY name) FROM combatants WHERE name LIKE 'Ork%'), 'Ork (Hauptmann) 1,Ork (Hauptmann) 2', 'names with regex characters number correctly');
 
 -- ── positions ─────────────────────────────────────────────────────────────
 SELECT count(*) AS _n FROM add_enemy_combatants(:sess, :krieger, 'Wache', '{}', '[]', ARRAY[2, 2, 2],
-  '[{"x": 10, "y": 20}, {"x": 30, "y": 40}, {"x": 50, "y": 60}]') gset
+  '[{"x": 10, "y": 20}, {"x": 30, "y": 40}, {"x": 50, "y": 60}]') \gset
 SELECT test.eq((SELECT string_agg(t.x || '/' || t.y, ',' ORDER BY c.name) FROM combat_tokens t JOIN combatants c ON c.id = t.combatant_id),
   '10/20,30/40,50/60', 'tokens at the given positions');
 
