@@ -5,7 +5,7 @@
 -- * combatants.stats is the resolved stat block at the time of adding, so the
 --   fight does not change when the library entry does.
 -- * rules_config.health_thresholds are the percentages at which players see
---   an enemy's condition change (the-eighth: healthy, hurt, bloodied, ...).
+--   an enemy's condition change (see HEALTH_LABELS in combat/health.ts).
 -- * add_enemy_combatants() adds N numbered instances of an enemy in one
 --   transaction: combatants, their attributes and, with positions, tokens.
 
@@ -17,7 +17,7 @@ ALTER TABLE rules_config
   ADD COLUMN health_thresholds JSONB NOT NULL DEFAULT '[75, 50, 25]';
 
 COMMENT ON COLUMN combatants.enemy_id IS 'The enemy library entry this combatant was added from; null for people and for hand-made enemies, and after the enemy was deleted.';
-COMMENT ON COLUMN combatants.stats IS 'Copy of the enemy''s resolved stat block (rules_config.enemy_schema) taken when it was added to the fight.';
+COMMENT ON COLUMN combatants.stats IS 'Copy of the enemy''s resolved stat block (rules_config.enemy_schema) taken when it was added to the fight. The GM can edit the copy of one combatant afterwards, so it may differ from the enemy and from its siblings.';
 COMMENT ON COLUMN rules_config.health_thresholds IS 'Descending percentages of maximum life at which an enemy''s condition shown to players changes.';
 
 CREATE FUNCTION add_enemy_combatants(
@@ -66,7 +66,7 @@ BEGIN
   FROM combatants
   WHERE combat_session_id = p_session_id
     AND left(name, length(p_name) + 1) = p_name || ' '
-    AND substring(name FROM length(p_name) + 2) ~ '^\d+$';
+    AND substring(name FROM length(p_name) + 2) ~ '^\d{1,9}$';
 
   FOR i IN 1..v_count LOOP
     INSERT INTO combatants (combat_session_id, name, initiative, enemy_id, stats)

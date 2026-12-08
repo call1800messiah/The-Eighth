@@ -50,4 +50,6 @@ SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON
   WHERE c.person_id = :npc AND a.type = 'lep'), 0::BIGINT, 'deleting lep removes the copies');
 SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id
   WHERE c.person_id = :npc AND a.type = 'asp'), 2::BIGINT, 'other copies stay');
+SELECT test.eq((SELECT count(*) FROM pg_proc WHERE proname IN ('copy_person_pools_to_combatant', 'sync_person_pools_to_combatants')
+  AND prosecdef AND proconfig @> ARRAY['search_path=public, pg_temp']), 2::BIGINT, 'both definer functions pin search_path with pg_temp');
 ROLLBACK;

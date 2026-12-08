@@ -12,7 +12,7 @@
 CREATE FUNCTION copy_person_pools_to_combatant() RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   IF NEW.person_id IS NULL THEN
@@ -30,7 +30,7 @@ $$;
 CREATE FUNCTION sync_person_pools_to_combatants() RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN

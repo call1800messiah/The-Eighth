@@ -41,6 +41,11 @@ SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Ork (Hauptmann)', 
 SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Ork (Hauptmann)', '{}', '[]', ARRAY[3]) \gset
 SELECT test.eq((SELECT string_agg(name, ',' ORDER BY name) FROM combatants WHERE name LIKE 'Ork%'), 'Ork (Hauptmann) 1,Ork (Hauptmann) 2', 'names with regex characters number correctly');
 
+-- ── a huge numeric suffix does not break numbering ────────────────────────
+INSERT INTO combatants (combat_session_id, name, initiative) VALUES (:sess, 'Troll 99999999999', 1);
+SELECT count(*) AS _n FROM add_enemy_combatants(:sess, NULL, 'Troll', '{}', '[]', ARRAY[3]) \gset
+SELECT test.eq((SELECT count(*) FROM combatants WHERE name = 'Troll 1'), 1::BIGINT, 'a suffix beyond INT is ignored when numbering');
+
 -- ── positions ─────────────────────────────────────────────────────────────
 SELECT count(*) AS _n FROM add_enemy_combatants(:sess, :krieger, 'Wache', '{}', '[]', ARRAY[2, 2, 2],
   '[{"x": 10, "y": 20}, {"x": 30, "y": 40}, {"x": 50, "y": 60}]') \gset
