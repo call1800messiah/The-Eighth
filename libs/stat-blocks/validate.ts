@@ -124,6 +124,13 @@ function checkFields(fields: FieldDef[], prefix: string, problems: string[]): vo
     if (!TYPES.includes(field.type)) { problems.push(`${key}: unknown type "${field.type}"`); continue; }
     if (field.type === 'enum' && !(field.values?.length)) problems.push(`${key}: enum needs values`);
     if (field.type === 'rule_refs' && !field.category) problems.push(`${key}: rule_refs needs a category`);
+    if (field.categories !== undefined) {
+      if (field.type !== 'tags') problems.push(`${key}: only tags take categories`);
+      else if (!Array.isArray(field.categories) || !field.categories.length
+        || field.categories.some((c) => typeof c !== 'string' || !c)) {
+        problems.push(`${key}: categories must be a list of rule categories`);
+      }
+    }
     if (field.type === 'group') {
       if (!field.fields?.length) problems.push(`${key}: group needs fields`);
       else checkFields(field.fields, key + '.', problems);

@@ -476,6 +476,32 @@ describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_UR
     assert.deepEqual(infos, [{ type: 'note', content: '**Besonderheiten**\n\nZiehen Opfer unter Wasser.' }]);
   });
 
+  it('matches Talente and Vor-/Nachteile to rules by name when creating an NPC', async () => {
+    const skill = 'f0000000-0000-4000-8000-000000000041';
+    const advantage = 'f0000000-0000-4000-8000-000000000042';
+    const { error: insertError } = await gm().from('rules').insert([
+      { id: skill, category: 'skill', name: 'Schwimmen', is_custom: true },
+      { id: advantage, category: 'advantage', name: 'Nachtsicht', is_custom: true },
+    ]);
+    assert.equal(insertError, null);
+    const enemy = parse(await call('create_enemy', {
+      name: 'Mholur mit Talenten',
+      stats: { skills: ['Schwimmen 6', 'Unbekanntes Talent 3'], traits: ['nachtsicht', 'Raubtiergeruch'] },
+    }));
+
+    const response = await call('create_person_from_enemy', { enemy_id: enemy.created.id });
+    assert.equal(response.isError, undefined, (response.content as any)[0].text);
+    const { data: person, error } = await gm().from('people')
+      .select('combat_stats, person_skills(rule_id, value), person_advantages(rule_id, level)')
+      .eq('id', parse(response).created.id).single();
+    assert.equal(error, null);
+    assert.deepEqual(person, {
+      combat_stats: { skills: ['Unbekanntes Talent 3'], traits: ['Raubtiergeruch'] },
+      person_skills: [{ rule_id: skill, value: 6 }],
+      person_advantages: [{ rule_id: advantage, level: null }],
+    });
+  });
+
   it('creates a draft NPC with the stored feat name after its linked rule is deleted', async () => {
     const ruleId = 'f0000000-0000-4000-8000-000000000033';
     const { error: insertError } = await gm().from('rules')

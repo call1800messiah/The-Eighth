@@ -27,6 +27,13 @@ export interface FieldDef {
   values?: string[];
   /** rule_refs: the rule category (feat, spell, ...). */
   category?: string;
+  /**
+   * tags: rule categories (skill, advantage, ...) whose names the entries are
+   * matched against when an NPC is created from the enemy. "Schwimmen 6"
+   * becomes the rule "Schwimmen" with the value 6; entries without a
+   * matching rule stay in the NPC's combat stats.
+   */
+  categories?: string[];
   /** group: a list of sub-records instead of one. */
   repeat?: boolean;
   /** group: the sub-record's fields. */

@@ -153,6 +153,7 @@ export class EnemyService {
       p_combat_stats: split.combatStats as Json,
       p_attributes: split.attributes,
       p_feat_refs: split.featRefs,
+      p_rule_names: split.ruleNames as unknown as Json,
       p_infos: split.infos.map((info) => ({ content: `**${info.label}**\n\n${info.text}` })),
     });
     if (error) {

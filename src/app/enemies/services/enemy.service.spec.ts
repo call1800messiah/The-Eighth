@@ -220,6 +220,7 @@ describe('EnemyService', () => {
       p_combat_stats: { attacks: [{ id: 'biss', name: 'Biss', at: 10, tp: '1W6+2' }] },
       p_attributes: [{ type: 'lep', value: 30 }, { type: 'asp', value: 25 }],
       p_feat_refs: [],
+      p_rule_names: [],
       p_infos: [],
     });
   });

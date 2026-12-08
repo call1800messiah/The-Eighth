@@ -40,7 +40,7 @@ Enemies (GM-only stat blocks for fights):
 - Call describe_enemy_schema first: the fields of a stat block depend on the game system. Dice are written like 16+1W6 or 1W6+3.
 - search_entities and get_entity read enemies like other entities; get_entity returns the resolved stat block, and for a variant also its base and overrides.
 - create_enemy creates a base, or with parent_id a variant that stores only what differs: values replace the base's, null removes one, attacks (and other repeatable groups) change by their id, and {"id": "...", "_remove": true} drops one. Variants have no variants.
-- create_person_from_enemy creates a draft NPC with the enemy's values (attributes, linked feats, the rest as combat values). It is a copy, not linked to the enemy.
+- create_person_from_enemy creates a draft NPC with the enemy's values (attributes; feats, skills, advantages and disadvantages that match a rule; the rest as combat values). It is a copy, not linked to the enemy.
 - Players never see enemies; in texts they see only the label of an enemy mention.`;
 
 const id = z.string().uuid();
@@ -417,7 +417,9 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
   server.registerTool('create_person_from_enemy', {
     title: 'Create an NPC from an enemy (draft)',
     description: 'Creates a draft person with the enemy\'s resolved stat block: numbers that are attributes (LE, AU, RS, ...) become attributes, ' +
-      'feats that link a rule become feats, everything else (attacks, dice, special rules, source) becomes the person\'s combat values. ' +
+      'feats that link a rule become feats, and Talente, Vor-/Nachteile and name-only feats that match a rule by name ("Schwimmen 6" = skill Schwimmen, value 6) ' +
+      'become skills, advantages, disadvantages and feats; everything else (attacks, dice, special rules, source, entries without a matching rule) ' +
+      'becomes the person\'s combat values. ' +
       'The person is a copy and is not linked to the enemy. Give it its own name if it is a particular individual.',
     inputSchema: {
       enemy_id: id,

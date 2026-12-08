@@ -17,6 +17,9 @@
       @if (split.featRefs.length) {
         <li>Sonderfertigkeiten mit Regelverweis: {{split.featRefs.length}}</li>
       }
+      @if (split.ruleNames.length) {
+        <li>Nach Namen Regeln zuzuordnen: {{split.ruleNames.length}} (Talente, Vor- und Nachteile, Sonderfertigkeiten ohne Verweis; ohne passende Regel bleiben sie bei den Kampfwerten)</li>
+      }
       @if (split.infos.length) {
         <li>Infos: {{split.infos.length}}</li>
       }

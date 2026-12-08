@@ -111,4 +111,17 @@ describe('stat-blocks validateSchema', () => {
       'e: unknown type "colour"',
     ]);
   });
+
+  it('takes rule categories only on tags fields', () => {
+    expect(validateSchema({
+      fields: [
+        { key: 'skills', type: 'tags', categories: ['skill'] },
+        { key: 'empty', type: 'tags', categories: [] },
+        { key: 'text', type: 'text', categories: ['skill'] },
+      ],
+    })).toEqual([
+      'empty: categories must be a list of rule categories',
+      'text: only tags take categories',
+    ]);
+  });
 });

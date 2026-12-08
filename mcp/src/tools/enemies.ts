@@ -251,6 +251,7 @@ export class EnemyRepository {
       p_combat_stats: split.combatStats,
       p_attributes: split.attributes,
       p_feat_refs: split.featRefs,
+      p_rule_names: split.ruleNames,
       p_infos: split.infos.map((info) => ({ content: `**${info.label}**\n\n${info.text}` })),
       p_status: 'draft',
     });

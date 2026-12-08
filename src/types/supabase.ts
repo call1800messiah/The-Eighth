@@ -1929,6 +1929,7 @@ export type Database = {
           p_feat_refs?: Json
           p_infos?: Json
           p_name: string
+          p_rule_names?: Json
           p_status?: Database["public"]["Enums"]["entity_status"]
         }
         Returns: string

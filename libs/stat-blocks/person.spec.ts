@@ -1,4 +1,4 @@
-import { splitForPerson } from './person';
+import { parseRuleEntry, splitForPerson } from './person';
 import { dsa4 } from './testing/dsa4';
 
 describe('stat-blocks splitForPerson', () => {
@@ -33,10 +33,36 @@ describe('stat-blocks splitForPerson', () => {
     expect(combatStats['gs']).toBe('4/5/20');
   });
 
-  it('links feats that point at a rule and keeps the rest by name', () => {
-    const { featRefs, combatStats } = splitForPerson(dsa4, stats, codes);
+  it('links feats that point at a rule and sends name-only feats for matching', () => {
+    const { featRefs, ruleNames, combatStats } = splitForPerson(dsa4, stats, codes);
     expect(featRefs).toEqual([{ field: 'feats', rule_id: 'r-wucht', name: 'Wuchtschlag' }]);
-    expect(combatStats['feats']).toEqual([{ name: 'Unterwasserkampf' }]);
+    expect(ruleNames).toContain({
+      field: 'feats', categories: ['feat'], entry: 'Unterwasserkampf', name: 'Unterwasserkampf', value: null,
+      fallback: { name: 'Unterwasserkampf' },
+    });
+    expect('feats' in combatStats).toBeFalse();
+  });
+
+  it('sends Talente and Vor-/Nachteile for matching, with the trailing number as value', () => {
+    const { ruleNames, combatStats } = splitForPerson(dsa4, {
+      skills: ['Schwimmen 6', ' Sinnenschärfe 7 '],
+      traits: ['Angst vor Feuer 6', 'Blutrausch'],
+      equipment: ['Dreizack'],
+    }, codes);
+    expect(ruleNames).toEqual([
+      { field: 'traits', categories: ['advantage', 'disadvantage'], entry: 'Angst vor Feuer 6', name: 'Angst vor Feuer', value: 6, fallback: 'Angst vor Feuer 6' },
+      { field: 'traits', categories: ['advantage', 'disadvantage'], entry: 'Blutrausch', name: 'Blutrausch', value: null, fallback: 'Blutrausch' },
+      { field: 'skills', categories: ['skill'], entry: 'Schwimmen 6', name: 'Schwimmen', value: 6, fallback: 'Schwimmen 6' },
+      { field: 'skills', categories: ['skill'], entry: 'Sinnenschärfe 7', name: 'Sinnenschärfe', value: 7, fallback: ' Sinnenschärfe 7 ' },
+    ]);
+    expect(Object.keys(combatStats)).toEqual(['equipment']);
+  });
+
+  it('parses a trailing number, signed or not, and nothing else', () => {
+    expect(parseRuleEntry('Schwimmen 6')).toEqual({ name: 'Schwimmen', value: 6 });
+    expect(parseRuleEntry('Jähzorn -2')).toEqual({ name: 'Jähzorn', value: -2 });
+    expect(parseRuleEntry('Aquatisches Lebewesen I')).toEqual({ name: 'Aquatisches Lebewesen I', value: null });
+    expect(parseRuleEntry('Schwimmen6')).toEqual({ name: 'Schwimmen6', value: null });
   });
 
   it('drops the feats key when every feat was linked', () => {
@@ -47,7 +73,7 @@ describe('stat-blocks splitForPerson', () => {
   it('keeps everything else, unknown keys included, in combat stats', () => {
     const { combatStats } = splitForPerson(dsa4, stats, codes);
     expect(Object.keys(combatStats).sort()).toEqual(
-      ['attacks', 'feats', 'gs', 'gw', 'ini', 'skills', 'source', 'special']);
+      ['attacks', 'gs', 'gw', 'ini', 'source', 'special']);
   });
 
   it('can turn Markdown fields into info boxes instead', () => {
