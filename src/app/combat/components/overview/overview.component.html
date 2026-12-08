@@ -40,7 +40,7 @@
 @if (!showMap && !showAsList) {
   <app-box-grid>
     @for (combatant of combatants$ | async; track combatant.id) {
-      <app-combatant [combatant]="combatant"></app-combatant>
+      <app-combatant [combatant]="combatant" [combatants]="combatants$ | async"></app-combatant>
     }
   </app-box-grid>
 }
@@ -48,7 +48,7 @@
 @if (!showMap && showAsList) {
   <div>
     @for (combatant of combatants$ | async; track combatant.id) {
-      <app-combatant [combatant]="combatant" [showAsList]="true"></app-combatant>
+      <app-combatant [combatant]="combatant" [combatants]="combatants$ | async" [showAsList]="true"></app-combatant>
     }
   </div>
 }

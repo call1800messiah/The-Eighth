@@ -1,0 +1,24 @@
+@import "../../../../scss/variables.scss";
+
+.attack-roll {
+  .modifiers {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .attack {
+    margin-bottom: 1rem;
+  }
+
+  .attack-name {
+    font-weight: bold;
+  }
+
+  .buttons button {
+    margin-right: 0.5rem;
+  }
+
+  .error {
+    color: #c0392b;
+  }
+}

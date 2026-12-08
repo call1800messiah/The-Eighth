@@ -124,5 +124,27 @@ describe('CombatantComponent', () => {
       expect(query('app-bar-attributes')).toBeTruthy();
       expect(query('.health-label')).toBeNull();
     });
+
+    describe('roll button', () => {
+      const attacks = { attacks: [{ id: 'a', name: 'Dreizack', at: 10 }] };
+      it('shows for a GM on an enemy with attacks', () => {
+        render({ name: 'Ork 1', enemyId: 'e1', stats: attacks }, { id: 'gm', isGM: true });
+        expect(query('.roll-attacks')).toBeTruthy();
+      });
+      it('shows for a player on their own PC with attacks', () => {
+        render({ person: { id: 'p1', name: 'Hero', pc: true, owner: 'p', combatStats: attacks } }, { id: 'p', isGM: false });
+        expect(query('.roll-attacks')).toBeTruthy();
+      });
+      it('hides for a player on a foreign PC', () => {
+        render({ person: { id: 'p1', name: 'Hero', pc: true, owner: 'x', combatStats: attacks } }, { id: 'p', isGM: false });
+        expect(query('.roll-attacks')).toBeNull();
+      });
+      it('hides without attacks', () => {
+        render({ name: 'Ork 1', stats: {} }, { id: 'gm', isGM: true });
+        expect(query('.roll-attacks')).toBeNull();
+        render({ name: 'Ork 1', stats: { attacks: [] } }, { id: 'gm', isGM: true });
+        expect(query('.roll-attacks')).toBeNull();
+      });
+    });
   });
 });

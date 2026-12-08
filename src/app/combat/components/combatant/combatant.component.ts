@@ -1,7 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import type { Stats } from '@the-eighth/stat-blocks';
-import { faChevronDown, faChevronUp, faDizzy, faUserNinja } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown, faChevronUp, faDizzy, faHandFist, faUserNinja } from '@fortawesome/free-solid-svg-icons';
 
 import type { Attribute } from '../../../shared';
 import type { Combatant } from '../../models/combatant';
@@ -14,6 +14,8 @@ import { PopoverService } from '../../../core/services/popover.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { CombatantMenuComponent } from '../combatant-menu/combatant-menu.component';
 import { EditStatesComponent } from '../edit-states/edit-states.component';
+import { AttackRollComponent } from '../attack-roll/attack-roll.component';
+import { attacksOf } from '../../attack-rolls';
 import { CombatService } from '../../services/combat.service';
 
 
@@ -39,10 +41,13 @@ export class CombatantComponent {
     return this.current;
   }
   @Input() showAsList: boolean;
+  /** The session's combatants, the target list for damage rolls. */
+  @Input() combatants: Combatant[] = [];
   displayAsBox: boolean;
   faChevronDown = faChevronDown;
   faChevronUp = faChevronUp;
   faDizzy = faDizzy;
+  faHandFist = faHandFist;
   faUserNinja = faUserNinja;
 
   expanded = false;
@@ -58,6 +63,27 @@ export class CombatantComponent {
 
   get isGM(): boolean {
     return !!this.auth.user?.isGM;
+  }
+
+
+  /** Whoever may roll for this combatant: the GM, or the owner of its person. */
+  get canRoll(): boolean {
+    const user = this.auth.user;
+    return !!user && (!!user.isGM || (!!this.combatant.person && user.id === this.combatant.person.owner));
+  }
+
+
+  get hasAttacks(): boolean {
+    return attacksOf(this.combatant).length > 0;
+  }
+
+
+  rollAttacks() {
+    this.popover.showPopover(
+      `Angriffe ${this.combatant.person ? this.combatant.person.name : this.combatant.name}`,
+      AttackRollComponent,
+      { combatant: this.combatant, combatants: this.combatants },
+    );
   }
 
 

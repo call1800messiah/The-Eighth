@@ -36,6 +36,12 @@
     }
   </div>
 
+  @if (canRoll && hasAttacks) {
+    <button type="button" class="btn-text roll-attacks" title="Würfeln" (click)="rollAttacks()">
+      <fa-icon [icon]="faHandFist" [fixedWidth]="true"></fa-icon>
+    </button>
+  }
+
   @if (showsBar()) {
     <app-bar-attributes
       [attributeValues]="combatant.attributes"

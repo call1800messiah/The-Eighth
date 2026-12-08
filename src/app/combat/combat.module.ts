@@ -13,6 +13,7 @@ import { AddEnemiesComponent } from './components/add-enemies/add-enemies.compon
 import { PeopleModule } from '../people/people.module';
 import { EditCombatantStatsComponent } from './components/edit-combatant-stats/edit-combatant-stats.component';
 import { CombatMapComponent } from './components/combat-map/combat-map.component';
+import { AttackRollComponent } from './components/attack-roll/attack-roll.component';
 
 
 
@@ -27,6 +28,7 @@ import { CombatMapComponent } from './components/combat-map/combat-map.component
     CombatMapComponent,
     AddEnemiesComponent,
     EditCombatantStatsComponent,
+    AttackRollComponent,
   ],
   imports: [
     CommonModule,
