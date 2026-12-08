@@ -1,6 +1,8 @@
-import { Injectable, inject } from '@angular/core';
-import { combineLatest, from, Observable, of } from 'rxjs';
+import { Injectable, Injector, inject } from '@angular/core';
+import { combineLatest, firstValueFrom, from, Observable, of } from 'rxjs';
 import { catchError, map, take } from 'rxjs/operators';
+
+import { parseDice, rollDice, type Stats } from '@the-eighth/stat-blocks';
 
 import type { Combatant } from '../models/combatant';
 import type { Person } from '../../people';
@@ -9,9 +11,15 @@ import type { Rules } from '../../rules';
 import { ApiService } from '../../core/services/api.service';
 import { PeopleService } from '../../people/services/people.service';
 import { RulesService } from '../../rules/services/rules.service';
+import type { Enemy } from '../../enemies/models/enemy';
+import { environment } from '../../../environments/environment';
+import { POOL_ATTRIBUTES } from '../health';
+import { placeAround, type Point } from '../map/geometry';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
 
+
+const DEFAULT_THRESHOLDS = [75, 50, 25];
 
 @Injectable({
   providedIn: 'root',
@@ -21,6 +29,9 @@ export class CombatService {
   private peopleService = inject(PeopleService);
   private realtime = inject(RealtimeService);
   private rulesService = inject(RulesService);
+  // CombatMapService injects this service, so it is resolved on first use.
+  private injector = inject(Injector);
+  private healthThresholds: Promise<number[]> | undefined;
 
   static readonly collection = 'combatants';
   static readonly combatCollection = 'combatants';
@@ -39,27 +50,14 @@ export class CombatService {
     if (!sessionId) return;
 
     if (typeof combatant !== 'string' && combatant.id) {
-      const { data, error } = await this.api.from('combatants' as any)
+      // The database copies the person's pool attributes (migration 030).
+      await this.api.from('combatants' as any)
         .insert({
           combat_session_id: sessionId,
           person_id: combatant.id,
           active: true,
           initiative: 0,
-        })
-        .select('id')
-        .single() as { data: any; error: any };
-
-      if (!error && combatant.attributes) {
-        // Copy person attributes as combatant attributes
-        for (const attr of combatant.attributes) {
-          await this.api.from('combatant_attributes' as any).insert({
-            combatant_id: data.id,
-            type: attr.type,
-            current: attr.current,
-            max: attr.max,
-          });
-        }
-      }
+        });
     } else {
       const name = typeof combatant === 'string' ? combatant : (combatant as any).name;
       const { data, error } = await this.api.from('combatants' as any)
@@ -81,6 +79,71 @@ export class CombatService {
         });
       }
     }
+  }
+
+
+  /** Percentages at which players see an enemy's condition change; [75, 50, 25] unless the tenant sets others. */
+  getHealthThresholds(): Promise<number[]> {
+    if (!this.healthThresholds) {
+      this.healthThresholds = (async () => {
+        const { data, error } = await (this.api.from('rules_config' as any)
+          .select('health_thresholds')
+          .eq('tenant', environment.tenant) as any);
+        const stored = data?.[0]?.health_thresholds;
+        if (error || !Array.isArray(stored) || stored.length !== 3 || !stored.every(n => typeof n === 'number' && Number.isFinite(n))) {
+          return [...DEFAULT_THRESHOLDS];
+        }
+        return stored as number[];
+      })().catch(() => [...DEFAULT_THRESHOLDS]);
+    }
+    return this.healthThresholds;
+  }
+
+
+  /**
+   * Adds `count` numbered copies of an enemy to the running fight (GM only,
+   * add_enemy_combatants()). With a map, they get tokens around its centre.
+   */
+  async addEnemies(enemy: Enemy, count: number, rollInitiative: boolean): Promise<boolean> {
+    const sessionId = await this.getActiveSessionId();
+    if (!sessionId) return false;
+
+    const stats: Stats = enemy.stats ?? {};
+    const attributes = POOL_ATTRIBUTES
+      .filter(type => typeof stats[type] === 'number' && Number.isFinite(stats[type] as number))
+      .map(type => ({ type, current: stats[type] as number, max: stats[type] as number }));
+    const dice = rollInitiative && typeof stats['ini'] === 'string' ? parseDice(stats['ini']) : null;
+    const initiatives = Array.from({ length: count }, () => dice ? rollDice(dice) : 0);
+
+    const { CombatMapService } = await import('./combat-map.service');
+    const mapService = this.injector.get(CombatMapService);
+    const map = await firstValueFrom(mapService.getMap());
+    let positions: Point[] | null = null;
+    if (map) {
+      const tokens = await firstValueFrom(mapService.getTokenPositions());
+      const center = { x: map.size.width / 2, y: map.size.height / 2 };
+      positions = placeAround(center, count, map.grid, map.size, [...tokens.values()]);
+    }
+
+    const { error } = await this.api.rpc('add_enemy_combatants' as any, {
+      p_session_id: sessionId,
+      p_enemy_id: enemy.id,
+      p_name: enemy.name,
+      p_stats: stats,
+      p_attributes: attributes,
+      p_initiatives: initiatives,
+      p_positions: positions,
+    } as any);
+    return !error;
+  }
+
+
+  /** Replaces a combatant's copy of its enemy's stat block. */
+  async updateStats(combatantId: string, stats: Stats): Promise<boolean> {
+    const { error } = await this.api.from('combatants' as any)
+      .update({ stats })
+      .eq('id', combatantId);
+    return !error;
   }
 
 
@@ -232,11 +295,13 @@ export class CombatService {
       return {
         id: row.id,
         active: row.active,
-        attributes: person?.attributes || attrs,
+        attributes: person?.attributes?.length ? person.attributes : attrs,
         initiative: row.initiative,
         name: row.name || null,
         person: person || undefined,
         states: states.length > 0 ? states : null,
+        enemyId: row.enemy_id ?? null,
+        stats: row.stats ?? null,
       };
     }).sort((a, b) => {
       if (a.active && !b.active) return -1;
