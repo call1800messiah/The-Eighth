@@ -54,3 +54,19 @@ export function formatDice(expression: DiceExpression, letter: 'W' | 'd' = 'W'):
   }
   return out;
 }
+
+/**
+ * Rolls the expression. `random` returns [0, 1) like Math.random; each die is
+ * 1 + floor(random() * sides). Subtracted terms subtract their whole roll.
+ */
+export function rollDice(expression: DiceExpression, random: () => number = Math.random): number {
+  let total = expression.modifier;
+  for (const { count, sides } of expression.dice) {
+    let sum = 0;
+    for (let i = 0; i < Math.abs(count); i++) {
+      sum += 1 + Math.floor(random() * sides);
+    }
+    total += Math.sign(count) * sum;
+  }
+  return total;
+}
