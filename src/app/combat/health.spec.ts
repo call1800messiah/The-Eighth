@@ -1,4 +1,4 @@
-import { healthState } from './health';
+import { HEALTH_LABELS, healthState } from './health';
 
 describe('healthState', () => {
   const t = [75, 50, 25];
@@ -25,5 +25,15 @@ describe('healthState', () => {
     expect(healthState(NaN, 30, t)).toBeNull();
     expect(healthState(null, 30, t)).toBeNull();
     expect(healthState(5, null, t)).toBeNull();
+  });
+
+  it('has the fixed lowercase labels', () => {
+    expect(HEALTH_LABELS).toEqual({
+      fine: 'kaum verletzt',
+      hurt: 'verletzt',
+      'badly-hurt': 'schwer verletzt',
+      critical: 'kritisch',
+      down: 'kampfunfähig',
+    });
   });
 });

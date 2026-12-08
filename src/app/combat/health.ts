@@ -4,11 +4,11 @@ export const POOL_ATTRIBUTES = ['lep', 'aup', 'asp', 'kep'] as const;
 export type HealthState = 'fine' | 'hurt' | 'badly-hurt' | 'critical' | 'down';
 
 export const HEALTH_LABELS: Record<HealthState, string> = {
-  fine: 'Unverletzt',
-  hurt: 'Verletzt',
-  'badly-hurt': 'Schwer verletzt',
-  critical: 'Kritisch',
-  down: 'Kampfunfähig',
+  fine: 'kaum verletzt',
+  hurt: 'verletzt',
+  'badly-hurt': 'schwer verletzt',
+  critical: 'kritisch',
+  down: 'kampfunfähig',
 };
 
 /**
