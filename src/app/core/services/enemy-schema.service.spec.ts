@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { EnemySchemaService } from './enemy-schema.service';
 import { ApiService } from './api.service';
+import { DEFAULT_COMBAT_ROLL_RULES } from './combat-roll-rules';
 import { createMockApiService } from '../../testing/supabase-test-helpers';
 
 describe('EnemySchemaService', () => {
@@ -16,6 +17,33 @@ describe('EnemySchemaService', () => {
     TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: mockApi }] });
     service = TestBed.inject(EnemySchemaService);
     spyOn(console, 'error');
+  });
+
+  describe('getCombatRollRules()', () => {
+    it('returns the stored rules', async () => {
+      const rules = {
+        critical: { values: [1, 2], label: 'Krit', confirm: false },
+        fumble: { values: [20], label: 'Patzer', confirm: true },
+      };
+      answer([{ enemy_schema: null, health_thresholds: null, combat_roll_rules: rules }]);
+      expect(await service.getCombatRollRules()).toEqual(rules);
+    });
+
+    it('returns the default for an invalid value', async () => {
+      answer([{ enemy_schema: null, health_thresholds: null, combat_roll_rules: { critical: 1 } }]);
+      expect(await service.getCombatRollRules()).toEqual(DEFAULT_COMBAT_ROLL_RULES);
+    });
+
+    it('returns the default on an error and retries', async () => {
+      answer(null, { message: 'x' });
+      expect(await service.getCombatRollRules()).toEqual(DEFAULT_COMBAT_ROLL_RULES);
+      const rules = {
+        critical: { values: [1], label: 'K', confirm: true },
+        fumble: { values: [20], label: 'P', confirm: true },
+      };
+      answer([{ enemy_schema: null, combat_roll_rules: rules }]);
+      expect(await service.getCombatRollRules()).toEqual(rules);
+    });
   });
 
   describe('getHealthThresholds()', () => {

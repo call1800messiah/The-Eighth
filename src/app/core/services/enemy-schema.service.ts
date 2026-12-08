@@ -3,6 +3,7 @@ import { BehaviorSubject, defer } from 'rxjs';
 import type { EnemySchema } from '@the-eighth/stat-blocks';
 
 import { ApiService } from './api.service';
+import { validCombatRollRules, type CombatRollRules } from './combat-roll-rules';
 import { DEFAULT_THRESHOLDS, validThresholds } from './health-thresholds';
 import { environment } from '../../../environments/environment';
 
@@ -19,7 +20,11 @@ export type EnemySchemaState = EnemySchema | null | 'loading' | 'error';
 export class EnemySchemaService {
   private api = inject(ApiService);
   private schema: Promise<EnemySchema | null> | undefined;
-  private config: Promise<{ schema: EnemySchema | null; thresholds: number[] }> | undefined;
+  private config: Promise<{
+    schema: EnemySchema | null;
+    thresholds: number[];
+    rollRules: CombatRollRules;
+  }> | undefined;
   private readonly schemaState = new BehaviorSubject<EnemySchemaState>('loading');
   readonly schema$ = defer(() => {
     void this.getSchema();
@@ -58,18 +63,29 @@ export class EnemySchemaService {
     }
   }
 
-  /** One read of the tenant's rules_config row, shared by both getters; a failure is not kept. */
+  /** Crit and fumble rules for attack and parry rolls (#84); the default on a failed read, which is not kept. */
+  async getCombatRollRules(): Promise<CombatRollRules> {
+    try {
+      return (await this.load()).rollRules;
+    } catch (error) {
+      console.error(error);
+      return validCombatRollRules(null);
+    }
+  }
+
+  /** One read of the tenant's rules_config row, shared by the getters; a failure is not kept. */
   private load() {
     if (!this.config) {
       this.config = (async () => {
         const { data, error } = await (this.api.from('rules_config' as any)
-          .select('enemy_schema, health_thresholds')
+          .select('enemy_schema, health_thresholds, combat_roll_rules')
           .eq('tenant', environment.tenant) as any);
         if (error) throw error;
         const schema = data?.[0]?.enemy_schema;
         return {
           schema: schema && Array.isArray(schema.fields) ? schema as EnemySchema : null,
           thresholds: validThresholds(data?.[0]?.health_thresholds),
+          rollRules: validCombatRollRules(data?.[0]?.combat_roll_rules),
         };
       })();
       this.config.catch(() => this.config = undefined);
