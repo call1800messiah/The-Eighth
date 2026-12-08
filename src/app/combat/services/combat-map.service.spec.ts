@@ -93,6 +93,18 @@ describe('CombatMapService', () => {
     expect(positions.get('c1')).toEqual({ x: 125, y: 75 });
   });
 
+  it('reads only the tokens of the running session', async () => {
+    await firstValueFrom(service.getTokenPositions());
+    const call = realtime.watch.calls.argsFor(0);
+    expect(call[0]).toBe('combat_tokens');
+    expect(call[3]).toEqual(['combat_sessions']);
+    const query = { select: jasmine.createSpy('select'), eq: jasmine.createSpy('eq') };
+    query.select.and.returnValue(query);
+    call[1](query);
+    expect(query.select.calls.mostRecent().args[0]).toContain('combatants!inner(combat_sessions!inner(is_active))');
+    expect(query.eq).toHaveBeenCalledWith('combatants.combat_sessions.is_active', true);
+  });
+
   it('stores a token position', async () => {
     expect(await service.moveToken('c1', { x: 10.04, y: 20 })).toBeTrue();
     expect(builders['combat_tokens'].upsert).toHaveBeenCalledWith(

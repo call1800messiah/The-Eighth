@@ -288,6 +288,14 @@ describe('CombatService', () => {
       expect(args().p_attributes).toEqual([]);
     });
 
+    it('should round pool values to integers and skip non-numeric ones', async () => {
+      await service.addEnemies({ ...enemy, stats: { lep: 30.5, aup: 'abc', asp: NaN, kep: 7.4 } }, 1, false);
+      expect(args().p_attributes).toEqual([
+        { type: 'lep', current: 31, max: 31 },
+        { type: 'kep', current: 7, max: 7 },
+      ]);
+    });
+
     it('should send no positions without a map', async () => {
       await service.addEnemies(enemy, 2, false);
       expect(args().p_positions).toBeNull();

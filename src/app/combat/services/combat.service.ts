@@ -13,13 +13,12 @@ import { PeopleService } from '../../people/services/people.service';
 import { RulesService } from '../../rules/services/rules.service';
 import type { Enemy } from '../../enemies/models/enemy';
 import { environment } from '../../../environments/environment';
-import { POOL_ATTRIBUTES } from '../health';
+import { DEFAULT_THRESHOLDS, POOL_ATTRIBUTES } from '../health';
 import { placeAround, type Point } from '../map/geometry';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
 
 
-const DEFAULT_THRESHOLDS = [75, 50, 25];
 
 @Injectable({
   providedIn: 'root',
@@ -111,7 +110,7 @@ export class CombatService {
     const stats: Stats = enemy.stats ?? {};
     const attributes = POOL_ATTRIBUTES
       .filter(type => typeof stats[type] === 'number' && Number.isFinite(stats[type] as number))
-      .map(type => ({ type, current: stats[type] as number, max: stats[type] as number }));
+      .map(type => ({ type, current: Math.round(stats[type] as number), max: Math.round(stats[type] as number) }));
     const dice = rollInitiative && typeof stats['ini'] === 'string' ? parseDice(stats['ini']) : null;
     const initiatives = Array.from({ length: count }, () => dice ? rollDice(dice) : 0);
 

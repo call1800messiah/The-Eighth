@@ -104,6 +104,16 @@ describe('CombatantComponent', () => {
       expect(query('.health-label')).toBeNull();
     });
 
+    it('does not show "kritisch" while the thresholds are still loading', () => {
+      (TestBed.inject(CombatService) as any).getHealthThresholds = () => new Promise(() => {});
+      fixture = TestBed.createComponent(CombatantComponent);
+      auth = TestBed.inject(AuthService) as any;
+      auth.user = { id: 'p', isGM: false };
+      fixture.componentRef.setInput('combatant', { id: 'c1', name: 'Ork 1', enemyId: 'e1', active: true, initiative: 1, states: [], attributes: lep(20, 30) });
+      fixture.detectChanges();
+      expect(query('.health-label').textContent).not.toContain('kritisch');
+    });
+
     it('shows no health label when max is 0', async () => {
       render({ name: 'Ork 1', attributes: lep(0, 0) }, { id: 'p', isGM: false });
       await settle();

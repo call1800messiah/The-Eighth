@@ -5,7 +5,7 @@ import { faChevronDown, faChevronUp, faDizzy, faUserNinja } from '@fortawesome/f
 
 import type { Attribute } from '../../../shared';
 import type { Combatant } from '../../models/combatant';
-import { HEALTH_LABELS, healthState } from '../../health';
+import { DEFAULT_THRESHOLDS, HEALTH_LABELS, healthState } from '../../health';
 import type { HealthState } from '../../health';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { environment } from '../../../../environments/environment';
@@ -49,7 +49,7 @@ export class CombatantComponent {
   expanded = false;
   /** The person's attributes for the expanded block, read-only. */
   personAttributes$ = new BehaviorSubject<Attribute[]>([]);
-  private thresholds: number[] = [];
+  private thresholds: number[] = [...DEFAULT_THRESHOLDS];
 
   constructor() {
     this.displayAsBox = environment.tenant === 'tde5';

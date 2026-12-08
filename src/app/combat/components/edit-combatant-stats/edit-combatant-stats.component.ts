@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
-import { Subscription, combineLatest, of } from 'rxjs';
+import { Subscription, combineLatest } from 'rxjs';
 import { EnemySchema, validateStats } from '@the-eighth/stat-blocks';
 
 import type { PopoverChild } from '../../../shared';

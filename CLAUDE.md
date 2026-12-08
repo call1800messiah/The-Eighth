@@ -185,7 +185,7 @@ GMs add library enemies to a combat session from the combat view; design in `doc
 - A combatant from the library has `combatants.enemy_id` and `stats`: a per-instance snapshot of the resolved stat block. "Werte bearbeiten" edits that snapshot (shared `app-stat-fields`, also used by the enemy edit form); the library enemy is never touched.
 - `add_enemy_combatants()` (migration 029) is GM-only: names are numbered, continuing per session, and combatants, attributes and tokens are written in one transaction. The app resolves the stats, rolls INI (`rollDice`) and places the tokens (`placeAround`) before calling it.
 - Migration 030 triggers copy a person combatant's pool attributes (lep, aup, asp, kep) into `combatant_attributes` and keep them in sync, so players get an NPC's LE for the health state.
-- Players see a health state (`combat/health.ts`, thresholds in `rules_config.health_thresholds`, default [75, 50, 25]), not numbers. This is hidden in the UI only, by decision: players are not treated as attackers. GMs get an expandable stat block on the combatant card.
+- Players see a health state (`combat/health.ts`, thresholds in `rules_config.health_thresholds`, default [75, 50, 25]) instead of numbers for enemies and NPCs; PCs keep their bars. This is hidden in the UI only, by decision: players are not treated as attackers. GMs get an expandable stat block on the combatant card.
 
 ### Claude (MCP server)
 `mcp/` is a separate Node service (own `package.json`, image `the-eighth-mcp`, same Portainer stack) that lets Claude read the campaign and create **drafts** of people, places, quests and enemies (and NPCs from enemies). See `mcp/README.md`.
@@ -272,7 +272,7 @@ All services use `providedIn: 'root'`.
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (917 passing as of 2026-12-08). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (924 passing as of 2026-12-08). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:
