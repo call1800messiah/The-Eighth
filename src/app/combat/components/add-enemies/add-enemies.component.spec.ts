@@ -99,6 +99,30 @@ describe('AddEnemiesComponent', () => {
     expect(fixture.nativeElement.querySelector('.error')).toBeTruthy();
   });
 
+  it('enables submit again after a false result', async () => {
+    combat.addEnemies.and.resolveTo(false);
+    component.select(enemies$.value[3]);
+    await component.submit();
+    expect(component.saving).toBeFalse();
+    expect(component.canSubmit).toBeTrue();
+    expect(component.failed).toBeTrue();
+  });
+
+  it('shows an error, re-enables submit and stays open when adding throws', async () => {
+    spyOn(console, 'error');
+    combat.addEnemies.and.rejectWith(new Error('boom'));
+    (fixture.nativeElement.querySelector('.enemy') as HTMLElement).click();
+    fixture.detectChanges();
+    submit().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(combat.addEnemies).toHaveBeenCalled();
+    expect(component.saving).toBeFalse();
+    expect(submit().disabled).toBeFalse();
+    expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.error')).toBeTruthy();
+  });
+
   it('still submits an enemy without ini with rolling on', async () => {
     const wolf = enemies$.value[3];
     expect(wolf.stats['ini']).toBeUndefined();

@@ -74,8 +74,14 @@ export class AddEnemiesComponent implements OnInit, OnDestroy, PopoverChild {
     this.saving = true;
     this.failed = false;
     const { count, rollInitiative } = this.form.getRawValue();
-    const success = await this.combat.addEnemies(this.selected, Number(count), rollInitiative);
-    this.saving = false;
+    let success = false;
+    try {
+      success = await this.combat.addEnemies(this.selected, Number(count), rollInitiative);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.saving = false;
+    }
     if (success) {
       this.dismissPopover.emit(true);
     } else {
