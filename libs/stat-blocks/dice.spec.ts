@@ -1,4 +1,4 @@
-import { formatDice, parseDice } from './dice';
+import { formatDice, parseDice, rollDice } from './dice';
 
 describe('stat-blocks dice', () => {
   it('parses German and English notation', () => {
@@ -33,5 +33,14 @@ describe('stat-blocks dice', () => {
     expect(formatDice(parseDice('16 + 1w6')!)).toBe('1W6+16');
     expect(formatDice(parseDice('1d20-2')!, 'd')).toBe('1d20-2');
     expect(formatDice(parseDice('12')!)).toBe('12');
+  });
+
+  it('rolls dice plus modifier from the random source', () => {
+    const roll = (text: string, random: () => number) => rollDice(parseDice(text)!, random);
+    expect(roll('16+1W6', () => 0)).toBe(17);
+    expect(roll('16+1W6', () => 0.999)).toBe(22);
+    expect(roll('2W6+6', () => 0)).toBe(8);
+    expect(roll('1d20-2', () => 0)).toBe(-1);
+    expect(roll('10-1W6', () => 0)).toBe(9);
   });
 });

@@ -11,3 +11,4 @@ export * from './menu';
 export * from './menu-action';
 export * from './modifier';
 export * from './popover-child';
+export * from './rule-choice';

@@ -1,8 +1,8 @@
 import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup, ValidationErrors } from '@angular/forms';
-import { EnemySchema, FieldDef, RuleRef, Stats, isDice, isRecord } from '@the-eighth/stat-blocks';
+import { EnemySchema, FieldDef, FieldError, RuleRef, Stats, isDice, isRecord } from '@the-eighth/stat-blocks';
 
 import { ConfigService } from '../../core/services/config.service';
-import type { RuleChoice } from '../models/enemy';
+import type { RuleChoice } from '../models/rule-choice';
 
 /**
  * A reactive form for a stat block, generated from the schema.
@@ -165,4 +165,31 @@ function readRuleRefs(raw: unknown, choices: RuleChoice[], before: Stats[]): Rul
 
 function splitList(raw: unknown): string[] {
   return typeof raw === 'string' ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+}
+
+/** The validator speaks English (it also answers Claude); the form speaks German. */
+export function germanMessage(message: string): string {
+  const oneOf = /^must be one of (.*)$/.exec(message);
+  if (oneOf) return `muss eins von ${oneOf[1]} sein`;
+  const known: Record<string, string> = {
+    'is required': 'fehlt',
+    'is not unique': 'ist doppelt',
+    'must be a number': 'muss eine Zahl sein',
+    'must be text': 'muss Text sein',
+    'must be a list': 'muss eine Liste sein',
+    'must be an object': 'hat die falsche Form',
+    'must be { ruleId?, name }': 'hat die falsche Form',
+  };
+  if (message.startsWith('must be a dice expression')) return 'ist kein Würfelausdruck (z.B. 1W6+3)';
+  return known[message] ?? message;
+}
+
+/** `attacks[1].tp` → `Angriffe 2: TP`. */
+export function errorLabel(schema: EnemySchema, error: FieldError): string {
+  const [, key, index, inner] = /^([^.[]+)(?:\[(\d+)\])?(?:\.(.+))?$/.exec(error.path) ?? [];
+  const field = schema.fields.find((f) => f.key === key);
+  const label = field?.label ?? key ?? '';
+  const innerField = field?.fields?.find((f) => f.key === inner);
+  const innerLabel = innerField?.label ?? inner;
+  return [label + (index !== undefined ? ` ${Number(index) + 1}` : ''), innerLabel].filter(Boolean).join(': ');
 }

@@ -6,6 +6,7 @@ import { UntypedFormArray } from '@angular/forms';
 import { mergeStats } from '@the-eighth/stat-blocks';
 
 import { EditEnemyComponent } from './edit-enemy.component';
+import { addGroupItem } from '../../../shared/utils/stat-form';
 import { EnemyService } from '../../services/enemy.service';
 import type { Enemy } from '../../models/enemy';
 import { dsa4 } from '../../../../../libs/stat-blocks/testing/dsa4';
@@ -108,7 +109,7 @@ describe('EditEnemyComponent', () => {
   it('names the field of a validation error and does not save', async () => {
     const component = await create({});
     component.form.patchValue({ name: 'Ork', stats: baseStats });
-    component.addItem(dsa4.fields.find((f) => f.key === 'attacks'));
+    addGroupItem(dsa4.fields.find((f) => f.key === 'attacks'), component.form.get('stats.attacks') as UntypedFormArray);
     (component.form.get('stats.attacks') as UntypedFormArray).at(0)
       .patchValue({ name: 'Biss', kind: 'magisch', at: 12, tp: '1W6' });
     await component.save();

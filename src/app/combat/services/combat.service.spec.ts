@@ -6,12 +6,14 @@ import { ApiService } from '../../core/services/api.service';
 import { PeopleService } from '../../people/services/people.service';
 import { RulesService } from '../../rules/services/rules.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { CombatMapService } from './combat-map.service';
 import {
   createMockApiService,
   createMockRealtimeService,
 } from '../../testing/supabase-test-helpers';
 
 describe('CombatService', () => {
+  const mockEmit = (rows: any[]) => mockRealtime.emitRows('combatants', rows);
   let service: CombatService;
   let mockApi: ReturnType<typeof createMockApiService>;
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
@@ -19,6 +21,8 @@ describe('CombatService', () => {
   let people$: BehaviorSubject<any[]>;
   let rules: any;
   let mockRules: any;
+  let map$: BehaviorSubject<any>;
+  let tokens$: BehaviorSubject<Map<string, any>>;
 
   const mockPeopleList = [
     { id: 'p1', name: 'Alice', attributes: [{ type: 'lep', current: 30, max: 30 }] },
@@ -48,6 +52,8 @@ describe('CombatService', () => {
       getRulesConfig: jasmine.createSpy('getRulesConfig').and.callFake(() => Promise.resolve(rules)),
     };
 
+    map$ = new BehaviorSubject<any>(null);
+    tokens$ = new BehaviorSubject(new Map<string, any>());
     TestBed.configureTestingModule({
       providers: [
         CombatService,
@@ -55,6 +61,7 @@ describe('CombatService', () => {
         { provide: PeopleService, useValue: mockPeople },
         { provide: RealtimeService, useValue: mockRealtime },
         { provide: RulesService, useValue: mockRules },
+        { provide: CombatMapService, useValue: { getMap: () => map$, getTokenPositions: () => tokens$ } },
       ],
     });
     service = TestBed.inject(CombatService);
@@ -178,6 +185,34 @@ describe('CombatService', () => {
       }]);
     });
 
+    it('should fall back to the row\'s attributes for a person without any', (done) => {
+      service.getCombatants().subscribe(combatants => {
+        expect(combatants[0].attributes).toEqual([{ type: 'lep', current: 9, max: 20 }]);
+        done();
+      });
+      mockEmit([{ id: 'c1', person_id: 'p2', active: true, initiative: 1,
+        combatant_attributes: [{ type: 'lep', current: 9, max: 20 }], combatant_states: [] }]);
+    });
+
+    it('should keep the attributes of a person who has some', (done) => {
+      service.getCombatants().subscribe(combatants => {
+        expect(combatants[0].attributes).toEqual([{ type: 'lep', current: 30, max: 30 }]);
+        done();
+      });
+      mockEmit([{ id: 'c1', person_id: 'p1', active: true, initiative: 1,
+        combatant_attributes: [{ type: 'lep', current: 9, max: 20 }], combatant_states: [] }]);
+    });
+
+    it('should map enemy_id and stats', (done) => {
+      service.getCombatants().subscribe(combatants => {
+        expect(combatants[0].enemyId).toBe('e1');
+        expect(combatants[0].stats).toEqual({ lep: 4 });
+        done();
+      });
+      mockEmit([{ id: 'c1', person_id: null, name: 'Ork 1', active: true, initiative: 1,
+        enemy_id: 'e1', stats: { lep: 4 }, combatant_attributes: [], combatant_states: [] }]);
+    });
+
     it('should sort by active first, then by initiative descending', (done) => {
       service.getCombatants().subscribe(combatants => {
         expect(combatants.length).toBe(3);
@@ -205,6 +240,94 @@ describe('CombatService', () => {
         id: 'c1', person_id: null, name: 'Goblin', active: true, initiative: 10,
         combatant_attributes: [], combatant_states: [],
       }]);
+    });
+  });
+
+  describe('addEnemies()', () => {
+    const enemy: any = { id: 'e1', name: 'Ork', stats: { lep: 30, aup: 28, mu: 12, rs: 2 } };
+
+    beforeEach(() => {
+      mockApi._queryBuilder.then.and.callFake((resolve: any) =>
+        Promise.resolve({ data: { id: 's1' }, error: null }).then(resolve));
+    });
+
+    const args = () => mockApi.rpc.calls.mostRecent().args[1] as any;
+
+    it('should call add_enemy_combatants with name, stats and pool attributes', async () => {
+      expect(await service.addEnemies(enemy, 2, false)).toBeTrue();
+      expect(mockApi.rpc.calls.mostRecent().args[0]).toBe('add_enemy_combatants');
+      expect(args().p_name).toBe('Ork');
+      expect(args().p_stats).toEqual(enemy.stats);
+      expect(args().p_attributes).toEqual([
+        { type: 'lep', current: 30, max: 30 },
+        { type: 'aup', current: 28, max: 28 },
+      ]);
+      expect(args().p_initiatives.length).toBe(2);
+    });
+
+    it('should not roll initiative when told not to', async () => {
+      await service.addEnemies({ ...enemy, stats: { ...enemy.stats, ini: '16+1W6' } }, 3, false);
+      expect(args().p_initiatives).toEqual([0, 0, 0]);
+    });
+
+    it('should roll the enemy\'s INI expression', async () => {
+      await service.addEnemies({ ...enemy, stats: { ...enemy.stats, ini: '16+1W6' } }, 20, true);
+      for (const ini of args().p_initiatives) {
+        expect(ini).toBeGreaterThanOrEqual(17);
+        expect(ini).toBeLessThanOrEqual(22);
+      }
+    });
+
+    it('should use 0 for a missing or invalid INI', async () => {
+      await service.addEnemies({ ...enemy, stats: { ...enemy.stats, ini: 'schnell' } }, 2, true);
+      expect(args().p_initiatives).toEqual([0, 0]);
+    });
+
+    it('should send no attribute rows for an enemy without pools', async () => {
+      await service.addEnemies({ ...enemy, stats: { mu: 12 } }, 1, false);
+      expect(args().p_attributes).toEqual([]);
+    });
+
+    it('should round pool values to integers and skip non-numeric ones', async () => {
+      await service.addEnemies({ ...enemy, stats: { lep: 30.5, aup: 'abc', asp: NaN, kep: 7.4 } }, 1, false);
+      expect(args().p_attributes).toEqual([
+        { type: 'lep', current: 31, max: 31 },
+        { type: 'kep', current: 7, max: 7 },
+      ]);
+    });
+
+    it('should send no positions without a map', async () => {
+      await service.addEnemies(enemy, 2, false);
+      expect(args().p_positions).toBeNull();
+    });
+
+    it('should send one position per enemy with a map', async () => {
+      map$.next({ id: 'm1', size: { width: 1600, height: 1000 }, grid: { enabled: true, size: 70, offsetX: 0, offsetY: 0 } });
+      await service.addEnemies(enemy, 3, false);
+      expect(args().p_positions.length).toBe(3);
+      expect(args().p_positions[0]).toEqual({ x: jasmine.any(Number), y: jasmine.any(Number) });
+    });
+
+    it('should return false on an rpc error', async () => {
+      mockApi.rpc.and.returnValue(Promise.resolve({ data: null, error: { message: 'no' } }));
+      expect(await service.addEnemies(enemy, 1, false)).toBeFalse();
+    });
+  });
+
+  describe('updateStats()', () => {
+    it('should write the stats to the combatant', async () => {
+      expect(await service.updateStats('c1', { lep: 5 })).toBeTrue();
+      expect(mockApi._queryBuilder.update).toHaveBeenCalledWith({ stats: { lep: 5 } });
+      expect(mockApi._queryBuilder.eq).toHaveBeenCalledWith('id', 'c1');
+    });
+  });
+
+  describe('addCombatant()', () => {
+    it('should not insert attributes itself for a person', async () => {
+      mockApi._queryBuilder.then.and.callFake((resolve: any) =>
+        Promise.resolve({ data: { id: 's1' }, error: null }).then(resolve));
+      await service.addCombatant(mockPeopleList[0] as any);
+      expect(mockApi.from).not.toHaveBeenCalledWith('combatant_attributes');
     });
   });
 

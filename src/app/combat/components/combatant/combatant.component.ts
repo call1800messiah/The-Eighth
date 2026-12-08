@@ -1,7 +1,13 @@
 import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
-import { faDizzy, faUserNinja } from '@fortawesome/free-solid-svg-icons';
+import { BehaviorSubject } from 'rxjs';
+import type { Stats } from '@the-eighth/stat-blocks';
+import { faChevronDown, faChevronUp, faDizzy, faUserNinja } from '@fortawesome/free-solid-svg-icons';
 
+import type { Attribute } from '../../../shared';
 import type { Combatant } from '../../models/combatant';
+import { DEFAULT_THRESHOLDS, HEALTH_LABELS, healthState } from '../../health';
+import type { HealthState } from '../../health';
+import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { environment } from '../../../../environments/environment';
 import { EditInitiativeComponent } from '../edit-initiative/edit-initiative.component';
 import { PopoverService } from '../../../core/services/popover.service';
@@ -22,15 +28,67 @@ import { CombatService } from '../../services/combat.service';
 export class CombatantComponent {
   private auth = inject(AuthService);
   private popover = inject(PopoverService);
+  protected enemySchema = inject(EnemySchemaService);
 
-  @Input() combatant: Combatant;
+  private current: Combatant;
+  @Input() set combatant(value: Combatant) {
+    this.current = value;
+    this.personAttributes$.next(value?.person?.attributes ?? []);
+  }
+  get combatant(): Combatant {
+    return this.current;
+  }
   @Input() showAsList: boolean;
   displayAsBox: boolean;
+  faChevronDown = faChevronDown;
+  faChevronUp = faChevronUp;
   faDizzy = faDizzy;
   faUserNinja = faUserNinja;
 
+  expanded = false;
+  /** The person's attributes for the expanded block, read-only. */
+  personAttributes$ = new BehaviorSubject<Attribute[]>([]);
+  private thresholds: number[] = [...DEFAULT_THRESHOLDS];
+
   constructor() {
     this.displayAsBox = environment.tenant === 'tde5';
+    void this.enemySchema.getHealthThresholds().then(thresholds => this.thresholds = thresholds);
+  }
+
+
+  get isGM(): boolean {
+    return !!this.auth.user?.isGM;
+  }
+
+
+  /** The stat block to expand: an enemy's copy, or an NPC's combat stats. */
+  get stats(): Stats | null {
+    return this.combatant.stats ?? this.combatant.person?.combatStats ?? null;
+  }
+
+
+  get canExpand(): boolean {
+    return this.isGM && (!!this.stats || !!this.combatant.person);
+  }
+
+
+  /** Whoever may see the numbers gets the bar; everyone else gets only the health state. */
+  showsBar(): boolean {
+    return !!this.combatant.person?.pc || !!this.isOwnerOrCan('viewHitPoints', this.combatant.person?.owner);
+  }
+
+
+  get health(): { state: HealthState; label: string } | null {
+    if (this.showsBar()) return null;
+    const lep = this.combatant.attributes?.find(attribute => attribute.type === 'lep');
+    const state = lep ? healthState(lep.current, lep.max, this.thresholds) : null;
+    return state ? { state, label: HEALTH_LABELS[state] } : null;
+  }
+
+
+  toggleExpanded(event: MouseEvent) {
+    event.stopPropagation();
+    this.expanded = !this.expanded;
   }
 
 

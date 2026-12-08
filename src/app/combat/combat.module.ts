@@ -9,6 +9,9 @@ import { EditInitiativeComponent } from './components/edit-initiative/edit-initi
 import { CombatantMenuComponent } from './components/combatant-menu/combatant-menu.component';
 import { CombatantComponent } from './components/combatant/combatant.component';
 import { EditStatesComponent } from './components/edit-states/edit-states.component';
+import { AddEnemiesComponent } from './components/add-enemies/add-enemies.component';
+import { PeopleModule } from '../people/people.module';
+import { EditCombatantStatsComponent } from './components/edit-combatant-stats/edit-combatant-stats.component';
 import { CombatMapComponent } from './components/combat-map/combat-map.component';
 
 
@@ -22,11 +25,14 @@ import { CombatMapComponent } from './components/combat-map/combat-map.component
     CombatantComponent,
     EditStatesComponent,
     CombatMapComponent,
+    AddEnemiesComponent,
+    EditCombatantStatsComponent,
   ],
   imports: [
     CommonModule,
     CombatRoutingModule,
     SharedModule,
+    PeopleModule,
   ]
 })
 export class CombatModule { }

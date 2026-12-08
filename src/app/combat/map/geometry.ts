@@ -74,6 +74,40 @@ export function stagingPosition(index: number, grid: Grid, size: Size): Point {
 }
 
 
+/**
+ * `count` positions around `center`, ring by ring outwards from the cell it
+ * lies in (the grid's cells, or `grid.size` steps without a grid). Skips
+ * spots within half a cell of an occupied point and spots off the map. Once
+ * nothing is free, the rest stand on the centre.
+ */
+export function placeAround(center: Point, count: number, grid: Grid, size: Size, occupied: Point[]): Point[] {
+  const start = clampToMap(grid.enabled ? snapToCell(center, grid) : center, size);
+  const taken = [...occupied];
+  const result: Point[] = [];
+  const free = (p: Point) =>
+    p.x >= 0 && p.x <= size.width && p.y >= 0 && p.y <= size.height &&
+    taken.every(o => Math.max(Math.abs(o.x - p.x), Math.abs(o.y - p.y)) >= grid.size / 2);
+  const maxRing = Math.ceil(Math.max(size.width, size.height) / grid.size);
+
+  for (let ring = 0; ring <= maxRing && result.length < count; ring++) {
+    for (let dy = -ring; dy <= ring && result.length < count; dy++) {
+      for (let dx = -ring; dx <= ring && result.length < count; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+        const p = { x: start.x + dx * grid.size, y: start.y + dy * grid.size };
+        if (free(p)) {
+          result.push(p);
+          taken.push(p);
+        }
+      }
+    }
+  }
+  while (result.length < count) {
+    result.push({ ...start });
+  }
+  return result;
+}
+
+
 /** x positions of vertical lines and y positions of horizontal ones. */
 export function gridLines(grid: Grid, size: Size): { xs: number[]; ys: number[] } {
   const lines = (offset: number, extent: number) => {

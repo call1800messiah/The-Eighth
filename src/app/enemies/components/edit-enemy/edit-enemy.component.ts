@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription, combineLatest, of } from 'rxjs';
-import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
-import { EnemySchema, FieldDef, FieldError, Stats, overridesFrom, validateStats } from '@the-eighth/stat-blocks';
+import { EnemySchema, FieldError, Stats, overridesFrom, validateStats } from '@the-eighth/stat-blocks';
 
 import type { Enemy, RuleChoice } from '../../models/enemy';
 import type { PopoverChild } from '../../../shared';
 import { EnemyService } from '../../services/enemy.service';
-import { RuleChoices, addGroupItem, buildStatsForm, formToStats } from '../../services/stat-form';
+import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 
 export interface EditEnemyProps {
   /** The enemy to edit; absent to create one. */
@@ -40,8 +39,6 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
 
   categories: string[] = [];
   errors: { label: string; message: string }[] = [];
-  faPlus = faPlus;
-  faTrash = faTrash;
   form: UntypedFormGroup;
   loaded = false;
   ruleChoices: RuleChoices = {};
@@ -97,36 +94,11 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
     return this.form.get('stats') as UntypedFormGroup;
   }
 
-  control(group: AbstractControl, key: string): UntypedFormControl {
-    return group.get(key) as UntypedFormControl;
-  }
-
-  items(field: FieldDef): UntypedFormGroup[] {
-    return (this.statsForm.get(field.key) as UntypedFormArray).controls as UntypedFormGroup[];
-  }
-
-  scalarFields(fields: FieldDef[]): FieldDef[] {
-    return fields.filter((f) => f.type !== 'group');
-  }
-
-  addItem(field: FieldDef): void {
-    addGroupItem(field, this.statsForm.get(field.key) as UntypedFormArray);
-  }
-
-  removeItem(field: FieldDef, index: number): void {
-    (this.statsForm.get(field.key) as UntypedFormArray).removeAt(index);
-  }
-
-  inputId(...parts: (string | number)[]): string {
-    return ['enemy', ...parts].join('-');
-  }
-
-
   async save(): Promise<void> {
     if (!this.schema || this.form.invalid || this.saving) return;
     const edited = formToStats(this.schema, this.statsForm.getRawValue(), this.original, this.ruleChoices);
     const result = validateStats(this.schema, edited);
-    this.errors = result.errors.map((error) => ({ label: this.labelOf(error), message: germanMessage(error.message) }));
+    this.errors = result.errors.map((error) => ({ label: errorLabel(this.schema, error), message: germanMessage(error.message) }));
     if (this.errors.length) return;
 
     const enemy = this.props?.enemy;
@@ -151,32 +123,4 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
       this.router.navigate(['/enemies', id]);
     }
   }
-
-
-  /** `attacks[1].tp` → `Angriffe 2: TP`. */
-  private labelOf(error: FieldError): string {
-    const [, key, index, inner] = /^([^.[]+)(?:\[(\d+)\])?(?:\.(.+))?$/.exec(error.path) ?? [];
-    const field = this.schema.fields.find((f) => f.key === key);
-    const label = field?.label ?? key ?? '';
-    const innerField = field?.fields?.find((f) => f.key === inner);
-    const innerLabel = innerField?.label ?? inner;
-    return [label + (index !== undefined ? ` ${Number(index) + 1}` : ''), innerLabel].filter(Boolean).join(': ');
-  }
-}
-
-/** The validator speaks English (it also answers Claude); the form speaks German. */
-export function germanMessage(message: string): string {
-  const oneOf = /^must be one of (.*)$/.exec(message);
-  if (oneOf) return `muss eins von ${oneOf[1]} sein`;
-  const known: Record<string, string> = {
-    'is required': 'fehlt',
-    'is not unique': 'ist doppelt',
-    'must be a number': 'muss eine Zahl sein',
-    'must be text': 'muss Text sein',
-    'must be a list': 'muss eine Liste sein',
-    'must be an object': 'hat die falsche Form',
-    'must be { ruleId?, name }': 'hat die falsche Form',
-  };
-  if (message.startsWith('must be a dice expression')) return 'ist kein Würfelausdruck (z.B. 1W6+3)';
-  return known[message] ?? message;
 }
