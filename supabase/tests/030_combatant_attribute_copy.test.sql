@@ -50,6 +50,19 @@ SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON
   WHERE c.person_id = :npc AND a.type = 'lep'), 0::BIGINT, 'deleting lep removes the copies');
 SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id
   WHERE c.person_id = :npc AND a.type = 'asp'), 2::BIGINT, 'other copies stay');
+-- The backfill restores copies a combatant lacks (as the migration does for old combatants).
+RESET ROLE;
+DELETE FROM combatant_attributes WHERE combatant_id IN (SELECT id FROM combatants WHERE person_id = :npc);
+SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id WHERE c.person_id = :npc), 0::BIGINT, 'copies are gone before the backfill');
+SELECT backfill_person_pool_copies();
+SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id
+  WHERE c.person_id = :npc AND a.type = 'asp' AND a.current = 20 AND a.max = 25), 2::BIGINT, 'backfill restores asp on both combatants');
+SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id
+  WHERE c.person_id = :npc AND a.type = 'mu'), 0::BIGINT, 'backfill copies no non-pool attribute');
+SELECT test.eq((SELECT count(*) FROM combatant_attributes a JOIN combatants c ON c.id = a.combatant_id WHERE c.name = 'Ratte'), 0::BIGINT, 'backfill leaves generic combatants alone');
+SELECT test.login(:p1);
+SELECT test.denied($$SELECT backfill_person_pool_copies()$$, 'a player cannot call the backfill');
+RESET ROLE;
 SELECT test.eq((SELECT count(*) FROM pg_proc WHERE proname IN ('copy_person_pools_to_combatant', 'sync_person_pools_to_combatants')
   AND prosecdef AND proconfig @> ARRAY['search_path=public, pg_temp']), 2::BIGINT, 'both definer functions pin search_path with pg_temp');
 ROLLBACK;

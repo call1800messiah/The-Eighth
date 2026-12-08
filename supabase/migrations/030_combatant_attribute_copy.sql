@@ -8,6 +8,8 @@
 --   that person, in every session.
 -- Both run as SECURITY DEFINER because the player who adds the combatant
 -- cannot read person_attributes.
+-- * Combatants that already exist get their copy once, from
+--   backfill_person_pool_copies(), which this migration calls at the end.
 
 CREATE FUNCTION copy_person_pools_to_combatant() RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -63,3 +65,28 @@ CREATE TRIGGER combatants_copy_person_pools
 CREATE TRIGGER person_attributes_sync_combatants
   AFTER INSERT OR UPDATE OF current, max OR DELETE ON person_attributes
   FOR EACH ROW EXECUTE FUNCTION sync_person_pools_to_combatants();
+
+CREATE FUNCTION backfill_person_pool_copies() RETURNS BIGINT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  copied BIGINT;
+BEGIN
+  INSERT INTO combatant_attributes (combatant_id, type, current, max)
+  SELECT c.id, pa.type, pa.current, pa.max
+  FROM combatants c
+  JOIN person_attributes pa ON pa.person_id = c.person_id
+  WHERE c.person_id IS NOT NULL AND pa.type = ANY (ARRAY['lep', 'aup', 'asp', 'kep'])
+  ON CONFLICT (combatant_id, type) DO UPDATE SET current = EXCLUDED.current, max = EXCLUDED.max;
+  GET DIAGNOSTICS copied = ROW_COUNT;
+  RETURN copied;
+END;
+$$;
+
+COMMENT ON FUNCTION backfill_person_pool_copies() IS 'Copies lep/aup/asp/kep of every person combatant from person_attributes into combatant_attributes (upsert). Run once by migration 030 for combatants that existed before the triggers; safe to repeat.';
+
+REVOKE EXECUTE ON FUNCTION backfill_person_pool_copies() FROM PUBLIC, anon, authenticated;
+
+SELECT backfill_person_pool_copies();
