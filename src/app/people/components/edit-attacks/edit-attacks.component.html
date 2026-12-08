@@ -1,0 +1,16 @@
+@if (loaded && attacksSchema) {
+  <form (ngSubmit)="save()">
+    <p class="hint">Endwerte je Waffe, wie auf dem Heldenbogen.</p>
+    <app-stat-fields [schema]="attacksSchema" [form]="form" [ruleChoices]="{}" idPrefix="attack-stat"></app-stat-fields>
+    @if (errors.length) {
+      <ul class="errors">
+        @for (error of errors; track $index) {
+          <li>{{error.label}} {{error.message}}</li>
+        }
+      </ul>
+    }
+    <button type="submit" class="btn" [disabled]="form.invalid || saving">
+      Speichern
+    </button>
+  </form>
+}

@@ -62,4 +62,43 @@ describe('StatsComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-stat-block')).toBeNull();
   });
+
+  describe('attacks', () => {
+    async function render(person: any, user: any) {
+      auth.user = user;
+      component.person$ = of(person);
+      component.ngOnInit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('shows the edit button to the owner', async () => {
+      await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: { gs: '4' } }, { id: 'user-2' });
+      expect(fixture.nativeElement.querySelector('.edit-attacks')).not.toBeNull();
+    });
+
+    it('shows the edit button to a GM', async () => {
+      await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: { gs: '4' } }, { id: 'gm-1', isGM: true });
+      expect(fixture.nativeElement.querySelector('.edit-attacks')).not.toBeNull();
+    });
+
+    it('hides the edit button from another player', async () => {
+      await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: { gs: '4' } }, { id: 'user-3' });
+      expect(fixture.nativeElement.querySelector('.edit-attacks')).toBeNull();
+    });
+
+    it('shows the Kampfwerte box without combat stats when the schema has attacks', async () => {
+      await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: null }, { id: 'user-2' });
+      expect(fixture.nativeElement.textContent).toContain('Kampfwerte');
+      expect(fixture.nativeElement.querySelector('app-stat-block')).toBeNull();
+    });
+
+    it('shows no box and no button when the game system has no schema', async () => {
+      (TestBed.inject(EnemySchemaService) as any).getSchema = () => Promise.resolve(null);
+      await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: null }, { id: 'user-2' });
+      expect(fixture.nativeElement.querySelector('.combat-stats')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.edit-attacks')).toBeNull();
+    });
+  });
 });
