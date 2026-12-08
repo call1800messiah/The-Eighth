@@ -11,6 +11,7 @@ import { CombatantComponent } from './components/combatant/combatant.component';
 import { EditStatesComponent } from './components/edit-states/edit-states.component';
 import { AddEnemiesComponent } from './components/add-enemies/add-enemies.component';
 import { PeopleModule } from '../people/people.module';
+import { EditCombatantStatsComponent } from './components/edit-combatant-stats/edit-combatant-stats.component';
 import { CombatMapComponent } from './components/combat-map/combat-map.component';
 
 
@@ -25,6 +26,7 @@ import { CombatMapComponent } from './components/combat-map/combat-map.component
     EditStatesComponent,
     CombatMapComponent,
     AddEnemiesComponent,
+    EditCombatantStatsComponent,
   ],
   imports: [
     CommonModule,

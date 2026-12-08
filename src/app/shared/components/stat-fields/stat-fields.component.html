@@ -1,0 +1,87 @@
+<ng-template #scalar let-field="field" let-group="group" let-id="id">
+  @switch (field.type) {
+    @case ('number') {
+      <div class="form-group">
+        <input type="number" step="any" [id]="id" [formControl]="control(group, field.key)">
+        <label [for]="id">{{field.label || field.key}}</label>
+      </div>
+    }
+    @case ('enum') {
+      <div class="form-group">
+        <select [id]="id" [formControl]="control(group, field.key)">
+          <option value=""></option>
+          @for (value of field.values; track value) {
+            <option [value]="value">{{value}}</option>
+          }
+        </select>
+        <label [for]="id">{{field.label || field.key}}</label>
+      </div>
+    }
+    @case ('markdown') {
+      <div class="form-group">
+        <app-rich-text-editor [formControl]="control(group, field.key)" [inputId]="id"></app-rich-text-editor>
+        <label [for]="id">{{field.label || field.key}}</label>
+      </div>
+    }
+    @case ('rule_refs') {
+      <div class="form-group">
+        <input type="text" [id]="id" [formControl]="control(group, field.key)" [attr.list]="id + '-rules'">
+        <label [for]="id">{{field.label || field.key}} (kommagetrennt)</label>
+        <datalist [id]="id + '-rules'">
+          @for (rule of ruleChoices[field.key]; track rule.id) {
+            <option [value]="rule.name"></option>
+          }
+        </datalist>
+      </div>
+    }
+    @case ('tags') {
+      <div class="form-group">
+        <input type="text" [id]="id" [formControl]="control(group, field.key)">
+        <label [for]="id">{{field.label || field.key}} (kommagetrennt)</label>
+      </div>
+    }
+    @default {
+      <div class="form-group">
+        <input type="text" [id]="id" [formControl]="control(group, field.key)"
+          [placeholder]="field.type === 'dice' ? 'z.B. 1W6+3' : ''">
+        <label [for]="id">{{field.label || field.key}}</label>
+        @if (field.type === 'dice' && control(group, field.key).hasError('dice')) {
+          <span class="field-error">Kein Würfelausdruck (z.B. 1W6+3)</span>
+        }
+      </div>
+    }
+  }
+</ng-template>
+
+@for (field of schema.fields; track field.key) {
+  @if (field.type !== 'group') {
+    <ng-container *ngTemplateOutlet="scalar; context: { field: field, group: form, id: inputId(field.key) }"></ng-container>
+  } @else if (field.repeat) {
+    <fieldset class="group">
+      <legend>{{field.label || field.key}}</legend>
+      @for (item of items(field); track item.get('id').value; let i = $index) {
+        <div class="group-item">
+          <div class="group-fields">
+            @for (inner of scalarFields(field.fields); track inner.key) {
+              <ng-container *ngTemplateOutlet="scalar; context: { field: inner, group: item, id: inputId(field.key, i, inner.key) }"></ng-container>
+            }
+          </div>
+          <button type="button" class="btn-icon" (click)="removeItem(field, i)" title="Entfernen">
+            <fa-icon [icon]="faTrash" [fixedWidth]="true"></fa-icon>
+          </button>
+        </div>
+      }
+      <button type="button" class="btn-text" (click)="addItem(field)">
+        <fa-icon [icon]="faPlus" [fixedWidth]="true"></fa-icon>
+        {{field.label || field.key}} hinzufügen
+      </button>
+    </fieldset>
+  } @else {
+    <fieldset class="group">
+      <legend>{{field.label || field.key}}</legend>
+      @for (inner of scalarFields(field.fields); track inner.key) {
+        <ng-container *ngTemplateOutlet="scalar; context: { field: inner, group: form.get(field.key), id: inputId(field.key, inner.key) }"></ng-container>
+      }
+    </fieldset>
+  }
+}
