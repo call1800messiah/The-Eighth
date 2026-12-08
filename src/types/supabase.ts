@@ -1596,9 +1596,14 @@ export type Database = {
         Row: {
           attribute: number | null
           attributes: number[] | null
+          combatant_id: string | null
+          confirmation: number | null
           created_at: string | null
+          damage_applied: number | null
+          damage_status: string | null
           dice_rolls: number[] | null
           dice_type: string | null
+          hit_location: string | null
           id: string
           modifier: number | null
           name: string | null
@@ -1606,14 +1611,20 @@ export type Database = {
           roll: number | null
           rolls: number[] | null
           skill_points: number | null
+          target_combatant_id: string | null
           type: Database["public"]["Enums"]["roll_type"]
         }
         Insert: {
           attribute?: number | null
           attributes?: number[] | null
+          combatant_id?: string | null
+          confirmation?: number | null
           created_at?: string | null
+          damage_applied?: number | null
+          damage_status?: string | null
           dice_rolls?: number[] | null
           dice_type?: string | null
+          hit_location?: string | null
           id?: string
           modifier?: number | null
           name?: string | null
@@ -1621,14 +1632,20 @@ export type Database = {
           roll?: number | null
           rolls?: number[] | null
           skill_points?: number | null
+          target_combatant_id?: string | null
           type: Database["public"]["Enums"]["roll_type"]
         }
         Update: {
           attribute?: number | null
           attributes?: number[] | null
+          combatant_id?: string | null
+          confirmation?: number | null
           created_at?: string | null
+          damage_applied?: number | null
+          damage_status?: string | null
           dice_rolls?: number[] | null
           dice_type?: string | null
+          hit_location?: string | null
           id?: string
           modifier?: number | null
           name?: string | null
@@ -1636,9 +1653,24 @@ export type Database = {
           roll?: number | null
           rolls?: number[] | null
           skill_points?: number | null
+          target_combatant_id?: string | null
           type?: Database["public"]["Enums"]["roll_type"]
         }
         Relationships: [
+          {
+            foreignKeyName: "rolls_combatant_id_fkey"
+            columns: ["combatant_id"]
+            isOneToOne: false
+            referencedRelation: "combatants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rolls_target_combatant_id_fkey"
+            columns: ["target_combatant_id"]
+            isOneToOne: false
+            referencedRelation: "combatants"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "rolls_owner_id_fkey"
             columns: ["owner_id"]
@@ -1684,6 +1716,7 @@ export type Database = {
       rules_config: {
         Row: {
           addable_rule_types: Json
+          combat_roll_rules: Json
           edition: number
           enemy_schema: Json | null
           id: string
@@ -1691,6 +1724,7 @@ export type Database = {
         }
         Insert: {
           addable_rule_types: Json
+          combat_roll_rules?: Json
           edition: number
           enemy_schema?: Json | null
           id?: string
@@ -1698,6 +1732,7 @@ export type Database = {
         }
         Update: {
           addable_rule_types?: Json
+          combat_roll_rules?: Json
           edition?: number
           enemy_schema?: Json | null
           id?: string
@@ -2032,7 +2067,14 @@ export type Database = {
         | "character"
         | "goals"
         | "reward"
-      roll_type: "attribute" | "skill" | "skill5" | "damage" | "dice"
+      roll_type:
+        | "attribute"
+        | "skill"
+        | "skill5"
+        | "damage"
+        | "dice"
+        | "attack"
+        | "parry"
       rule_category:
         | "advantage"
         | "disadvantage"
@@ -2182,7 +2224,7 @@ export const Constants = {
         "goals",
         "reward",
       ],
-      roll_type: ["attribute", "skill", "skill5", "damage", "dice"],
+      roll_type: ["attribute", "skill", "skill5", "damage", "dice", "attack", "parry"],
       rule_category: [
         "advantage",
         "disadvantage",
