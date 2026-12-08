@@ -176,7 +176,7 @@ export type Database = {
           {
             foreignKeyName: "beat_sessions_flow_id_fkey"
             columns: ["flow_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "flows"
             referencedColumns: ["id"]
           },
@@ -499,6 +499,60 @@ export type Database = {
           },
         ]
       }
+      enemies: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          image: string | null
+          modified_at: string
+          name: string
+          owner_id: string | null
+          parent_id: string | null
+          stats: Json
+          status: Database["public"]["Enums"]["entity_status"]
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          image?: string | null
+          modified_at?: string
+          name: string
+          owner_id?: string | null
+          parent_id?: string | null
+          stats?: Json
+          status?: Database["public"]["Enums"]["entity_status"]
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          image?: string | null
+          modified_at?: string
+          name?: string
+          owner_id?: string | null
+          parent_id?: string | null
+          stats?: Json
+          status?: Database["public"]["Enums"]["entity_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enemies_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enemies_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "enemies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flow_items: {
         Row: {
           entity_id: string
@@ -714,6 +768,24 @@ export type Database = {
           },
         ]
       }
+      mcp_clients: {
+        Row: {
+          client_id: string
+          created_at: string
+          metadata: Json
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          metadata: Json
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          metadata?: Json
+        }
+        Relationships: []
+      }
       mcp_grants: {
         Row: {
           approved_by: string
@@ -734,6 +806,11 @@ export type Database = {
           revoked_at?: string | null
         }
         Update: {
+          approved_by?: string
+          client_id?: string
+          client_name?: string | null
+          created_at?: string
+          id?: string
           last_used_at?: string | null
           revoked_at?: string | null
         }
@@ -743,6 +820,48 @@ export type Database = {
             columns: ["approved_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_grants_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      mcp_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          grant_id: string
+          kind: string
+          token_hash: string
+          used_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          grant_id: string
+          kind: string
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          grant_id?: string
+          kind?: string
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_tokens_grant_id_fkey"
+            columns: ["grant_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_grants"
             referencedColumns: ["id"]
           },
         ]
@@ -822,6 +941,7 @@ export type Database = {
           birth_precision: string | null
           birthday_legacy: string | null
           birthyear_legacy: number | null
+          combat_stats: Json | null
           created_at: string | null
           culture: string | null
           death_day: number | null
@@ -836,10 +956,10 @@ export type Database = {
           pc: boolean | null
           profession: string | null
           race: string | null
+          status: Database["public"]["Enums"]["entity_status"]
           title: string | null
           xp: number | null
           xp_spent: number | null
-          status: Database["public"]["Enums"]["entity_status"]
         }
         Insert: {
           banner?: string | null
@@ -847,6 +967,7 @@ export type Database = {
           birth_precision?: string | null
           birthday_legacy?: string | null
           birthyear_legacy?: number | null
+          combat_stats?: Json | null
           created_at?: string | null
           culture?: string | null
           death_day?: number | null
@@ -861,10 +982,10 @@ export type Database = {
           pc?: boolean | null
           profession?: string | null
           race?: string | null
+          status?: Database["public"]["Enums"]["entity_status"]
           title?: string | null
           xp?: number | null
           xp_spent?: number | null
-          status?: Database["public"]["Enums"]["entity_status"]
         }
         Update: {
           banner?: string | null
@@ -872,6 +993,7 @@ export type Database = {
           birth_precision?: string | null
           birthday_legacy?: string | null
           birthyear_legacy?: number | null
+          combat_stats?: Json | null
           created_at?: string | null
           culture?: string | null
           death_day?: number | null
@@ -886,10 +1008,10 @@ export type Database = {
           pc?: boolean | null
           profession?: string | null
           race?: string | null
+          status?: Database["public"]["Enums"]["entity_status"]
           title?: string | null
           xp?: number | null
           xp_spent?: number | null
-          status?: Database["public"]["Enums"]["entity_status"]
         }
         Relationships: [
           {
@@ -1272,8 +1394,8 @@ export type Database = {
           name: string
           owner_id: string | null
           parent_id: string | null
-          type: string
           status: Database["public"]["Enums"]["entity_status"]
+          type: string
         }
         Insert: {
           created_at?: string | null
@@ -1283,8 +1405,8 @@ export type Database = {
           name: string
           owner_id?: string | null
           parent_id?: string | null
-          type: string
           status?: Database["public"]["Enums"]["entity_status"]
+          type: string
         }
         Update: {
           created_at?: string | null
@@ -1294,8 +1416,8 @@ export type Database = {
           name?: string
           owner_id?: string | null
           parent_id?: string | null
-          type?: string
           status?: Database["public"]["Enums"]["entity_status"]
+          type?: string
         }
         Relationships: [
           {
@@ -1428,8 +1550,8 @@ export type Database = {
           name: string
           owner_id: string | null
           parent_id: string | null
-          type: string
           status: Database["public"]["Enums"]["entity_status"]
+          type: string
         }
         Insert: {
           completed?: boolean | null
@@ -1439,8 +1561,8 @@ export type Database = {
           name: string
           owner_id?: string | null
           parent_id?: string | null
-          type: string
           status?: Database["public"]["Enums"]["entity_status"]
+          type: string
         }
         Update: {
           completed?: boolean | null
@@ -1450,8 +1572,8 @@ export type Database = {
           name?: string
           owner_id?: string | null
           parent_id?: string | null
-          type?: string
           status?: Database["public"]["Enums"]["entity_status"]
+          type?: string
         }
         Relationships: [
           {
@@ -1563,18 +1685,21 @@ export type Database = {
         Row: {
           addable_rule_types: Json
           edition: number
+          enemy_schema: Json | null
           id: string
           tenant: string
         }
         Insert: {
           addable_rule_types: Json
           edition: number
+          enemy_schema?: Json | null
           id?: string
           tenant: string
         }
         Update: {
           addable_rule_types?: Json
           edition?: number
+          enemy_schema?: Json | null
           id?: string
           tenant?: string
         }
@@ -1783,47 +1908,118 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_mcp_grant: {
+        Args: { p_client_id: string; p_client_name: string }
+        Returns: string
+      }
+      assistant_column_values: { Args: { p_table: string }; Returns: Json }
+      assistant_schema: { Args: never; Returns: Json }
+      beat_session_active_seconds: {
+        Args: {
+          p_at: string
+          s: Database["public"]["Tables"]["beat_sessions"]["Row"]
+        }
+        Returns: number
+      }
+      create_person_with_stats: {
+        Args: {
+          p_attributes?: Json
+          p_combat_stats?: Json
+          p_feat_ids?: string[]
+          p_feat_refs?: Json
+          p_infos?: Json
+          p_name: string
+          p_rule_names?: Json
+          p_status?: Database["public"]["Enums"]["entity_status"]
+        }
+        Returns: string
+      }
       current_user_id: { Args: never; Returns: string }
+      delete_enemy: {
+        Args: { p_id: string; p_variants?: Json; p_flatten?: boolean; p_base_stats?: Json }
+        Returns: undefined
+      }
+      discard_draft: {
+        Args: { p_entity_id: string; p_entity_type: string }
+        Returns: undefined
+      }
+      inverse_relationship: { Args: { p_type: string }; Returns: string }
+      is_assistant: { Args: never; Returns: boolean }
+      is_entity_owner: {
+        Args: { p_entity_id: string; p_entity_type: string }
+        Returns: boolean
+      }
+      is_gm: { Args: never; Returns: boolean }
+      is_own_draft: {
+        Args: { p_entity_id: string; p_entity_type: string }
+        Returns: boolean
+      }
       log_story_beat: {
         Args: { p_kind?: string; p_person_id: string; p_session_id: string }
-        Returns: Database["public"]["Tables"]["story_beats"]["Row"]
+        Returns: {
+          active_seconds: number
+          created_at: string | null
+          id: string
+          kind: string | null
+          person_id: string
+          session_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "story_beats"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
-      start_beat_session: {
-        Args: { p_flow_id: string; p_interval_minutes?: number }
-        Returns: Database["public"]["Tables"]["beat_sessions"]["Row"]
-      }
-      stop_beat_session: { Args: { p_session_id: string }; Returns: undefined }
-      stop_idle_beat_session: { Args: { p_session_id: string }; Returns: undefined }
       mention_source_visible: {
         Args: { p_source_id: string; p_source_type: string }
         Returns: boolean
       }
       mention_targets_exist: {
         Args: { p_refs: Json }
-        Returns: { entity_id: string; entity_type: string }[]
+        Returns: {
+          entity_id: string
+          entity_type: string
+        }[]
       }
-      discard_draft: {
-        Args: { p_entity_id: string; p_entity_type: string }
-        Returns: undefined
-      }
-      is_assistant: { Args: never; Returns: boolean }
       publish_draft: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
       }
-      is_entity_owner: {
-        Args: { p_entity_id: string; p_entity_type: string }
-        Returns: boolean
-      }
-      is_gm: { Args: never; Returns: boolean }
       save_project: {
         Args: {
-          p_id: string | null
+          p_id: string
+          p_milestones?: Json
           p_project: Json
-          p_milestones?: Json | null
-          p_requirements?: Json | null
+          p_requirements?: Json
         }
         Returns: string
+      }
+      start_beat_session: {
+        Args: { p_flow_id: string; p_interval_minutes?: number }
+        Returns: {
+          created_at: string | null
+          flow_id: string
+          id: string
+          interval_minutes: number
+          last_activity_at: string
+          muted_person_ids: string[]
+          owner_id: string | null
+          paused_at: string | null
+          paused_seconds: number
+          started_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "beat_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      stop_beat_session: { Args: { p_session_id: string }; Returns: undefined }
+      stop_idle_beat_session: {
+        Args: { p_session_id: string }
+        Returns: undefined
       }
     }
     Enums: {

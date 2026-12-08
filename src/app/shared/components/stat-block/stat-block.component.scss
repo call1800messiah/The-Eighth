@@ -1,0 +1,96 @@
+@import '../../../../scss/mixins.scss';
+
+:host {
+  display: block;
+}
+
+h3 {
+  @include text-label;
+  margin: var(--item-padding) 0 calc(var(--item-padding) / 2);
+}
+
+.values {
+  display: grid;
+  gap: calc(var(--item-padding) / 2) var(--item-padding);
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  margin: 0;
+}
+
+.value {
+  border-bottom: var(--border-line-width) dotted var(--color-primary);
+  text-align: center;
+
+  dt {
+    @include text-label;
+  }
+
+  dd {
+    font-size: var(--item-title-font-size);
+    font-weight: bold;
+    margin: 0;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th {
+  @include text-label;
+  text-align: left;
+}
+
+th,
+td {
+  border-bottom: var(--border-line-width) dotted var(--color-primary);
+  padding: 2px var(--item-padding) 2px 0;
+  white-space: nowrap;
+}
+
+.section p {
+  margin: 0;
+}
+
+.other,
+.removed {
+  dt {
+    font-weight: bold;
+  }
+
+  dd {
+    margin: 0 0 calc(var(--item-padding) / 2);
+  }
+}
+
+.empty {
+  font-style: italic;
+  margin: 0;
+}
+
+// "Quelle: UdS 146", under everything else.
+.source {
+  @include text-label;
+  margin: var(--item-padding) 0 0;
+  text-align: right;
+}
+
+// What a variant changes from its base: highlighted, and its label starred.
+.value.differs dd,
+.section.differs p,
+.section.differs app-markdown,
+td.differs,
+tr.differs td,
+.source.differs {
+  color: var(--color-primary);
+  font-style: italic;
+}
+
+.value.differs dt::after,
+.section.differs h3::after {
+  content: ' *';
+}

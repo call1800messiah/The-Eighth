@@ -13,6 +13,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 import { EntityRepository, ToolError } from '../src/tools/entities.js';
+import { EnemyRepository } from '../src/tools/enemies.js';
 import { createMcpServer } from '../src/tools/register.js';
 import { QueryReader } from '../src/tools/query.js';
 import { SchemaCatalog } from '../src/tools/schema.js';
@@ -70,7 +71,7 @@ describe('tools against the database', { skip: !URL_ && 'TEST_POSTGREST_URL not 
     mainQuest = await insert('quests', { name: 'Der Schatz im Silbersee', type: 'main', owner_id: GM });
     await insert('notes', { title: 'Geheimplot', content: 'Alrik ist eigentlich ein Spion.', owner_id: GM });
 
-    const server = createMcpServer(repo, new QueryReader(async () => claude, new SchemaCatalog(async () => claude)));
+    const server = createMcpServer(repo, new QueryReader(async () => claude, new SchemaCatalog(async () => claude)), new EnemyRepository(async () => claude, APP, 'the-eighth'));
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     mcp = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(serverSide), mcp.connect(clientSide)]);
@@ -308,7 +309,7 @@ describe('query and describe against the database', { skip: !URL_ && 'TEST_POSTG
   });
 
   it('offers query and describe as MCP tools', async () => {
-    const server = createMcpServer(repo, reader);
+    const server = createMcpServer(repo, reader, new EnemyRepository(async () => claude, APP, 'the-eighth'));
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -327,5 +328,197 @@ describe('query and describe against the database', { skip: !URL_ && 'TEST_POSTG
 
     const described = parse(await client.callTool({ name: 'describe', arguments: { table: 'person_tags' } }));
     assert.equal(described[0].name, 'person_tags');
+  });
+});
+
+describe('enemy tools against the database', { skip: !URL_ && 'TEST_POSTGREST_URL not set (run test/integration.sh)' }, () => {
+  const gm = () => as(GM);
+  const player = () => as(PLAYER);
+  const claude = as(CLAUDE);
+  const repo = new EntityRepository(async () => claude, APP);
+  const enemies = new EnemyRepository(async () => claude, APP, 'the-eighth');
+  const WUCHTSCHLAG = 'f0000000-0000-4000-8000-000000000001';
+  let mcp: Client;
+  let krieger: string;
+
+  const call = async (name: string, args: Record<string, unknown>) => mcp.callTool({ name, arguments: args });
+
+  const kriegerStats = {
+    mu: 12, kk: 14, ini: '10+1W6', lep: 30, aup: 30, rs: 2, mr: 4, gs: '4/5/20', source: 'UdS 146',
+    attacks: [{ id: 'dreizack', name: 'Dreizack', kind: 'nah', at: 12, pa: 8, tp: '1W6+4' }],
+    feats: [{ ruleId: WUCHTSCHLAG, name: 'Wuchtschlag' }, { name: 'Unterwasserkampf' }],
+    special: 'Ziehen Opfer unter Wasser.',
+  };
+
+  before(async () => {
+    const { data, error } = await gm().from('enemies')
+      .insert({ name: 'Mholuren-Krieger', category: 'Fußvolk', stats: kriegerStats, owner_id: GM }).select('id').single();
+    assert.equal(error, null, error?.message);
+    krieger = (data as { id: string }).id;
+
+    const server = createMcpServer(repo, new QueryReader(async () => claude, new SchemaCatalog(async () => claude)), enemies);
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    mcp = new Client({ name: 'test', version: '1' });
+    await Promise.all([server.connect(serverSide), mcp.connect(clientSide)]);
+  });
+
+  it('uses the configured tenant even when another rules_config row has a schema', async () => {
+    const tde5 = new EnemyRepository(async () => claude, APP, 'tde5');
+    assert.deepEqual(await tde5.gameSystem(), { tenant: 'tde5', schema: null, attributeCodes: ['le'] });
+    await assert.rejects(tde5.createDraft({ name: 'Ork', stats: {} }), /no enemy stat block schema/);
+    const missing = new EnemyRepository(async () => claude, APP, 'unseeded');
+    assert.deepEqual(await missing.gameSystem(), { tenant: 'unseeded', schema: null, attributeCodes: [] });
+  });
+
+  it('describes the schema, the attribute codes and the categories in use', async () => {
+    const described = parse(await call('describe_enemy_schema', {}));
+    assert.ok(described.fields.some((f: any) => f.key === 'attacks' && f.repeat));
+    assert.ok(described.attributeCodes.includes('lep'));
+    assert.deepEqual(described.categoriesInUse, ['Fußvolk']);
+  });
+
+  it('finds and reads enemies, which players cannot', async () => {
+    const hits = parse(await call('search_entities', { query: 'Mholuren', types: ['enemy'] }));
+    assert.equal(hits[0].id, krieger);
+    assert.equal(hits[0].mention, `[Mholuren-Krieger](mention:enemy/${krieger})`);
+
+    const enemy = parse(await call('get_entity', { type: 'enemy', id: krieger }));
+    assert.equal(enemy.stats.lep, 30);
+    assert.deepEqual(enemy.variants, []);
+
+    const { data } = await player().from('enemies').select('id');
+    assert.deepEqual(data, [], 'players see no enemies');
+  });
+
+  it('refuses invalid stats with the field that is wrong', async () => {
+    const refused = await call('create_enemy', {
+      name: 'Kaputt', stats: { ...kriegerStats, ini: '4/5/20', attacks: [{ id: 'x', name: 'Biss', kind: 'magisch', at: 1, tp: '1W6' }] },
+    });
+    assert.equal(refused.isError, true);
+    const message = (refused.content as any)[0].text as string;
+    assert.match(message, /- ini: must be a dice expression/);
+    assert.match(message, /- attacks\[0\]\.kind: must be one of nah, fern/);
+    const { data } = await gm().from('enemies').select('id').eq('name', 'Kaputt');
+    assert.deepEqual(data, [], 'nothing stored');
+  });
+
+  it('creates a variant that stores only its overrides, resolved on reading', async () => {
+    const result = parse(await call('create_enemy', {
+      name: 'Mholuren-Schamane',
+      parent_id: krieger,
+      stats: {
+        asp: 25,
+        special: null,
+        attacks: [{ id: 'dreizack', at: 10 }, { id: 'strahl', name: 'Wasserstrahl', kind: 'fern', at: 14, tp: '2W6' }],
+      },
+    }));
+    assert.equal(result.created.status, 'draft');
+    assert.match(result.review, /\/drafts$/);
+    const schamane = result.created.id;
+
+    const { data: row } = await gm().from('enemies').select('stats, parent_id, status').eq('id', schamane).single();
+    assert.deepEqual((row as any).stats.attacks[0], { id: 'dreizack', at: 10 }, 'only the override is stored');
+    assert.equal((row as any).status, 'draft');
+
+    const read = parse(await call('get_entity', { type: 'enemy', id: schamane }));
+    assert.equal(read.base.id, krieger);
+    assert.equal(read.stats.lep, 30, 'inherited');
+    assert.equal(read.stats.asp, 25);
+    assert.equal(read.stats.special, undefined, 'null removed it');
+    assert.deepEqual(read.stats.attacks.map((a: any) => [a.id, a.at, a.tp]), [['dreizack', 10, '1W6+4'], ['strahl', 14, '2W6']]);
+    assert.deepEqual(read.differsFromBase, ['asp', 'attacks[dreizack].at', 'attacks[strahl]', 'special']);
+
+    const nested = await call('create_enemy', { name: 'Oberschamane', parent_id: schamane, stats: {} });
+    assert.equal(nested.isError, true);
+    assert.match((nested.content as any)[0].text, /one level deep/);
+
+    const changed = await call('update_draft', { type: 'enemy', id: schamane, stats: { asp: 30 } });
+    assert.equal(changed.isError, undefined);
+    const again = parse(await call('get_entity', { type: 'enemy', id: schamane }));
+    assert.equal(again.stats.asp, 30);
+    assert.equal(again.stats.attacks[0].at, 12, 'stats replaced the overrides as a whole');
+
+    const published = await call('update_draft', { type: 'enemy', id: krieger, stats: { lep: 1 } });
+    assert.equal(published.isError, true, 'published enemies are read-only');
+  });
+
+  it('creates an invented enemy with no stats at all', async () => {
+    const result = parse(await call('create_enemy', { name: 'Nebelgeist', stats: {} }));
+    assert.equal(result.created.status, 'draft');
+    const read = parse(await call('get_entity', { type: 'enemy', id: result.created.id }));
+    assert.deepEqual(read.stats, {});
+  });
+
+  it('refuses a duplicate name unless asked', async () => {
+    const duplicate = await call('create_enemy', { name: 'mholuren-krieger', stats: kriegerStats });
+    assert.equal(duplicate.isError, true);
+    assert.match((duplicate.content as any)[0].text, /already exists/);
+  });
+
+  it('creates a draft NPC from an enemy, attributes and feats included', async () => {
+    const result = parse(await call('create_person_from_enemy', { enemy_id: krieger, name: 'Uul', special_as_info: true }));
+    const uul = result.created.id;
+    assert.equal(result.created.status, 'draft');
+
+    const { data } = await gm().from('people')
+      .select('name, status, owner_id, combat_stats, person_attributes(type, current, max), person_feats(rule_id)')
+      .eq('id', uul).single();
+    const person = data as any;
+    assert.equal(person.status, 'draft');
+    assert.equal(person.owner_id, CLAUDE);
+    assert.deepEqual(person.person_attributes.map((a: any) => a.type).sort(), ['aup', 'kk', 'lep', 'mr', 'mu', 'rs']);
+    assert.deepEqual(person.person_feats, [{ rule_id: WUCHTSCHLAG }]);
+    assert.equal(person.combat_stats.ini, '10+1W6', 'dice stay in the combat values');
+    assert.deepEqual(person.combat_stats.feats, [{ name: 'Unterwasserkampf' }], 'unlinked feats stay by name');
+    assert.equal(person.combat_stats.special, undefined, 'special rules became a note');
+
+    const { data: infos } = await gm().from('info_boxes').select('type, content').eq('entity_id', uul);
+    assert.deepEqual(infos, [{ type: 'note', content: '**Besonderheiten**\n\nZiehen Opfer unter Wasser.' }]);
+  });
+
+  it('matches Talente and Vor-/Nachteile to rules by name when creating an NPC', async () => {
+    const skill = 'f0000000-0000-4000-8000-000000000041';
+    const advantage = 'f0000000-0000-4000-8000-000000000042';
+    const { error: insertError } = await gm().from('rules').insert([
+      { id: skill, category: 'skill', name: 'Schwimmen', is_custom: true },
+      { id: advantage, category: 'advantage', name: 'Nachtsicht', is_custom: true },
+    ]);
+    assert.equal(insertError, null);
+    const enemy = parse(await call('create_enemy', {
+      name: 'Mholur mit Talenten',
+      stats: { skills: ['Schwimmen 6', 'Unbekanntes Talent 3'], traits: ['nachtsicht', 'Raubtiergeruch'] },
+    }));
+
+    const response = await call('create_person_from_enemy', { enemy_id: enemy.created.id });
+    assert.equal(response.isError, undefined, (response.content as any)[0].text);
+    const { data: person, error } = await gm().from('people')
+      .select('combat_stats, person_skills(rule_id, value), person_advantages(rule_id, level)')
+      .eq('id', parse(response).created.id).single();
+    assert.equal(error, null);
+    assert.deepEqual(person, {
+      combat_stats: { skills: ['Unbekanntes Talent 3'], traits: ['Raubtiergeruch'] },
+      person_skills: [{ rule_id: skill, value: 6 }],
+      person_advantages: [{ rule_id: advantage, level: null }],
+    });
+  });
+
+  it('creates a draft NPC with the stored feat name after its linked rule is deleted', async () => {
+    const ruleId = 'f0000000-0000-4000-8000-000000000033';
+    const { error: insertError } = await gm().from('rules')
+      .insert({ id: ruleId, category: 'feat', name: 'Alter Regelname', is_custom: true });
+    assert.equal(insertError, null);
+    const enemy = parse(await call('create_enemy', {
+      name: 'Ork mit Regelverweis',
+      stats: { feats: [{ ruleId, name: 'Gespeicherte Finte' }] },
+    }));
+    const { error: deleteError } = await gm().from('rules').delete().eq('id', ruleId);
+    assert.equal(deleteError, null);
+
+    const response = await call('create_person_from_enemy', { enemy_id: enemy.created.id });
+    assert.equal(response.isError, undefined, (response.content as any)[0].text);
+    const { data: person, error } = await gm().from('people').select('combat_stats, person_feats(rule_id)')
+      .eq('id', parse(response).created.id).single();
+    assert.equal(error, null);
+    assert.deepEqual(person, { combat_stats: { feats: [{ name: 'Gespeicherte Finte' }] }, person_feats: [] });
   });
 });

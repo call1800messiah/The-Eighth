@@ -43,6 +43,7 @@ describe('UserService', () => {
         'users',
         jasmine.any(Function),
         'users',
+        ['user_roles'],
       );
     });
 

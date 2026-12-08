@@ -1,10 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, combineLatest, from, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 
 import { CalendarService } from '../calendar/calendar.service';
 import { readDate } from '../calendar/date-columns';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
+import { gmUserId } from '../../auth/models/auth-user';
 import { RealtimeService } from './supabase-realtime.service';
 import type { MentionResolution, MentionResolver } from '../../shared/markdown/markdown-renderer';
 import {
@@ -41,6 +43,7 @@ export const MENTION_TYPE_LABELS: Record<MentionEntityType, string> = {
   place: 'Ort',
   quest: 'Quest',
   note: 'Notiz',
+  enemy: 'Gegner',
 };
 
 interface MentionRow {
@@ -62,6 +65,7 @@ interface MentionRow {
 })
 export class MentionService {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
   private realtime = inject(RealtimeService);
   private calendar = inject(CalendarService);
 
@@ -71,7 +75,7 @@ export class MentionService {
   /** Everything the viewer can mention, sorted by name. */
   getTargets(): Observable<MentionTarget[]> {
     if (!this.targets$) {
-      const watchNames = (table: 'people' | 'places' | 'quests', entityType: MentionEntityType) =>
+      const watchNames = (table: 'people' | 'places' | 'quests' | 'enemies', entityType: MentionEntityType) =>
         this.realtime.watch<{ id: string; name: string }>(
           table,
           query => query.select('id, name'),
@@ -96,6 +100,13 @@ export class MentionService {
       );
 
       this.targets$ = combineLatest([
+        // GM-only by RLS: players would get no rows, so they open no channel
+        // either and their enemy mentions show the stored label.
+        this.auth.user$.pipe(
+          map(gmUserId),
+          distinctUntilChanged(),
+          switchMap(id => id ? watchNames('enemies', 'enemy').pipe(startWith([] as MentionTarget[])) : of([])),
+        ),
         watchNames('people', 'person'),
         watchNames('places', 'place'),
         watchNames('quests', 'quest'),
@@ -227,8 +238,10 @@ export class MentionService {
     for (const { source_type: sourceType, source_id: sourceId } of rows) {
       const base = { sourceType, sourceId };
       switch (sourceType) {
+        case 'person':
         case 'quest':
-        case 'note': {
+        case 'note':
+        case 'enemy': {
           const name = names.get(mentionKey(sourceType, sourceId));
           if (name !== undefined) {
             backlinks.push({ ...base, kind: MENTION_TYPE_LABELS[sourceType], label: name, route: mentionRoute(sourceType, sourceId) });

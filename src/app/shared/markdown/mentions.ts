@@ -6,13 +6,14 @@
  * The label is the target's name when the mention was written. Renderers show
  * the current name instead when the viewer can see the target.
  *
- * The database parses the same syntax (supabase/migrations/012_mentions.sql)
+ * The database parses the same syntax (supabase/migrations/012_mentions.sql,
+ * `enemy` added in 019)
  * to maintain the `mentions` backlink table, so keep the two in step.
  */
 
-export type MentionEntityType = 'person' | 'place' | 'quest' | 'note';
+export type MentionEntityType = 'person' | 'place' | 'quest' | 'note' | 'enemy';
 
-export const MENTION_ENTITY_TYPES: readonly MentionEntityType[] = ['person', 'place', 'quest', 'note'];
+export const MENTION_ENTITY_TYPES: readonly MentionEntityType[] = ['person', 'place', 'quest', 'note', 'enemy'];
 
 export interface MentionRef {
   entityType: MentionEntityType;
@@ -93,6 +94,7 @@ export function mentionRoute(entityType: MentionEntityType, entityId: string): M
     case 'place': return { path: `/places/${entityId}` };
     case 'quest': return { path: `/quests/${entityId}` };
     case 'note': return { path: '/notes', queryParams: { note: entityId } };
+    case 'enemy': return { path: `/enemies/${entityId}` };
   }
 }
 

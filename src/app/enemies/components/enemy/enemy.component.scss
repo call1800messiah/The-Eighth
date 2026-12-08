@@ -1,0 +1,46 @@
+@import '../../../../scss/mixins.scss';
+
+.enemy {
+  position: relative;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--item-padding);
+  margin-bottom: var(--item-padding);
+}
+
+.image img {
+  height: auto;
+  max-width: 160px;
+  width: 100%;
+}
+
+.info {
+  flex: 1;
+  min-width: 200px;
+}
+
+h1 {
+  font-size: var(--item-title-font-size);
+  margin: 0;
+}
+
+.category,
+.legend {
+  @include text-label;
+}
+
+.no-schema {
+  font-style: italic;
+}
+
+app-stat-block {
+  margin: var(--container-horizontal-padding) 0;
+}

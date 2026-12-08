@@ -195,6 +195,7 @@ if [ "$RUN_DATA" = true ]; then
 
   log "Running data migration..."
   $DOCKER_RUN \
+    -e NG_APP_TENANT="${NG_APP_TENANT:-the-eighth}" \
     -e SUPABASE_URL="${SUPABASE_URL}" \
     -e SUPABASE_SERVICE_ROLE_KEY="$SRK" \
     -v "$PROJECT_DIR/scripts":/app/scripts:ro \

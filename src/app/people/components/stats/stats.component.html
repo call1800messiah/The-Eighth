@@ -17,3 +17,10 @@
 @if (person) {
   <app-capability-list [person]="person"></app-capability-list>
 }
+
+@if (person?.combatStats && (schema$ | async); as schema) {
+  <div class="combat-stats box">
+    <h3>Kampfwerte</h3>
+    <app-stat-block [schema]="schema" [stats]="person.combatStats"></app-stat-block>
+  </div>
+}
