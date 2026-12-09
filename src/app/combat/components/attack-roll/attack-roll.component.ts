@@ -42,6 +42,8 @@ export class AttackRollComponent implements OnInit, PopoverChild {
   /** TP ±: positive means more damage. */
   damageModifier = 0;
   error: string | null = null;
+  /** True while a roll is being written; blocks double clicks. */
+  busy = false;
   outcomes: Record<string, AttackOutcome> = {};
   damage: Record<string, number> = {};
 
@@ -62,28 +64,34 @@ export class AttackRollComponent implements OnInit, PopoverChild {
 
 
   async check(attack: Stats, kind: CheckKind) {
+    if (this.busy) return;
     const value = Number(attack[kind === 'attack' ? 'at' : 'pa']);
     const name = String(attack['name'] ?? '');
     const key = String(attack['id']);
+    const modifier = Number(this.difficulty) || 0;
+    this.busy = true;
     this.error = null;
     try {
-      const { id, roll } = await this.dice.rollCheck(kind, this.props.combatant.id, name, value, this.difficulty);
-      const result = checkResult(kind, roll, value, this.difficulty, this.rules);
+      const { id, roll } = await this.dice.rollCheck(kind, this.props.combatant.id, name, value, modifier);
+      const result = checkResult(kind, roll, value, modifier, this.rules);
       const rule = result.special === 'critical' ? this.rules.critical : this.rules.fumble;
       const outcome: AttackOutcome = {
         kind, rollId: id, result,
         needsConfirmation: !!result.special && !!rule.confirm,
       };
+      // The roll is stored now, so show it even if the zone write fails.
+      this.outcomes[key] = outcome;
       if (kind === 'attack' && result.success && Object.keys(this.hitLocations).length) {
         const zone = this.hitLocations[String(Math.ceil(Math.random() * 20))];
         if (zone) {
-          await this.dice.setHitLocation(id, zone);
           outcome.zone = zone;
+          await this.dice.setHitLocation(id, zone);
         }
       }
-      this.outcomes[key] = outcome;
     } catch {
       this.error = 'Wurf konnte nicht gespeichert werden.';
+    } finally {
+      this.busy = false;
     }
     this.cdr.markForCheck();
   }
@@ -91,7 +99,8 @@ export class AttackRollComponent implements OnInit, PopoverChild {
 
   async confirm(attack: Stats) {
     const outcome = this.outcomes[String(attack['id'])];
-    if (!outcome) return;
+    if (!outcome || this.busy) return;
+    this.busy = true;
     this.error = null;
     try {
       const roll = await this.dice.rollConfirmation(outcome.rollId);
@@ -99,20 +108,26 @@ export class AttackRollComponent implements OnInit, PopoverChild {
       outcome.needsConfirmation = false;
     } catch {
       this.error = 'Wurf konnte nicht gespeichert werden.';
+    } finally {
+      this.busy = false;
     }
     this.cdr.markForCheck();
   }
 
 
   async rollDamage(attack: Stats) {
+    if (this.busy) return;
+    this.busy = true;
     this.error = null;
     try {
       const { total } = await this.dice.rollWeaponDamage(
-        this.props.combatant.id, String(attack['name'] ?? ''), String(attack['tp']), this.damageModifier,
+        this.props.combatant.id, String(attack['name'] ?? ''), String(attack['tp']), Number(this.damageModifier) || 0,
       );
       this.damage[String(attack['id'])] = total;
     } catch {
       this.error = 'Wurf konnte nicht gespeichert werden.';
+    } finally {
+      this.busy = false;
     }
     this.cdr.markForCheck();
   }

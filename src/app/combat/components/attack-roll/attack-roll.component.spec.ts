@@ -103,6 +103,41 @@ describe('AttackRollComponent', () => {
     expect(text()).toContain('Wurf konnte nicht gespeichert werden.');
   });
 
+  it('stores one roll for a double click', async () => {
+    let release: (v: { id: string; roll: number }) => void;
+    dice.rollCheck.and.returnValue(new Promise(resolve => { release = resolve; }));
+    await create();
+    component.check(attack, 'attack');
+    component.check(attack, 'attack');
+    release({ id: 'r1', roll: 10 });
+    await settle();
+    expect(dice.rollCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the outcome and shows an error when the zone write fails', async () => {
+    hitLocations = { '7': 'Brust' };
+    spyOn(Math, 'random').and.returnValue(0.32);
+    dice.rollCheck.and.resolveTo({ id: 'r1', roll: 10 });
+    dice.setHitLocation.and.rejectWith(new Error('x'));
+    await create();
+    query('.attack-at').click();
+    await settle();
+    expect(text()).toContain('Erfolg');
+    expect(text()).toContain('Wurf konnte nicht gespeichert werden.');
+  });
+
+  it('confirms a critical', async () => {
+    dice.rollCheck.and.resolveTo({ id: 'r1', roll: 1 });
+    dice.rollConfirmation.and.resolveTo(5);
+    await create();
+    query('.attack-at').click();
+    await settle();
+    query('.confirm').click();
+    await settle();
+    expect(text()).toContain('bestätigt');
+    expect(text()).not.toContain('nicht bestätigt');
+  });
+
   it('hides the buttons of missing values', async () => {
     await create();
     component.props = { combatant: { id: 'c1', name: 'X', stats: { attacks: [{ id: 'a', name: 'Fuß', tp: '1W6' }] } } as any, combatants: [] };
