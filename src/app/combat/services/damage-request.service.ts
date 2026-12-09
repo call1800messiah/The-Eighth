@@ -37,4 +37,40 @@ export class DamageRequestService {
       map(row => row ? DiceRollerService.transformRoll(row) as WeaponDamageRoll : null),
     );
   }
+
+
+  /** Requests waiting for the GM, oldest first. */
+  watchPending(): Observable<WeaponDamageRoll[]> {
+    return this.realtime.watch<any>(
+      'rolls',
+      q => q.select('*').eq('damage_status', 'pending').order('created_at'),
+      'pending-damage',
+      ['rolls'],
+    ).pipe(
+      map(rows => (rows ?? []).map(row => DiceRollerService.transformRoll(row) as WeaponDamageRoll)),
+    );
+  }
+
+
+  /** Applies confirmed damage in the database; returns the error message, or null on success. */
+  async apply(rollId: string, damage: number): Promise<string | null> {
+    const { error } = await this.api.rpc('apply_damage', { p_roll_id: rollId, p_damage: damage });
+    if (error) {
+      console.error(error);
+      return error.message;
+    }
+    return null;
+  }
+
+
+  async reject(rollId: string): Promise<boolean> {
+    const { error } = await this.api.from('rolls')
+      .update({ damage_status: 'rejected' })
+      .eq('id', rollId);
+    if (error) {
+      console.error(error);
+      return false;
+    }
+    return true;
+  }
 }

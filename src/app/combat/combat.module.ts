@@ -14,7 +14,7 @@ import { PeopleModule } from '../people/people.module';
 import { EditCombatantStatsComponent } from './components/edit-combatant-stats/edit-combatant-stats.component';
 import { CombatMapComponent } from './components/combat-map/combat-map.component';
 import { AttackRollComponent } from './components/attack-roll/attack-roll.component';
-
+import { DamageRequestsComponent } from './components/damage-requests/damage-requests.component';
 
 
 @NgModule({
@@ -29,6 +29,7 @@ import { AttackRollComponent } from './components/attack-roll/attack-roll.compon
     AddEnemiesComponent,
     EditCombatantStatsComponent,
     AttackRollComponent,
+    DamageRequestsComponent,
   ],
   imports: [
     CommonModule,

@@ -32,6 +32,8 @@
   </button>
 </div>
 
+<app-damage-requests [combatants]="(combatants$ | async) ?? []"></app-damage-requests>
+
 @if (showMap) {
   <app-combat-map [combatants]="combatants$ | async"></app-combat-map>
 }

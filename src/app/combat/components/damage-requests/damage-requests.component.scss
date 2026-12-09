@@ -1,0 +1,21 @@
+@import "../../../../scss/variables.scss";
+
+.damage-requests {
+  margin-bottom: 1rem;
+
+  .damage-request {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .sp input {
+    width: 4rem;
+  }
+
+  .error {
+    color: #c0392b;
+  }
+}

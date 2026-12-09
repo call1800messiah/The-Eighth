@@ -17,8 +17,14 @@ describe('DamageRequestService', () => {
 
   function setup(error: any = null) {
     builder = createMockQueryBuilder({ error });
-    api = { from: jasmine.createSpy('from').and.returnValue(builder) };
-    realtime = { watchOne: jasmine.createSpy('watchOne').and.returnValue(of(null)) };
+    api = {
+      from: jasmine.createSpy('from').and.returnValue(builder),
+      rpc: jasmine.createSpy('rpc').and.resolveTo({ error: null }),
+    };
+    realtime = {
+      watchOne: jasmine.createSpy('watchOne').and.returnValue(of(null)),
+      watch: jasmine.createSpy('watch').and.returnValue(of([])),
+    };
     TestBed.configureTestingModule({
       providers: [
         DamageRequestService,
@@ -71,5 +77,48 @@ describe('DamageRequestService', () => {
   it('emits null when the roll is gone', async () => {
     setup();
     expect(await firstValueFrom(service.watchRoll('r1'))).toBeNull();
+  });
+
+  it('watches pending requests oldest first and maps them', async () => {
+    setup();
+    realtime.watch.and.returnValue(of([{
+      id: 'r1', type: 'damage', name: 'Dreizack', expression: '1W6+7', total: 12, modifier: 0,
+      combatant_id: 'c1', target_combatant_id: 'c2', damage_status: 'pending', damage_applied: null,
+    }]));
+    const rolls: any[] = await firstValueFrom(service.watchPending());
+    expect(realtime.watch).toHaveBeenCalledWith('rolls', jasmine.any(Function), 'pending-damage', ['rolls']);
+    const q: any = { select: jasmine.createSpy().and.callFake(() => q), eq: jasmine.createSpy().and.callFake(() => q),
+      order: jasmine.createSpy().and.callFake(() => q) };
+    realtime.watch.calls.mostRecent().args[1](q);
+    expect(q.eq).toHaveBeenCalledWith('damage_status', 'pending');
+    expect(q.order).toHaveBeenCalledWith('created_at');
+    expect(rolls[0].damageStatus).toBe('pending');
+    expect(rolls[0].targetCombatantId).toBe('c2');
+  });
+
+  it('applies damage through apply_damage and returns null on success', async () => {
+    setup();
+    expect(await service.apply('r1', 9)).toBeNull();
+    expect(api.rpc).toHaveBeenCalledWith('apply_damage', { p_roll_id: 'r1', p_damage: 9 });
+  });
+
+  it('returns the error message when apply_damage fails', async () => {
+    setup();
+    spyOn(console, 'error');
+    api.rpc.and.resolveTo({ error: { message: 'Already handled' } });
+    expect(await service.apply('r1', 9)).toBe('Already handled');
+  });
+
+  it('rejects a request by updating its status', async () => {
+    setup();
+    expect(await service.reject('r1')).toBeTrue();
+    expect(builder.update).toHaveBeenCalledWith({ damage_status: 'rejected' });
+    expect(builder.eq).toHaveBeenCalledWith('id', 'r1');
+  });
+
+  it('reports a failed reject', async () => {
+    setup({ message: 'denied' });
+    spyOn(console, 'error');
+    expect(await service.reject('r1')).toBeFalse();
   });
 });

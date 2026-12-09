@@ -1,0 +1,27 @@
+@if (pending$ | async; as pending) {
+  @if (pending.length > 0) {
+    <section class="damage-requests">
+      <h3>Schadensanfragen</h3>
+      @for (roll of pending; track roll.id) {
+        <div class="damage-request">
+          @if (target(roll); as t) {
+            <span class="summary">{{ roller(roll) }} → {{ targetName(t) }}: {{ roll.total }} TP ({{ roll.expression }}) RS {{ armor(roll) }} →</span>
+            <label class="sp">
+              <input type="number" min="0" step="1" aria-label="SP"
+                [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)">
+              SP
+            </label>
+            <button type="button" class="btn-confirm" [disabled]="!valid(roll) || isBusy(roll)"
+              (click)="confirm(roll)">Bestätigen</button>
+          } @else {
+            <span class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</span>
+          }
+          <button type="button" class="btn-reject" [disabled]="isBusy(roll)" (click)="reject(roll)">Ablehnen</button>
+          @if (errors[roll.id]) {
+            <span class="error">{{ errors[roll.id] }}</span>
+          }
+        </div>
+      }
+    </section>
+  }
+}
