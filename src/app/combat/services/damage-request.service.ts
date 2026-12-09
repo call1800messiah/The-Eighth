@@ -63,14 +63,17 @@ export class DamageRequestService {
   }
 
 
+  /** Rejects a pending request; false when it failed or was already handled (no row changed). */
   async reject(rollId: string): Promise<boolean> {
-    const { error } = await this.api.from('rolls')
+    const { data, error } = await this.api.from('rolls')
       .update({ damage_status: 'rejected' })
-      .eq('id', rollId);
+      .eq('id', rollId)
+      .eq('damage_status', 'pending')
+      .select('id') as { data: any[] | null; error: any };
     if (error) {
       console.error(error);
       return false;
     }
-    return true;
+    return (data?.length ?? 0) > 0;
   }
 }

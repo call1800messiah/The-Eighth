@@ -109,11 +109,22 @@ describe('DamageRequestService', () => {
     expect(await service.apply('r1', 9)).toBe('Already handled');
   });
 
-  it('rejects a request by updating its status', async () => {
+  it('rejects a request only while it is pending', async () => {
     setup();
+    builder = createMockQueryBuilder({ data: [{ id: 'r1' }] });
+    api.from.and.returnValue(builder);
     expect(await service.reject('r1')).toBeTrue();
     expect(builder.update).toHaveBeenCalledWith({ damage_status: 'rejected' });
     expect(builder.eq).toHaveBeenCalledWith('id', 'r1');
+    expect(builder.eq).toHaveBeenCalledWith('damage_status', 'pending');
+    expect(builder.select).toHaveBeenCalledWith('id');
+  });
+
+  it('returns false when no pending row was changed', async () => {
+    setup();
+    builder = createMockQueryBuilder({ data: [] });
+    api.from.and.returnValue(builder);
+    expect(await service.reject('r1')).toBeFalse();
   });
 
   it('reports a failed reject', async () => {

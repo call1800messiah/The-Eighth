@@ -85,8 +85,11 @@ export class DamageRequestsComponent {
     this.busy.add(roll.id);
     delete this.errors[roll.id];
     const error = await this.requests.apply(roll.id, this.damage(roll) as number);
-    this.busy.delete(roll.id);
-    if (error) this.errors[roll.id] = error;
+    // On success the row stays busy until the realtime refresh removes it.
+    if (error) {
+      this.busy.delete(roll.id);
+      this.errors[roll.id] = error;
+    }
     this.cdr.markForCheck();
   }
 
@@ -96,8 +99,10 @@ export class DamageRequestsComponent {
     this.busy.add(roll.id);
     delete this.errors[roll.id];
     const ok = await this.requests.reject(roll.id);
-    this.busy.delete(roll.id);
-    if (!ok) this.errors[roll.id] = 'Ablehnen fehlgeschlagen';
+    if (!ok) {
+      this.busy.delete(roll.id);
+      this.errors[roll.id] = 'Bereits bearbeitet.';
+    }
     this.cdr.markForCheck();
   }
 

@@ -104,6 +104,29 @@ describe('DamageRequestsComponent', () => {
     await fixture.whenStable();
   });
 
+  it('shows "Bereits bearbeitet." when reject changed nothing', async () => {
+    service.reject.and.resolveTo(false);
+    button(rows()[0], 'Ablehnen')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(rows()[0].textContent).toContain('Bereits bearbeitet.');
+  });
+
+  it('keeps a row busy after a successful apply or reject', async () => {
+    button(rows()[0], 'Bestätigen')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    button(rows()[0], 'Bestätigen')!.click();
+    expect(service.apply).toHaveBeenCalledTimes(1);
+    expect(button(rows()[0], 'Ablehnen')!.disabled).toBeTrue();
+
+    button(rows()[1], 'Ablehnen')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    button(rows()[1], 'Ablehnen')!.click();
+    expect(service.reject).toHaveBeenCalledTimes(1);
+  });
+
   it('offers only Ablehnen without a target', () => {
     pending$.next([roll('r3', { targetCombatantId: null })]);
     fixture.detectChanges();
