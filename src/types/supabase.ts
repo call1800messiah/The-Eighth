@@ -1943,6 +1943,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_damage: {
+        Args: { p_damage: number; p_roll_id: string }
+        Returns: undefined
+      }
       approve_mcp_grant: {
         Args: { p_client_id: string; p_client_name: string }
         Returns: string
