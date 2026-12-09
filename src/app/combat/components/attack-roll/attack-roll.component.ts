@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
+import type { Subscription } from 'rxjs';
 import type { Stats } from '@the-eighth/stat-blocks';
 
 import type { PopoverChild } from '../../../shared';
 import type { Combatant } from '../../models/combatant';
 import { attacksOf, checkResult, confirmResult, DEFAULT_COMBAT_ROLL_RULES } from '../../attack-rolls';
 import type { CheckKind, CheckResult, CombatRollRules } from '../../attack-rolls';
+import { DamageRequestService } from '../../services/damage-request.service';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { RulesService } from '../../../rules/services/rules.service';
@@ -28,8 +30,9 @@ export interface AttackOutcome {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class AttackRollComponent implements OnInit, PopoverChild {
+export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
   private dice = inject(DiceRollerService);
+  private requests = inject(DamageRequestService);
   private enemySchema = inject(EnemySchemaService);
   private rulesService = inject(RulesService);
   private cdr = inject(ChangeDetectorRef);
@@ -46,6 +49,13 @@ export class AttackRollComponent implements OnInit, PopoverChild {
   busy = false;
   outcomes: Record<string, AttackOutcome> = {};
   damage: Record<string, number> = {};
+  /** The stored damage roll per attack, for sending it. */
+  damageRollIds: Record<string, string> = {};
+  /** The answer to a sent request per attack. */
+  requestStatus: Record<string, { status: 'pending' | 'applied' | 'rejected'; applied: number | null }> = {};
+  /** Set when sending a damage request failed. */
+  sendError = false;
+  private watches: Subscription[] = [];
 
   private rules: CombatRollRules = DEFAULT_COMBAT_ROLL_RULES;
   private hitLocations: Record<string, string> = {};
@@ -55,6 +65,16 @@ export class AttackRollComponent implements OnInit, PopoverChild {
     void this.rulesService.getRulesConfig().then(config => {
       this.hitLocations = config?.hitLocations ?? {};
     });
+  }
+
+
+  ngOnDestroy(): void {
+    this.watches.forEach(w => w.unsubscribe());
+  }
+
+
+  get targets(): Combatant[] {
+    return this.props?.combatant ? this.requests.targetsFor(this.props.combatant, this.props.combatants ?? []) : [];
   }
 
 
@@ -120,16 +140,52 @@ export class AttackRollComponent implements OnInit, PopoverChild {
     this.busy = true;
     this.error = null;
     try {
-      const { total } = await this.dice.rollWeaponDamage(
+      const { id, total } = await this.dice.rollWeaponDamage(
         this.props.combatant.id, String(attack['name'] ?? ''), String(attack['tp']), Number(this.damageModifier) || 0,
       );
-      this.damage[String(attack['id'])] = total;
+      const key = String(attack['id']);
+      this.damage[key] = total;
+      this.damageRollIds[key] = id;
+      delete this.requestStatus[key];
+      this.sendError = false;
     } catch {
       this.error = 'Wurf konnte nicht gespeichert werden.';
     } finally {
       this.busy = false;
     }
     this.cdr.markForCheck();
+  }
+
+
+  async send(attack: Stats, target: Combatant) {
+    const key = String(attack['id']);
+    const rollId = this.damageRollIds[key];
+    if (!rollId || this.busy) return;
+    this.busy = true;
+    this.sendError = false;
+    try {
+      if (await this.requests.send(rollId, target.id)) {
+        this.requestStatus[key] = { status: 'pending', applied: null };
+        this.watches.push(this.requests.watchRoll(rollId).subscribe(roll => {
+          if (roll?.damageStatus) {
+            this.requestStatus[key] = { status: roll.damageStatus, applied: roll.damageApplied ?? null };
+            this.cdr.markForCheck();
+          }
+        }));
+      } else {
+        this.sendError = true;
+      }
+    } catch {
+      this.sendError = true;
+    } finally {
+      this.busy = false;
+    }
+    this.cdr.markForCheck();
+  }
+
+
+  name(combatant: Combatant): string {
+    return combatant.person?.name ?? combatant.name ?? '';
   }
 
 

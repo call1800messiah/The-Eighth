@@ -51,6 +51,25 @@
 
       @if (damage[attack['id']] !== undefined) {
         <div class="damage">TP: <strong>{{damage[attack['id']]}}</strong></div>
+        @if (requestStatus[attack['id']]; as request) {
+          <div class="request-status">
+            @switch (request.status) {
+              @case ('pending') { Wartet auf SL }
+              @case ('applied') { Angewendet: {{request.applied}} SP }
+              @case ('rejected') { Abgelehnt }
+            }
+          </div>
+        } @else if (damageRollIds[attack['id']]) {
+          <div class="targets">
+            <span>Ziel wählen:</span>
+            @for (target of targets; track target.id) {
+              <button type="button" class="target" [disabled]="busy" (click)="send(attack, target)">{{name(target)}}</button>
+            }
+            @if (sendError) {
+              <p class="error" role="alert">Anfrage konnte nicht gesendet werden.</p>
+            }
+          </div>
+        }
       }
     </div>
   }

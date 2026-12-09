@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { BehaviorSubject } from 'rxjs';
 
 import { AttackRollComponent } from './attack-roll.component';
+import { DamageRequestService } from '../../services/damage-request.service';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { RulesService } from '../../../rules/services/rules.service';
@@ -13,6 +15,9 @@ describe('AttackRollComponent', () => {
   let component: AttackRollComponent;
   let dice: jasmine.SpyObj<DiceRollerService>;
   let hitLocations: Record<string, string>;
+  let requests: jasmine.SpyObj<DamageRequestService>;
+  let watched: BehaviorSubject<any>;
+  const target = { id: 'c2', name: 'Elf', active: true, attributes: [{ type: 'lep', current: 5, max: 5 }] };
 
   const attack = { id: 'a1', name: 'Dreizack', at: 21, pa: 12, tp: '1W6+7' };
   const query = (selector: string): HTMLElement => fixture.nativeElement.querySelector(selector);
@@ -22,7 +27,7 @@ describe('AttackRollComponent', () => {
   async function create() {
     fixture = TestBed.createComponent(AttackRollComponent);
     component = fixture.componentInstance;
-    component.props = { combatant: { id: 'c1', name: 'Ork 1', stats: { attacks: [attack] } } as any, combatants: [] };
+    component.props = { combatant: { id: 'c1', name: 'Ork 1', stats: { attacks: [attack] } } as any, combatants: [{ id: 'c1' } as any, target as any] };
     fixture.detectChanges();
     await settle();
   }
@@ -31,11 +36,17 @@ describe('AttackRollComponent', () => {
     hitLocations = {};
     dice = jasmine.createSpyObj('DiceRollerService', ['rollCheck', 'rollConfirmation', 'setHitLocation', 'rollWeaponDamage']);
     dice.setHitLocation.and.resolveTo();
+    watched = new BehaviorSubject<any>(null);
+    requests = jasmine.createSpyObj('DamageRequestService', ['send', 'watchRoll', 'targetsFor']);
+    requests.targetsFor.and.returnValue([target as any]);
+    requests.send.and.resolveTo(true);
+    requests.watchRoll.and.returnValue(watched);
     await TestBed.configureTestingModule({
       declarations: [AttackRollComponent],
       imports: [FormsModule],
       providers: [
         { provide: DiceRollerService, useValue: dice },
+        { provide: DamageRequestService, useValue: requests },
         { provide: EnemySchemaService, useValue: { getCombatRollRules: () => Promise.resolve(DEFAULT_COMBAT_ROLL_RULES) } },
         { provide: RulesService, useValue: { getRulesConfig: () => Promise.resolve({ hitLocations }) } },
       ],
@@ -146,5 +157,50 @@ describe('AttackRollComponent', () => {
     expect(query('.attack-at')).toBeNull();
     expect(query('.attack-pa')).toBeNull();
     expect(query('.attack-tp')).toBeTruthy();
+  });
+
+  async function rollAndPickTarget() {
+    dice.rollWeaponDamage.and.resolveTo({ id: 'd1', total: 11 });
+    await create();
+    query('.attack-tp').click();
+    await settle();
+    query('.target').click();
+    await settle();
+  }
+
+  it('offers targets after a damage roll and sends the request', async () => {
+    await rollAndPickTarget();
+    expect(requests.send).toHaveBeenCalledWith('d1', 'c2');
+    expect(requests.watchRoll).toHaveBeenCalledWith('d1');
+    expect(text()).toContain('Wartet auf SL');
+  });
+
+  it('shows the applied damage', async () => {
+    await rollAndPickTarget();
+    watched.next({ damageStatus: 'applied', damageApplied: 9 });
+    await settle();
+    expect(text()).toContain('Angewendet: 9 SP');
+  });
+
+  it('shows a rejected request', async () => {
+    await rollAndPickTarget();
+    watched.next({ damageStatus: 'rejected', damageApplied: null });
+    await settle();
+    expect(text()).toContain('Abgelehnt');
+  });
+
+  it('keeps the target choice open when sending fails', async () => {
+    requests.send.and.resolveTo(false);
+    await rollAndPickTarget();
+    expect(text()).toContain('Anfrage konnte nicht gesendet werden.');
+    expect(query('.target')).not.toBeNull();
+    expect(text()).not.toContain('Wartet auf SL');
+  });
+
+  it('stops watching when destroyed', async () => {
+    await rollAndPickTarget();
+    expect(watched.observed).toBeTrue();
+    fixture.destroy();
+    expect(watched.observed).toBeFalse();
   });
 });
