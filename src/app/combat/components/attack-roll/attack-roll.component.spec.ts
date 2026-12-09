@@ -197,6 +197,21 @@ describe('AttackRollComponent', () => {
     expect(text()).not.toContain('Wartet auf SL');
   });
 
+  it('ignores the answer to a replaced roll', async () => {
+    await rollAndPickTarget();
+    const old = watched;
+    watched = new BehaviorSubject<any>(null);
+    requests.watchRoll.and.returnValue(watched);
+    dice.rollWeaponDamage.and.resolveTo({ id: 'd2', total: 5 });
+    query('.attack-tp').click();
+    await settle();
+    expect(old.observed).toBeFalse();
+    old.next({ damageStatus: 'applied', damageApplied: 9 });
+    await settle();
+    expect(text()).not.toContain('Angewendet');
+    expect(text()).not.toContain('Wartet auf SL');
+  });
+
   it('stops watching when destroyed', async () => {
     await rollAndPickTarget();
     expect(watched.observed).toBeTrue();

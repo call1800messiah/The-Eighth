@@ -65,7 +65,7 @@
             @for (target of targets; track target.id) {
               <button type="button" class="target" [disabled]="busy" (click)="send(attack, target)">{{name(target)}}</button>
             }
-            @if (sendError) {
+            @if (sendError[attack['id']]) {
               <p class="error" role="alert">Anfrage konnte nicht gesendet werden.</p>
             }
           </div>

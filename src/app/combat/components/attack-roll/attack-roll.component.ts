@@ -53,9 +53,9 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
   damageRollIds: Record<string, string> = {};
   /** The answer to a sent request per attack. */
   requestStatus: Record<string, { status: 'pending' | 'applied' | 'rejected'; applied: number | null }> = {};
-  /** Set when sending a damage request failed. */
-  sendError = false;
-  private watches: Subscription[] = [];
+  /** Set per attack when sending its damage request failed. */
+  sendError: Record<string, boolean> = {};
+  private watches: Record<string, Subscription> = {};
 
   private rules: CombatRollRules = DEFAULT_COMBAT_ROLL_RULES;
   private hitLocations: Record<string, string> = {};
@@ -69,7 +69,7 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
 
 
   ngOnDestroy(): void {
-    this.watches.forEach(w => w.unsubscribe());
+    Object.values(this.watches).forEach(w => w.unsubscribe());
   }
 
 
@@ -147,7 +147,9 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
       this.damage[key] = total;
       this.damageRollIds[key] = id;
       delete this.requestStatus[key];
-      this.sendError = false;
+      this.watches[key]?.unsubscribe();
+      delete this.watches[key];
+      this.sendError[key] = false;
     } catch {
       this.error = 'Wurf konnte nicht gespeichert werden.';
     } finally {
@@ -162,21 +164,23 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
     const rollId = this.damageRollIds[key];
     if (!rollId || this.busy) return;
     this.busy = true;
-    this.sendError = false;
+    this.sendError[key] = false;
     try {
       if (await this.requests.send(rollId, target.id)) {
         this.requestStatus[key] = { status: 'pending', applied: null };
-        this.watches.push(this.requests.watchRoll(rollId).subscribe(roll => {
-          if (roll?.damageStatus) {
+        this.watches[key]?.unsubscribe();
+        this.watches[key] = this.requests.watchRoll(rollId).subscribe(roll => {
+          // Ignore answers to a roll that a re-roll has replaced.
+          if (this.damageRollIds[key] === rollId && roll?.damageStatus) {
             this.requestStatus[key] = { status: roll.damageStatus, applied: roll.damageApplied ?? null };
             this.cdr.markForCheck();
           }
-        }));
+        });
       } else {
-        this.sendError = true;
+        this.sendError[key] = true;
       }
     } catch {
-      this.sendError = true;
+      this.sendError[key] = true;
     } finally {
       this.busy = false;
     }
