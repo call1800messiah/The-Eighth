@@ -81,7 +81,7 @@ See `docker-compose.portainer.yml` for the full server-side sequence, and `deplo
 
 `the-eighth-app.tar` holds both images, the app and the MCP server (`mcp/`). The MCP server needs a one-time `bash scripts/create-mcp-user.sh <email>` and four stack variables (see `mcp/README.md`); until then it answers 503 and the app is unaffected.
 
-**Migrations 031 and 032 on an existing database**: apply them one file at a time (`031` adds enum values without using them, so it must commit before `032` runs).
+**Migrations 031 and 032 on an existing database**: apply them one file at a time (`031` adds enum values without using them, so it must commit before `032` runs). Apply both before recreating the stack on the new image: the app reads `rules_config.combat_roll_rules` when it loads the enemy schema, so the enemy library, the "Werte" stat block and the health states break if the image runs before 031.
 
 **Migration 018 on an existing database** (structured in-game dates; `--schema` replays from 001 and is for fresh databases only): after `docker load`, (1) back up the database, since 018 has no down migration and the backup is the rollback; (2) apply only `018_structured_dates.sql` with `docker exec -i supabase-db psql … -1 -v ON_ERROR_STOP=1`; (3) recreate the stack, app and MCP server together, because either one on its old image breaks saving or reading dates; (4) convert the old date text with `bash scripts/run-migrations.sh --dates` (dry run), then `--dates --apply`. The app shows the old text until step 4. The exact commands are in `docker-compose.portainer.yml`.
 
@@ -193,7 +193,7 @@ GMs add library enemies to a combat session from the combat view; design in `doc
 Attack, parry and damage rolls from the combatant card; design in `docs/superpowers/specs/2026-12-08-attack-rolls-design.md`.
 
 - A PC's weapons are `combat_stats.attacks`; players edit their own PC's on the person "Werte" tab (`EditAttacksComponent`, `PeopleService.updateAttacks`). A sword button on the combatant card opens `AttackRollComponent`.
-- The rules (success, confirmation, hit location, damage dice) are `rules_config.combat_roll_rules`, read through `EnemySchemaService.getCombatRollRules()`; the pure logic is in `combat/attack-rolls.ts` and `core/services/combat-roll-rules.ts`. A critical always succeeds and a fumble always fails, whatever the modifiers say.
+- Which d20 results are a critical or a fumble, their labels and whether they need confirming are `rules_config.combat_roll_rules` (read through `EnemySchemaService.getCombatRollRules()`). Hit zones are `rules.json` `hitLocations`; TP is the weapon's `tp` expression. The pure logic is in `combat/attack-rolls.ts` and `core/services/combat-roll-rules.ts`. A critical always succeeds and a fumble always fails, whatever the modifiers say.
 - Two modifiers: Erschwernis (on the check) and TP ± (on the damage).
 - Rolls stay in `rolls`, so who sees a roll is unchanged. A damage roll with a name is weapon damage (`DiceRollerService.transformRoll`).
 - Damage against a target is a request on the roll (`damage_status`, `target_combatant_id`): `DamageRequestService` sends and watches it, and `DamageRequestsComponent` shows the GM a prompt above the combatant list. Confirming calls `apply_damage()`; only a pending request can be rejected.
