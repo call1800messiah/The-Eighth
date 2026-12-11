@@ -34,11 +34,11 @@ export class FlowItemComponent implements OnDestroy {
   faStickyNote = faStickyNote;
 
   expanded = false;
-  user: AuthUser;
   private componentRef: ComponentRef<any> | null = null;
 
-  constructor() {
-    this.user = this.auth.user;
+  // Read at call time: the GM role arrives after the session user.
+  get user(): AuthUser {
+    return this.auth.user;
   }
 
   ngOnDestroy(): void {

@@ -42,12 +42,20 @@ export class FlowViewComponent implements OnInit, OnDestroy {
   initialFilterText: string;
   loading = true;
   error: string | null = null;
-  user: AuthUser;
 
   private subscription = new Subscription();
 
+  // Read at call time: the GM role arrives after the session user.
+  get user(): AuthUser {
+    return this.auth.user;
+  }
+
+  // Only GMs edit a session, and only an unfiltered list has a meaningful order.
+  get canReorder(): boolean {
+    return !!this.user?.isGM && this.filterText$.value === '';
+  }
+
   constructor() {
-    this.user = this.auth.user;
     this.initialFilterText = localStorage.getItem('flow-view-filter') || '';
     this.filterText$ = new BehaviorSubject<string>(this.initialFilterText);
   }
@@ -107,6 +115,9 @@ export class FlowViewComponent implements OnInit, OnDestroy {
   }
 
   onDrop(event: CdkDragDrop<EnrichedFlowItem[]>): void {
+    if (!this.canReorder) {
+      return;
+    }
     const items = [...(event.container.data || [])];
     moveItemInArray(items, event.previousIndex, event.currentIndex);
 

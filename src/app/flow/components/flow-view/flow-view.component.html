@@ -48,7 +48,9 @@
       <div class="empty-state-content">
         <fa-icon [icon]="faStickyNote" size="3x"></fa-icon>
         <p>Du hast noch keine Elemente zu deinem Session-Flow hinzugefügt</p>
-        <button type="button" class="btn" (click)="showAddItemModal()">Erstes Element hinzufügen</button>
+        @if (user.isGM) {
+          <button type="button" class="btn" (click)="showAddItemModal()">Erstes Element hinzufügen</button>
+        }
       </div>
     </div>
   }
@@ -67,13 +69,14 @@
     <div
       cdkDropList
       [cdkDropListData]="filteredFlowItems$ | async"
+      [cdkDropListDisabled]="!canReorder"
       (cdkDropListDropped)="onDrop($event)"
       class="flow-items"
       >
       @for (item of filteredFlowItems$ | async; track item.id) {
         <div cdkDrag class="flow-item-wrapper">
           <app-flow-item
-            [dragEnabled]="filterText$.value ===''"
+            [dragEnabled]="canReorder"
             [item]="item"
             (remove)="removeItem($event)"
           ></app-flow-item>
