@@ -5,20 +5,24 @@
       @for (roll of pending; track roll.id) {
         <div class="damage-request">
           @if (target(roll); as t) {
-            <span class="summary">{{ roller(roll) }} → {{ targetName(t) }}: {{ roll.total }} TP ({{ roll.expression }}) RS {{ armor(roll) }} →</span>
-            <label class="sp">
-              <input type="number" min="0" step="1" aria-label="SP"
-                [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)">
-              SP
-            </label>
-            <button type="button" class="btn-confirm" [disabled]="!valid(roll) || isBusy(roll)"
-              (click)="confirm(roll)">Bestätigen</button>
+            <div class="summary">{{ roller(roll) }} → {{ targetName(t) }}: {{ roll.total }} TP ({{ roll.expression }}) RS {{ armor(roll) }}</div>
           } @else {
-            <span class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</span>
+            <div class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</div>
           }
-          <button type="button" class="btn-reject" [disabled]="isBusy(roll)" (click)="reject(roll)">Ablehnen</button>
+          <div class="actions">
+            @if (target(roll)) {
+              <div class="form-group sp">
+                <input [id]="'sp-' + roll.id" type="number" min="0" step="1"
+                  [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)">
+                <label [for]="'sp-' + roll.id">SP</label>
+              </div>
+              <button type="button" class="btn btn-confirm" [disabled]="!valid(roll) || isBusy(roll)"
+                (click)="confirm(roll)">Bestätigen</button>
+            }
+            <button type="button" class="btn btn-reject" [disabled]="isBusy(roll)" (click)="reject(roll)">Ablehnen</button>
+          </div>
           @if (errors[roll.id]) {
-            <span class="error">{{ errors[roll.id] }}</span>
+            <p class="error" role="alert">{{ errors[roll.id] }}</p>
           }
         </div>
       }

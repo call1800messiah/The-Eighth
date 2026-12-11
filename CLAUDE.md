@@ -281,6 +281,7 @@ All services use `providedIn: 'root'`.
 - Component styles use SCSS
 - Global: `src/scss/styles.scss`; tenant-specific: `src/scss/{tenant}.scss`
 - Tenant body class scopes CSS: `.{tenant} .your-selector`
+- **Every button and input uses the common styles**, never a bare or custom-styled element: buttons get `.btn` (text), `.btn-icon` (icon, `small`/`borderless` variants) or `.btn-text` (inline text link) from `styles.scss`; inputs, selects and textareas sit in a `.form-group` with the `<label for>` after the input (`forms.scss`). Component SCSS only arranges them (flex, gap, width), it does not restyle them
 
 ## Testing
 - MCP server: `cd mcp && npm test` (OAuth flow), `bash mcp/test/integration.sh` (tools against Postgres + PostgREST)
