@@ -1,12 +1,19 @@
-<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList}">
-  @if (combatant.person) {
-    <app-avatar [person]="combatant.person"></app-avatar>
-  }
-  @if (!combatant.person) {
-    <div class="default-avatar">
-      <fa-icon [icon]="faUserNinja" [fixedWidth]="true"></fa-icon>
-    </div>
-  }
+<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList, 'with-health': !showsBar() && health, 'with-roll': canRoll && hasAttacks}">
+  <div class="portrait">
+    @if (combatant.person) {
+      <app-avatar [person]="combatant.person"></app-avatar>
+    }
+    @if (!combatant.person) {
+      <div class="default-avatar">
+        <fa-icon [icon]="faUserNinja" [fixedWidth]="true"></fa-icon>
+      </div>
+    }
+    @if (canRoll && hasAttacks) {
+      <button type="button" class="btn-icon roll-attacks" title="Würfeln" (click)="rollAttacks()">
+        <fa-icon [icon]="faDice" [fixedWidth]="true"></fa-icon>
+      </button>
+    }
+  </div>
 
   <div class="initiative" [ngClass]="{'disabled': !combatant.active}" (click)="setInitiative()">
     @if (combatant.active) {
@@ -36,12 +43,6 @@
     }
   </div>
 
-  @if (canRoll && hasAttacks) {
-    <button type="button" class="btn-text roll-attacks" title="Würfeln" (click)="rollAttacks()">
-      <fa-icon [icon]="faHandFist" [fixedWidth]="true"></fa-icon>
-    </button>
-  }
-
   @if (showsBar()) {
     <app-bar-attributes
       [attributeValues]="combatant.attributes"
@@ -50,8 +51,7 @@
       [personId]="combatant.person ? combatant.person.id : combatant.id"
     ></app-bar-attributes>
   } @else if (health) {
-    <div class="health bars" [ngClass]="'health-' + health.state">
-      <span class="dot"></span>
+    <div class="health" [ngClass]="'health-' + health.state">
       <span class="health-label">{{health.label}}</span>
     </div>
   }

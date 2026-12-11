@@ -37,15 +37,30 @@
   &.inactive { filter: grayscale(1) brightness(0.8); }
 }
 
-app-avatar,
-.default-avatar {
-  display: inline-block;
+.portrait {
   left: var(--combatant-avatar-left);
-  line-height: var(--combatant-circle-size);
   position: absolute;
   top: var(--combatant-avatar-top);
   width: var(--combatant-circle-size);
   z-index: 2;
+}
+
+app-avatar,
+.default-avatar {
+  display: block;
+  line-height: var(--combatant-circle-size);
+}
+
+// Next to the small avatar of the list view; on the big avatar of the grid
+// view it sits in the top right corner (see the media query below).
+.roll-attacks {
+  left: 100%;
+  position: absolute;
+  top: calc((var(--combatant-circle-size) - var(--mobile-interactive-height)) / 2);
+}
+
+.with-roll .name {
+  padding-left: calc(35px + var(--mobile-interactive-height));
 }
 
 .default-avatar {
@@ -120,24 +135,25 @@ app-avatar,
   margin-left: auto;
 }
 
+// Black text on the light state colors, white on red: both keep a contrast
+// above 4.5:1 for every state.
 .health {
-  align-items: center;
-  display: flex;
-  gap: 0.5rem;
-  padding: var(--combatant-content-padding);
+  background-color: var(--color-gray);
+  color: #000000;
+  font-weight: bold;
+  grid-area: health;
+  margin: var(--combatant-content-padding);
+  padding: 0.25rem 0.5rem;
+  text-align: center;
 
-  .dot {
-    background-color: var(--color-gray);
-    border-radius: 50%;
-    height: 0.8rem;
-    width: 0.8rem;
+  &.health-fine { background-color: var(--color-low); }
+  &.health-hurt { background-color: var(--color-medium); }
+  &.health-badly-hurt,
+  &.health-critical {
+    background-color: var(--color-high);
+    color: #ffffff;
   }
-
-  &.health-fine .dot { background-color: var(--color-low); }
-  &.health-hurt .dot { background-color: var(--color-medium); }
-  &.health-badly-hurt .dot,
-  &.health-critical .dot { background-color: var(--color-high); }
-  &.health-down .dot { background-color: var(--color-gray); }
+  &.health-down { background-color: var(--color-gray); }
 }
 
 .details {
@@ -185,6 +201,16 @@ app-avatar,
       "details details";
     grid-template-columns: 2fr 1fr;
     grid-template-rows: var(--combatant-circle-size) 1fr auto;
+
+    &.with-health {
+      grid-template-areas:
+        "name"
+        "health"
+        "states"
+        "details";
+      grid-template-columns: 1fr;
+      grid-template-rows: var(--combatant-circle-size) auto 1fr auto;
+    }
   }
 
   .name {
@@ -235,12 +261,25 @@ app-avatar,
       padding-top: calc(var(--combatant-circle-size) / 2);
     }
 
-    app-avatar,
-    .default-avatar {
-      line-height: var(--avatar-medium);
+    .portrait {
       position: relative;
       transform: translateX(-50%);
       width: var(--avatar-medium);
+    }
+
+    app-avatar,
+    .default-avatar {
+      line-height: var(--avatar-medium);
+    }
+
+    .roll-attacks {
+      left: auto;
+      right: 0;
+      top: 0;
+    }
+
+    &.with-roll .name {
+      padding-left: 2rem;
     }
 
     .default-avatar {

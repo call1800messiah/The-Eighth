@@ -1,7 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import type { Stats } from '@the-eighth/stat-blocks';
-import { faChevronDown, faChevronUp, faDizzy, faHandFist, faUserNinja } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown, faChevronUp, faDice, faDizzy, faUserNinja } from '@fortawesome/free-solid-svg-icons';
 
 import type { Attribute } from '../../../shared';
 import type { Combatant } from '../../models/combatant';
@@ -47,7 +47,7 @@ export class CombatantComponent {
   faChevronDown = faChevronDown;
   faChevronUp = faChevronUp;
   faDizzy = faDizzy;
-  faHandFist = faHandFist;
+  faDice = faDice;
   faUserNinja = faUserNinja;
 
   expanded = false;
