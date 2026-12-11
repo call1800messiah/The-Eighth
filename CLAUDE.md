@@ -40,6 +40,11 @@ installed. Migrating to `@angular-eslint` is outstanding; until then use
 `tsc --noEmit` as the static check. There are no e2e tests either (Protractor
 was removed).
 
+`tsc --noEmit` and the Karma build do not type-check templates strictly, so a
+template error (e.g. indexing with an `unknown` value) passes both and only
+fails `ng build` / `ng serve`. Run `ng build` as part of a final review before
+merging; it is not needed for every intermediate step.
+
 ### Database
 ```bash
 # Apply schema to a fresh Supabase instance (from the deploy root on the server)
