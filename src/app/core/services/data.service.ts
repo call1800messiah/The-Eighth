@@ -73,7 +73,13 @@ export class DataService {
   }
 
 
-  async store(item: any, collection: string, id?: string): Promise<{ success: boolean; id?: string }> {
+  /**
+   * Inserts (no id) or updates a row. `owned: false` is for tables without an
+   * `owner_id` column, such as rules: no owner is mapped or defaulted.
+   */
+  async store(
+    item: any, collection: string, id?: string, { owned = true }: { owned?: boolean } = {},
+  ): Promise<{ success: boolean; id?: string }> {
     const storeItem = { ...item };
 
     // Remove Firebase-specific fields that don't exist in Supabase
@@ -82,13 +88,13 @@ export class DataService {
     delete storeItem.isPrivate;
 
     // Map owner → owner_id
-    if (storeItem.owner && !storeItem.owner_id) {
+    if (owned && storeItem.owner && !storeItem.owner_id) {
       storeItem.owner_id = storeItem.owner;
     }
     delete storeItem.owner;
 
     // Set owner_id for new items
-    if (!id && !storeItem.owner_id && this.auth.user) {
+    if (owned && !id && !storeItem.owner_id && this.auth.user) {
       storeItem.owner_id = this.auth.user.id;
     }
 

@@ -1,18 +1,21 @@
 # TheEighth MCP server
 
-Lets Claude (claude.ai or Claude Code) read everything in the campaign during a planning chat, and add new people, places and quests as **drafts** for a GM to approve.
+Lets Claude (claude.ai or Claude Code) read everything in the campaign during a planning chat, and add new people, places, quests and enemies as **drafts** for a GM to approve.
 
 ## What Claude can do
 
 | Tool | |
 |---|---|
-| `search_entities` | Find people, places, quests and notes by name (notes also by content). Returns mention links. |
-| `get_entity` | Everything about one entity: fields, text sections, related entities; for a person also tags, attributes and every advantage, feat, skill, spell, … with its rule name. |
+| `search_entities` | Find people, places, quests, notes and enemies by name (notes also by content). Returns mention links. |
+| `get_entity` | Everything about one entity: fields, text sections, related entities; for a person also tags, attributes and every advantage, feat, skill, spell, … with its rule name; for an enemy the resolved stat block, and for a variant its base, overrides and what differs. |
 | `describe` | The tables Claude can read, with columns, foreign keys, enum values and what they mean (`assistant_schema()`, migrations 015 and 016, from the tables' `COMMENT`s); for one table also the values in use (`assistant_column_values()`), with counts, of a few free-text columns (tags, note categories, race, culture, profession, inventory carrier). |
 | `query` | Read any of those tables: PostgREST select with embedding, filters, order, paging, counts. At most 500 rows / ~100 KB per call. |
 | `create_person`, `create_place`, `create_quest` | Create a draft. Refuses a name that already exists unless `allow_duplicate` is set. |
 | `link_entities` | Location of a person, parent place/quest, family. The first entity must be Claude's own draft. |
-| `update_draft` | Change fields and text sections of Claude's own drafts. |
+| `update_draft` | Change fields and text sections of Claude's own drafts; for an enemy name, category and stats. |
+| `describe_enemy_schema` | The game system's stat block fields (`rules_config.enemy_schema`), the attribute codes, and the enemy categories in use. |
+| `create_enemy` | Create a draft enemy, or with `parent_id` a variant that stores only its overrides. The stats are checked with `libs/stat-blocks` (copied to `src/stat-blocks/`); errors name the field. |
+| `create_person_from_enemy` | A draft NPC from an enemy's resolved stat block, through `create_person_with_stats()` (migration 020). |
 
 Text is Markdown with the editor's mention links (`[Alrik](mention:person/<uuid>)`), so drafts render and backlink like anything written in the app.
 
@@ -21,7 +24,7 @@ Text is Markdown with the editor's mention links (`[Alrik](mention:person/<uuid>
 Claude acts as one dedicated Supabase user with the `assistant` role (migration `013_claude_drafts.sql`). The database enforces the limits, so they hold however a request reaches it. One exception: the server's own OAuth tables (`mcp_*`) are readable by that user because the OAuth server needs them, so `query` and `describe` refuse any request that names one, embedded or not.
 
 - **Reads** like a GM: everything, including other drafts.
-- **Writes** only people, places and quests with `status = 'draft'` that it owns, plus info boxes and family links of those drafts. Every other table refuses its inserts, updates and deletes, including `document_access`, `user_roles` and storage.
+- **Writes** only people, places, quests and enemies with `status = 'draft'` that it owns, plus info boxes, family links, attributes and feats of those drafts. Every other table refuses its inserts, updates and deletes, including `document_access`, `user_roles` and storage.
 - **Drafts** are invisible to everyone except GMs and the assistant, even if they're shared through `document_access`.
 - A GM **publishes** a draft (`publish_draft()`: it becomes theirs, its info boxes too, and family links get their reverse), or **discards** it (`discard_draft()`), from the app's *Claude* page (`/drafts`) or the banner on the draft's page.
 
@@ -70,7 +73,7 @@ People, the campaign and timeline events store dates as a day number plus a prec
 
 Deploying this onto an existing database needs migration 018 applied on its own (after a backup) and the app and this server recreated together: the old image of either one reads or writes the renamed date columns. Then `bash scripts/run-migrations.sh --dates` (dry run) and `--dates --apply` convert the old text. The full order is in `docker-compose.portainer.yml`.
 
-The calendar engine lives in `libs/fantasy-calendar/` and the definitions in `src/assets/<tenant>/rules.json`. `npm run sync-calendar` copies both into `src/calendar/` (git-ignored); `build`, `typecheck` and `test` run it first, and `scripts/package-for-deploy.*` runs it before `docker build`. The tenant comes from `NG_APP_TENANT` or the root `.env`, default `the-eighth`.
+The calendar engine lives in `libs/fantasy-calendar/` and the definitions in `src/assets/<tenant>/rules.json`. `npm run sync-calendar` copies both into `src/calendar/` (git-ignored), and the enemy stat block lib `libs/stat-blocks/` into `src/stat-blocks/` (git-ignored, too); `build`, `typecheck` and `test` run it first, and `scripts/package-for-deploy.*` runs it before `docker build`. The tenant comes from `NG_APP_TENANT` or the root `.env`, default `the-eighth`.
 
 ## Development
 

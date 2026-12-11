@@ -1,0 +1,35 @@
+@import "../../../../scss/variables.scss";
+
+.damage-requests {
+  margin-bottom: 1rem;
+
+  // One row: the summary takes the free space, input and icon buttons
+  // (common .form-group / .btn-icon styles) sit at the right
+  .damage-request {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: var(--item-padding);
+  }
+
+  .summary {
+    flex: 1 1 auto;
+  }
+
+  .btn-icon {
+    flex: 0 0 auto;
+  }
+
+  // Wide enough for a three digit number next to the spinner
+  .sp {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    width: calc(3ch + 4rem);
+  }
+
+  .error {
+    color: #c0392b;
+    flex-basis: 100%;
+  }
+}

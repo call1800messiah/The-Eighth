@@ -9,6 +9,10 @@
   --combatant-default-avatar-border: var(--border-line-width) solid var(--color-primary);
   --combatant-default-avatar-box-shadow: none;
   --combatant-gap: 0;
+  --combatant-health-border: var(--border-line-width) solid var(--color-primary);
+  --combatant-health-border-radius: 0;
+  --combatant-health-box-shadow: none;
+  --combatant-health-height: 25px;
   --combatant-initiative-border-radius: 50%;
   --combatant-initiative-right: 0;
   --combatant-initiative-top: 0;
@@ -115,6 +119,44 @@ app-avatar,
   }
 }
 
+.name-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.expand {
+  cursor: pointer;
+}
+
+// Styled like the attribute bars (app-bar); the tenant sets the state
+// colors and a text color that reads on all of them.
+.health {
+  background-color: var(--color-health-down);
+  border: var(--combatant-health-border);
+  border-radius: var(--combatant-health-border-radius);
+  border-top: none;
+  box-shadow: var(--combatant-health-box-shadow);
+  color: var(--color-health-text);
+  grid-area: health;
+  height: var(--combatant-health-height);
+  line-height: var(--combatant-health-height);
+  margin: var(--combatant-content-padding);
+  text-align: center;
+  text-transform: uppercase;
+
+  &.health-fine { background-color: var(--color-health-fine); }
+  &.health-hurt { background-color: var(--color-health-hurt); }
+  &.health-badly-hurt { background-color: var(--color-health-badly-hurt); }
+  &.health-critical { background-color: var(--color-health-critical); }
+}
+
+.details {
+  grid-area: details;
+  padding: var(--combatant-content-padding);
+}
+
 .states {
   align-items: flex-start;
   background-color: var(--combatant-states-background-color);
@@ -151,9 +193,20 @@ app-avatar,
     gap: var(--combatant-gap);
     grid-template-areas:
       "name bars"
-      "states bars";
+      "states bars"
+      "details details";
     grid-template-columns: 2fr 1fr;
-    grid-template-rows: var(--combatant-circle-size) 1fr;
+    grid-template-rows: var(--combatant-circle-size) 1fr auto;
+
+    &.with-health {
+      grid-template-areas:
+        "name"
+        "health"
+        "states"
+        "details";
+      grid-template-columns: 1fr;
+      grid-template-rows: var(--combatant-circle-size) auto 1fr auto;
+    }
   }
 
   .name {
@@ -210,6 +263,17 @@ app-avatar,
       position: relative;
       transform: translateX(-50%);
       width: var(--avatar-medium);
+    }
+
+    // Static, so the roll button positions against the card, not the name.
+    .name {
+      position: static;
+    }
+
+    .roll-attacks {
+      position: absolute;
+      right: 0;
+      top: 0;
     }
 
     .default-avatar {

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, combineLatest } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 import type { AuthUser } from '../../auth/models/auth-user';
@@ -25,11 +25,20 @@ export class AuthService {
   constructor() {
     this.user$ = new BehaviorSubject<AuthUser>(null);
 
-    combineLatest([
-      this.api.getAuthState(),
-      this.userService.getUsers().pipe(startWith([])),
-    ]).pipe(
-      map(([supabaseUser, users]) => AuthService.transformUser(supabaseUser, users)),
+    this.api.getAuthState().pipe(
+      distinctUntilChanged((a, b) => a?.id === b?.id && a?.email === b?.email),
+      // The signed-in user is emitted at once, without roles (no isGM) until
+      // the users table loads: components copy auth.user at creation and
+      // need its id. A new sign-in starts again without roles, so the
+      // previous user's GM role never carries over.
+      switchMap(user => user ? this.userService.getUsers().pipe(
+        startWith([]),
+        catchError(error => {
+          console.error(error);
+          return of([]);
+        }),
+        map(users => AuthService.transformUser(user, users)),
+      ) : of(null)),
     ).subscribe(user => {
       this.user = user;
       this.user$.next(this.user);

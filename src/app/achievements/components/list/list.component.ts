@@ -10,6 +10,7 @@ import { AchievementService } from '../../services/achievement.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditAchievementComponent } from '../edit-achievement/edit-achievement.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -60,10 +61,9 @@ export class ListComponent implements OnInit {
 
   private filterAchievements(data): Achievement[] {
     const [achievements, text] = data;
-    return achievements.filter((achievement: Achievement) => {
-      return text === ''
-        || achievement.name.toLowerCase().indexOf(text.toLowerCase()) !== -1
-        || achievement.description.toLowerCase().indexOf(text.toLowerCase()) !== -1;
-    });
+    const query = parseFilterQuery(text);
+    return achievements.filter((achievement: Achievement) => (
+      matchesFilterQuery(query, [achievement.name, achievement.description])
+    ));
   }
 }

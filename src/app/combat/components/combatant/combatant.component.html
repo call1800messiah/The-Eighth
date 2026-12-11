@@ -1,4 +1,4 @@
-<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList}">
+<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList, 'with-health': !showsBar() && health}">
   @if (combatant.person) {
     <app-avatar [person]="combatant.person"></app-avatar>
   }
@@ -23,15 +23,38 @@
     isOwnerOrCan('viewName', combatant.person.owner) ? combatant.person.name : combatant.person.name.split(' ')[0] :
     combatant.name
     }}
+    <span class="name-actions">
+      @if (canExpand) {
+        <button
+          type="button"
+          class="btn-text expand"
+          [attr.aria-expanded]="expanded"
+          title="Werte"
+          (click)="toggleExpanded($event)"
+        >
+          <fa-icon [icon]="expanded ? faChevronUp : faChevronDown" [fixedWidth]="true"></fa-icon>
+        </button>
+      }
+      <!-- In the name row of the list view, in the card's top right corner of the grid view -->
+      @if (canRoll && hasAttacks) {
+        <button type="button" class="btn-icon roll-attacks" title="Würfeln" (click)="$event.stopPropagation(); rollAttacks()">
+          <fa-icon [icon]="faDice" [fixedWidth]="true"></fa-icon>
+        </button>
+      }
+    </span>
   </div>
 
-  @if (combatant.person?.pc || isOwnerOrCan('viewHitPoints', $safeNavigationMigration(combatant.person?.owner))) {
+  @if (showsBar()) {
     <app-bar-attributes
-      [attributeValues$]="combatant.attributes"
+      [attributeValues]="combatant.attributes"
       [altCollection]="combatant.person ? null : CombatService.combatCollection"
       [canEdit]="isOwnerOrCan('editHitPoints', $safeNavigationMigration(combatant.person?.owner))"
       [personId]="combatant.person ? combatant.person.id : combatant.id"
     ></app-bar-attributes>
+  } @else if (health) {
+    <div class="health" [ngClass]="'health-' + health.state">
+      <span class="health-label">{{health.label}}</span>
+    </div>
   }
 
   <div class="states" (click)="setStates()">
@@ -46,4 +69,21 @@
       </span>
     }
   </div>
+
+  @if (expanded && canExpand) {
+    <div class="details">
+      @if (combatant.person) {
+        <app-attributes
+          [attributeValues$]="personAttributes$"
+          [canEdit]="false"
+          [personId]="combatant.person.id"
+        ></app-attributes>
+      }
+      @if (stats && (enemySchema.schema$ | async); as schema) {
+        @if (schema !== 'loading' && schema !== 'error') {
+          <app-stat-block [schema]="schema" [stats]="stats"></app-stat-block>
+        }
+      }
+    </div>
+  }
 </div>

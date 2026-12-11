@@ -17,6 +17,7 @@ describe('DraftsService', () => {
       people: [{ id: 'p1', name: 'Hesindiane', created_at: '2026-11-03T10:00:00Z' }],
       places: [{ id: 'l1', name: 'Silbersee', created_at: '2026-11-03T12:00:00Z' }],
       quests: [],
+      enemies: [{ id: 'e1', name: 'Abishai', created_at: '2026-11-03T11:00:00Z' }],
       mcp_grants: [{
         id: 'g1', client_name: 'Claude', created_at: '2026-11-01T00:00:00Z',
         last_used_at: null, revoked_at: null, approver: { name: 'Gordon' },
@@ -39,8 +40,9 @@ describe('DraftsService', () => {
 
   it('lists drafts of every kind, newest first', async () => {
     const drafts = await firstValueFrom(service.getDrafts());
-    expect(drafts.map(d => [d.type, d.name])).toEqual([['place', 'Silbersee'], ['person', 'Hesindiane']]);
-    expect(drafts[1].route).toEqual({ path: '/people/p1' });
+    expect(drafts.map(d => [d.type, d.name])).toEqual([['place', 'Silbersee'], ['enemy', 'Abishai'], ['person', 'Hesindiane']]);
+    expect(drafts[1].route).toEqual({ path: '/enemies/e1' });
+    expect(drafts[2].route).toEqual({ path: '/people/p1' });
   });
 
   it('asks only for drafts', () => {

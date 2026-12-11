@@ -40,6 +40,8 @@ import { TabsComponent } from './components/tabs/tabs.component';
 import { TabPanelComponent } from './components/tabs/tab-panel.component';
 import { RichTextEditorComponent } from './components/rich-text-editor/rich-text-editor.component';
 import { MarkdownComponent } from './components/markdown/markdown.component';
+import { StatFieldsComponent } from './components/stat-fields/stat-fields.component';
+import { StatBlockComponent } from './components/stat-block/stat-block.component';
 import { BacklinksComponent } from './components/backlinks/backlinks.component';
 import { DraftBannerComponent } from './components/draft-banner/draft-banner.component';
 
@@ -70,6 +72,8 @@ import { DraftBannerComponent } from './components/draft-banner/draft-banner.com
     InfoBoxComponent,
     LoadingTriggerComponent,
     MarkdownComponent,
+    StatBlockComponent,
+    StatFieldsComponent,
     PlainTextPipe,
     PopoverComponent,
     ProgressBarComponent,
@@ -122,6 +126,8 @@ import { DraftBannerComponent } from './components/draft-banner/draft-banner.com
     InfoBoxComponent,
     LoadingTriggerComponent,
     MarkdownComponent,
+    StatBlockComponent,
+    StatFieldsComponent,
     NgOptimizedImage,
     PlainTextPipe,
     PopoverComponent,

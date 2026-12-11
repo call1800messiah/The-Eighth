@@ -39,7 +39,24 @@
           </div>
         }
 
+        @case ('attack') {
+          <div>
+            @let check = checkLabel(roll);
+            {{roll.name}}: {{check.short}} {{roll.attribute}}@if (roll.modifier !== 0) { ({{roll.modifier > 0 ? '+' : ''}}{{roll.modifier}})} gewürfelt {{roll.roll}} – <span [class.success]="check.outcome === 'Erfolg'" [class.failure]="check.outcome !== 'Erfolg'">{{check.outcome}}</span>
+          </div>
+        }
+
+        @case ('parry') {
+          <div>
+            @let check = checkLabel(roll);
+            {{roll.name}}: {{check.short}} {{roll.attribute}}@if (roll.modifier !== 0) { ({{roll.modifier > 0 ? '+' : ''}}{{roll.modifier}})} gewürfelt {{roll.roll}} – <span [class.success]="check.outcome === 'Erfolg'" [class.failure]="check.outcome !== 'Erfolg'">{{check.outcome}}</span>
+          </div>
+        }
+
         @case ('damage') {
+          @if (roll.expression) {
+            <div>{{roll.name}}: {{roll.total}} TP ({{roll.expression}})</div>
+          } @else {
           <div>
             hat {{roll.rolls.length}} W{{roll.diceType}}
             @if (roll.modifier !== 0) {
@@ -51,6 +68,7 @@
               ({{roll.rolls.join(', ')}})
             </div>
           </div>
+          }
         }
 
         @case ('dice') {

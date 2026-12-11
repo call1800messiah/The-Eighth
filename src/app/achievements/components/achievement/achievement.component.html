@@ -3,9 +3,8 @@
 
   <div class="image">
     @if (achievement.icon) {
-      <img src="{{achievement.icon}}" alt="{{achievement.name}}" />
-    }
-    @if (!achievement.icon) {
+      <img appImageFallback [src]="achievement.icon" [alt]="achievement.name" />
+    } @else {
       <fa-icon [icon]="faTrophy" size="lg" [fixedWidth]="true"></fa-icon>
     }
   </div>

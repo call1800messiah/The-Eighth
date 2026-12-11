@@ -105,7 +105,12 @@ export class RulesService {
     if (Object.keys(metaFields).length > 0) {
       dbRule.metadata = metaFields;
     }
-    return this.data.store(dbRule, RulesService.collection, id);
+    // Rules entered in the app are custom; the seeded ones are static
+    if (!id) {
+      dbRule.is_custom = true;
+    }
+    // rules has no owner_id column
+    return this.data.store(dbRule, RulesService.collection, id, { owned: false });
   }
 
 

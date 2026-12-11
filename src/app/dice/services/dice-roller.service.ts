@@ -2,11 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
-import type { AttributeRoll, DamageRoll, DiceRoll, Roll, SkillRoll } from '../models/roll';
+import { parseDice, rollDice } from '@the-eighth/stat-blocks';
+
+import type { AttributeRoll, CheckRoll, DamageRoll, DiceRoll, Roll, SkillRoll, WeaponDamageRoll } from '../models/roll';
 import type { AuthUser } from '../../auth/models/auth-user';
 import type { Rules } from '../../rules';
 import { Die } from '../enums/die.enum';
 import { RollType } from '../enums/roll-type.enum';
+import type { CheckKind } from '../../combat/attack-rolls';
+import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
 import { RulesService } from '../../rules/services/rules.service';
@@ -17,6 +21,7 @@ import { RealtimeService } from '../../core/services/supabase-realtime.service';
   providedIn: 'root'
 })
 export class DiceRollerService {
+  private api = inject(ApiService);
   private auth = inject(AuthService);
   private data = inject(DataService);
   private realtime = inject(RealtimeService);
@@ -44,7 +49,7 @@ export class DiceRollerService {
           .limit(limit),
         'rolls',
       ).pipe(
-        map(DiceRollerService.transformRolls),
+        map(rows => DiceRollerService.transformRolls(rows)),
       );
     }
 
@@ -65,6 +70,64 @@ export class DiceRollerService {
       type: RollType.Attribute,
     });
     return attribute - (result + modifier);
+  }
+
+
+  /** Rolls a d20 attack or parry check and stores it; rejects with the database error. */
+  async rollCheck(
+    kind: CheckKind,
+    combatantId: string,
+    name: string,
+    value: number,
+    modifier: number,
+  ): Promise<{ id: string; roll: number }> {
+    const roll = this.roll(Die.D20);
+    const id = await this.insertRoll({
+      attribute: value,
+      combatant_id: combatantId,
+      modifier,
+      name,
+      roll,
+      type: kind,
+    });
+    return { id, roll };
+  }
+
+
+  /** Rolls the d20 that confirms a critical or fumble and stores it on the check. */
+  async rollConfirmation(rollId: string): Promise<number> {
+    const confirmation = this.roll(Die.D20);
+    await this.updateRoll(rollId, { confirmation });
+    return confirmation;
+  }
+
+
+  async setHitLocation(rollId: string, location: string): Promise<void> {
+    await this.updateRoll(rollId, { hit_location: location });
+  }
+
+
+  /** Rolls a weapon's TP expression (e.g. 1W6+7) plus a TP bonus and stores it. */
+  async rollWeaponDamage(
+    combatantId: string,
+    name: string,
+    expression: string,
+    modifier: number,
+  ): Promise<{ id: string; total: number }> {
+    const parsed = parseDice(expression);
+    if (!parsed) {
+      throw new Error(`Ungültiger TP-Ausdruck: ${expression}`);
+    }
+    const total = rollDice(parsed) + modifier;
+    const id = await this.insertRoll({
+      combatant_id: combatantId,
+      dice_rolls: [total - modifier],
+      dice_type: expression,
+      modifier,
+      name,
+      type: RollType.Damage,
+    });
+    return { id, total };
   }
 
 
@@ -219,36 +282,90 @@ export class DiceRollerService {
   }
 
 
+  private async insertRoll(row: Record<string, unknown>): Promise<string> {
+    const { data, error } = await (this.api.from('rolls' as any)
+      .insert({ ...row, owner_id: this.auth.user.id })
+      .select('id')
+      .single()) as { data: any; error: any };
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Wurf konnte nicht gespeichert werden');
+    }
+    return data.id;
+  }
+
+
+  private async updateRoll(rollId: string, changes: Record<string, unknown>): Promise<void> {
+    const { error } = await (this.api.from('rolls' as any)
+      .update(changes)
+      .eq('id', rollId)) as { error: any };
+    if (error) {
+      throw new Error(error.message ?? 'Wurf konnte nicht gespeichert werden');
+    }
+  }
+
+
   private storeRoll(roll: any) {
     this.data.store(roll, DiceRollerService.collection);
   }
 
 
   private static transformRolls(rows: any[]): Roll[] {
-    return rows.map(row => {
-      let roll: Roll | AttributeRoll | DamageRoll | DiceRoll | SkillRoll = {
-        id: row.id,
-        created: row.created_at ? new Date(row.created_at) : new Date(),
-        isPrivate: false,
-        owner: row.owner_id,
-        type: row.type,
-      };
-      switch (row.type) {
-        case RollType.Attribute:
-          roll = { ...roll, attribute: row.attribute, modifier: row.modifier, name: row.name, roll: row.roll };
-          break;
-        case RollType.Damage:
+    return rows.map(row => DiceRollerService.transformRoll(row));
+  }
+
+
+  static transformRoll(row: any): Roll {
+    let roll: Roll | AttributeRoll | CheckRoll | DamageRoll | WeaponDamageRoll | DiceRoll | SkillRoll = {
+      id: row.id,
+      created: row.created_at ? new Date(row.created_at) : new Date(),
+      isPrivate: false,
+      owner: row.owner_id,
+      type: row.type,
+    };
+    switch (row.type) {
+      case RollType.Attack:
+      case RollType.Parry:
+        roll = {
+          ...roll,
+          attribute: row.attribute,
+          combatantId: row.combatant_id ?? null,
+          confirmation: row.confirmation ?? null,
+          hitLocation: row.hit_location ?? null,
+          modifier: row.modifier ?? 0,
+          name: row.name,
+          roll: row.roll,
+        };
+        break;
+      case RollType.Attribute:
+        roll = { ...roll, attribute: row.attribute, modifier: row.modifier, name: row.name, roll: row.roll };
+        break;
+      case RollType.Damage:
+        if (row.name != null) {
+          const modifier = row.modifier ?? 0;
+          const dice: number[] = row.dice_rolls ?? [];
+          roll = {
+            ...roll,
+            combatantId: row.combatant_id ?? null,
+            damageApplied: row.damage_applied ?? null,
+            damageStatus: row.damage_status ?? null,
+            expression: row.dice_type,
+            modifier,
+            name: row.name,
+            targetCombatantId: row.target_combatant_id ?? null,
+            total: dice.reduce((sum, die) => sum + die, 0) + modifier,
+          };
+        } else {
           roll = { ...roll, rolls: row.dice_rolls, diceType: Number(String(row.dice_type).replace(/^d/i, '')), modifier: row.modifier };
-          break;
-        case RollType.Dice:
-          roll = { ...roll, diceType: Number(String(row.dice_type).replace(/^d/i, '')), rolls: row.dice_rolls };
-          break;
-        case RollType.Skill:
-        case RollType.Skill5:
-          roll = { ...roll, attributes: row.attributes, modifier: row.modifier, name: row.name, rolls: row.rolls, skillPoints: row.skill_points };
-          break;
-      }
-      return roll;
-    });
+        }
+        break;
+      case RollType.Dice:
+        roll = { ...roll, diceType: Number(String(row.dice_type).replace(/^d/i, '')), rolls: row.dice_rolls };
+        break;
+      case RollType.Skill:
+      case RollType.Skill5:
+        roll = { ...roll, attributes: row.attributes, modifier: row.modifier, name: row.name, rolls: row.rolls, skillPoints: row.skill_points };
+        break;
+    }
+    return roll;
   }
 }

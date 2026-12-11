@@ -58,13 +58,16 @@ export class CombatMapService {
   }
 
 
-  /** Placed tokens by combatant id. Combatants without one stand in the staging row. */
+  /** Placed tokens of the running session by combatant id. Combatants without one stand in the staging row. */
   getTokenPositions(): Observable<Map<string, Point>> {
     if (!this.tokens$) {
       this.tokens$ = this.realtime.watch<{ combatant_id: string; x: number; y: number }>(
         'combat_tokens',
-        query => query.select('combatant_id, x, y'),
+        query => query
+          .select('combatant_id, x, y, combatants!inner(combat_sessions!inner(is_active))')
+          .eq('combatants.combat_sessions.is_active', true),
         'combat-tokens',
+        ['combat_sessions'],
       ).pipe(
         catchError(() => of([])),
         map(rows => new Map<string, Point>(rows.map(row => [row.combatant_id, { x: row.x, y: row.y }] as [string, Point]))),

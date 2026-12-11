@@ -14,6 +14,13 @@
     title="Person als Kämpfer hinzufügen"></fa-icon>
   </button>
 
+  @if (canAddEnemies$ | async) {
+    <button type="button" class="btn-icon btn-enemies" (click)="showAddEnemiesDialog()">
+      <fa-icon [icon]="faSkullCrossbones" [fixedWidth]="true"
+      title="Gegner hinzufügen"></fa-icon>
+    </button>
+  }
+
   <button type="button" class="btn-icon" [ngClass]="{'active': showAsList && !showMap}" (click)="toggleDisplayStyle()">
     <fa-icon [icon]="faList" [fixedWidth]="true"
     title="Anzeigestil wechseln"></fa-icon>
@@ -25,6 +32,8 @@
   </button>
 </div>
 
+<app-damage-requests [combatants]="(combatants$ | async) ?? []"></app-damage-requests>
+
 @if (showMap) {
   <app-combat-map [combatants]="combatants$ | async"></app-combat-map>
 }
@@ -33,7 +42,7 @@
 @if (!showMap && !showAsList) {
   <app-box-grid>
     @for (combatant of combatants$ | async; track combatant.id) {
-      <app-combatant [combatant]="combatant"></app-combatant>
+      <app-combatant [combatant]="combatant" [combatants]="combatants$ | async"></app-combatant>
     }
   </app-box-grid>
 }
@@ -41,7 +50,7 @@
 @if (!showMap && showAsList) {
   <div>
     @for (combatant of combatants$ | async; track combatant.id) {
-      <app-combatant [combatant]="combatant" [showAsList]="true"></app-combatant>
+      <app-combatant [combatant]="combatant" [combatants]="combatants$ | async" [showAsList]="true"></app-combatant>
     }
   </div>
 }

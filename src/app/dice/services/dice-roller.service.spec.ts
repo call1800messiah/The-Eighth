@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { DiceRollerService } from './dice-roller.service';
+import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
 import { RulesService } from '../../rules/services/rules.service';
@@ -17,9 +18,21 @@ describe('DiceRollerService', () => {
   let service: DiceRollerService;
   let mockData: ReturnType<typeof createMockDataService>;
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
+  let builder: any;
+  let mockApi: any;
+  let mockAuth: ReturnType<typeof createMockAuthService>;
 
   beforeEach(() => {
-    const mockAuth = createMockAuthService();
+    mockAuth = createMockAuthService();
+    builder = {
+      insert: jasmine.createSpy('insert').and.callFake(() => builder),
+      update: jasmine.createSpy('update').and.callFake(() => builder),
+      select: jasmine.createSpy('select').and.callFake(() => builder),
+      eq: jasmine.createSpy('eq').and.callFake(() => builder),
+      single: jasmine.createSpy('single').and.callFake(() => Promise.resolve({ data: { id: 'roll-1' }, error: null })),
+      then: (resolve: any) => Promise.resolve({ data: null, error: null }).then(resolve),
+    };
+    mockApi = { from: jasmine.createSpy('from').and.returnValue(builder) };
     mockData = createMockDataService();
     mockRealtime = createMockRealtimeService();
     const mockRules = {
@@ -33,6 +46,7 @@ describe('DiceRollerService', () => {
       providers: [
         DiceRollerService,
         { provide: AuthService, useValue: mockAuth },
+        { provide: ApiService, useValue: mockApi },
         { provide: DataService, useValue: mockData },
         { provide: RealtimeService, useValue: mockRealtime },
         { provide: RulesService, useValue: mockRules },
@@ -256,6 +270,112 @@ describe('DiceRollerService', () => {
         owner_id: 'u1',
         created_at: '2024-01-01T00:00:00Z',
       }]);
+    });
+  });
+  describe('combat rolls', () => {
+    it('rollCheck inserts an attack row and resolves the id and roll', async () => {
+      spyOn(Math, 'random').and.returnValue(0.58); // d20 -> 12
+      const result = await service.rollCheck('attack', 'c1', 'Dreizack', 21, 2);
+
+      expect(mockApi.from).toHaveBeenCalledWith('rolls');
+      const row = builder.insert.calls.mostRecent().args[0];
+      expect(row).toEqual(jasmine.objectContaining({
+        type: 'attack', combatant_id: 'c1', name: 'Dreizack', attribute: 21, modifier: 2, roll: 12, owner_id: 'user-1',
+      }));
+      expect(result).toEqual({ id: 'roll-1', roll: 12 });
+    });
+
+    it('rollCheck stores a parry as parry', async () => {
+      spyOn(Math, 'random').and.returnValue(0);
+      await service.rollCheck('parry', 'c1', 'Schild', 10, 0);
+      expect(builder.insert.calls.mostRecent().args[0].type).toBe('parry');
+    });
+
+    it('reads the user id at call time', async () => {
+      mockAuth.user = { ...mockAuth.user, id: 'late-user' };
+      await service.rollCheck('attack', 'c1', 'X', 10, 0);
+      expect(builder.insert.calls.mostRecent().args[0].owner_id).toBe('late-user');
+    });
+
+    it('rollCheck rejects with the database error', async () => {
+      builder.single.and.returnValue(Promise.resolve({ data: null, error: { message: 'denied' } }));
+      await expectAsync(service.rollCheck('attack', 'c1', 'X', 10, 0)).toBeRejectedWithError('denied');
+    });
+
+    it('rollConfirmation updates the row and returns the roll', async () => {
+      spyOn(Math, 'random').and.returnValue(0.21); // 5
+      const roll = await service.rollConfirmation('roll-1');
+      expect(roll).toBe(5);
+      expect(builder.update).toHaveBeenCalledWith({ confirmation: 5 });
+      expect(builder.eq).toHaveBeenCalledWith('id', 'roll-1');
+    });
+
+    it('setHitLocation updates the row', async () => {
+      await service.setHitLocation('roll-1', 'Kopf');
+      expect(builder.update).toHaveBeenCalledWith({ hit_location: 'Kopf' });
+      expect(builder.eq).toHaveBeenCalledWith('id', 'roll-1');
+    });
+
+    it('rollWeaponDamage rolls the expression and stores it', async () => {
+      spyOn(Math, 'random').and.returnValue(0); // 1W6 -> 1
+      const result = await service.rollWeaponDamage('c1', 'Dreizack', '1W6+7', 1);
+
+      expect(result).toEqual({ id: 'roll-1', total: 9 });
+      expect(builder.insert.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+        type: 'damage', combatant_id: 'c1', name: 'Dreizack', dice_type: '1W6+7', dice_rolls: [8], modifier: 1, owner_id: 'user-1',
+      }));
+    });
+
+    it('rollWeaponDamage rejects an unparsable expression', async () => {
+      await expectAsync(service.rollWeaponDamage('c1', 'X', 'foo', 0)).toBeRejected();
+      expect(builder.insert).not.toHaveBeenCalled();
+    });
+
+    it('transformRolls maps an attack row', () => {
+      const [roll] = (DiceRollerService as any).transformRolls([{
+        id: 'r1', type: 'attack', owner_id: 'u', created_at: '2026-01-01T00:00:00Z', combatant_id: 'c1',
+        name: 'Dreizack', attribute: 21, modifier: 2, roll: 12, confirmation: 7, hit_location: 'Kopf',
+      }]);
+      expect(roll).toEqual(jasmine.objectContaining({
+        id: 'r1', type: RollType.Attack, name: 'Dreizack', attribute: 21, modifier: 2, roll: 12,
+        confirmation: 7, hitLocation: 'Kopf', combatantId: 'c1',
+      }));
+    });
+
+    it('transformRolls maps a weapon damage row', () => {
+      const roll = DiceRollerService.transformRoll({
+        id: 'r2', type: 'damage', owner_id: 'u', name: 'Dreizack', dice_type: '1W6+7', dice_rolls: [2], modifier: 0,
+        combatant_id: 'c1', target_combatant_id: 't1', damage_status: 'pending', damage_applied: null,
+      }) as any;
+      expect(roll).toEqual(jasmine.objectContaining({
+        expression: '1W6+7', total: 2, modifier: 0, combatantId: 'c1', targetCombatantId: 't1',
+        damageStatus: 'pending', damageApplied: null, name: 'Dreizack',
+      }));
+    });
+
+    it('transformRoll maps a flat-TP weapon row with a name to WeaponDamageRoll', () => {
+      const roll = DiceRollerService.transformRoll({
+        id: 'r4', type: 'damage', owner_id: 'u', name: 'Dolch', dice_type: '7', dice_rolls: [7], modifier: 0,
+      }) as any;
+      expect(roll.expression).toBe('7');
+      expect(roll.total).toBe(7);
+      expect(roll.name).toBe('Dolch');
+    });
+
+    it('transformRoll keeps an unnamed d6 damage row legacy', () => {
+      const roll = DiceRollerService.transformRoll({
+        id: 'r5', type: 'damage', owner_id: 'u', dice_type: 'd6', dice_rolls: [2], modifier: 0,
+      }) as any;
+      expect(roll.diceType).toBe(6);
+      expect(roll.expression).toBeUndefined();
+    });
+
+    it('transformRoll keeps the old damage shape for dN rows', () => {
+      const roll = DiceRollerService.transformRoll({
+        id: 'r3', type: 'damage', owner_id: 'u', dice_type: 'd6', dice_rolls: [3, 4], modifier: 1,
+      }) as any;
+      expect(roll.diceType).toBe(6);
+      expect(roll.rolls).toEqual([3, 4]);
     });
   });
 });

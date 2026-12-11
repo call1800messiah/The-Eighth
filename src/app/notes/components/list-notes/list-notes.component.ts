@@ -9,6 +9,7 @@ import type { Note } from '../../models/note';
 import { NotesService } from '../../services/notes.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditNoteComponent } from '../edit-note/edit-note.component';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 
 
@@ -92,13 +93,8 @@ export class ListNotesComponent {
 
 
   private filterNotesByText([notes, text]: [Note[], string]): Note[] {
-    const lowerCaseText = text.toLowerCase();
-    return notes.filter((note) => {
-      return text === ''
-        || note.title?.toLowerCase().indexOf(lowerCaseText) !== -1
-        || note.category?.toLowerCase().indexOf(lowerCaseText) !== -1
-        || note.content.toLowerCase().indexOf(lowerCaseText) !== -1
-    });
+    const query = parseFilterQuery(text);
+    return notes.filter((note) => matchesFilterQuery(query, [note.title, note.category, note.content]));
   }
 
 

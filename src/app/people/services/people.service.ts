@@ -4,6 +4,7 @@ import { map, take } from 'rxjs/operators';
 
 import type { Advantage, Cantrip, Disadvantage, Feat, Liturgy, Person, Relative, Skill } from '../models';
 import type { Attribute } from '../../shared';
+import type { Stats } from '@the-eighth/stat-blocks';
 import { readDate, storeDate } from '../../core/calendar/date-columns';
 import type { AddableRule } from '../../rules';
 import type { Place } from '../../places/models/place';
@@ -352,7 +353,15 @@ export class PeopleService {
     return !error;
   }
 
-
+  /** Replaces the attacks inside combat_stats and keeps every other stat; no attacks removes the key. */
+  async updateAttacks(personId: string, current: Stats | null, attacks: Stats[]): Promise<boolean> {
+    const { attacks: _previous, ...rest } = current ?? {};
+    const combatStats = attacks.length ? { ...rest, attacks } : rest;
+    const { error } = await this.api.from('people' as any)
+      .update({ combat_stats: combatStats })
+      .eq('id', personId);
+    return !error;
+  }
 
   private deserializePeople([[rows, placeMap], rules]): Person[] {
     return rows.map(row => {
@@ -362,6 +371,7 @@ export class PeopleService {
         birth: readDate(row.birth_day, row.birth_precision),
         birthLegacy: [row.birthday_legacy, row.birthyear_legacy].filter(v => v != null).join(' ') || null,
         collection: PeopleService.collection,
+        combatStats: row.combat_stats ?? null,
         culture: row.culture || null,
         death: readDate(row.death_day, row.death_precision),
         deathLegacy: row.deathday_legacy || null,

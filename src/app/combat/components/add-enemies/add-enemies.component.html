@@ -1,0 +1,34 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="form-group">
+    <input type="text" id="enemy-search" formControlName="search" autocomplete="off">
+    <label for="enemy-search">Suche</label>
+  </div>
+
+  <div class="enemy-list">
+    @for (group of groups; track group.category) {
+      <h4>{{group.category}}</h4>
+      @for (enemy of group.enemies; track enemy.id) {
+        <button type="button" class="enemy" [class.variant]="!!enemy.parentId" [class.selected]="selected?.id === enemy.id"
+          (click)="select(enemy)">{{enemy.name}}</button>
+      }
+    } @empty {
+      <p class="hint">Keine Gegner gefunden.</p>
+    }
+  </div>
+
+  <div class="form-group">
+    <input type="number" id="enemy-count" formControlName="count" [attr.min]="1" [attr.max]="maxCount" step="1">
+    <label for="enemy-count">Anzahl (1 bis {{maxCount}})</label>
+  </div>
+
+  <div class="form-group">
+    <input type="checkbox" id="enemy-roll-ini" formControlName="rollInitiative">
+    <label for="enemy-roll-ini">INI würfeln</label>
+  </div>
+
+  @if (failed) {
+    <p class="error">Die Gegner konnten nicht hinzugefügt werden.</p>
+  }
+
+  <button type="submit" class="btn" [disabled]="!canSubmit">Hinzufügen</button>
+</form>

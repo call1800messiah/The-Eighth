@@ -61,6 +61,8 @@ function uuid(): string {
 }
 
 function readTenant(): string {
+  const tenant = process.env.NG_APP_TENANT?.trim();
+  if (tenant) return tenant;
   try {
     const envContent = fs.readFileSync('.env', 'utf8');
     const match = envContent.match(/NG_APP_TENANT\s*=\s*(\S+)/);

@@ -1,0 +1,45 @@
+<div>
+  <div class="form-group">
+    <input type="text" id="npc-name" [(ngModel)]="name" required>
+    <label for="npc-name">Name *</label>
+  </div>
+
+  <div class="form-group">
+    <input type="checkbox" id="npc-markdown-as-info" [(ngModel)]="markdownAsInfo" (ngModelChange)="refresh()">
+    <label for="npc-markdown-as-info">Besonderheiten als Info übernehmen</label>
+  </div>
+
+  @if (split) {
+    <ul>
+      @if (split.attributes.length) {
+        <li>Werte: {{split.attributes.length}} ({{attributeCodes}})</li>
+      }
+      @if (split.featRefs.length) {
+        <li>Sonderfertigkeiten mit Regelverweis: {{split.featRefs.length}}</li>
+      }
+      @if (split.ruleNames.length) {
+        <li>Nach Namen Regeln zuzuordnen: {{split.ruleNames.length}} (Talente, Vor- und Nachteile, Sonderfertigkeiten ohne Verweis; ohne passende Regel bleiben sie bei den Kampfwerten)</li>
+      }
+      @if (split.infos.length) {
+        <li>Infos: {{split.infos.length}}</li>
+      }
+      @if (combatKeys.length) {
+        <li>Kampfwerte: alles Übrige ({{combatKeys.length}} Felder)</li>
+      }
+    </ul>
+    <p class="hint">Die Person ist eine Kopie und bleibt nicht mit dem Gegner verbunden.</p>
+  }
+
+  @if (previewFailed) {
+    <p class="error">Die Werte für die Person konnten nicht geladen werden.</p>
+    <button type="button" class="btn" (click)="refresh()">Erneut versuchen</button>
+  }
+
+  @if (failed) {
+    <p class="error">Die Person konnte nicht angelegt werden.</p>
+  }
+
+  <button type="button" class="btn" (click)="create()" [disabled]="!name.trim() || saving || !split">
+    NPC anlegen
+  </button>
+</div>

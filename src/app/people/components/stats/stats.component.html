@@ -6,7 +6,7 @@
       [personId]="person.id"
     ></app-attributes>
     <app-bar-attributes
-      [attributeValues$]="attributes$"
+      [attributeValues]="person.attributes || []"
       [canEdit]="isOwnerOrCan('editHitPoints')"
       [personId]="person.id"
       >
@@ -16,4 +16,18 @@
 
 @if (person) {
   <app-capability-list [person]="person"></app-capability-list>
+}
+
+@if (schema$ | async; as schema) {
+  @if (person && (person.combatStats || (hasAttacks(schema) && isOwnerOrCan('editStats')))) {
+    <div class="combat-stats box">
+      <h3>Kampfwerte</h3>
+      @if (person.combatStats) {
+        <app-stat-block [schema]="schema" [stats]="person.combatStats"></app-stat-block>
+      }
+      @if (hasAttacks(schema) && isOwnerOrCan('editStats')) {
+        <button type="button" class="btn edit-attacks" (click)="editAttacks()">Angriffe bearbeiten</button>
+      }
+    </div>
+  }
 }

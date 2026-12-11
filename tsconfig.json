@@ -14,7 +14,8 @@
     "strict": false,
     "skipLibCheck": true,
     "paths": {
-      "@the-eighth/fantasy-calendar": ["./libs/fantasy-calendar/index.ts"]
+      "@the-eighth/fantasy-calendar": ["./libs/fantasy-calendar/index.ts"],
+      "@the-eighth/stat-blocks": ["./libs/stat-blocks/index.ts"]
     }
   },
   "angularCompilerOptions": {

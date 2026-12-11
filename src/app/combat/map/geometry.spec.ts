@@ -5,6 +5,7 @@ import {
   fitToView,
   gridLines,
   initials,
+  placeAround,
   snapToCell,
   stagingPosition,
   zoomAt,
@@ -63,5 +64,51 @@ describe('combat map geometry', () => {
     expect(initials('Alrik von Gareth')).toBe('AG');
     expect(initials('ork')).toBe('OR');
     expect(initials('  ')).toBe('?');
+  });
+
+  describe('placeAround', () => {
+    const g = { enabled: true, size: 70, offsetX: 0, offsetY: 0 };
+    const map = { width: 1600, height: 1000 };
+    const centre = { x: 800, y: 500 };
+
+    it('puts one combatant in the cell containing the centre', () => {
+      expect(placeAround(centre, 1, g, map, [])).toEqual([{ x: 805, y: 525 }]);
+    });
+
+    it('spreads several over distinct neighbouring cells', () => {
+      const points = placeAround(centre, 3, g, map, []);
+      expect(new Set(points.map(p => `${p.x},${p.y}`)).size).toBe(3);
+      for (const p of points) {
+        expect(Math.abs(p.x - 805)).toBeLessThanOrEqual(70);
+        expect(Math.abs(p.y - 525)).toBeLessThanOrEqual(70);
+      }
+    });
+
+    it('skips occupied cells', () => {
+      const points = placeAround(centre, 2, g, map, [{ x: 805, y: 525 }]);
+      expect(points).not.toContain(jasmine.objectContaining({ x: 805, y: 525 }));
+      expect(points.length).toBe(2);
+    });
+
+    it('stays on the map and repeats only once every cell is full', () => {
+      const small = { width: 300, height: 300 };
+      const points = placeAround({ x: 150, y: 150 }, 40, g, small, []);
+      expect(points.length).toBe(40);
+      for (const p of points) {
+        expect(p.x).toBeGreaterThanOrEqual(0);
+        expect(p.x).toBeLessThanOrEqual(300);
+        expect(p.y).toBeGreaterThanOrEqual(0);
+        expect(p.y).toBeLessThanOrEqual(300);
+      }
+      const distinct = new Set(points.map(p => `${p.x},${p.y}`)).size;
+      expect(distinct).toBeGreaterThan(10);
+      expect(distinct).toBeLessThan(40);
+    });
+
+    it('spaces by the grid size without snapping when the grid is off', () => {
+      const points = placeAround({ x: 801, y: 502 }, 2, { ...g, enabled: false }, map, []);
+      expect(points[0]).toEqual({ x: 801, y: 502 });
+      expect(Math.max(Math.abs(points[1].x - 801), Math.abs(points[1].y - 502))).toBe(70);
+    });
   });
 });

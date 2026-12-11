@@ -11,6 +11,7 @@ import { NavigationService } from '../../../core/services/navigation.service';
 import { EditFlowComponent } from '../edit-flow/edit-flow.component';
 import { AuthUser } from '../../../auth/models/auth-user';
 import { AuthService } from '../../../core/services/auth.service';
+import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 @Component({
   selector: 'app-flow-list',
@@ -78,11 +79,9 @@ export class FlowListComponent implements OnInit {
 
   private filterFlowsByText(data: [Flow[], string]): Flow[] {
     const [flows, text] = data;
-    const lowText = text.trim().toLowerCase();
-    return flows.filter(flow => {
-      return text === ''
-        || flow.title?.toLowerCase().includes(lowText)
-        || flow.date.toLocaleDateString('de-DE').includes(lowText);
-    });
+    const query = parseFilterQuery(text);
+    return flows.filter(flow => (
+      matchesFilterQuery(query, [flow.title, flow.date.toLocaleDateString('de-DE')])
+    ));
   }
 }

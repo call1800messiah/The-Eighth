@@ -1,0 +1,25 @@
+@if (loaded) {
+  @if (!schema) {
+    <p class="no-schema">
+      Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.
+    </p>
+  } @else {
+    <form (ngSubmit)="save()">
+      <p class="hint">Gilt nur für diesen Kampfteilnehmer, nicht für den Gegner in der Bibliothek.</p>
+
+      <app-stat-fields [schema]="schema" [form]="form" [ruleChoices]="ruleChoices" idPrefix="combatant-stat"></app-stat-fields>
+
+      @if (errors.length) {
+        <ul class="errors">
+          @for (error of errors; track $index) {
+            <li>{{error.label}} {{error.message}}</li>
+          }
+        </ul>
+      }
+
+      <button type="submit" class="btn" [disabled]="form.invalid || saving">
+        Speichern
+      </button>
+    </form>
+  }
+}

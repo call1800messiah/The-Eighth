@@ -22,6 +22,7 @@ export class PopoverService {
   dismissPopover() {
     this.popoverVisible = false;
     this.isPopoverVisible$.next(this.popoverVisible);
+    this.popoverTitle$.next('');
   }
 
 

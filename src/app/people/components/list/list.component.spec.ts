@@ -47,3 +47,39 @@ describe('ListComponent dead filter', () => {
     expect(filter([[living, legacyDead, dead], '', true]).length).toBe(3);
   });
 });
+
+describe('ListComponent text filter', () => {
+  let filter: (data: [any[], string, boolean]) => any[];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ListComponent],
+      providers: createComponentTestProviders(),
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+    const component = TestBed.createComponent(ListComponent).componentInstance;
+    filter = (component as any).filterPeopleByText.bind(component);
+  });
+
+  const alrik = { id: 'a', name: 'Alrik', title: 'Ritter', race: 'Mensch', culture: 'Mittelreich', tags: ['Adel'] };
+  const bosper = { id: 'b', name: 'Bosper', title: null, race: 'Zwerg', culture: null, tags: ['Händler'] };
+  const cora = { id: 'c', name: 'Cora', title: 'Baronin', race: 'Elf', culture: null, tags: ['Adel', 'Spionin'] };
+  const ids = (text: string) => filter([[alrik, bosper, cora], text, true]).map((p) => p.id);
+
+  it('still finds a single word in any field', () => {
+    expect(ids('ritter')).toEqual(['a']);
+    expect(ids('händ')).toEqual(['b']);
+  });
+
+  it('needs every word, each in any field', () => {
+    expect(ids('adel elf')).toEqual(['c']);
+  });
+
+  it('offers alternatives with |', () => {
+    expect(ids('zwerg | elf')).toEqual(['b', 'c']);
+  });
+
+  it('excludes people with a negated word', () => {
+    expect(ids('adel -spionin')).toEqual(['a']);
+  });
+});

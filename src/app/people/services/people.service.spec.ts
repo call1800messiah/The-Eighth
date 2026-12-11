@@ -478,6 +478,27 @@ describe('PeopleService', () => {
     });
   });
 
+  describe('updateAttacks()', () => {
+    it('updateAttacks keeps the other combat stats', async () => {
+      const attacks = [{ id: 'a', name: 'Dreizack', at: 21, pa: 16, tp: '1W6+7' }];
+      const result = await service.updateAttacks('per1', { gs: '7', attacks: [] }, attacks);
+      expect(mockApi.from).toHaveBeenCalledWith('people');
+      expect(mockApi._queryBuilder.update).toHaveBeenCalledWith({ combat_stats: { gs: '7', attacks } });
+      expect(mockApi._queryBuilder.eq).toHaveBeenCalledWith('id', 'per1');
+      expect(result).toBe(true);
+    });
+
+    it('updateAttacks with no attacks drops the key', async () => {
+      await service.updateAttacks('per1', { gs: '7', attacks: [{ id: 'x' }] }, []);
+      expect(mockApi._queryBuilder.update).toHaveBeenCalledWith({ combat_stats: { gs: '7' } });
+    });
+
+    it('reports a failed write', async () => {
+      mockApi.from.and.returnValue(createMockQueryBuilder({ error: { message: 'denied' } }));
+      expect(await service.updateAttacks('per1', null, [])).toBe(false);
+    });
+  });
+
   describe('deleteAttribute()', () => {
     it('should delete person attribute by type', async () => {
       const result = await service.deleteAttribute('per1', 'lep');

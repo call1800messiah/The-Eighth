@@ -7,6 +7,7 @@ const LIST_PATHS: Record<DraftType, string> = {
   person: '/people',
   place: '/places',
   quest: '/quests',
+  enemy: '/enemies',
 };
 
 /**

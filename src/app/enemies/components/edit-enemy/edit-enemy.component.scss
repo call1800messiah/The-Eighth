@@ -1,0 +1,13 @@
+.hint,
+.no-schema {
+  font-style: italic;
+}
+
+.errors {
+  color: var(--color-primary);
+  font-size: 0.85em;
+}
+
+.errors {
+  padding-left: var(--item-padding);
+}

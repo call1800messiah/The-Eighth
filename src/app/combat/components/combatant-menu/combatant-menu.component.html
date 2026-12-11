@@ -9,6 +9,12 @@
       Speichern
     </button>
 
+    @if (canEditStats) {
+      <button type="button" class="btn" (click)="editStats()">
+        Werte bearbeiten
+      </button>
+    }
+
     <div class="locked-input">
       <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
 

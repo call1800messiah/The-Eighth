@@ -17,6 +17,15 @@ body.tde5 {
   --color-asp: #334766;
   --color-kap: #533366;
 
+  // Health state of enemies and NPCs for players, toned like the bars above;
+  // the text color has a contrast above 5:1 on each
+  --color-health-fine: #336647;
+  --color-health-hurt: #666633;
+  --color-health-badly-hurt: #664a33;
+  --color-health-critical: #663333;
+  --color-health-down: #4d4d4d;
+  --color-health-text: #ffffff;
+
 
   // ===== FONTS =====
   --base-font-size: 10px;
@@ -122,6 +131,10 @@ body.tde5 {
     --combatant-default-avatar-border: none;
     --combatant-default-avatar-box-shadow: inset 1px 1px 1px rgba(var(--color-primary-rgb), 0.3), 0 0 40px rgba(var(--color-primary-rgb), 0.3);
     --combatant-gap: 1rem;
+    --combatant-health-border: none;
+    --combatant-health-border-radius: 12px;
+    --combatant-health-box-shadow: inset 2px 2px 6px rgba(255, 255, 255, 0.6), 3px 3px 10px rgba(0, 0, 0, 0.5);
+    --combatant-health-height: 24px;
     --combatant-initiative-top: var(--item-padding);
     --combatant-initiative-right: var(--item-padding);
     --combatant-name-border-width: 0;

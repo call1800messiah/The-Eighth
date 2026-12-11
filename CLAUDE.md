@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TheEighth is an Angular 22 application for managing tabletop RPG campaigns. It uses **Supabase** (PostgreSQL + Auth + Storage + Realtime) as the backend and supports multi-tenant deployments for different game systems (e.g. The Dark Eye 5th edition, custom systems).
 
+`the-eighth` is the active campaign. Prioritize its needs when making feature decisions and keep `tde5` compatible. Use the single-campaign model for current work. When a feature relies on that model, record the assumption and what will need to change for multi-campaign support in the feature's design notes.
+
 The app was migrated from Firebase/Firestore. Some Firebase-era naming survives in the code — `DataService` still takes a `collection` argument that is really a table name, and the `*DB` model interfaces still carry `access`/`owner` fields that `DataService.store()` strips before writing. Treat these as historical, not as a second backend.
 
 ## Common Commands
@@ -37,6 +39,11 @@ There is no linter: the old tslint target has been removed and eslint is not
 installed. Migrating to `@angular-eslint` is outstanding; until then use
 `tsc --noEmit` as the static check. There are no e2e tests either (Protractor
 was removed).
+
+`tsc --noEmit` and the Karma build do not type-check templates strictly, so a
+template error (e.g. indexing with an `unknown` value) passes both and only
+fails `ng build` / `ng serve`. Run `ng build` as part of a final review before
+merging; it is not needed for every intermediate step.
 
 ### Database
 ```bash
@@ -78,6 +85,8 @@ tar xf the-eighth-deploy-*.tar
 See `docker-compose.portainer.yml` for the full server-side sequence, and `deploy/supabase/` for the Supabase stack itself.
 
 `the-eighth-app.tar` holds both images, the app and the MCP server (`mcp/`). The MCP server needs a one-time `bash scripts/create-mcp-user.sh <email>` and four stack variables (see `mcp/README.md`); until then it answers 503 and the app is unaffected.
+
+**Migrations 031 and 032 on an existing database**: apply them one file at a time (`031` adds enum values without using them, so it must commit before `032` runs). Apply both before recreating the stack on the new image: the app reads `rules_config.combat_roll_rules` when it loads the enemy schema, so the enemy library, the "Werte" stat block and the health states break if the image runs before 031.
 
 **Migration 018 on an existing database** (structured in-game dates; `--schema` replays from 001 and is for fresh databases only): after `docker load`, (1) back up the database, since 018 has no down migration and the backup is the rollback; (2) apply only `018_structured_dates.sql` with `docker exec -i supabase-db psql … -1 -v ON_ERROR_STOP=1`; (3) recreate the stack, app and MCP server together, because either one on its old image breaks saving or reading dates; (4) convert the old date text with `bash scripts/run-migrations.sh --dates` (dry run), then `--dates --apply`. The app shows the old text until step 4. The exact commands are in `docker-compose.portainer.yml`.
 
@@ -129,7 +138,7 @@ The site is public, behind Nginx Proxy Manager on the same Docker host, which te
 ### Module Organization
 - **CoreModule**: Singleton services (Api, Auth, Data, Config, Mention, Navigation, Popover, Realtime, Storage, User, Util), the Supabase client provider, app-wide layout (Header, Footer, Sidebar)
 - **SharedModule**: Reusable components, directives, pipes
-- **Feature Modules**: Lazy-loaded via routing (achievements, auth, combat (incl. the battle map), dice, drafts, flow, inventory, notes, overview, people, places, projects, quests, rules)
+- **Feature Modules**: Lazy-loaded via routing (achievements, auth, combat (incl. the battle map), dice, drafts, enemies (GM-only, nav entry "Gegner"), flow, inventory, notes, overview, people, places, projects, quests, rules)
 - **StoryBeatsModule**: not routed; FlowModule imports it for the `StoryBeatBarComponent` on the flow view. GM-only spotlight tracker (see below)
 
 ### Supabase Client
@@ -165,7 +174,7 @@ Every long text field is **Markdown** in its existing `TEXT` column; there is no
 - **Editing**: `<app-rich-text-editor formControlName="…" inputId="…">` (Tiptap) replaces every textarea. It is a `ControlValueAccessor` whose value is Markdown, and it only emits once the user edits, so opening a form never rewrites an old text. Tiptap is loaded on demand from `shared/markdown/editor.ts`, keeping ProseMirror out of the initial bundle; specs `await component.ready`.
 - **Displaying**: `<app-markdown [text]="…">` renders through `shared/markdown/markdown-renderer.ts` (marked + DOMPurify). Raw HTML in a text is shown as text, remote images are not loaded. Where a link can't go (inside an `<a>`, one-line previews), use the `plainText` pipe / `markdownToPlainText()`.
 - **Line breaks**: both sides use `breaks: true`, and the editor writes a hard break as a bare `\n`, so existing plain text round-trips byte for byte.
-- **Mentions**: `[Label](mention:<person|place|quest|note>/<uuid>)`, typed with `@` in the editor. The label is the name when written; the renderer shows the current name as a link if the viewer can see the target, the stored label as plain text if not, and the label struck through if the target was deleted (`mention_targets_exist()` tells hidden from deleted). Notes have no page, so their links go to `/notes?note=<id>`, which highlights the note.
+- **Mentions**: `[Label](mention:<person|place|quest|note|enemy>/<uuid>)`, typed with `@` in the editor. The label is the name when written; the renderer shows the current name as a link if the viewer can see the target, the stored label as plain text if not, and the label struck through if the target was deleted (`mention_targets_exist()` tells hidden from deleted). Notes have no page, so their links go to `/notes?note=<id>`, which highlights the note.
 - **Backlinks**: the `mentions` table (migration 012) is rebuilt by triggers on every write of a text column, whoever writes it (app, MCP server, SQL). Clients cannot write it. A mention row is visible to whoever can see its source row. Adding a new text column means adding it to the `rebuild_mentions` trigger of its table (dotted paths reach into JSONB, e.g. `metadata.variants`). `<app-backlinks>` lists them on person, place, quest and note views.
 
 ### Combat Map
@@ -177,10 +186,27 @@ The combat view has a third mode (map icon): `CombatMapComponent` draws the runn
 - Players see the whole image: no fog of war, so no maps with spoilers. Also out of scope for now: line of sight, measuring, players moving tokens.
 - Konva runs outside Angular's zone; set state that the template shows inside `zone.run()` or follow it with `markForCheck()`.
 
-### Claude (MCP server)
-`mcp/` is a separate Node service (own `package.json`, image `the-eighth-mcp`, same Portainer stack) that lets Claude read the campaign and create **drafts** of people, places and quests. See `mcp/README.md`.
+### Enemies in combat (#83)
+GMs add library enemies to a combat session from the combat view; design in `docs/superpowers/specs/2026-12-08-enemies-in-combat-design.md`.
 
-- It acts as one dedicated Supabase user with the `assistant` role (migration 013), never as a person. RLS lets that role read what a GM reads and write only its own drafts (`status = 'draft'`) plus their info boxes and family links; every other table refuses its writes through RESTRICTIVE policies. **A table added later gets no assistant policies**, so the assistant can neither read nor write it until a migration says so.
+- A combatant from the library has `combatants.enemy_id` and `stats`: a per-instance snapshot of the resolved stat block. "Werte bearbeiten" edits that snapshot (shared `app-stat-fields`, also used by the enemy edit form); the library enemy is never touched.
+- `add_enemy_combatants()` (migration 029) is GM-only: names are numbered, continuing per session, and combatants, attributes and tokens are written in one transaction. The app resolves the stats, rolls INI (`rollDice`) and places the tokens (`placeAround`) before calling it.
+- Migration 030 triggers copy a person combatant's pool attributes (lep, aup, asp, kep) into `combatant_attributes` and keep them in sync, so players get an NPC's LE for the health state.
+- Players see a health state (`combat/health.ts`, thresholds in `rules_config.health_thresholds`, three strictly descending percentages, default [75, 50, 25], read through `EnemySchemaService.getHealthThresholds()`) instead of numbers for enemies and NPCs; PCs keep their bars. This is hidden in the UI only, by decision: players are not treated as attackers. GMs get an expandable stat block on the combatant card.
+
+### Combat rolls (#84)
+Attack, parry and damage rolls from the combatant card; design in `docs/superpowers/specs/2026-12-08-attack-rolls-design.md`.
+
+- A PC's weapons are `combat_stats.attacks`; players edit their own PC's on the person "Werte" tab (`EditAttacksComponent`, `PeopleService.updateAttacks`). A sword button on the combatant card opens `AttackRollComponent`.
+- Which d20 results are a critical or a fumble, their labels and whether they need confirming are `rules_config.combat_roll_rules` (read through `EnemySchemaService.getCombatRollRules()`). Hit zones are `rules.json` `hitLocations`; TP is the weapon's `tp` expression. The pure logic is in `combat/attack-rolls.ts` and `core/services/combat-roll-rules.ts`. A critical always succeeds and a fumble always fails, whatever the modifiers say.
+- Two modifiers: Erschwernis (on the check) and TP ± (on the damage).
+- Rolls stay in `rolls`, so who sees a roll is unchanged. A damage roll with a name is weapon damage (`DiceRollerService.transformRoll`).
+- Damage against a target is a request on the roll (`damage_status`, `target_combatant_id`): `DamageRequestService` sends and watches it, and `DamageRequestsComponent` shows the GM a prompt above the combatant list. Confirming calls `apply_damage()`; only a pending request can be rejected.
+
+### Claude (MCP server)
+`mcp/` is a separate Node service (own `package.json`, image `the-eighth-mcp`, same Portainer stack) that lets Claude read the campaign and create **drafts** of people, places, quests and enemies (and NPCs from enemies). See `mcp/README.md`.
+
+- It acts as one dedicated Supabase user with the `assistant` role (migration 013), never as a person. RLS lets that role read what a GM reads and write only its own drafts (`status = 'draft'`) plus their info boxes, family links, attributes and feats; every other table refuses its writes through RESTRICTIVE policies. **A table added later gets no assistant policies**, so the assistant can neither read nor write it until a migration says so.
 - Reading goes beyond people, places and quests: `describe` lists every table the assistant has a read policy on (`assistant_schema()`, migrations 015 and 016, with the tables' and columns' `COMMENT`s as meanings; describing one table adds, for a few free-text columns such as `person_tags.tag`, the values in use with counts from `assistant_column_values()`, since PostgREST has no `DISTINCT`). A table is listed only if a PERMISSIVE read policy calls `is_assistant()` directly, so write the assistant's read policy that way, not through a helper function, and `query` reads any of them through PostgREST (select with embedding, filters, counts). The `mcp_*` OAuth tables are readable by that user, because the OAuth server needs them, so the tools refuse them instead of the database.
 - Drafts are hidden from everyone but GMs and the assistant. GMs review them at `/drafts` (DraftsModule, `DraftsService`) or through `<app-draft-banner>` on the entity page; `publish_draft()` / `discard_draft()` do the work. Lists mark drafts with `.draft-tag`.
 - OAuth 2.1 for claude.ai/Claude Code, with a GM login as the approval step (`approve_mcp_grant()` runs under the GM's session). Connections (`mcp_grants`) are listed and revoked on `/drafts`.
@@ -188,6 +214,9 @@ The combat view has a third mode (map icon): `CombatMapComponent` draws the runn
 
 ### Calendar
 In-game dates are integer day numbers on one shared day line; a calendar (a JSON `CalendarDefinition`) only names those day numbers (months, week, leap rules, era). The engine lives in `libs/fantasy-calendar/` and is framework-free: no Angular, RxJS, Supabase, Node or DOM imports, relative imports with `.js` extensions so it also compiles under the MCP server's `NodeNext` + `strict`. The app imports it as `@the-eighth/fantasy-calendar` (only `index.ts` is public). `fromDay`/`toDay` jump whole leap cycles, so far-past dates cost nothing. Specs under `libs/` run with `ng test` (`angular.json` includes `../libs/**/*.spec.ts`); the Gregorian fixture in `libs/fantasy-calendar/testing/` is for specs only.
+
+### Enemy library (#82)
+GM-only stat blocks for combat prep; design in `docs/superpowers/specs/2026-12-03-enemy-library-design.md`. The fields of a stat block come from `rules_config.enemy_schema` (the first config the app reads from that table, through the core `EnemySchemaService` so people can show `combat_stats` without the enemy library; the rest still comes from `rules.json`). Null means the game system has none yet (tde5). Validation (`validateStats`: no field is required, only given values are checked, with field-level errors; unknown keys kept), dice parsing and the variant merge (`mergeStats`: scalars replace, `null` removes, repeatable groups merge by item `id` with `_remove`, lists replace whole) live in `libs/stat-blocks/` (`@the-eighth/stat-blocks`), which has the same framework-free rules as the calendar lib and is copied into the MCP server by `npm run sync-calendar`. Variants are one level deep (trigger) and a base with variants cannot be deleted (FK `RESTRICT`). The app (`EnemiesModule`, `/enemies`) generates the edit form from the schema (`shared/utils/stat-form.ts`); a variant is edited as its resolved stat block and stored as `overridesFrom(base, edited)`. Deleting a base asks whether to delete its variants or flatten them; `delete_enemy()` does both in one transaction and changes nothing if the base has a variant the dialog did not list. "NPC daraus erstellen" splits the resolved stat block with `splitForPerson()` (number fields with an attribute code → `person_attributes`, linked feats → `person_feats`, optionally Markdown → info boxes, the rest → `people.combat_stats`; entries of `tags` fields with `categories` (Talente → skills, Vor-/Nachteile → advantages, then disadvantages) and name-only feats are matched to rules by name in the database, "Schwimmen 6" as skill Schwimmen with value 6, and what matches nothing stays in `combat_stats`) and writes it in one transaction with `create_person_with_stats()`; the person's "Werte" tab shows `combat_stats` with the shared `<app-stat-block>`. Enemy mentions show players the stored label (RLS hides the table). MCP: `describe_enemy_schema`, `create_enemy` (variants via `parent_id`), `create_person_from_enemy`, and `enemy` in `search_entities` / `get_entity` / `update_draft` (`mcp/src/tools/enemies.ts`, same validator). Migration 024 initializes the DSA 4 schema when the `the-eighth` tenant is seeded and repairs existing rows with a missing schema. Future field migrations should update both the seed function and existing rows. The MCP integration suite uses the normal tenant insert.
 
 ### Realtime
 `RealtimeService.watch(table, queryFn, cacheKey, triggerTables)` re-runs the query when the watched table changes. **`triggerTables` matters for junction tables**: a write to `person_skills` changes no `people` row, so without listing it there the UI only updates after a reload. A table must also be a member of the `supabase_realtime` publication for any event to fire — see `supabase/migrations/004_person_capability_realtime.sql`.
@@ -197,7 +226,7 @@ In-game dates are integer day numbers on one shared day line; a calendar (a JSON
 - **`document_access` table** for explicit per-document sharing (not owners, not GMs)
 - **Owners** (`owner_id`) and **GMs** (`is_gm()`, via `user_roles`) are handled inside the policies
 - **Do not** add access filters in queries — RLS already scopes results. A query that returns too much is a policy bug, not a client bug.
-- All 43 tables have RLS enabled; policies live in `supabase/migrations/002_rls_policies.sql` and later migrations (`010_scenes.sql` for scenes)
+- All 44 tables have RLS enabled; policies live in `supabase/migrations/002_rls_policies.sql` and later migrations (`010_scenes.sql` for scenes)
 
 ### Database Schema
 `supabase/migrations/` holds the schema, applied in filename order by `scripts/run-migrations.sh --schema`. There is no migration-tracking table on the production path — the files are a build script, so they are applied once to a fresh database.
@@ -205,7 +234,7 @@ In-game dates are integer day numbers on one shared day line; a calendar (a JSON
 - `001_initial_schema.sql` — enums, tables, indexes, replica identity, realtime publication
 - `002_rls_policies.sql` — helper functions (`is_gm()`, `is_entity_owner()`) and every policy
 - `003_storage_buckets.sql` — bucket and storage.objects policies
-- `004_…` onward — incremental changes (`012` mentions, `013` drafts, the assistant role, and MCP OAuth state, `014` combat map, `015` `assistant_schema()` and table comments for Claude's `describe`, `016` the values in use split out into `assistant_column_values()`, `017` `save_project()`, which writes a project and its milestones and requirements in one transaction, `018` in-game dates as a BIGINT day number plus a precision, the old text kept in `*_legacy` columns until `scripts/convert-dates.ts` converts it)
+- `004_…` onward — incremental changes (`012` mentions, `013` drafts, the assistant role, and MCP OAuth state, `014` combat map, `015` `assistant_schema()` and table comments for Claude's `describe`, `016` the values in use split out into `assistant_column_values()`, `017` `save_project()`, which writes a project and its milestones and requirements in one transaction, `018` in-game dates as a BIGINT day number plus a precision, the old text kept in `*_legacy` columns until `scripts/convert-dates.ts` converts it, `019` the enemy library: `rules_config.enemy_schema`, `enemies`, `people.combat_stats`, `enemy` as a mention and draft type, `020` `create_person_with_stats()` for "NPC from enemy", and the assistant may write attributes and feats of its own draft people, `021` the revised DSA 4 enemy fields (base attributes, Vor-/Nachteile, Talente, Ausrüstung; no GW, Verwundbarkeiten, Resistenzen), `022` `people.combat_stats` as a mention source, and no published variant of a draft base (discarding a draft base discards its draft variants), `023` `delete_enemy()`, which deletes or flattens a base's variants and the base in one transaction, `024` the DSA 4 enemy schema seeded with the `the-eighth` tenant, `025` `delete_enemy()` refuses to flatten when the stats changed meanwhile, `026` a storage bucket per tenant and enemy image policies scoped to them, `027` NPCs keep a feat whose rule was deleted by its name, `028` Talente and Vor-/Nachteile matched to rules by name when creating an NPC, and the assistant may write skills, advantages, disadvantages, spells, cantrips and liturgies of its own draft people, `029` enemies in combat: `combatants.enemy_id` and `stats`, `rules_config.health_thresholds`, and `add_enemy_combatants()`, which adds numbered instances of an enemy with attributes and tokens in one transaction, `030` a person combatant keeps a copy of its lep/aup/asp/kep in `combatant_attributes`, kept in step by triggers and backfilled for existing combatants by `backfill_person_pool_copies()`, so players can see an NPC's health state, `031` combat rolls: `rolls.combatant_id`, `confirmation`, `hit_location`, `target_combatant_id`, `damage_status`, `damage_applied`, the roll types attack and parry, and `rules_config.combat_roll_rules` guarded by a CHECK through `combat_roll_rule_valid()`, `032` `apply_damage(p_roll_id, p_damage)`, GM-only, which lowers the target's LE and marks the damage request applied, `033` collaborative rules: every signed-in user may add and edit any rule, seeded ones included; deleting stays GM-only)
 
 Junction tables replace Firestore's `Record<id, value>` maps (`person_skills`, `project_milestones`, …). Query them with PostgREST embedding: `query.select('*, person_skills(rule_id, value)')`.
 
@@ -252,6 +281,7 @@ All services use `providedIn: 'root'`.
 - Component styles use SCSS
 - Global: `src/scss/styles.scss`; tenant-specific: `src/scss/{tenant}.scss`
 - Tenant body class scopes CSS: `.{tenant} .your-selector`
+- **Every button and input uses the common styles**, never a bare or custom-styled element: buttons get `.btn` (text), `.btn-icon` (icon, `small`/`borderless` variants) or `.btn-text` (inline text link) from `styles.scss`; inputs, selects and textareas sit in a `.form-group` with the `<label for>` after the input (`forms.scss`). Component SCSS only arranges them (flex, gap, width), it does not restyle them
 
 ## Testing
 - MCP server: `cd mcp && npm test` (OAuth flow), `bash mcp/test/integration.sh` (tools against Postgres + PostgREST)
@@ -259,7 +289,7 @@ All services use `providedIn: 'root'`.
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (698 passing as of 2026-11-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1026 passing as of 2026-12-09). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

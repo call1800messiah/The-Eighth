@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -6,7 +6,9 @@ import { DiceRollerService } from '../../services/dice-roller.service';
 import { UserService } from '../../../core/services/user.service';
 import { User } from '../../../core/models/user';
 import { UtilService } from '../../../core/services/util.service';
-import { SkillRoll } from '../../models/roll';
+import { CheckRoll, SkillRoll } from '../../models/roll';
+import { checkResult, DEFAULT_COMBAT_ROLL_RULES, type CombatRollRules } from '../../../combat/attack-rolls';
+import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { AuthService } from '../../../core/services/auth.service';
 
 
@@ -21,17 +23,24 @@ import { AuthService } from '../../../core/services/auth.service';
 export class RecentRollsComponent implements OnInit {
   private auth = inject(AuthService);
   private dice = inject(DiceRollerService);
+  private enemySchema = inject(EnemySchemaService);
+  private cdr = inject(ChangeDetectorRef);
   private userService = inject(UserService);
 
   @Input() amount = 100;
   rolls$: Observable<any>;
   userId: string;
+  private combatRules: CombatRollRules = DEFAULT_COMBAT_ROLL_RULES;
 
   constructor() {
     this.userId = this.auth.user.id;
   }
 
   ngOnInit(): void {
+    this.enemySchema.getCombatRollRules().then(rules => {
+      this.combatRules = rules;
+      this.cdr.markForCheck();
+    }).catch(error => console.error(error));
     this.rolls$ = combineLatest([
       this.dice.getRecentRolls(this.amount),
       this.userService.getUsers(),
@@ -44,6 +53,14 @@ export class RecentRollsComponent implements OnInit {
 
   total(rolls: number[], modifier: number = 0) {
     return rolls.reduce((total, roll) => total + roll, 0) + modifier;
+  }
+
+
+  /** "AT"/"PA" and the result of an attack or parry, by the tenant's crit and fumble rules. */
+  checkLabel(roll: CheckRoll & { type: string }): { short: string; outcome: string } {
+    const kind = roll.type === 'parry' ? 'parry' : 'attack';
+    const result = checkResult(kind, roll.roll, roll.attribute, roll.modifier, this.combatRules);
+    return { short: kind === 'parry' ? 'PA' : 'AT', outcome: result.success ? 'Erfolg' : 'Misserfolg' };
   }
 
 
