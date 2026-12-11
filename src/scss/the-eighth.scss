@@ -16,6 +16,15 @@ body.the-eighth {
   --color-kap: #8e71ad;
   --color-erp: #ad7171;
 
+  // Health state of enemies and NPCs for players, toned like the bars above;
+  // the text color has a contrast above 5:1 on each
+  --color-health-fine: #70ad8c;
+  --color-health-hurt: #ada571;
+  --color-health-badly-hurt: #ad8571;
+  --color-health-critical: #ad7171;
+  --color-health-down: #808080;
+  --color-health-text: #000000;
+
 
   // ===== FONTS =====
   --base-font-size: 10px;

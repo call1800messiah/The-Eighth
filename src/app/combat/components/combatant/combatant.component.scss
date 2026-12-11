@@ -9,6 +9,10 @@
   --combatant-default-avatar-border: var(--border-line-width) solid var(--color-primary);
   --combatant-default-avatar-box-shadow: none;
   --combatant-gap: 0;
+  --combatant-health-border: var(--border-line-width) solid var(--color-primary);
+  --combatant-health-border-radius: 0;
+  --combatant-health-box-shadow: none;
+  --combatant-health-height: 25px;
   --combatant-initiative-border-radius: 50%;
   --combatant-initiative-right: 0;
   --combatant-initiative-top: 0;
@@ -37,30 +41,15 @@
   &.inactive { filter: grayscale(1) brightness(0.8); }
 }
 
-.portrait {
+app-avatar,
+.default-avatar {
+  display: inline-block;
   left: var(--combatant-avatar-left);
+  line-height: var(--combatant-circle-size);
   position: absolute;
   top: var(--combatant-avatar-top);
   width: var(--combatant-circle-size);
   z-index: 2;
-}
-
-app-avatar,
-.default-avatar {
-  display: block;
-  line-height: var(--combatant-circle-size);
-}
-
-// Next to the small avatar of the list view; on the big avatar of the grid
-// view it sits in the top right corner (see the media query below).
-.roll-attacks {
-  left: 100%;
-  position: absolute;
-  top: calc((var(--combatant-circle-size) - var(--mobile-interactive-height)) / 2);
-}
-
-.with-roll .name {
-  padding-left: calc(35px + var(--mobile-interactive-height));
 }
 
 .default-avatar {
@@ -130,30 +119,37 @@ app-avatar,
   }
 }
 
-.expand {
-  cursor: pointer;
+.name-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
   margin-left: auto;
 }
 
-// Black text on the light state colors, white on red: both keep a contrast
-// above 4.5:1 for every state.
-.health {
-  background-color: var(--color-gray);
-  color: #000000;
-  font-weight: bold;
-  grid-area: health;
-  margin: var(--combatant-content-padding);
-  padding: 0.25rem 0.5rem;
-  text-align: center;
+.expand {
+  cursor: pointer;
+}
 
-  &.health-fine { background-color: var(--color-low); }
-  &.health-hurt { background-color: var(--color-medium); }
-  &.health-badly-hurt,
-  &.health-critical {
-    background-color: var(--color-high);
-    color: #ffffff;
-  }
-  &.health-down { background-color: var(--color-gray); }
+// Styled like the attribute bars (app-bar); the tenant sets the state
+// colors and a text color that reads on all of them.
+.health {
+  background-color: var(--color-health-down);
+  border: var(--combatant-health-border);
+  border-radius: var(--combatant-health-border-radius);
+  border-top: none;
+  box-shadow: var(--combatant-health-box-shadow);
+  color: var(--color-health-text);
+  grid-area: health;
+  height: var(--combatant-health-height);
+  line-height: var(--combatant-health-height);
+  margin: var(--combatant-content-padding);
+  text-align: center;
+  text-transform: uppercase;
+
+  &.health-fine { background-color: var(--color-health-fine); }
+  &.health-hurt { background-color: var(--color-health-hurt); }
+  &.health-badly-hurt { background-color: var(--color-health-badly-hurt); }
+  &.health-critical { background-color: var(--color-health-critical); }
 }
 
 .details {
@@ -261,25 +257,23 @@ app-avatar,
       padding-top: calc(var(--combatant-circle-size) / 2);
     }
 
-    .portrait {
+    app-avatar,
+    .default-avatar {
+      line-height: var(--avatar-medium);
       position: relative;
       transform: translateX(-50%);
       width: var(--avatar-medium);
     }
 
-    app-avatar,
-    .default-avatar {
-      line-height: var(--avatar-medium);
+    // Static, so the roll button positions against the card, not the name.
+    .name {
+      position: static;
     }
 
     .roll-attacks {
-      left: auto;
+      position: absolute;
       right: 0;
       top: 0;
-    }
-
-    &.with-roll .name {
-      padding-left: 2rem;
     }
 
     .default-avatar {

@@ -1,19 +1,12 @@
-<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList, 'with-health': !showsBar() && health, 'with-roll': canRoll && hasAttacks}">
-  <div class="portrait">
-    @if (combatant.person) {
-      <app-avatar [person]="combatant.person"></app-avatar>
-    }
-    @if (!combatant.person) {
-      <div class="default-avatar">
-        <fa-icon [icon]="faUserNinja" [fixedWidth]="true"></fa-icon>
-      </div>
-    }
-    @if (canRoll && hasAttacks) {
-      <button type="button" class="btn-icon roll-attacks" title="Würfeln" (click)="rollAttacks()">
-        <fa-icon [icon]="faDice" [fixedWidth]="true"></fa-icon>
-      </button>
-    }
-  </div>
+<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList, 'with-health': !showsBar() && health}">
+  @if (combatant.person) {
+    <app-avatar [person]="combatant.person"></app-avatar>
+  }
+  @if (!combatant.person) {
+    <div class="default-avatar">
+      <fa-icon [icon]="faUserNinja" [fixedWidth]="true"></fa-icon>
+    </div>
+  }
 
   <div class="initiative" [ngClass]="{'disabled': !combatant.active}" (click)="setInitiative()">
     @if (combatant.active) {
@@ -30,17 +23,25 @@
     isOwnerOrCan('viewName', combatant.person.owner) ? combatant.person.name : combatant.person.name.split(' ')[0] :
     combatant.name
     }}
-    @if (canExpand) {
-      <button
-        type="button"
-        class="btn-text expand"
-        [attr.aria-expanded]="expanded"
-        title="Werte"
-        (click)="toggleExpanded($event)"
-      >
-        <fa-icon [icon]="expanded ? faChevronUp : faChevronDown" [fixedWidth]="true"></fa-icon>
-      </button>
-    }
+    <span class="name-actions">
+      @if (canExpand) {
+        <button
+          type="button"
+          class="btn-text expand"
+          [attr.aria-expanded]="expanded"
+          title="Werte"
+          (click)="toggleExpanded($event)"
+        >
+          <fa-icon [icon]="expanded ? faChevronUp : faChevronDown" [fixedWidth]="true"></fa-icon>
+        </button>
+      }
+      <!-- In the name row of the list view, in the card's top right corner of the grid view -->
+      @if (canRoll && hasAttacks) {
+        <button type="button" class="btn-icon roll-attacks" title="Würfeln" (click)="$event.stopPropagation(); rollAttacks()">
+          <fa-icon [icon]="faDice" [fixedWidth]="true"></fa-icon>
+        </button>
+      }
+    </span>
   </div>
 
   @if (showsBar()) {
