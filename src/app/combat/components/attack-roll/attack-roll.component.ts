@@ -83,11 +83,16 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
   }
 
 
+  keyOf(attack: Stats): string {
+    return String(attack['id']);
+  }
+
+
   async check(attack: Stats, kind: CheckKind) {
     if (this.busy) return;
     const value = Number(attack[kind === 'attack' ? 'at' : 'pa']);
     const name = String(attack['name'] ?? '');
-    const key = String(attack['id']);
+    const key = this.keyOf(attack);
     const modifier = Number(this.difficulty) || 0;
     this.busy = true;
     this.error = null;
@@ -118,7 +123,7 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
 
 
   async confirm(attack: Stats) {
-    const outcome = this.outcomes[String(attack['id'])];
+    const outcome = this.outcomes[this.keyOf(attack)];
     if (!outcome || this.busy) return;
     this.busy = true;
     this.error = null;
@@ -143,7 +148,7 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
       const { id, total } = await this.dice.rollWeaponDamage(
         this.props.combatant.id, String(attack['name'] ?? ''), String(attack['tp']), Number(this.damageModifier) || 0,
       );
-      const key = String(attack['id']);
+      const key = this.keyOf(attack);
       this.damage[key] = total;
       this.damageRollIds[key] = id;
       delete this.requestStatus[key];
@@ -160,7 +165,7 @@ export class AttackRollComponent implements OnInit, OnDestroy, PopoverChild {
 
 
   async send(attack: Stats, target: Combatant) {
-    const key = String(attack['id']);
+    const key = this.keyOf(attack);
     const rollId = this.damageRollIds[key];
     if (!rollId || this.busy) return;
     this.busy = true;

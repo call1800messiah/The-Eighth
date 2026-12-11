@@ -29,7 +29,7 @@
         }
       </div>
 
-      @if (outcomes[attack['id']]; as outcome) {
+      @if (outcomes[keyOf(attack)]; as outcome) {
         <div class="outcome" [class.success]="outcome.result.success">
           {{outcome.kind === 'attack' ? 'AT' : 'PA'}} {{outcome.result.roll}} (Ziel {{outcome.result.target}}):
           @if (outcome.result.label) {
@@ -49,9 +49,9 @@
         </div>
       }
 
-      @if (damage[attack['id']] !== undefined) {
-        <div class="damage">TP: <strong>{{damage[attack['id']]}}</strong></div>
-        @if (requestStatus[attack['id']]; as request) {
+      @if (damage[keyOf(attack)] !== undefined) {
+        <div class="damage">TP: <strong>{{damage[keyOf(attack)]}}</strong></div>
+        @if (requestStatus[keyOf(attack)]; as request) {
           <div class="request-status">
             @switch (request.status) {
               @case ('pending') { Wartet auf SL }
@@ -59,13 +59,13 @@
               @case ('rejected') { Abgelehnt }
             }
           </div>
-        } @else if (damageRollIds[attack['id']]) {
+        } @else if (damageRollIds[keyOf(attack)]) {
           <div class="targets">
             <span>Ziel wählen:</span>
             @for (target of targets; track target.id) {
               <button type="button" class="target" [disabled]="busy" (click)="send(attack, target)">{{name(target)}}</button>
             }
-            @if (sendError[attack['id']]) {
+            @if (sendError[keyOf(attack)]) {
               <p class="error" role="alert">Anfrage konnte nicht gesendet werden.</p>
             }
           </div>
