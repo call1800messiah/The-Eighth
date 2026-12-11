@@ -19,7 +19,7 @@
 }
 
 @if (schema$ | async; as schema) {
-  @if (person && (person.combatStats || hasAttacks(schema))) {
+  @if (person && (person.combatStats || (hasAttacks(schema) && isOwnerOrCan('editStats')))) {
     <div class="combat-stats box">
       <h3>Kampfwerte</h3>
       @if (person.combatStats) {

@@ -94,6 +94,11 @@ describe('StatsComponent', () => {
       expect(fixture.nativeElement.querySelector('app-stat-block')).toBeNull();
     });
 
+    it('shows no empty Kampfwerte box to a viewer who cannot edit', async () => {
+      await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: null }, { id: 'user-3' });
+      expect(fixture.nativeElement.querySelector('.combat-stats')).toBeNull();
+    });
+
     it('shows no box and no button when the game system has no schema', async () => {
       (TestBed.inject(EnemySchemaService) as any).getSchema = () => Promise.resolve(null);
       await render({ id: 'p1', name: 'Uul', owner: 'user-2', combatStats: null }, { id: 'user-2' });
