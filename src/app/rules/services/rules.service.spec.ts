@@ -118,6 +118,7 @@ describe('RulesService', () => {
         { name: 'New Rule', category: 'skill', description: 'Climb things' },
         'rules',
         'r1',
+        { owned: false },
       );
     });
 
@@ -133,9 +134,23 @@ describe('RulesService', () => {
           category: 'spell',
           description: 'Burn things',
           metadata: { attributeOne: 'KL', cost: '8 AsP' },
+          is_custom: true,
         },
         'rules',
         undefined,
+        { owned: false },
+      );
+    });
+
+    it('should create a rule as custom and without an owner', async () => {
+      // rules has no owner_id column, and RLS only lets GMs insert custom rules
+      await service.store({ name: 'Finte', type: 'feat', rules: 'Täuschen' } as any);
+
+      expect(mockData.store).toHaveBeenCalledWith(
+        { name: 'Finte', category: 'feat', description: 'Täuschen', is_custom: true },
+        'rules',
+        undefined,
+        { owned: false },
       );
     });
   });

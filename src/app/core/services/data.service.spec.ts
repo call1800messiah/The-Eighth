@@ -111,6 +111,17 @@ describe('DataService', () => {
       expect(storedItem.owner_id).toBe('user-1');
     });
 
+    it('should not set owner_id on a table without owners', async () => {
+      const insertBuilder = createMockQueryBuilder({ data: { id: 'new-id' } });
+      mockApi.from.and.returnValue(insertBuilder);
+
+      await service.store({ name: 'Test', owner: 'u1' }, 'rules', undefined, { owned: false });
+
+      const storedItem = insertBuilder.insert.calls.mostRecent().args[0];
+      expect('owner_id' in storedItem).toBeFalse();
+      expect('owner' in storedItem).toBeFalse();
+    });
+
     it('should strip id field from the stored object', async () => {
       await service.store({ id: 'should-be-removed', name: 'Test' }, 'notes', 'id-1');
 
