@@ -105,7 +105,7 @@ export class RulesService {
     if (Object.keys(metaFields).length > 0) {
       dbRule.metadata = metaFields;
     }
-    // RLS lets GMs insert and edit only custom rules; the seeded ones are static
+    // Rules entered in the app are custom; the seeded ones are static
     if (!id) {
       dbRule.is_custom = true;
     }

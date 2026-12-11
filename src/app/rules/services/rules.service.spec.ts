@@ -143,7 +143,7 @@ describe('RulesService', () => {
     });
 
     it('should create a rule as custom and without an owner', async () => {
-      // rules has no owner_id column, and RLS only lets GMs insert custom rules
+      // rules has no owner_id column; rules entered in the app are custom
       await service.store({ name: 'Finte', type: 'feat', rules: 'Täuschen' } as any);
 
       expect(mockData.store).toHaveBeenCalledWith(
