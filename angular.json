@@ -95,6 +95,9 @@
         "test": {
           "builder": "@ngx-env/builder:karma",
           "options": {
+            "ngxEnv": {
+              "define": "process.env"
+            },
             "main": "src/test.ts",
             "include": ["**/*.spec.ts", "../libs/**/*.spec.ts"],
             "polyfills": [
