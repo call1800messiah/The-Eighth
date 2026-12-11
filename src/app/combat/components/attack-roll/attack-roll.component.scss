@@ -14,8 +14,24 @@
     font-weight: bold;
   }
 
-  .buttons button {
-    margin-right: 0.5rem;
+  // .btn is a full-width block; side by side here, stacked for the targets
+  .buttons {
+    display: flex;
+    gap: 0.5rem;
+
+    .btn {
+      flex: 1 1 0;
+    }
+  }
+
+  .confirm {
+    margin-top: 0.5rem;
+  }
+
+  .targets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
   .error {

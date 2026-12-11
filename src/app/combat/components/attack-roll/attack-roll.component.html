@@ -19,13 +19,13 @@
       <div class="attack-name">{{attack['name']}}</div>
       <div class="buttons">
         @if (has(attack, 'at')) {
-          <button type="button" class="attack-at" [disabled]="busy" (click)="check(attack, 'attack')">AT {{attack['at']}}</button>
+          <button type="button" class="btn attack-at" [disabled]="busy" (click)="check(attack, 'attack')">AT {{attack['at']}}</button>
         }
         @if (has(attack, 'pa')) {
-          <button type="button" class="attack-pa" [disabled]="busy" (click)="check(attack, 'parry')">PA {{attack['pa']}}</button>
+          <button type="button" class="btn attack-pa" [disabled]="busy" (click)="check(attack, 'parry')">PA {{attack['pa']}}</button>
         }
         @if (has(attack, 'tp')) {
-          <button type="button" class="attack-tp" [disabled]="busy" (click)="rollDamage(attack)">TP {{attack['tp']}}</button>
+          <button type="button" class="btn attack-tp" [disabled]="busy" (click)="rollDamage(attack)">TP {{attack['tp']}}</button>
         }
       </div>
 
@@ -41,7 +41,7 @@
             <span class="zone"> | {{outcome.zone}}</span>
           }
           @if (outcome.needsConfirmation) {
-            <button type="button" class="confirm" [disabled]="busy" (click)="confirm(attack)">Bestätigen</button>
+            <button type="button" class="btn confirm" [disabled]="busy" (click)="confirm(attack)">Bestätigen</button>
           }
           @if (outcome.confirmation) {
             <span class="confirmation"> | {{outcome.confirmation}}</span>
@@ -63,7 +63,7 @@
           <div class="targets">
             <span>Ziel wählen:</span>
             @for (target of targets; track target.id) {
-              <button type="button" class="target" [disabled]="busy" (click)="send(attack, target)">{{name(target)}}</button>
+              <button type="button" class="btn target" [disabled]="busy" (click)="send(attack, target)">{{name(target)}}</button>
             }
             @if (sendError[keyOf(attack)]) {
               <p class="error" role="alert">Anfrage konnte nicht gesendet werden.</p>
