@@ -5,7 +5,7 @@
 -- * rolls remember which combatant rolled, which one was the target, the
 --   confirmation roll of a crit or fumble, the hit location, and what became of
 --   the damage (pending until a GM applies or rejects it, damage_applied is the
---   TP that went to LeP). Visibility of rolls does not change.
+--   SP that went to LeP, TP minus RS as the GM confirmed it). Visibility of rolls does not change.
 -- * rules_config.combat_roll_rules says which d20 results are a crit or a
 --   fumble, how they are called, and whether they need a confirmation roll.
 
@@ -22,6 +22,8 @@ ALTER TABLE rolls
   ADD COLUMN damage_applied INTEGER;
 
 CREATE INDEX idx_rolls_damage_pending ON rolls(damage_status) WHERE damage_status = 'pending';
+CREATE INDEX idx_rolls_combatant ON rolls(combatant_id);
+CREATE INDEX idx_rolls_target_combatant ON rolls(target_combatant_id);
 
 -- One crit or fumble rule: values is a non-empty array of integers 1-20, label
 -- a string, confirm a boolean, parryLabel (optional) a string.
@@ -35,9 +37,10 @@ AS $$
     AND jsonb_array_length(rule -> 'values') > 0
     AND NOT EXISTS (
       SELECT 1 FROM jsonb_array_elements(rule -> 'values') v
-      WHERE jsonb_typeof(v) <> 'number'
-        OR (v #>> '{}')::NUMERIC <> trunc((v #>> '{}')::NUMERIC)
-        OR (v #>> '{}')::NUMERIC NOT BETWEEN 1 AND 20
+      WHERE CASE WHEN jsonb_typeof(v) = 'number'
+          THEN (v #>> '{}')::NUMERIC <> trunc((v #>> '{}')::NUMERIC)
+            OR (v #>> '{}')::NUMERIC NOT BETWEEN 1 AND 20
+          ELSE TRUE END
     )
     AND jsonb_typeof(rule -> 'label') = 'string'
     AND jsonb_typeof(rule -> 'confirm') = 'boolean'
@@ -60,8 +63,8 @@ COMMENT ON COLUMN rolls.type IS 'attribute: attribute + roll; skill / skill5: at
 COMMENT ON COLUMN rolls.modifier IS 'attack/parry: Erschwernis, positive is harder; damage: TP bonus, positive is more.';
 COMMENT ON COLUMN rolls.combatant_id IS 'The combatant that rolled (attack, parry, damage); null for other rolls and after the combatant was removed.';
 COMMENT ON COLUMN rolls.confirmation IS 'The d20 confirmation roll after a crit or fumble, when rules_config.combat_roll_rules asks for one.';
-COMMENT ON COLUMN rolls.hit_location IS 'Where a damage roll hit, as text.';
+COMMENT ON COLUMN rolls.hit_location IS 'Attack rolls: the hit zone rolled after a successful attack (zone names from the tenant''s rules.json hitLocations); null otherwise.';
 COMMENT ON COLUMN rolls.target_combatant_id IS 'The combatant a damage roll was aimed at; null if none was chosen and after the combatant was removed.';
-COMMENT ON COLUMN rolls.damage_status IS 'Damage rolls aimed at a target: pending until a GM decides, then applied (damage_applied LeP were taken off) or rejected. Null for rolls without damage to apply.';
-COMMENT ON COLUMN rolls.damage_applied IS 'The TP actually taken off the target''s LeP when damage_status is applied.';
+COMMENT ON COLUMN rolls.damage_status IS 'Damage rolls aimed at a target: pending until a GM decides, then applied (damage_applied SP were taken off) or rejected. Null for rolls without damage to apply.';
+COMMENT ON COLUMN rolls.damage_applied IS 'The SP the GM took off the target''s LeP (TP minus RS, as confirmed) when damage_status is applied.';
 COMMENT ON COLUMN rules_config.combat_roll_rules IS 'Crit and fumble rules for attack and parry rolls: {critical, fumble}, each {values: d20 results 1-20, label, confirm: needs a confirmation roll}; critical may also carry parryLabel, the name for a crit on a parry.';
