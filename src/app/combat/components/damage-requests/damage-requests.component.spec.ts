@@ -25,7 +25,7 @@ describe('DamageRequestsComponent', () => {
   });
   const rows = () => Array.from(fixture.nativeElement.querySelectorAll('.damage-request')) as HTMLElement[];
   const button = (row: HTMLElement, label: string) =>
-    Array.from(row.querySelectorAll('button')).find(b => b.textContent!.includes(label)) as HTMLButtonElement | undefined;
+    Array.from(row.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === label) as HTMLButtonElement | undefined;
 
   beforeEach(async () => {
     user$ = new BehaviorSubject<any>({ id: 'u', isGM: true });

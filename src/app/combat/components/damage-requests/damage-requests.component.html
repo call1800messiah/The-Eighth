@@ -5,22 +5,23 @@
       @for (roll of pending; track roll.id) {
         <div class="damage-request">
           @if (target(roll); as t) {
-            <div class="summary">{{ roller(roll) }} → {{ targetName(t) }}: {{ roll.total }} TP ({{ roll.expression }}) RS {{ armor(roll) }}</div>
+            <span class="summary">{{ roller(roll) }} → {{ targetName(t) }}: {{ roll.total }} TP ({{ roll.expression }}) RS {{ armor(roll) }}</span>
+            <div class="form-group sp">
+              <input [id]="'sp-' + roll.id" type="number" min="0" step="1"
+                [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)">
+              <label [for]="'sp-' + roll.id">SP</label>
+            </div>
+            <button type="button" class="btn-icon btn-confirm" title="Bestätigen" aria-label="Bestätigen"
+              [disabled]="!valid(roll) || isBusy(roll)" (click)="confirm(roll)">
+              <fa-icon [icon]="faCheck" [fixedWidth]="true"></fa-icon>
+            </button>
           } @else {
-            <div class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</div>
+            <span class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</span>
           }
-          <div class="actions">
-            @if (target(roll)) {
-              <div class="form-group sp">
-                <input [id]="'sp-' + roll.id" type="number" min="0" step="1"
-                  [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)">
-                <label [for]="'sp-' + roll.id">SP</label>
-              </div>
-              <button type="button" class="btn btn-confirm" [disabled]="!valid(roll) || isBusy(roll)"
-                (click)="confirm(roll)">Bestätigen</button>
-            }
-            <button type="button" class="btn btn-reject" [disabled]="isBusy(roll)" (click)="reject(roll)">Ablehnen</button>
-          </div>
+          <button type="button" class="btn-icon btn-reject" title="Ablehnen" aria-label="Ablehnen"
+            [disabled]="isBusy(roll)" (click)="reject(roll)">
+            <fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon>
+          </button>
           @if (errors[roll.id]) {
             <p class="error" role="alert">{{ errors[roll.id] }}</p>
           }

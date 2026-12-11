@@ -3,29 +3,33 @@
 .damage-requests {
   margin-bottom: 1rem;
 
+  // One row: the summary takes the free space, input and icon buttons
+  // (common .form-group / .btn-icon styles) sit at the right
   .damage-request {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-bottom: var(--item-padding);
   }
 
   .summary {
-    margin-bottom: var(--item-padding);
+    flex: 1 1 auto;
   }
 
-  // Common .form-group and .btn styles, side by side
-  .actions {
-    display: flex;
-    gap: 0.5rem;
+  .btn-icon {
+    flex: 0 0 auto;
+  }
 
-    > * {
-      flex: 1 1 0;
-    }
-
-    .form-group {
-      margin-bottom: 0;
-    }
+  // Wide enough for a three digit number next to the spinner
+  .sp {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    width: calc(3ch + 4rem);
   }
 
   .error {
     color: #c0392b;
+    flex-basis: 100%;
   }
 }

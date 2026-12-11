@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, inject } from '@angular/core';
+import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Observable, of } from 'rxjs';
 import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
@@ -22,6 +23,9 @@ export class DamageRequestsComponent {
   private cdr = inject(ChangeDetectorRef);
 
   @Input() combatants: Combatant[] = [];
+
+  faCheck = faCheck;
+  faXmark = faXmark;
 
   /** Follows user$ because the GM role arrives late; players never subscribe to the requests. */
   pending$: Observable<WeaponDamageRoll[]> = this.auth.user$.pipe(
