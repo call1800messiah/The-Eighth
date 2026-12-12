@@ -47,6 +47,16 @@ export class AchievementService {
   }
 
 
+  /** What a person earned; RLS already left out what the viewer may not see. */
+  getAchievementsForPerson(personId: string): Observable<Achievement[]> {
+    return this.getAchievements().pipe(
+      map(achievements => achievements.filter(achievement => (
+        achievement.people.some(person => person.id === personId)
+      ))),
+    );
+  }
+
+
   async store(achievement: Partial<Achievement>, achievementId?: string) {
     const peopleIds: string[] = (achievement.people as any[] || [])
       .map(p => typeof p === 'string' ? p : p?.id)

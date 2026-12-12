@@ -15,6 +15,7 @@ import { EditSceneComponent } from './components/edit-scene/edit-scene.component
 import { EditAttacksComponent } from './components/edit-attacks/edit-attacks.component';
 import { StatsComponent } from './components/stats/stats.component';
 import { PersonSelectorComponent } from './components/person-selector/person-selector.component';
+import { PersonAchievementsComponent } from './components/person-achievements/person-achievements.component';
 import { RulesModule } from '../rules/rules.module';
 
 
@@ -28,6 +29,7 @@ import { RulesModule } from '../rules/rules.module';
     EditSceneComponent,
     EditPersonComponent,
     ListComponent,
+    PersonAchievementsComponent,
     PersonComponent,
     PersonSelectorComponent,
     PersonSummaryComponent,

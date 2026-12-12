@@ -140,6 +140,13 @@
           </app-tab-panel>
         }
       }
+      @if (achievements$ | async; as achievements) {
+        @if (achievements.length > 0) {
+          <app-tab-panel id="achievements" label="Achievements">
+            <app-person-achievements [achievements]="achievements"></app-person-achievements>
+          </app-tab-panel>
+        }
+      }
     </app-tabs>
   </app-container>
 }

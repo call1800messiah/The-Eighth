@@ -56,6 +56,20 @@ describe('AchievementService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('getAchievementsForPerson()', () => {
+    it('keeps only the achievements the person earned', (done) => {
+      service.getAchievementsForPerson('person1').subscribe(achievements => {
+        expect(achievements.map(a => a.id)).toEqual(['a1']);
+        done();
+      });
+
+      mockRealtime.emitRows('achievements', [
+        { id: 'a1', name: 'Eins', unlocked: '2024-06-01T00:00:00Z', achievement_people: [{ person_id: 'person1' }] },
+        { id: 'a2', name: 'Zwei', unlocked: '2024-05-01T00:00:00Z', achievement_people: [{ person_id: 'person2' }] },
+      ]);
+    });
+  });
+
   describe('getAchievements()', () => {
     it('should call realtime.watch for achievements table with people join', () => {
       service.getAchievements().subscribe();

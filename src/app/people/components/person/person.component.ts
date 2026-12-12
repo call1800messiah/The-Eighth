@@ -5,6 +5,8 @@ import { from, Observable, of, Subscription } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
 import type { AuthUser } from '../../../auth/models/auth-user';
+import type { Achievement } from '../../../achievements/models/achievement';
+import { AchievementService } from '../../../achievements/services/achievement.service';
 import type { EditSceneProps, Person, Scene } from '../../models';
 import type {
   EditAccessProps,
@@ -43,6 +45,7 @@ import { EditSceneComponent } from '../edit-scene/edit-scene.component';
   standalone: false
 })
 export class PersonComponent implements OnInit, OnDestroy {
+  private achievementService = inject(AchievementService);
   private auth = inject(AuthService);
   private data = inject(DataService);
   private navigation = inject(NavigationService);
@@ -53,6 +56,7 @@ export class PersonComponent implements OnInit, OnDestroy {
   private util = inject(UtilService);
 
   @Input() entityId?: string; // Optional input for embedded usage
+  achievements$: Observable<Achievement[]> | null = null;
   faBars = faBars;
   infos$: Observable<Map<InfoType, Info[]>>;
   menu: Menu = {
@@ -133,6 +137,9 @@ export class PersonComponent implements OnInit, OnDestroy {
         }
         this.infos$ = this.data.getInfos(this.person.id, PeopleService.collection);
         this.scenes$ = this.sceneService.getScenesForPerson(this.person.id);
+        this.achievements$ = person.pc
+          ? this.achievementService.getAchievementsForPerson(this.person.id)
+          : null;
       }
     });
   }

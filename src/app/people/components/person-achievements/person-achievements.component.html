@@ -1,0 +1,17 @@
+<div class="achievements">
+  @for (achievement of achievements; track achievement.id) {
+    <a
+      class="achievement"
+      routerLink="/achievements"
+      [queryParams]="{ achievement: achievement.id }"
+      [title]="achievement.name"
+      [attr.aria-label]="achievement.name"
+      >
+      @if (achievement.icon) {
+        <img appImageFallback [src]="achievement.icon" alt="" />
+      } @else {
+        <fa-icon [icon]="faTrophy" [fixedWidth]="true"></fa-icon>
+      }
+    </a>
+  }
+</div>

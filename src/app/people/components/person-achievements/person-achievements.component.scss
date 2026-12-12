@@ -1,0 +1,21 @@
+.achievements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--item-padding);
+}
+
+.achievement {
+  display: block;
+  font-size: 2.5rem;
+  height: var(--item-image-size);
+  line-height: var(--item-image-size);
+  text-align: center;
+  width: var(--item-image-size);
+
+  img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+}

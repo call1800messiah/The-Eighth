@@ -5,6 +5,10 @@
 .box {
   display: flex;
   flex-wrap: wrap;
+
+  &.highlighted {
+    outline: 2px solid var(--color-primary);
+  }
 }
 
 .image {
