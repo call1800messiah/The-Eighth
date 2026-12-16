@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import {
   ENTITY_TYPES,
+  READ_TYPES,
   EntityRepository,
   INFO_TYPES,
   type Infos,
@@ -163,10 +164,12 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
   server.registerTool('search_entities', {
     title: 'Search the campaign',
     description: 'Finds people, places, quests, notes and enemies by name (notes also by content). Call this before creating anything, ' +
-      'and to get mention links for entities you refer to. Results include drafts.',
+      'and to get mention links for entities you refer to. Results include drafts. ' +
+      'With types ["image"] it finds images by caption or alt text; images are read-only and cannot be mentioned. ' +
+      'To find the images that show someone, query image_links instead.',
     inputSchema: {
       query: z.string().min(1).max(200).describe('Name or part of it.'),
-      types: z.array(z.enum(ENTITY_TYPES)).min(1).optional().describe('Limit to these kinds. Default: all.'),
+      types: z.array(z.enum(READ_TYPES)).min(1).optional().describe('Limit to these kinds. Default: every kind except image.'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, ({ query, types }) => run(async () => {
@@ -176,11 +179,12 @@ export function createMcpServer(repo: EntityRepository, reader: QueryReader, ene
 
   server.registerTool('get_entity', {
     title: 'Read an entity',
-    description: 'Everything about one person, place, quest, note or enemy: fields, text sections (Markdown), and links to related entities. ' +
+    description: 'Everything about one person, place, quest, note, enemy or image: fields, text sections (Markdown), and links to related entities. ' +
+      'For an image its caption, kind, credit, in-game date and tags (who and what it shows, and whose portrait, cover or icon it is). ' +
       'For a person also tags, attributes, advantages, disadvantages, feats, skills, spells, cantrips and liturgies. ' +
       'For an enemy the resolved stat block; for a variant also its base, its overrides and which values differ.',
     inputSchema: {
-      type: z.enum(ENTITY_TYPES),
+      type: z.enum(READ_TYPES),
       id,
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
