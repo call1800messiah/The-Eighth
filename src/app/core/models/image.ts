@@ -22,3 +22,12 @@ export interface ImageLink {
   entityId: string;
   role: ImageRole;
 }
+
+export interface DisplayImage {
+  imageId: string;
+  path: string;
+  width: number | null;
+  height: number | null;
+}
+
+export type DisplayImages = Partial<Record<DisplayRole, DisplayImage>>;

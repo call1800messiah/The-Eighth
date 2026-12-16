@@ -14,7 +14,7 @@ type TableName = keyof Database['public']['Tables'];
  * Watches for unlisted tables (rules, timelines, etc.) are unaffected by
  * access changes and will not re-fetch when document_access changes.
  */
-const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName, string>> = {
+const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_images', string>> = {
   people:          'person',
   places:          'place',
   quests:          'quest',
@@ -26,7 +26,9 @@ const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName, string>> = {
   flows:           'flow',
   historic_events: 'historic_event',
   info_boxes:      'info_box',
-  scenes:          'scene',
+  images:          'image',
+  // A view, not in TableName; it emits no events itself but its watches refetch on access changes.
+  entity_display_images: 'image',
 };
 
 @Injectable({
