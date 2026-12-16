@@ -83,30 +83,26 @@ describe('ImageService', () => {
     expect(qb.eq).toHaveBeenCalledWith('id', id);
   });
 
-  it('setDisplayImage replaces the previous link of that role and copies the entity\'s access', async () => {
+  it('setDisplayImage makes one atomic rpc call', async () => {
     await service.setDisplayImage('person', 'p1', 'portrait', 'img-1');
 
-    expect(api.from).toHaveBeenCalledWith('image_links');
-    expect(qb.delete).toHaveBeenCalled();
-    expect(qb.eq).toHaveBeenCalledWith('entity_id', 'p1');
-    expect(qb.eq).toHaveBeenCalledWith('role', 'portrait');
-    expect(qb.insert).toHaveBeenCalledWith({
-      image_id: 'img-1', entity_type: 'person', entity_id: 'p1', role: 'portrait',
+    expect(api.rpc).toHaveBeenCalledOnceWith('set_display_image', {
+      p_entity_type: 'person', p_entity_id: 'p1', p_role: 'portrait', p_image_id: 'img-1',
     });
-    expect(api.rpc).toHaveBeenCalledWith('copy_entity_access_to_image', {
-      p_entity_type: 'person', p_entity_id: 'p1', p_image_id: 'img-1',
-    });
+    expect(api.from).not.toHaveBeenCalled();
   });
 
   it('setDisplayImage explains a hidden image already set for that role', async () => {
-    qb.then.and.callFake((resolve: any, reject?: any) =>
-      Promise.resolve(qb.insert.calls.count() > 0
-        ? { data: null, error: { code: '23505', message: 'duplicate' } }
-        : { data: null, error: null }).then(resolve, reject));
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: { code: '23505', message: 'duplicate' } }));
 
     await expectAsync(service.setDisplayImage('person', 'p1', 'portrait', 'img-1')).toBeRejectedWithError(
       'Ein verborgenes Bild ist hier bereits gesetzt. Bitte die Spielleitung, es zu entfernen.');
-    expect(api.rpc).not.toHaveBeenCalled();
+  });
+
+  it('setDisplayImage rethrows other errors', async () => {
+    const failure = { code: '42501', message: 'denied' };
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: failure }));
+    await expectAsync(service.setDisplayImage('person', 'p1', 'portrait', 'img-1')).toBeRejectedWith(failure);
   });
 
   it('clearDisplayImage removes the link and never the image', async () => {
@@ -126,6 +122,23 @@ describe('ImageService', () => {
     expect(api.from).toHaveBeenCalledWith('images');
     expect(qb.eq).toHaveBeenCalledWith('sha256', jasmine.stringMatching(/^[0-9a-f]{64}$/));
     expect(found?.id).toBe('img-1');
+  });
+
+  it('hashes the original file, not the fitted one, in findDuplicate and upload', async () => {
+    const fitted = new File([new Uint8Array([9, 9, 9, 9, 9])], 'big.webp', { type: 'image/webp' });
+    storage.fitForRendering.and.returnValue(Promise.resolve(fitted));
+    setResult({ data: [] });
+    await service.findDuplicate(png());
+    const queried = qb.eq.calls.mostRecent().args[1];
+
+    setResult({ data: row });
+    await service.upload(png(), 'scene');
+    const inserted = qb.insert.calls.mostRecent().args[0];
+
+    expect(inserted.sha256).toBe(queried);
+    expect(inserted.mime).toBe('image/webp');
+    expect(inserted.bytes).toBe(5);
+    expect(inserted.storage_path).toMatch(/\.webp$/);
   });
 
   it('findDuplicate resolves null without a match', async () => {

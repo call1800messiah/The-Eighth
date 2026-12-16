@@ -876,3 +876,38 @@ $$;
 REVOKE ALL ON FUNCTION migrate_legacy_images() FROM PUBLIC, anon, authenticated;
 
 SELECT migrate_legacy_images();
+
+-- ============================================================================
+-- set_display_image(): replace an entity's portrait / banner / cover / icon
+-- ============================================================================
+-- One call, so a failure part-way (the new link refused, the access copy
+-- failing) rolls the old link back instead of leaving the entity without a
+-- display image. SECURITY INVOKER: image_links RLS applies. A unique violation
+-- (a display link the caller cannot see, set by a GM) is not caught: the
+-- client turns SQLSTATE 23505 into its message.
+
+CREATE FUNCTION set_display_image(p_entity_type TEXT, p_entity_id UUID, p_role TEXT, p_image_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF p_role IS NULL OR p_role NOT IN ('portrait', 'banner', 'cover', 'icon') THEN
+    RAISE EXCEPTION 'set_display_image: % is not a display role', p_role;
+  END IF;
+
+  DELETE FROM image_links
+  WHERE entity_type = p_entity_type::image_entity_type
+    AND entity_id = p_entity_id
+    AND role = p_role::image_link_role;
+
+  INSERT INTO image_links (image_id, entity_type, entity_id, role)
+  VALUES (p_image_id, p_entity_type::image_entity_type, p_entity_id, p_role::image_link_role);
+
+  PERFORM copy_entity_access_to_image(p_entity_type, p_entity_id, p_image_id);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION set_display_image(TEXT, UUID, TEXT, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION set_display_image(TEXT, UUID, TEXT, UUID) TO authenticated;

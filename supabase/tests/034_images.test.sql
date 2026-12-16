@@ -390,6 +390,26 @@ SELECT test.login(:gm);
 SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = :stheirs), 0::BIGINT,
   'nothing is copied onto an image the caller may not share');
 
+-- set_display_image: replaces atomically.
+SELECT test.login(:p1);
+INSERT INTO images (id, storage_path, kind) VALUES ('e3400000-0000-4000-8000-0000000000a1', 'images/e3400000-0000-4000-8000-0000000000a1/a.png', 'portrait');
+SELECT set_display_image('person', :skatun, 'portrait', 'e3400000-0000-4000-8000-0000000000a1');
+SELECT test.eq((SELECT image_id::TEXT FROM image_links WHERE entity_id = :skatun AND role = 'portrait'),
+  'e3400000-0000-4000-8000-0000000000a1', 'set_display_image replaces the old portrait');
+SELECT test.eq((SELECT count(*) FROM image_links WHERE entity_id = :skatun AND role = 'portrait'), 1::BIGINT, 'and leaves exactly one');
+SELECT test.denied($$SELECT set_display_image('person', 'e3430000-0000-4000-8000-000000000001', 'portrait', 'e3430000-0000-4000-8000-000000000006')$$,
+  'an image the caller cannot read is refused');
+SELECT test.eq((SELECT image_id::TEXT FROM image_links WHERE entity_id = :skatun AND role = 'portrait'),
+  'e3400000-0000-4000-8000-0000000000a1', 'a failed insert leaves the old portrait link in place');
+DO $$
+BEGIN
+  PERFORM set_display_image('person', 'e3430000-0000-4000-8000-000000000001', 'depicts', 'e3400000-0000-4000-8000-0000000000a1');
+  RAISE EXCEPTION 'FAIL a non-display role was accepted';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%not a display role' THEN RAISE; END IF;
+  RAISE NOTICE 'ok   a non-display role is rejected';
+END $$;
+
 -- Signed out: neither function runs.
 SELECT test.login(NULL);
 SELECT test.denied($$SELECT set_entity_access('flow', 'e3430000-0000-4000-8000-000000000004', ARRAY[]::UUID[])$$, 'anon cannot set access');

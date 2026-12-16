@@ -2264,6 +2264,15 @@ export type Database = {
         }
         Returns: string
       }
+      set_display_image: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_image_id: string
+          p_role: string
+        }
+        Returns: undefined
+      }
       set_entity_access: {
         Args: {
           p_entity_id: string

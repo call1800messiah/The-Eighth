@@ -34,7 +34,9 @@ export class ImageService {
     }
     const fitted = await this.storage.fitForRendering(file);
     const extension = EXTENSIONS[fitted.type] ?? EXTENSIONS[file.type];
-    const [size, sha256] = await Promise.all([ImageService.dimensions(fitted), ImageService.sha256(fitted)]);
+    // The hash identifies what the user picked, so findDuplicate matches a
+    // re-upload even when fitting changed the stored bytes
+    const [size, sha256] = await Promise.all([ImageService.dimensions(fitted), ImageService.sha256(file)]);
 
     // Never the user's file name: it can hold anything, and storage keys are picky
     const id = crypto.randomUUID();
@@ -111,30 +113,23 @@ export class ImageService {
 
 
   /**
-   * Makes `imageId` the entity's image of that role. A GM may have set one the
-   * user cannot see: it is not removed by the delete below, and the insert
-   * then runs into the unique index.
+   * Makes `imageId` the entity's image of that role, in one database call so
+   * a failure keeps the old one. A GM may have set one the user cannot see:
+   * it is not replaced, and the insert runs into the unique index (23505).
    */
   async setDisplayImage(entityType: ImageEntityType, entityId: string, role: DisplayRole, imageId: string): Promise<void> {
-    await this.removeRole(entityType, entityId, role);
-
-    const { error } = await this.insertLink(imageId, entityType, entityId, role);
+    const { error } = await this.api.rpc('set_display_image' as any, {
+      p_entity_type: entityType,
+      p_entity_id: entityId,
+      p_role: role,
+      p_image_id: imageId,
+    } as any) as { error: any };
     if (error) {
       if (error.code === '23505') {
         throw new Error(HIDDEN_IMAGE_ERROR);
       }
-      console.error('Image link error:', error);
+      console.error('Set display image error:', error);
       throw error;
-    }
-
-    const { error: copyError } = await this.api.rpc('copy_entity_access_to_image' as any, {
-      p_entity_type: entityType,
-      p_entity_id: entityId,
-      p_image_id: imageId,
-    } as any) as { error: any };
-    if (copyError) {
-      console.error('Image access copy error:', copyError);
-      throw copyError;
     }
   }
 
