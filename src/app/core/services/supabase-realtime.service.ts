@@ -60,7 +60,9 @@ export class RealtimeService implements OnDestroy {
    */
   watch<T>(
     table: TableName,
-    queryFn?: (query: ReturnType<SupabaseClient<Database>['from']>) => any,
+    // Untyped: queryFn receives from(table).select(), and ReturnType of the
+    // overloaded from() picks its views overload, which no table query fits.
+    queryFn?: (query: any) => any,
     cacheKey?: string,
     triggerTables?: TableName[],
   ): Observable<T[]> {
