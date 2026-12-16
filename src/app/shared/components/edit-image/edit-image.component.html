@@ -1,20 +1,35 @@
 <div class="form-group">
-  <input type="file" id="image" accept=".png,.jpg,.gif" (change)="selectedImageChanged($event)">
+  <input type="file" id="image" accept=".png,.jpg,.jpeg,.gif,.webp" (change)="selectedImageChanged($event)">
   <label for="image">Neues Bild</label>
   @if (imageName) {
     <img-cropper #cropper [image]="croppedImageData" [settings]="cropperSettings"></img-cropper>
   }
 </div>
 
-<button type="button" class="btn" (click)="saveImage()">
-  Speichern
-</button>
+@if (duplicate) {
+  <div class="duplicate">
+    <p>Dieses Bild gibt es schon.</p>
+    <img appImageFallback [src]="duplicate.thumbUrl" alt="" />
+    <div class="actions">
+      <button type="button" class="btn" (click)="useExisting()" [disabled]="busy">Vorhandenes verwenden</button>
+      <button type="button" class="btn" (click)="uploadAnyway()" [disabled]="busy">Trotzdem hochladen</button>
+    </div>
+  </div>
+} @else {
+  <button type="button" class="btn" (click)="saveImage()" [disabled]="busy">
+    Speichern
+  </button>
+}
+
+@if (error) {
+  <p class="error" role="alert">{{ error }}</p>
+}
 
 @if (props.imageUrl) {
   <div class="locked-input">
     <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
-    <button type="button" class="btn" (click)="delete()" [disabled]="deleteDisabled">
-      Löschen
+    <button type="button" class="btn" (click)="delete()" [disabled]="deleteDisabled || busy">
+      Bild entfernen
     </button>
   </div>
 }

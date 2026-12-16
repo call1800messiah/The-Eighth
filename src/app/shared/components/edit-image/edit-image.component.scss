@@ -13,3 +13,27 @@
 .locked-input {
   margin-top: var(--item-padding);
 }
+
+.duplicate {
+  margin-bottom: var(--item-padding);
+
+  img {
+    display: block;
+    margin: var(--item-padding) 0;
+    max-height: 120px;
+    max-width: 100%;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--item-padding);
+  }
+}
+
+.error {
+  border: var(--border-line-width, 1px) solid var(--color-high);
+  color: var(--color-high);
+  margin: var(--item-padding) 0;
+  padding: calc(var(--item-padding) / 2);
+}

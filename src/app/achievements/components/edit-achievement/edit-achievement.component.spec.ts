@@ -109,6 +109,7 @@ describe('EditAchievementComponent', () => {
       name: 'Drachentöter',
       description: '',
       icon: 'https://example.com/render/achievements/a1/drachentoter-x.jpg',
+      iconId: 'img-a1',
       owner: 'u2',
       people: [],
       unlocked: new Date('2024-06-01'),
@@ -122,11 +123,10 @@ describe('EditAchievementComponent', () => {
       expect(achievementService.store).not.toHaveBeenCalled();
       expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
       expect(popover.showPopover).toHaveBeenCalledWith('Bild ändern', EditImageComponent, {
-        bucket: 'achievements',
+        target: { entityType: 'achievement', entityId: 'a1', role: 'icon', kind: 'icon' },
         cropperSettings: ConfigService.imageSettings.achievement,
-        imageName: 'Drachentöter',
         imageUrl: existing.icon,
-        updateRef: { attribute: 'icon', collection: 'achievements', id: 'a1' },
+        imageId: 'img-a1',
       });
     });
 
@@ -148,7 +148,7 @@ describe('EditAchievementComponent', () => {
 
       expect(achievementService.store).toHaveBeenCalledWith(jasmine.any(Object), undefined);
       const props = popover.showPopover.calls.mostRecent().args[2];
-      expect(props.updateRef).toEqual({ attribute: 'icon', collection: 'achievements', id: 'new-id' });
+      expect(props.target).toEqual({ entityType: 'achievement', entityId: 'new-id', role: 'icon', kind: 'icon' });
       expect(props.imageUrl).toBeUndefined();
     });
 

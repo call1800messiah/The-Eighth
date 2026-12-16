@@ -21,7 +21,6 @@ import { PopoverService } from '../../../core/services/popover.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { DataService } from '../../../core/services/data.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
-import { UtilService } from '../../../core/services/util.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import { EditInfoComponent } from '../../../shared/components/edit-info/edit-info.component';
 import { EditAttributeComponent } from '../../../shared/components/edit-attribute/edit-attribute.component';
@@ -53,7 +52,6 @@ export class PersonComponent implements OnInit, OnDestroy {
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
   private sceneService = inject(SceneService);
-  private util = inject(UtilService);
 
   @Input() entityId?: string; // Optional input for embedded usage
   achievements$: Observable<Achievement[]> | null = null;
@@ -213,30 +211,20 @@ export class PersonComponent implements OnInit, OnDestroy {
 
   private editBanner() {
     this.popover.showPopover<EditImageProps>('Banner ändern', EditImageComponent, {
-      bucket: 'banners',
+      target: { entityType: 'person', entityId: this.person.id, role: 'banner', kind: 'banner' },
       cropperSettings: ConfigService.imageSettings.banner,
-      imageName: this.util.slugify(this.person.name),
-      imageUrl: this.person.banner,
-      updateRef: {
-        attribute: 'banner',
-        collection: PeopleService.collection,
-        id: this.person.id,
-      },
+      imageUrl: this.person.banner ?? undefined,
+      imageId: this.person.bannerId,
     });
   }
 
 
   private editImage() {
-    this.popover.showPopover('Bild ändern', EditImageComponent, {
-      bucket: PeopleService.collection,
+    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
+      target: { entityType: 'person', entityId: this.person.id, role: 'portrait', kind: 'portrait' },
       cropperSettings: ConfigService.imageSettings.person,
-      imageName: this.util.slugify(this.person.name),
-      imageUrl: this.person.image,
-      updateRef: {
-        attribute: 'image',
-        collection: PeopleService.collection,
-        id: this.person.id
-      },
+      imageUrl: this.person.image ?? undefined,
+      imageId: this.person.imageId,
     });
   }
 

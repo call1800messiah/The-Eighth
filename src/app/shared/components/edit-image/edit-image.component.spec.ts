@@ -2,26 +2,117 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { EditImageComponent } from './edit-image.component';
+import type { EditImageProps } from '../../models/edit-image-props';
+import { ImageService } from '../../../core/services/image.service';
+import { UtilService } from '../../../core/services/util.service';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('EditImageComponent', () => {
   let component: EditImageComponent;
   let fixture: ComponentFixture<EditImageComponent>;
+  let images: jasmine.SpyObj<ImageService>;
+  let dismissed: boolean[];
+
+  const props: EditImageProps = {
+    target: { entityType: 'person', entityId: 'per1', role: 'portrait', kind: 'portrait' },
+    imageUrl: 'https://example.com/old.png',
+    imageId: 'old',
+  };
+  const existing = { id: 'dup1' } as any;
+
+  function click(label: string) {
+    const button = [...fixture.nativeElement.querySelectorAll('button')]
+      .find((b: HTMLButtonElement) => b.textContent.trim() === label) as HTMLButtonElement;
+    expect(button).withContext(label).toBeTruthy();
+    button.click();
+  }
+
+  async function settle() {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
 
   beforeEach(async () => {
+    images = jasmine.createSpyObj<ImageService>('ImageService', [
+      'findDuplicate', 'upload', 'setDisplayImage', 'clearDisplayImage',
+    ]);
+    images.findDuplicate.and.resolveTo(null);
+    images.upload.and.resolveTo({ id: 'new1' } as any);
+    images.setDisplayImage.and.resolveTo();
+    images.clearDisplayImage.and.resolveTo();
+
     await TestBed.configureTestingModule({
       declarations: [EditImageComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: ImageService, useValue: images },
+        { provide: UtilService, useValue: { dataURLtoBlob: () => new Blob(['x'], { type: 'image/png' }) } },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EditImageComponent);
     component = fixture.componentInstance;
-    component.props = { collection: 'people', documentId: 'p1' } as any;
+    component.props = props;
+    component.croppedImageData = { image: 'data:image/png;base64,eA==' };
+    dismissed = [];
+    component.dismissPopover.subscribe(value => dismissed.push(value));
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('saving uploads an image of the target kind and sets it as the display image', async () => {
+    await component.saveImage();
+
+    const [file, kind] = images.upload.calls.mostRecent().args;
+    expect(file instanceof File).toBeTrue();
+    expect(file.type).toBe('image/png');
+    expect(kind).toBe('portrait');
+    expect(images.setDisplayImage).toHaveBeenCalledWith('person', 'per1', 'portrait', 'new1');
+    expect(dismissed).toEqual([true]);
+  });
+
+  it('a duplicate offers the existing image and uses it when accepted', async () => {
+    images.findDuplicate.and.resolveTo(existing);
+
+    click('Speichern');
+    await settle();
+
+    expect(component.duplicate).toBe(existing);
+    expect(fixture.nativeElement.textContent).toContain('Dieses Bild gibt es schon.');
+    expect(dismissed).toEqual([]);
+
+    click('Vorhandenes verwenden');
+    await settle();
+
+    expect(images.setDisplayImage).toHaveBeenCalledWith('person', 'per1', 'portrait', 'dup1');
+    expect(images.upload).not.toHaveBeenCalled();
+    expect(dismissed).toEqual([true]);
+  });
+
+  it('a duplicate can be uploaded anyway', async () => {
+    images.findDuplicate.and.resolveTo(existing);
+    await component.saveImage();
+
+    await component.uploadAnyway();
+
+    expect(images.upload).toHaveBeenCalledTimes(1);
+    expect(images.setDisplayImage).toHaveBeenCalledWith('person', 'per1', 'portrait', 'new1');
+  });
+
+  it('removing clears the display image and keeps the image', async () => {
+    await component.delete();
+
+    expect(images.clearDisplayImage).toHaveBeenCalledWith('person', 'per1', 'portrait');
+    expect(dismissed).toEqual([true]);
+  });
+
+  it('shows the error and stays open when saving fails', async () => {
+    images.setDisplayImage.and.rejectWith(new Error('Ein verborgenes Bild ist hier bereits gesetzt.'));
+
+    click('Speichern');
+    await settle();
+
+    expect(fixture.nativeElement.textContent).toContain('Ein verborgenes Bild ist hier bereits gesetzt.');
+    expect(dismissed).toEqual([]);
   });
 });
