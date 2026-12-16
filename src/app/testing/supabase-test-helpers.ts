@@ -151,6 +151,23 @@ export function createMockApiService() {
 
 
 /**
+ * Creates a mock DisplayImageService. Every entity type starts with an empty
+ * map, so lists that combine with it emit as soon as their own rows arrive;
+ * `emit(type, map)` pushes display images for that type.
+ */
+export function createMockDisplayImageService() {
+  const subjects: Record<string, BehaviorSubject<Map<string, any>>> = {};
+  const subject = (type: string) => subjects[type] ??= new BehaviorSubject(new Map());
+  return {
+    watch: jasmine.createSpy('watch').and.callFake((type: string) => subject(type).asObservable()),
+    emit(type: string, images: Map<string, any>) {
+      subject(type).next(images);
+    },
+  };
+}
+
+
+/**
  * Creates a mock RealtimeService for feature service specs.
  * Use `emitRows()` on the returned mock to push data to `watch()` subscribers.
  */

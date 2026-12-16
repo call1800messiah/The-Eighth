@@ -9,6 +9,8 @@ import { PeopleService } from '../../people/services/people.service';
 import { DataService } from '../../core/services/data.service';
 import { ApiService } from '../../core/services/api.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
+import type { DisplayImages } from '../../core/models/image';
 import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service';
 
 
@@ -19,6 +21,7 @@ import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service
 export class AchievementService {
   private api = inject(ApiService);
   private data = inject(DataService);
+  private displayImages = inject(DisplayImageService);
   private peopleService = inject(PeopleService);
   private realtime = inject(RealtimeService);
   private storage = inject(StorageService);
@@ -38,8 +41,9 @@ export class AchievementService {
           ['achievement_people'],
         ),
         this.peopleService.getPeople(),
+        this.displayImages.watch('achievement'),
       ]).pipe(
-        map(([achievements, people]) => this.transformAchievements(achievements, people)),
+        map(([achievements, people, displayImages]) => this.transformAchievements(achievements, people, displayImages)),
         map((achievements) => achievements.sort(UtilService.orderByUnlocked)),
       );
     }
@@ -77,9 +81,10 @@ export class AchievementService {
   }
 
 
-  private transformAchievements(rows: any[], people: Person[]): Achievement[] {
+  private transformAchievements(rows: any[], people: Person[], displayImages: Map<string, DisplayImages>): Achievement[] {
     return rows.map(row => {
       const personIds: string[] = (row.achievement_people || []).map((ap: any) => ap.person_id);
+      const icon = displayImages.get(row.id)?.icon;
       return {
         access: [],
         collection: AchievementService.collection,
@@ -87,7 +92,8 @@ export class AchievementService {
         name: row.name,
         description: row.description,
         unlocked: new Date(row.unlocked),
-        icon: row.icon ? this.storage.getImageURL(row.icon, IMAGE_WIDTH.thumb) : null,
+        icon: icon ? this.storage.getImageURL(icon.path, IMAGE_WIDTH.thumb) : null,
+        ...(icon && { iconId: icon.imageId }),
         people: people.filter((person) => personIds.includes(person.id)),
         owner: row.owner_id,
       };
