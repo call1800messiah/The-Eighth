@@ -1,0 +1,24 @@
+export type ImageKind = 'scene' | 'portrait' | 'banner' | 'location' | 'combat_map' | 'icon' | 'other';
+export type ImageRole = 'depicts' | 'portrait' | 'banner' | 'cover' | 'icon' | 'map';
+export type ImageEntityType = 'person' | 'place' | 'quest' | 'note' | 'enemy' | 'achievement' | 'historic_event';
+/** Roles of which an entity has at most one image. */
+export type DisplayRole = 'portrait' | 'banner' | 'cover' | 'icon';
+
+export interface ImageRecord {
+  id: string;
+  storagePath: string;
+  width: number | null;
+  height: number | null;
+  kind: ImageKind;
+  caption: string;
+  owner: string;
+  url: string;
+  thumbUrl: string;
+}
+
+export interface ImageLink {
+  imageId: string;
+  entityType: ImageEntityType;
+  entityId: string;
+  role: ImageRole;
+}
