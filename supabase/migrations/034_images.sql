@@ -443,16 +443,21 @@ $$;
 -- Sharing follows the entity. Replaces an entity's document_access rows with
 -- p_user_ids and applies the same grants and revokes to its display images
 -- (portrait, banner, cover, icon) that the caller may share: GM, or the
--- image's owner. Other display images are skipped, never an error. An image
--- gets every granted user (also one missing from an earlier share) and loses
--- only the revoked ones, so a display image unshared on its own stays so
--- until its entity is shared with that user again.
+-- image's owner. Other display images are skipped, never an error. Only the
+-- change carries over: users newly added to the entity are granted on the
+-- images, users removed from it are revoked, users kept in the list are left
+-- alone. So a display image unshared on its own stays unshared through later
+-- saves, until that user loses and regains the entity. A new display image
+-- gets the entity's current access from copy_entity_access_to_image().
 --
 -- SECURITY INVOKER: the document_access policies decide, as for the old
 -- client-side delete and insert. entity_type is compared as text, so types
 -- without display images (flow, project, inventory, ...) work the same.
 -- The caller filters GMs and the owner out of p_user_ids; this stores what
--- it is given. Returns the entity types whose rows changed, to broadcast.
+-- it is given. A caller who may not share the entity is refused by RLS when a
+-- row is to be inserted; with an empty list it is a silent no-op (RLS hides
+-- the rows from the delete). Returns the entity types whose rows changed, to
+-- broadcast.
 CREATE FUNCTION set_entity_access(p_entity_type TEXT, p_entity_id UUID, p_user_ids UUID[])
 RETURNS TEXT[]
 LANGUAGE plpgsql
@@ -462,6 +467,7 @@ AS $$
 DECLARE
   v_users   UUID[] := COALESCE(p_user_ids, '{}');
   v_revoked UUID[];
+  v_granted UUID[];
   v_images  UUID[];
   v_changed BIGINT := 0;
   v_rows    BIGINT;
@@ -475,9 +481,15 @@ BEGIN
   )
   SELECT COALESCE(array_agg(user_id), '{}') INTO v_revoked FROM revoked;
 
-  INSERT INTO document_access (entity_type, entity_id, user_id)
-  SELECT DISTINCT p_entity_type, p_entity_id, u FROM unnest(v_users) AS u
-  ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+  -- RETURNING yields only the rows actually inserted: a kept user conflicts
+  -- and counts as neither revoked nor granted.
+  WITH granted AS (
+    INSERT INTO document_access (entity_type, entity_id, user_id)
+    SELECT DISTINCT p_entity_type, p_entity_id, u FROM unnest(v_users) AS u
+    ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING
+    RETURNING user_id
+  )
+  SELECT COALESCE(array_agg(user_id), '{}') INTO v_granted FROM granted;
 
   SELECT COALESCE(array_agg(DISTINCT l.image_id), '{}') INTO v_images
   FROM image_links l
@@ -495,7 +507,7 @@ BEGIN
     v_changed := v_rows;
 
     INSERT INTO document_access (entity_type, entity_id, user_id)
-    SELECT DISTINCT 'image', i, u FROM unnest(v_images) AS i CROSS JOIN unnest(v_users) AS u
+    SELECT DISTINCT 'image', i, u FROM unnest(v_images) AS i CROSS JOIN unnest(v_granted) AS u
     ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     v_changed := v_changed + v_rows;

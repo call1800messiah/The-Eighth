@@ -334,11 +334,21 @@ DELETE FROM document_access WHERE entity_type = 'image' AND entity_id = :sportra
 SELECT test.login(:p2);
 SELECT test.eq((SELECT count(*) FROM people WHERE id = :skatun), 1::BIGINT, 'p2 still sees katun');
 SELECT test.eq((SELECT count(*) FROM images WHERE id = :sportrait), 0::BIGINT, 'but not the unshared portrait');
+SELECT test.login(:gm);
+SELECT test.eq((SELECT set_entity_access('person', :skatun, ARRAY[:p2::UUID, :p1::UUID])), ARRAY['person', 'image'],
+  'adding p1 changes the display images');
+SELECT set_entity_access('person', :skatun, ARRAY[:p2::UUID, :p1::UUID]);
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM images WHERE id = :sportrait), 0::BIGINT,
+  'the unshared portrait stays hidden from a kept user through later saves');
+SELECT test.login(:gm);
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = :sportrait AND user_id = :p1), 1::BIGINT,
+  'while the newly added user gets it');
 
 -- p1 owns katun and the portrait, not the GM's banner: the banner is left alone.
 SELECT test.login(:p1);
-SELECT test.eq((SELECT set_entity_access('person', :skatun, ARRAY[]::UUID[])), ARRAY['person'],
-  'owner unshares without error, no image changed');
+SELECT test.eq((SELECT set_entity_access('person', :skatun, ARRAY[]::UUID[])), ARRAY['person', 'image'],
+  'owner unshares without error (their portrait loses p1)');
 SELECT test.login(:p2);
 SELECT test.eq((SELECT count(*) FROM people WHERE id = :skatun), 0::BIGINT, 'owner unshared katun');
 SELECT test.eq((SELECT count(*) FROM images WHERE id = :sbanner), 1::BIGINT, 'the GM''s banner stays shared');
