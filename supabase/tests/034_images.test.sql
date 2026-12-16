@@ -42,6 +42,14 @@ SELECT test.denied($$INSERT INTO image_links (image_id, entity_type, entity_id, 
   VALUES ('e3400000-0000-4000-8000-000000000011', 'person', 'e3400000-0000-4000-8000-000000000001', 'portrait')$$,
   'cannot link an image they cannot read');
 
+-- An owner shares their own image (is_entity_owner's image case).
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM images WHERE id = :p1img), 0::BIGINT, 'p2 does not see p1''s unshared image');
+SELECT test.login(:p1);
+INSERT INTO document_access (entity_type, entity_id, user_id) VALUES ('image', :p1img, :p2);
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM images WHERE id = :p1img), 1::BIGINT, 'an owner shares their image');
+
 -- ── Sharing an image ──────────────────────────────────────────────────────
 SELECT test.login(:gm);
 INSERT INTO document_access (entity_type, entity_id, user_id) VALUES ('image', :scene1, :p1);
@@ -123,6 +131,8 @@ SELECT test.denied($$INSERT INTO storage.objects (bucket_id, name) VALUES ('the-
 SELECT test.login(:gm);
 INSERT INTO storage.objects (bucket_id, name) VALUES ('the-eighth', 'images/' || :scene1 || '/a.png');
 SELECT test.eq((SELECT count(*) FROM storage.objects WHERE name LIKE 'images/%'), 2::BIGINT, 'owner and GM upload image files');
+SELECT test.login(:p2);
+SELECT test.eq(test.affected($$DELETE FROM storage.objects WHERE name LIKE 'images/%'$$), 0, 'others cannot remove image files');
 
 -- ── Deleting an entity removes its links, keeps the image ─────────────────
 SELECT test.login(:p1);
@@ -147,4 +157,10 @@ SELECT test.eq((SELECT count(*) FROM image_links WHERE image_id = :scene1), 4::B
 SELECT test.eq((SELECT count(*) FROM image_map_settings), 1::BIGINT, 'assistant reads map settings');
 SELECT test.denied($$INSERT INTO images (storage_path, kind) VALUES ('images/x/y.png', 'other')$$, 'assistant cannot add images');
 SELECT test.eq(test.affected($$UPDATE images SET caption = 'x'$$), 0, 'assistant cannot change images');
+
+-- ── Signed out: nothing ───────────────────────────────────────────────────
+SELECT test.login(NULL);
+SELECT test.eq((SELECT count(*) FROM images), 0::BIGINT, 'anon sees no images');
+SELECT test.eq((SELECT count(*) FROM image_links), 0::BIGINT, 'anon sees no links');
+SELECT test.denied('SELECT count(*) FROM entity_display_images', 'anon cannot read display images');
 ROLLBACK;

@@ -121,9 +121,9 @@ BEGIN
 END;
 $$;
 
--- Whether the caller may change an entity's display images: the rule of that
--- table's update policy. Owner or GM for people, places, quests, notes and
--- achievements; GM only for enemies and historic events.
+-- Whether the caller may change an entity's display images. Owner or GM for
+-- people, places, quests, notes and achievements; GM only for enemies and
+-- historic events.
 CREATE FUNCTION may_update_entity(p_type image_entity_type, p_id UUID)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -482,12 +482,18 @@ CREATE TRIGGER images_mentions
 
 -- In every tenant bucket (026). Inside the subqueries the object path must be
 -- written objects.name (see 006). The bucket is public; the SELECT policy is
--- what the storage API needs to replace or remove an object.
+-- what the storage API needs to replace or remove an object, so it is given
+-- to the same users as the write policies.
 CREATE POLICY "Users can read image files"
 ON storage.objects FOR SELECT TO authenticated
 USING (
   split_part(name, '/', 1) = 'images'
   AND bucket_id IN (SELECT tenant FROM public.rules_config)
+  AND EXISTS (
+    SELECT 1 FROM public.images i
+    WHERE i.id::text = split_part(objects.name, '/', 2)
+    AND (i.owner_id = auth.uid() OR public.is_gm())
+  )
 );
 
 CREATE POLICY "Users can upload image files"
