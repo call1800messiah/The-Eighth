@@ -164,3 +164,120 @@ SELECT test.eq((SELECT count(*) FROM images), 0::BIGINT, 'anon sees no images');
 SELECT test.eq((SELECT count(*) FROM image_links), 0::BIGINT, 'anon sees no links');
 SELECT test.denied('SELECT count(*) FROM entity_display_images', 'anon cannot read display images');
 ROLLBACK;
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- Legacy migration: old image columns and scenes become images and links.
+-- Its own fixture; runs as the superuser, like the migration itself.
+-- ════════════════════════════════════════════════════════════════════════════
+\set lkatun '\'e3420000-0000-4000-8000-000000000001\''
+\set lvillain '\'e3420000-0000-4000-8000-000000000002\''
+\set ldocks '\'e3420000-0000-4000-8000-000000000003\''
+\set lork '\'e3420000-0000-4000-8000-000000000004\''
+\set lach '\'e3420000-0000-4000-8000-000000000005\''
+\set lsession '\'e3420000-0000-4000-8000-000000000006\''
+\set lmap '\'e3420000-0000-4000-8000-000000000007\''
+\set lempty '\'e3420000-0000-4000-8000-000000000008\''
+\set lnull '\'e3420000-0000-4000-8000-000000000009\''
+\set lshared '\'e3420000-0000-4000-8000-00000000000a\''
+\set s1 '\'e3420000-0000-4000-8000-000000000011\''
+\echo '034 images: legacy migration'
+BEGIN;
+
+INSERT INTO people (id, name, owner_id, image, banner) VALUES
+  (:lkatun, 'Katun', :p1, 'people/k/a.png', 'banners/k/b.png'),
+  (:lvillain, 'Schurke', :gm, NULL, NULL),
+  (:lempty, 'Leer', :gm, '', ''),
+  (:lnull, 'Nichts', :gm, NULL, NULL);
+INSERT INTO places (id, name, type, image, owner_id) VALUES
+  (:ldocks, 'Docks', 'building', 'places/d/docks.png', :gm),
+  (:lshared, 'Katuns Haus', 'building', 'people/k/a.png', :gm);
+INSERT INTO achievements (id, name, icon, unlocked, owner_id) VALUES
+  (:lach, 'Erster Sieg', 'achievements/a/sieg.png', NOW(), :p1);
+INSERT INTO enemies (id, name, image, owner_id) VALUES (:lork, 'Ork', 'enemies/o/ork.png', :gm);
+INSERT INTO combat_sessions (id, name) VALUES (:lsession, 'Kampf am Tor');
+INSERT INTO combat_maps (id, combat_session_id, image, image_width, image_height, grid_size, grid_offset_x)
+  VALUES (:lmap, :lsession, 'maps/m/tor.png', 2000, 1400, 50, 7);
+INSERT INTO scenes (id, image, caption, owner_id) VALUES (:s1, 'scenes/s1/hafen.png', 'Am Hafen', :p1);
+INSERT INTO scene_people (scene_id, person_id) VALUES (:s1, :lkatun), (:s1, :lvillain);
+INSERT INTO document_access (entity_type, entity_id, user_id) VALUES
+  ('scene', :s1, :p2),
+  ('person', :lkatun, :p2),
+  ('place', :lshared, :p1),
+  ('enemy', :lork, :p2);
+
+SELECT migrate_legacy_images();
+
+CREATE TEMP TABLE legacy_counts AS
+  SELECT (SELECT count(*) FROM images) AS images,
+         (SELECT count(*) FROM image_links) AS links,
+         (SELECT count(*) FROM document_access) AS access,
+         (SELECT count(*) FROM image_map_settings) AS settings;
+
+SELECT migrate_legacy_images();
+
+SELECT test.eq((SELECT row(images, links, access, settings)::TEXT FROM legacy_counts),
+  (SELECT row((SELECT count(*) FROM images), (SELECT count(*) FROM image_links),
+              (SELECT count(*) FROM document_access), (SELECT count(*) FROM image_map_settings))::TEXT),
+  'running twice changes nothing');
+SELECT test.eq((SELECT images FROM legacy_counts), 7::BIGINT,
+  'one image per distinct path (scene, portrait, banner, place, icon, enemy, map)');
+
+-- Scene: same id, owner and caption kept, tags as depicts, sharing renamed.
+SELECT test.eq((SELECT kind::TEXT || '|' || owner_id || '|' || caption || '|' || storage_path FROM images WHERE id = :s1),
+  'scene|' || :p1 || '|Am Hafen|scenes/s1/hafen.png', 'the scene keeps its id, owner and caption');
+SELECT test.eq((SELECT count(*) FROM image_links WHERE image_id = :s1 AND role = 'depicts'), 2::BIGINT,
+  'each scene person becomes a depicts link');
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = :s1 AND user_id = :p2), 1::BIGINT,
+  'the scene''s sharing becomes image sharing');
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'scene'), 0::BIGINT, 'no scene sharing is left');
+
+-- Katun: portrait and banner, each shared like the person.
+SELECT test.eq((SELECT i.kind FROM images i JOIN image_links l ON l.image_id = i.id
+  WHERE l.entity_id = :lkatun AND l.role = 'portrait'), 'portrait'::image_kind, 'people.image becomes a portrait');
+SELECT test.eq((SELECT i.kind FROM images i JOIN image_links l ON l.image_id = i.id
+  WHERE l.entity_id = :lkatun AND l.role = 'banner'), 'banner'::image_kind, 'people.banner becomes a banner');
+SELECT test.eq((SELECT i.owner_id FROM images i WHERE i.storage_path = 'banners/k/b.png'), :p1::UUID, 'the image belongs to the person''s owner');
+SELECT test.eq((SELECT count(*) FROM image_links l
+  JOIN document_access a ON a.entity_type = 'image' AND a.entity_id = l.image_id AND a.user_id = :p2
+  WHERE l.entity_id = :lkatun AND l.role IN ('portrait', 'banner')), 2::BIGINT, 'both are shared with p2 like the person');
+
+-- One path used twice: one image, two links, the access of both entities.
+SELECT test.eq((SELECT count(*) FROM images WHERE storage_path = 'people/k/a.png'), 1::BIGINT, 'a shared path is one image');
+SELECT test.eq((SELECT string_agg(l.entity_type || ':' || l.role, ',' ORDER BY l.entity_type)
+  FROM image_links l JOIN images i ON i.id = l.image_id WHERE i.storage_path = 'people/k/a.png'),
+  'person:portrait,place:cover', 'with a link for each use');
+SELECT test.eq((SELECT count(*) FROM document_access a JOIN images i ON i.id = a.entity_id
+  WHERE a.entity_type = 'image' AND i.storage_path = 'people/k/a.png'), 2::BIGINT, 'shared with the users of both entities');
+
+-- Place and achievement.
+SELECT test.eq((SELECT i.kind::TEXT || '|' || l.role FROM images i JOIN image_links l ON l.image_id = i.id
+  WHERE l.entity_id = :ldocks), 'location|cover', 'places.image becomes a location cover');
+SELECT test.eq((SELECT i.kind::TEXT || '|' || l.role || '|' || i.owner_id FROM images i JOIN image_links l ON l.image_id = i.id
+  WHERE l.entity_id = :lach), 'icon|icon|' || :p1, 'achievements.icon becomes an icon');
+
+-- Empty and missing paths produce nothing.
+SELECT test.eq((SELECT count(*) FROM image_links WHERE entity_id IN (:lempty, :lnull)), 0::BIGINT, 'empty and NULL paths are skipped');
+SELECT test.eq((SELECT count(*) FROM images WHERE storage_path = ''), 0::BIGINT, 'no image with an empty path');
+
+-- Enemy: GM-only, so no access rows.
+SELECT test.eq((SELECT i.kind::TEXT || '|' || l.role FROM images i JOIN image_links l ON l.image_id = i.id
+  WHERE l.entity_id = :lork), 'portrait|cover', 'enemies.image becomes a portrait cover');
+SELECT test.eq((SELECT count(*) FROM document_access a JOIN images i ON i.id = a.entity_id
+  WHERE a.entity_type = 'image' AND i.storage_path = 'enemies/o/ork.png'), 0::BIGINT, 'enemy images are not shared');
+
+-- Combat map: size, grid, image_id; owned by the GM; no access rows.
+SELECT test.eq((SELECT i.kind::TEXT || '|' || i.width || 'x' || i.height || '|' || i.owner_id
+  FROM images i JOIN combat_maps m ON m.image_id = i.id WHERE m.id = :lmap),
+  'combat_map|2000x1400|' || :gm, 'the map image keeps its size and belongs to the GM');
+SELECT test.eq((SELECT s.grid_size::TEXT || '|' || s.grid_offset_x || '|' || s.grid_enabled
+  FROM image_map_settings s JOIN combat_maps m ON m.image_id = s.image_id WHERE m.id = :lmap),
+  '50|7|true', 'its grid moves to image_map_settings');
+SELECT test.eq((SELECT count(*) FROM image_links l JOIN combat_maps m ON m.image_id = l.image_id WHERE m.id = :lmap), 0::BIGINT,
+  'a combat map gets no link');
+SELECT test.eq((SELECT count(*) FROM document_access a JOIN combat_maps m ON m.image_id = a.entity_id
+  WHERE a.entity_type = 'image' AND m.id = :lmap), 0::BIGINT, 'nor access rows');
+
+-- Clients cannot run it.
+SELECT test.login(:gm);
+SELECT test.denied('SELECT migrate_legacy_images()', 'clients cannot run the migration');
+ROLLBACK;

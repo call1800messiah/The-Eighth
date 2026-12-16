@@ -559,3 +559,202 @@ COMMENT ON TABLE image_links IS 'Tags an image with an entity (entity_type + ent
 COMMENT ON COLUMN image_links.entity_type IS 'person, place, quest, note, enemy, achievement or historic_event: the table the entity_id is in (people, places, quests, notes, enemies, achievements, historic_events).';
 COMMENT ON COLUMN image_links.role IS 'depicts: the image shows the entity (a tag). portrait, banner, cover, icon: the entity''s display image (one each per entity). map: a map of the place.';
 COMMENT ON TABLE image_map_settings IS 'The square grid laid over a combat-map image (grid_size in image pixels).';
+
+-- ============================================================================
+-- DATA MIGRATION: old image columns and scenes become images and links
+-- ============================================================================
+
+-- | source                         | image kind              | link                       |
+-- | scenes (+ scene_people)        | scene, same id          | depicts per person         |
+-- | people.image                   | portrait                | portrait                   |
+-- | people.banner                  | banner                  | banner                     |
+-- | places.image                   | location                | cover                      |
+-- | achievements.icon              | icon                    | icon                       |
+-- | enemies.image                  | portrait                | cover                      |
+-- | combat_maps.image              | combat_map, size copied | none; grid and image_id    |
+--
+-- One image per distinct storage path; a path used twice gets one link per
+-- use, and its kind and owner come from the use that ranks first (scene >
+-- portrait > banner > location > icon > combat_map). The owner is the
+-- entity's owner; combat sessions have no owner, so a map belongs to a GM.
+-- Display images of people, places and achievements get a copy of their
+-- entity's document_access rows, so players see the images they see today;
+-- enemy images and maps get none. Scene sharing is renamed to image sharing
+-- (same ids). Empty and NULL paths are skipped, and a scene whose upload never
+-- completed (image = '') is left alone with its sharing.
+--
+-- Idempotent: what already exists (an image by path or scene id, a link, an
+-- access row, a map's settings) is skipped, so a second run changes nothing.
+-- It ends with count checks that raise, so a bad run rolls the migration back.
+CREATE FUNCTION migrate_legacy_images()
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_gm      UUID;
+  v_paths   BIGINT;
+  v_images  BIGINT;
+  v_missing BIGINT;
+BEGIN
+  SELECT r.user_id INTO v_gm
+  FROM user_roles r JOIN users u ON u.id = r.user_id
+  WHERE r.role = 'gm'
+  ORDER BY u.created_at NULLS LAST, r.user_id
+  LIMIT 1;
+
+  -- Every non-scene use of a path. rank orders the uses of one path.
+  CREATE TEMP TABLE legacy_image_refs ON COMMIT DROP AS
+    SELECT image AS path, 'portrait'::image_kind AS kind, 2 AS rank, 1 AS source,
+           'person'::image_entity_type AS entity_type, id AS entity_id, 'portrait'::image_link_role AS role,
+           owner_id, TRUE AS shared, NULL::INTEGER AS width, NULL::INTEGER AS height
+    FROM people WHERE image <> ''
+    UNION ALL
+    SELECT image, 'portrait', 2, 2, 'enemy', id, 'cover', owner_id, FALSE, NULL, NULL
+    FROM enemies WHERE image <> ''
+    UNION ALL
+    SELECT banner, 'banner', 3, 3, 'person', id, 'banner', owner_id, TRUE, NULL, NULL
+    FROM people WHERE banner <> ''
+    UNION ALL
+    SELECT image, 'location', 4, 4, 'place', id, 'cover', owner_id, TRUE, NULL, NULL
+    FROM places WHERE image <> ''
+    UNION ALL
+    SELECT icon, 'icon', 5, 5, 'achievement', id, 'icon', owner_id, TRUE, NULL, NULL
+    FROM achievements WHERE icon <> ''
+    UNION ALL
+    SELECT image, 'combat_map', 6, 6, NULL, id, NULL, v_gm, FALSE, image_width, image_height
+    FROM combat_maps WHERE image <> '';
+
+  -- Scenes first: they keep their id and rank above every other use.
+  INSERT INTO images (id, storage_path, kind, caption, owner_id, created_at, modified_at)
+  SELECT s.id, s.image, 'scene', s.caption, s.owner_id, COALESCE(s.created_at, NOW()), COALESCE(s.created_at, NOW())
+  FROM scenes s
+  WHERE s.image <> ''
+  ON CONFLICT (id) DO NOTHING;
+
+  -- One image per path not migrated yet, from its first-ranked use.
+  INSERT INTO images (storage_path, kind, owner_id, width, height)
+  SELECT DISTINCT ON (r.path) r.path, r.kind, r.owner_id,
+         max(r.width) OVER (PARTITION BY r.path), max(r.height) OVER (PARTITION BY r.path)
+  FROM pg_temp.legacy_image_refs r
+  WHERE NOT EXISTS (SELECT 1 FROM images i WHERE i.storage_path = r.path)
+  ORDER BY r.path, r.rank, r.source, r.entity_id;
+
+  -- Links: display roles, and scene tags.
+  INSERT INTO image_links (image_id, entity_type, entity_id, role)
+  SELECT i.id, r.entity_type, r.entity_id, r.role
+  FROM pg_temp.legacy_image_refs r
+  JOIN images i ON i.storage_path = r.path
+  WHERE r.entity_type IS NOT NULL
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO image_links (image_id, entity_type, entity_id, role)
+  SELECT sp.scene_id, 'person', sp.person_id, 'depicts'
+  FROM scene_people sp
+  JOIN images i ON i.id = sp.scene_id
+  ON CONFLICT DO NOTHING;
+
+  -- Display images are shared like their entity.
+  INSERT INTO document_access (entity_type, entity_id, user_id)
+  SELECT DISTINCT 'image', i.id, a.user_id
+  FROM pg_temp.legacy_image_refs r
+  JOIN images i ON i.storage_path = r.path
+  JOIN document_access a ON a.entity_type = r.entity_type::TEXT AND a.entity_id = r.entity_id
+  WHERE r.shared
+  ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+
+  -- Scene sharing becomes image sharing.
+  DELETE FROM document_access d
+  WHERE d.entity_type = 'scene'
+  AND EXISTS (SELECT 1 FROM images i WHERE i.id = d.entity_id)
+  AND EXISTS (SELECT 1 FROM document_access x
+              WHERE x.entity_type = 'image' AND x.entity_id = d.entity_id AND x.user_id = d.user_id);
+  UPDATE document_access d SET entity_type = 'image'
+  WHERE d.entity_type = 'scene'
+  AND EXISTS (SELECT 1 FROM images i WHERE i.id = d.entity_id);
+
+  -- Combat maps: the grid moves to the image, the map points at it.
+  INSERT INTO image_map_settings (image_id, grid_enabled, grid_size, grid_offset_x, grid_offset_y, updated_at)
+  SELECT DISTINCT ON (i.id) i.id, m.grid_enabled, m.grid_size, m.grid_offset_x, m.grid_offset_y, m.updated_at
+  FROM combat_maps m
+  JOIN images i ON i.storage_path = m.image
+  WHERE m.image <> ''
+  ORDER BY i.id, m.updated_at DESC
+  ON CONFLICT (image_id) DO NOTHING;
+
+  UPDATE combat_maps m SET image_id = i.id
+  FROM images i
+  WHERE i.storage_path = m.image AND m.image <> '' AND m.image_id IS NULL;
+
+  -- ── Count checks ──────────────────────────────────────────────────────────
+  SELECT count(DISTINCT p) INTO v_paths
+  FROM (SELECT path AS p FROM pg_temp.legacy_image_refs
+        UNION ALL SELECT image FROM scenes WHERE image <> '') x;
+  SELECT count(*) INTO v_images
+  FROM images
+  WHERE storage_path IN (SELECT path FROM pg_temp.legacy_image_refs UNION SELECT image FROM scenes WHERE image <> '');
+  IF v_paths <> v_images THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % distinct legacy paths, but % images for them', v_paths, v_images;
+  END IF;
+
+  SELECT count(*) INTO v_missing
+  FROM scenes s
+  WHERE s.image <> '' AND NOT EXISTS (SELECT 1 FROM images i WHERE i.id = s.id AND i.storage_path = s.image);
+  IF v_missing > 0 THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % scenes without their image', v_missing;
+  END IF;
+
+  SELECT count(*) INTO v_missing
+  FROM pg_temp.legacy_image_refs r
+  WHERE r.entity_type IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM image_links l JOIN images i ON i.id = l.image_id
+                  WHERE i.storage_path = r.path AND l.entity_type = r.entity_type
+                  AND l.entity_id = r.entity_id AND l.role = r.role);
+  IF v_missing > 0 THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % legacy image references without a link', v_missing;
+  END IF;
+
+  SELECT count(*) INTO v_missing
+  FROM scene_people sp
+  JOIN images i ON i.id = sp.scene_id
+  WHERE NOT EXISTS (SELECT 1 FROM image_links l
+                    WHERE l.image_id = sp.scene_id AND l.entity_type = 'person'
+                    AND l.entity_id = sp.person_id AND l.role = 'depicts');
+  IF v_missing > 0 THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % scene people without a depicts link', v_missing;
+  END IF;
+
+  SELECT count(*) INTO v_missing
+  FROM pg_temp.legacy_image_refs r
+  JOIN images i ON i.storage_path = r.path
+  JOIN document_access a ON a.entity_type = r.entity_type::TEXT AND a.entity_id = r.entity_id
+  WHERE r.shared
+  AND NOT EXISTS (SELECT 1 FROM document_access x
+                  WHERE x.entity_type = 'image' AND x.entity_id = i.id AND x.user_id = a.user_id);
+  IF v_missing > 0 THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % entity access rows not carried over to their image', v_missing;
+  END IF;
+
+  SELECT count(*) INTO v_missing
+  FROM document_access d
+  WHERE d.entity_type = 'scene' AND EXISTS (SELECT 1 FROM images i WHERE i.id = d.entity_id);
+  IF v_missing > 0 THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % scene access rows not renamed', v_missing;
+  END IF;
+
+  SELECT count(*) INTO v_missing
+  FROM combat_maps m
+  WHERE m.image <> ''
+  AND (m.image_id IS NULL OR NOT EXISTS (SELECT 1 FROM image_map_settings s WHERE s.image_id = m.image_id));
+  IF v_missing > 0 THEN
+    RAISE EXCEPTION 'migrate_legacy_images: % combat maps without their image or grid', v_missing;
+  END IF;
+
+  DROP TABLE pg_temp.legacy_image_refs;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION migrate_legacy_images() FROM PUBLIC, anon, authenticated;
+
+SELECT migrate_legacy_images();
