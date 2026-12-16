@@ -6,6 +6,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ImageCropperModule } from 'ngx-img-cropper';
 
 import { AvatarComponent } from './components/avatar/avatar.component';
+import { DeleteImageComponent } from './components/delete-image/delete-image.component';
 import { EditImageComponent } from './components/edit-image/edit-image.component';
 import { AudioPlayerListComponent } from './components/audio-player-list/audio-player-list.component';
 import { AudioPlayerComponent } from './components/audio-player/audio-player.component';
@@ -65,6 +66,7 @@ import { DraftBannerComponent } from './components/draft-banner/draft-banner.com
     DraftBannerComponent,
     EditAttributeComponent,
     EditEventComponent,
+    DeleteImageComponent,
     EditImageComponent,
     EditInfoComponent,
     EstimatedAgePipe,
@@ -116,6 +118,7 @@ import { DraftBannerComponent } from './components/draft-banner/draft-banner.com
     DraftBannerComponent,
     EditAccessComponent,
     EditAttributeComponent,
+    DeleteImageComponent,
     EditImageComponent,
     EditInfoComponent,
     EditTagsComponent,

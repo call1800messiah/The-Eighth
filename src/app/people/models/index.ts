@@ -10,6 +10,5 @@ export * from './location';
 export * from './person';
 export * from './person.db';
 export * from './relative';
-export * from './scene';
 export * from './skill';
 export * from './spell';

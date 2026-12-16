@@ -1,13 +1,14 @@
 import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
 import { faPen, faTrash, faUserLock } from '@fortawesome/free-solid-svg-icons';
 
-import type { EditSceneProps, Scene } from '../../models';
+import type { EditSceneProps } from '../../models';
+import type { TaggedImage } from '../../../core/models/image';
 import type { EditAccessProps } from '../../../shared';
 import { AuthService } from '../../../core/services/auth.service';
 import { PopoverService } from '../../../core/services/popover.service';
-import { SceneService } from '../../services/scene.service';
 import { EditSceneComponent } from '../edit-scene/edit-scene.component';
 import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
+import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
 
 
 
@@ -21,43 +22,36 @@ import { EditAccessComponent } from '../../../shared/components/edit-access/edit
 export class ScenesComponent {
   private auth = inject(AuthService);
   private popover = inject(PopoverService);
-  private sceneService = inject(SceneService);
 
-  @Input() scenes: Scene[] = [];
+  @Input() scenes: TaggedImage[] = [];
   faPen = faPen;
   faTrash = faTrash;
   faUserLock = faUserLock;
 
 
 
-  canManage(scene: Scene): boolean {
+  canManage(scene: TaggedImage): boolean {
     const user = this.auth.user;
     return !!user && (user.isGM || user.id === scene.owner);
   }
 
 
-  edit(scene: Scene) {
-    this.popover.showPopover<EditSceneProps>('Szene bearbeiten', EditSceneComponent, { scene });
+  edit(scene: TaggedImage) {
+    this.popover.showPopover<EditSceneProps>('Szene bearbeiten', EditSceneComponent, { image: scene });
   }
 
 
-  editAccess(scene: Scene) {
+  editAccess(scene: TaggedImage) {
     this.popover.showPopover<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
-      collection: SceneService.collection,
+      collection: 'images',
       documentId: scene.id,
       ownerId: scene.owner,
     });
   }
 
 
-  async remove(scene: Scene) {
-    if (!confirm('Diese Szene löschen?')) {
-      return;
-    }
-    try {
-      await this.sceneService.delete(scene);
-    } catch (error) {
-      console.error('Deleting scene failed', error);
-    }
+  /** Asks first, naming where the image is used; deleting happens in the popover. */
+  remove(scene: TaggedImage) {
+    this.popover.showPopover('Szene löschen', DeleteImageComponent, { image: scene });
   }
 }

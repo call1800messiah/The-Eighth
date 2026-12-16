@@ -1,8 +1,8 @@
 <div class="scenes">
   @for (scene of scenes; track scene.id) {
     <figure class="scene">
-      <a [href]="scene.image" target="_blank" rel="noopener">
-        <img appImageFallback [src]="scene.imageThumb" [alt]="scene.caption || 'Szene'" loading="lazy">
+      <a [href]="scene.url" target="_blank" rel="noopener">
+        <img appImageFallback [src]="scene.thumbUrl" [alt]="scene.caption || 'Szene'" loading="lazy">
       </a>
       @if (scene.caption) {
         <figcaption>{{scene.caption}}</figcaption>

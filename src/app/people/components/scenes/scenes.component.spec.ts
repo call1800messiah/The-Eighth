@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
-import type { Scene } from '../../models';
+import type { TaggedImage } from '../../../core/models/image';
 import { ScenesComponent } from './scenes.component';
-import { SceneService } from '../../services/scene.service';
+import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditSceneComponent } from '../edit-scene/edit-scene.component';
@@ -15,20 +15,16 @@ describe('ScenesComponent', () => {
   let fixture: ComponentFixture<ScenesComponent>;
   let auth: any;
   let popover: any;
-  let sceneService: jasmine.SpyObj<SceneService>;
 
-  const own: Scene = { id: 's1', image: 'https://example.com/1.jpg', imageThumb: 'https://example.com/1-thumb.jpg', caption: 'Eigene', owner: 'user-1', people: ['p1'] };
-  const shared: Scene = { id: 's2', image: 'https://example.com/2.jpg', imageThumb: 'https://example.com/2-thumb.jpg', caption: '', owner: 'user-2', people: ['p1'] };
+  const base = { storagePath: 'images/x/scene.png', width: 10, height: 10, kind: 'scene' as const };
+  const own: TaggedImage = { ...base, id: 's1', url: 'https://example.com/1.jpg', thumbUrl: 'https://example.com/1-thumb.jpg', caption: 'Eigene', owner: 'user-1', people: ['p1'] };
+  const shared: TaggedImage = { ...base, id: 's2', url: 'https://example.com/2.jpg', thumbUrl: 'https://example.com/2-thumb.jpg', caption: '', owner: 'user-2', people: ['p1'] };
 
   beforeEach(async () => {
-    sceneService = jasmine.createSpyObj('SceneService', ['delete']);
-    sceneService.delete.and.returnValue(Promise.resolve());
-
     await TestBed.configureTestingModule({
       declarations: [ScenesComponent],
       providers: [
         ...createComponentTestProviders(),
-        { provide: SceneService, useValue: sceneService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -44,7 +40,7 @@ describe('ScenesComponent', () => {
   it('renders one linked thumbnail per scene', () => {
     const links = fixture.nativeElement.querySelectorAll('.scene a');
     expect(links.length).toBe(2);
-    expect(links[0].getAttribute('href')).toBe(own.image);
+    expect(links[0].getAttribute('href')).toBe(own.url);
     expect(fixture.nativeElement.textContent).toContain('Eigene');
   });
 
@@ -66,26 +62,22 @@ describe('ScenesComponent', () => {
   it('opens the edit popover with the scene', () => {
     component.edit(own);
 
-    expect(popover.showPopover).toHaveBeenCalledWith('Szene bearbeiten', EditSceneComponent, { scene: own });
+    expect(popover.showPopover).toHaveBeenCalledWith('Szene bearbeiten', EditSceneComponent, { image: own });
   });
 
   it('opens access management for the scene', () => {
     component.editAccess(own);
 
     expect(popover.showPopover).toHaveBeenCalledWith('Zugriff regeln', EditAccessComponent, {
-      collection: 'scenes',
+      collection: 'images',
       documentId: 's1',
       ownerId: 'user-1',
     });
   });
 
-  it('deletes only after confirmation', async () => {
-    spyOn(window, 'confirm').and.returnValues(false, true);
+  it('asks before deleting, naming where the image is used', () => {
+    component.remove(own);
 
-    await component.remove(own);
-    expect(sceneService.delete).not.toHaveBeenCalled();
-
-    await component.remove(own);
-    expect(sceneService.delete).toHaveBeenCalledWith(own);
+    expect(popover.showPopover).toHaveBeenCalledWith('Szene löschen', DeleteImageComponent, { image: own });
   });
 });
