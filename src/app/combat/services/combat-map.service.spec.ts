@@ -6,6 +6,7 @@ import { CombatService } from './combat.service';
 import { ApiService } from '../../core/services/api.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { StorageService } from '../../core/services/storage.service';
+import { ImageService } from '../../core/services/image.service';
 import { createMockQueryBuilder } from '../../testing/supabase-test-helpers';
 import { BLANK_MAP } from '../map/geometry';
 
@@ -15,14 +16,21 @@ describe('CombatMapService', () => {
   let realtime: any;
   let storage: any;
   let combat: any;
+  let images: any;
   let builders: Record<string, any>;
   let rows: Record<string, any[]>;
 
   beforeEach(() => {
     rows = {
       combat_maps: [{
-        id: 'm1', image: 'maps/m1/karte-x.png', image_width: 2000, image_height: 1400,
-        grid_enabled: true, grid_size: 50, grid_offset_x: 5, grid_offset_y: 7,
+        id: 'm1', image_id: 'img1',
+        // Old columns, no longer read
+        image: 'maps/m1/old.png', image_width: 10, image_height: 10,
+        grid_enabled: false, grid_size: 99, grid_offset_x: 0, grid_offset_y: 0,
+        map_image: {
+          id: 'img1', storage_path: 'images/img1/combat_map-x.png', width: 2000, height: 1400,
+          image_map_settings: { grid_enabled: true, grid_size: 50, grid_offset_x: 5, grid_offset_y: 7 },
+        },
       }],
       combat_tokens: [{ combatant_id: 'c1', x: 125, y: 75 }],
     };
@@ -30,15 +38,17 @@ describe('CombatMapService', () => {
     realtime = { watch: jasmine.createSpy('watch').and.callFake((table: string) => of(rows[table])) };
     api = {
       from: jasmine.createSpy('from').and.callFake((table: string) => {
-        builders[table] ??= createMockQueryBuilder({ data: { id: 'm1', image: 'maps/m1/old-a.png' } });
+        builders[table] ??= createMockQueryBuilder({ data: { id: 'm1', image_id: null } });
         return builders[table];
       }),
     };
     storage = {
       getImageURL: (path: string, width: number) => `https://example.com/render/${path}?width=${width}`,
       getPublicURL: (path: string) => `https://example.com/object/${path}`,
-      uploadFile: jasmine.createSpy('uploadFile').and.returnValue(Promise.resolve('maps/m1/neu-b.png')),
-      delete: jasmine.createSpy('delete').and.returnValue(Promise.resolve()),
+    };
+    images = {
+      upload: jasmine.createSpy('upload').and.resolveTo({ id: 'img2', width: 3000, height: 2000 }),
+      delete: jasmine.createSpy('delete').and.resolveTo(),
     };
     combat = { ensureActiveSession: jasmine.createSpy('ensureActiveSession').and.returnValue(Promise.resolve('s1')) };
     TestBed.configureTestingModule({
@@ -48,39 +58,52 @@ describe('CombatMapService', () => {
         { provide: RealtimeService, useValue: realtime },
         { provide: StorageService, useValue: storage },
         { provide: CombatService, useValue: combat },
+        { provide: ImageService, useValue: images },
       ],
     });
     service = TestBed.inject(CombatMapService);
   });
 
-  it('reads the running session\'s map with its image and grid', async () => {
+  it('reads size and grid from the linked image', async () => {
     const map = await firstValueFrom(service.getMap());
     expect(map).toEqual({
       id: 'm1',
       // Rendered at its own width: WebP, but the same size
-      imageUrl: 'https://example.com/render/maps/m1/karte-x.png?width=2000',
-      imagePath: 'maps/m1/karte-x.png',
+      imageUrl: 'https://example.com/render/images/img1/combat_map-x.png?width=2000',
+      imagePath: 'images/img1/combat_map-x.png',
       size: { width: 2000, height: 1400 },
       grid: { enabled: true, size: 50, offsetX: 5, offsetY: 7 },
     });
     const call = realtime.watch.calls.argsFor(0);
-    expect(call[3]).toEqual(['combat_sessions']);
+    expect(call[3]).toEqual(['combat_sessions', 'images', 'image_map_settings']);
     const query = { select: jasmine.createSpy('select'), eq: jasmine.createSpy('eq') };
     query.select.and.returnValue(query);
     call[1](query);
+    expect(query.select.calls.mostRecent().args[0]).toContain('map_image:images(');
     expect(query.eq).toHaveBeenCalledWith('combat_sessions.is_active', true);
   });
 
+  it('reads the grid settings when PostgREST returns them as a list', async () => {
+    rows['combat_maps'][0].map_image.image_map_settings = [{ grid_enabled: true, grid_size: 60, grid_offset_x: 0, grid_offset_y: 0 }];
+    expect((await firstValueFrom(service.getMap()))!.grid.size).toBe(60);
+  });
+
   it('serves a map too large for the renderer as stored, instead of failing every load', async () => {
-    rows['combat_maps'][0] = { ...rows['combat_maps'][0], image_width: 6000, image_height: 4000 };
+    rows['combat_maps'][0].map_image = { ...rows['combat_maps'][0].map_image, width: 6000, height: 4000 };
     const map = await firstValueFrom(service.getMap());
-    expect(map!.imageUrl).toBe('https://example.com/object/maps/m1/karte-x.png');
+    expect(map!.imageUrl).toBe('https://example.com/object/images/img1/combat_map-x.png');
     expect(map!.size).toEqual({ width: 6000, height: 4000 });
   });
 
-  it('uses the blank area without an image, and null without a map', async () => {
-    rows['combat_maps'] = [{ id: 'm1', image: null, grid_enabled: false, grid_size: 70, grid_offset_x: 0, grid_offset_y: 0 }];
-    expect((await firstValueFrom(service.getMap()))!.size).toEqual(BLANK_MAP);
+  it('uses the blank area and the map\'s own grid without an image', async () => {
+    rows['combat_maps'] = [{
+      id: 'm1', image_id: null, map_image: null, image: 'maps/m1/old.png', image_width: 10, image_height: 10,
+      grid_enabled: false, grid_size: 70, grid_offset_x: 0, grid_offset_y: 0,
+    }];
+    const map = (await firstValueFrom(service.getMap()))!;
+    expect(map.size).toEqual(BLANK_MAP);
+    expect(map.imageUrl).toBeNull();
+    expect(map.grid.enabled).toBeFalse();
   });
 
   it('is null when no map was set up', async () => {
@@ -118,35 +141,45 @@ describe('CombatMapService', () => {
     expect(maps.update).toHaveBeenCalledWith(jasmine.objectContaining({ grid_size: 500, grid_enabled: false }));
   });
 
+  it('grid edits write image_map_settings when the map has an image', async () => {
+    builders['combat_maps'] = createMockQueryBuilder({ data: { id: 'm1', image_id: 'img1' } });
+    await service.updateGrid({ size: 5000, offsetX: 3 });
+    const settings = builders['image_map_settings'];
+    expect(settings.update).toHaveBeenCalledWith({ grid_size: 500, grid_offset_x: 3 });
+    expect(settings.eq).toHaveBeenCalledWith('image_id', 'img1');
+    expect(builders['combat_maps'].update).not.toHaveBeenCalled();
+  });
+
   it('does nothing without a session (players cannot create one)', async () => {
     combat.ensureActiveSession.and.returnValue(Promise.resolve(null));
     expect(await service.updateGrid({ size: 60 })).toBeFalse();
     expect(api.from).not.toHaveBeenCalled();
   });
 
-  it('uploads into the map folder, records the size and removes the old image', async () => {
-    spyOn(service, 'readImageSize').and.returnValue(Promise.resolve({ width: 3000, height: 2000 }));
+  it('uploading a map creates a combat_map image with default grid and points the map at it', async () => {
     const file = new File(['x'], 'Karte.png', { type: 'image/png' });
     expect(await service.uploadImage(file)).toBeTrue();
-    expect(storage.uploadFile).toHaveBeenCalledWith('Karte.png', file, 'maps/m1');
-    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({
-      image: 'maps/m1/neu-b.png', image_width: 3000, image_height: 2000,
-    }));
-    expect(storage.delete).toHaveBeenCalledWith('maps', 'm1/old-a.png');
+    expect(images.upload).toHaveBeenCalledWith(file, 'combat_map');
+    expect(builders['image_map_settings'].insert).toHaveBeenCalledWith({ image_id: 'img2' });
+    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'img2' }));
   });
 
   it('refuses SVG and other non-raster files', async () => {
     expect(await service.uploadImage(new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' }))).toBeFalse();
-    expect(storage.uploadFile).not.toHaveBeenCalled();
+    expect(images.upload).not.toHaveBeenCalled();
   });
 
-  it('removes the uploaded file again when the row cannot be updated', async () => {
+  it('removes the new image again when the map cannot point at it', async () => {
     spyOn(console, 'error');
-    spyOn(service, 'readImageSize').and.returnValue(Promise.resolve({ width: 10, height: 10 }));
-    builders['combat_maps'] = createMockQueryBuilder({ data: { id: 'm1', image: null } });
-    const update = builders['combat_maps'].update;
-    update.and.callFake(() => createMockQueryBuilder({ error: { message: 'denied' } }));
+    builders['combat_maps'] = createMockQueryBuilder({ data: { id: 'm1', image_id: null } });
+    builders['combat_maps'].update.and.callFake(() => createMockQueryBuilder({ error: { message: 'denied' } }));
     expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }))).toBeFalse();
-    expect(storage.delete).toHaveBeenCalledWith('maps', 'm1/neu-b.png');
+    expect(images.delete).toHaveBeenCalledWith('img2');
+  });
+
+  it('removing the map clears image_id and keeps the image', async () => {
+    expect(await service.removeImage()).toBeTrue();
+    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: null }));
+    expect(images.delete).not.toHaveBeenCalled();
   });
 });
