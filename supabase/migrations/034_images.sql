@@ -578,9 +578,11 @@ COMMENT ON TABLE image_map_settings IS 'The square grid laid over a combat-map i
 -- portrait > banner > location > icon > combat_map). The owner is the
 -- entity's owner; combat sessions have no owner, so a map belongs to a GM.
 -- Display images of people, places and achievements get a copy of their
--- entity's document_access rows, so players see the images they see today;
--- enemy images and maps get none. Scene sharing is renamed to image sharing
--- (same ids). Empty and NULL paths are skipped, and a scene whose upload never
+-- entity's document_access rows, and an entity owner who does not own the
+-- image (a path shared between owners) gets a row too, so players see the
+-- images they see today; enemy images and maps get none. Scene sharing is
+-- renamed to image sharing (same ids). Empty and NULL paths are skipped, and
+-- a scene whose upload never
 -- completed (image = '') is left alone with its sharing.
 --
 -- Idempotent: what already exists (an image by path or scene id, a link, an
@@ -655,13 +657,24 @@ BEGIN
   JOIN images i ON i.id = sp.scene_id
   ON CONFLICT DO NOTHING;
 
-  -- Display images are shared like their entity.
+  -- Display images are shared like their entity. Who sees an entity is its
+  -- document_access rows plus its owner, who has none: when a path is shared
+  -- with an entity of another owner, that owner needs a row of their own.
+  CREATE TEMP TABLE legacy_image_readers ON COMMIT DROP AS
+    SELECT i.id AS image_id, a.user_id
+    FROM pg_temp.legacy_image_refs r
+    JOIN images i ON i.storage_path = r.path
+    JOIN document_access a ON a.entity_type = r.entity_type::TEXT AND a.entity_id = r.entity_id
+    WHERE r.shared
+    UNION
+    SELECT i.id, r.owner_id
+    FROM pg_temp.legacy_image_refs r
+    JOIN images i ON i.storage_path = r.path
+    WHERE r.shared AND r.owner_id IS NOT NULL AND r.owner_id IS DISTINCT FROM i.owner_id;
+
   INSERT INTO document_access (entity_type, entity_id, user_id)
-  SELECT DISTINCT 'image', i.id, a.user_id
-  FROM pg_temp.legacy_image_refs r
-  JOIN images i ON i.storage_path = r.path
-  JOIN document_access a ON a.entity_type = r.entity_type::TEXT AND a.entity_id = r.entity_id
-  WHERE r.shared
+  SELECT 'image', image_id, user_id
+  FROM pg_temp.legacy_image_readers
   ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
 
   -- Scene sharing becomes image sharing.
@@ -726,14 +739,11 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO v_missing
-  FROM pg_temp.legacy_image_refs r
-  JOIN images i ON i.storage_path = r.path
-  JOIN document_access a ON a.entity_type = r.entity_type::TEXT AND a.entity_id = r.entity_id
-  WHERE r.shared
-  AND NOT EXISTS (SELECT 1 FROM document_access x
-                  WHERE x.entity_type = 'image' AND x.entity_id = i.id AND x.user_id = a.user_id);
+  FROM pg_temp.legacy_image_readers x
+  WHERE NOT EXISTS (SELECT 1 FROM document_access a
+                    WHERE a.entity_type = 'image' AND a.entity_id = x.image_id AND a.user_id = x.user_id);
   IF v_missing > 0 THEN
-    RAISE EXCEPTION 'migrate_legacy_images: % entity access rows not carried over to their image', v_missing;
+    RAISE EXCEPTION 'migrate_legacy_images: % entity readers (access rows, other owners) not carried over to their image', v_missing;
   END IF;
 
   SELECT count(*) INTO v_missing
@@ -751,7 +761,7 @@ BEGIN
     RAISE EXCEPTION 'migrate_legacy_images: % combat maps without their image or grid', v_missing;
   END IF;
 
-  DROP TABLE pg_temp.legacy_image_refs;
+  DROP TABLE pg_temp.legacy_image_refs, pg_temp.legacy_image_readers;
 END;
 $$;
 

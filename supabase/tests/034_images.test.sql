@@ -180,6 +180,7 @@ ROLLBACK;
 \set lnull '\'e3420000-0000-4000-8000-000000000009\''
 \set lshared '\'e3420000-0000-4000-8000-00000000000a\''
 \set s1 '\'e3420000-0000-4000-8000-000000000011\''
+\set lach2 '\'e3420000-0000-4000-8000-00000000000b\''
 \echo '034 images: legacy migration'
 BEGIN;
 
@@ -192,7 +193,8 @@ INSERT INTO places (id, name, type, image, owner_id) VALUES
   (:ldocks, 'Docks', 'building', 'places/d/docks.png', :gm),
   (:lshared, 'Katuns Haus', 'building', 'people/k/a.png', :gm);
 INSERT INTO achievements (id, name, icon, unlocked, owner_id) VALUES
-  (:lach, 'Erster Sieg', 'achievements/a/sieg.png', NOW(), :p1);
+  (:lach, 'Erster Sieg', 'achievements/a/sieg.png', NOW(), :p1),
+  (:lach2, 'Auch gesiegt', 'achievements/a/sieg.png', NOW(), :p2);
 INSERT INTO enemies (id, name, image, owner_id) VALUES (:lork, 'Ork', 'enemies/o/ork.png', :gm);
 INSERT INTO combat_sessions (id, name) VALUES (:lsession, 'Kampf am Tor');
 INSERT INTO combat_maps (id, combat_session_id, image, image_width, image_height, grid_size, grid_offset_x)
@@ -247,13 +249,20 @@ SELECT test.eq((SELECT string_agg(l.entity_type || ':' || l.role, ',' ORDER BY l
   FROM image_links l JOIN images i ON i.id = l.image_id WHERE i.storage_path = 'people/k/a.png'),
   'person:portrait,place:cover', 'with a link for each use');
 SELECT test.eq((SELECT count(*) FROM document_access a JOIN images i ON i.id = a.entity_id
-  WHERE a.entity_type = 'image' AND i.storage_path = 'people/k/a.png'), 2::BIGINT, 'shared with the users of both entities');
+  WHERE a.entity_type = 'image' AND i.storage_path = 'people/k/a.png'), 3::BIGINT,
+  'shared with the users of both entities and the place''s owner (p2, p1, gm)');
 
 -- Place and achievement.
 SELECT test.eq((SELECT i.kind::TEXT || '|' || l.role FROM images i JOIN image_links l ON l.image_id = i.id
   WHERE l.entity_id = :ldocks), 'location|cover', 'places.image becomes a location cover');
 SELECT test.eq((SELECT i.kind::TEXT || '|' || l.role || '|' || i.owner_id FROM images i JOIN image_links l ON l.image_id = i.id
   WHERE l.entity_id = :lach), 'icon|icon|' || :p1, 'achievements.icon becomes an icon');
+SELECT test.eq((SELECT count(*) FROM document_access a JOIN images i ON i.id = a.entity_id
+  WHERE a.entity_type = 'image' AND i.storage_path = 'achievements/a/sieg.png' AND a.user_id = :p2), 1::BIGINT,
+  'the owner of a second entity on the same path still sees the image');
+SELECT test.eq((SELECT count(*) FROM document_access a JOIN images i ON i.id = a.entity_id
+  WHERE a.entity_type = 'image' AND i.storage_path = 'achievements/a/sieg.png'), 1::BIGINT,
+  'the image owner gets no access row of their own');
 
 -- Empty and missing paths produce nothing.
 SELECT test.eq((SELECT count(*) FROM image_links WHERE entity_id IN (:lempty, :lnull)), 0::BIGINT, 'empty and NULL paths are skipped');
