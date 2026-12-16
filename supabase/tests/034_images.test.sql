@@ -290,3 +290,99 @@ SELECT test.eq((SELECT count(*) FROM document_access a JOIN combat_maps m ON m.i
 SELECT test.login(:gm);
 SELECT test.denied('SELECT migrate_legacy_images()', 'clients cannot run the migration');
 ROLLBACK;
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- Sharing follows the entity: set_entity_access and copy_entity_access_to_image.
+-- ════════════════════════════════════════════════════════════════════════════
+\set skatun '\'e3430000-0000-4000-8000-000000000001\''
+\set sportrait '\'e3430000-0000-4000-8000-000000000002\''
+\set sbanner '\'e3430000-0000-4000-8000-000000000003\''
+\set sflow '\'e3430000-0000-4000-8000-000000000004\''
+\set snew '\'e3430000-0000-4000-8000-000000000005\''
+\set stheirs '\'e3430000-0000-4000-8000-000000000006\''
+\echo '034 images: sharing follows the entity'
+BEGIN;
+
+SELECT test.login(:gm);
+INSERT INTO people (id, name, owner_id) VALUES (:skatun, 'Katun', :p1);
+INSERT INTO images (id, storage_path, kind) VALUES (:sbanner, 'images/' || :sbanner || '/b.png', 'banner');
+INSERT INTO flows (id, title, date) VALUES (:sflow, 'Abend 1', NOW());
+SELECT test.login(:p1);
+INSERT INTO images (id, storage_path, kind) VALUES (:sportrait, 'images/' || :sportrait || '/k.png', 'portrait');
+INSERT INTO image_links (image_id, entity_type, entity_id, role) VALUES (:sportrait, 'person', :skatun, 'portrait');
+SELECT test.login(:gm);
+INSERT INTO image_links (image_id, entity_type, entity_id, role) VALUES (:sbanner, 'person', :skatun, 'banner');
+
+-- GM shares katun with p2: the portrait and banner follow.
+SELECT test.eq((SELECT set_entity_access('person', :skatun, ARRAY[:p2::UUID])), ARRAY['person', 'image'],
+  'returns the entity types it changed');
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM people WHERE id = :skatun), 1::BIGINT, 'p2 sees katun');
+SELECT test.eq((SELECT count(*) FROM images WHERE id IN (:sportrait, :sbanner)), 2::BIGINT, 'and his portrait and banner');
+
+-- GM unshares him: the display images go too.
+SELECT test.login(:gm);
+SELECT set_entity_access('person', :skatun, ARRAY[]::UUID[]);
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM people WHERE id = :skatun), 0::BIGINT, 'unshared: p2 does not see katun');
+SELECT test.eq((SELECT count(*) FROM images WHERE id IN (:sportrait, :sbanner)), 0::BIGINT, 'nor his display images');
+
+-- Shared again, then the portrait alone unshared.
+SELECT test.login(:gm);
+SELECT set_entity_access('person', :skatun, ARRAY[:p2::UUID]);
+DELETE FROM document_access WHERE entity_type = 'image' AND entity_id = :sportrait AND user_id = :p2;
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM people WHERE id = :skatun), 1::BIGINT, 'p2 still sees katun');
+SELECT test.eq((SELECT count(*) FROM images WHERE id = :sportrait), 0::BIGINT, 'but not the unshared portrait');
+
+-- p1 owns katun and the portrait, not the GM's banner: the banner is left alone.
+SELECT test.login(:p1);
+SELECT test.eq((SELECT set_entity_access('person', :skatun, ARRAY[]::UUID[])), ARRAY['person'],
+  'owner unshares without error, no image changed');
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM people WHERE id = :skatun), 0::BIGINT, 'owner unshared katun');
+SELECT test.eq((SELECT count(*) FROM images WHERE id = :sbanner), 1::BIGINT, 'the GM''s banner stays shared');
+SELECT test.login(:p1);
+SELECT set_entity_access('person', :skatun, ARRAY[:p2::UUID]);
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM images WHERE id = :sportrait), 1::BIGINT, 'owner shares their own portrait along');
+
+-- Types without display images still go through it.
+SELECT test.login(:gm);
+SELECT test.eq((SELECT set_entity_access('flow', :sflow, ARRAY[:p1::UUID, :p2::UUID])), ARRAY['flow'], 'a flow is shared');
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'flow' AND entity_id = :sflow), 2::BIGINT,
+  'with both players');
+SELECT set_entity_access('flow', :sflow, ARRAY[:p1::UUID]);
+SELECT test.eq((SELECT string_agg(user_id::TEXT, ',') FROM document_access WHERE entity_type = 'flow' AND entity_id = :sflow),
+  :p1, 'and replaced');
+
+-- A non-owner cannot share through it.
+SELECT test.login(:p2);
+SELECT test.denied($$SELECT set_entity_access('flow', 'e3430000-0000-4000-8000-000000000004', ARRAY['00000000-0000-4000-8000-00000000000c'::UUID])$$,
+  'p2 cannot share a flow they do not own');
+
+-- copy_entity_access_to_image: a new display image gets the entity's rows.
+SELECT test.login(:gm);
+SELECT set_entity_access('person', :skatun, ARRAY[:p2::UUID, :gm::UUID]);
+SELECT test.login(:p1);
+INSERT INTO images (id, storage_path, kind) VALUES (:snew, 'images/' || :snew || '/n.png', 'portrait');
+SELECT copy_entity_access_to_image('person', :skatun, :snew);
+SELECT test.eq((SELECT string_agg(user_id::TEXT, ',' ORDER BY user_id) FROM document_access WHERE entity_type = 'image' AND entity_id = :snew),
+  (SELECT string_agg(user_id::TEXT, ',' ORDER BY user_id) FROM document_access WHERE entity_type = 'person' AND entity_id = :skatun),
+  'copies exactly the entity''s rows');
+SELECT copy_entity_access_to_image('person', :skatun, :snew);
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = :snew), 2::BIGINT, 'copying twice adds nothing');
+SELECT test.login(:gm);
+INSERT INTO images (id, storage_path, kind) VALUES (:stheirs, 'images/' || :stheirs || '/t.png', 'portrait');
+SELECT test.login(:p1);
+SELECT copy_entity_access_to_image('person', :skatun, :stheirs);
+SELECT test.login(:gm);
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = :stheirs), 0::BIGINT,
+  'nothing is copied onto an image the caller may not share');
+
+-- Signed out: neither function runs.
+SELECT test.login(NULL);
+SELECT test.denied($$SELECT set_entity_access('flow', 'e3430000-0000-4000-8000-000000000004', ARRAY[]::UUID[])$$, 'anon cannot set access');
+SELECT test.denied($$SELECT copy_entity_access_to_image('person', 'e3430000-0000-4000-8000-000000000001', 'e3430000-0000-4000-8000-000000000005')$$,
+  'anon cannot copy access');
+ROLLBACK;

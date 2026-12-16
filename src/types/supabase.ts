@@ -2157,6 +2157,10 @@ export type Database = {
         Returns: number
       }
       combat_roll_rule_valid: { Args: { rule: Json }; Returns: boolean }
+      copy_entity_access_to_image: {
+        Args: { p_entity_id: string; p_entity_type: string; p_image_id: string }
+        Returns: undefined
+      }
       create_person_with_stats: {
         Args: {
           p_attributes?: Json
@@ -2246,6 +2250,7 @@ export type Database = {
           entity_type: string
         }[]
       }
+      migrate_legacy_images: { Args: never; Returns: undefined }
       publish_draft: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
@@ -2258,6 +2263,14 @@ export type Database = {
           p_requirements?: Json
         }
         Returns: string
+      }
+      set_entity_access: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_user_ids: string[]
+        }
+        Returns: string[]
       }
       start_beat_session: {
         Args: { p_flow_id: string; p_interval_minutes?: number }

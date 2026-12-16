@@ -440,6 +440,102 @@ BEGIN
 END;
 $$;
 
+-- Sharing follows the entity. Replaces an entity's document_access rows with
+-- p_user_ids and applies the same grants and revokes to its display images
+-- (portrait, banner, cover, icon) that the caller may share: GM, or the
+-- image's owner. Other display images are skipped, never an error. An image
+-- gets every granted user (also one missing from an earlier share) and loses
+-- only the revoked ones, so a display image unshared on its own stays so
+-- until its entity is shared with that user again.
+--
+-- SECURITY INVOKER: the document_access policies decide, as for the old
+-- client-side delete and insert. entity_type is compared as text, so types
+-- without display images (flow, project, inventory, ...) work the same.
+-- The caller filters GMs and the owner out of p_user_ids; this stores what
+-- it is given. Returns the entity types whose rows changed, to broadcast.
+CREATE FUNCTION set_entity_access(p_entity_type TEXT, p_entity_id UUID, p_user_ids UUID[])
+RETURNS TEXT[]
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_users   UUID[] := COALESCE(p_user_ids, '{}');
+  v_revoked UUID[];
+  v_images  UUID[];
+  v_changed BIGINT := 0;
+  v_rows    BIGINT;
+BEGIN
+  WITH revoked AS (
+    DELETE FROM document_access
+    WHERE entity_type = p_entity_type
+    AND entity_id = p_entity_id
+    AND user_id <> ALL (v_users)
+    RETURNING user_id
+  )
+  SELECT COALESCE(array_agg(user_id), '{}') INTO v_revoked FROM revoked;
+
+  INSERT INTO document_access (entity_type, entity_id, user_id)
+  SELECT DISTINCT p_entity_type, p_entity_id, u FROM unnest(v_users) AS u
+  ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+
+  SELECT COALESCE(array_agg(DISTINCT l.image_id), '{}') INTO v_images
+  FROM image_links l
+  WHERE l.entity_type::TEXT = p_entity_type
+  AND l.entity_id = p_entity_id
+  AND l.role IN ('portrait', 'banner', 'cover', 'icon')
+  AND (is_gm() OR is_entity_owner('image', l.image_id));
+
+  IF cardinality(v_images) > 0 THEN
+    DELETE FROM document_access
+    WHERE entity_type = 'image'
+    AND entity_id = ANY (v_images)
+    AND user_id = ANY (v_revoked);
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    v_changed := v_rows;
+
+    INSERT INTO document_access (entity_type, entity_id, user_id)
+    SELECT DISTINCT 'image', i, u FROM unnest(v_images) AS i CROSS JOIN unnest(v_users) AS u
+    ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    v_changed := v_changed + v_rows;
+  END IF;
+
+  IF v_changed > 0 THEN
+    RETURN ARRAY[p_entity_type, 'image'];
+  END IF;
+  RETURN ARRAY[p_entity_type];
+END;
+$$;
+
+-- Setting a display image copies the entity's current access onto it, where
+-- the caller may share the image (GM or its owner); otherwise nothing.
+-- Adds only: users the image was already shared with keep it.
+CREATE FUNCTION copy_entity_access_to_image(p_entity_type TEXT, p_entity_id UUID, p_image_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT (is_gm() OR is_entity_owner('image', p_image_id)) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO document_access (entity_type, entity_id, user_id)
+  SELECT 'image', p_image_id, a.user_id
+  FROM document_access a
+  WHERE a.entity_type = p_entity_type
+  AND a.entity_id = p_entity_id
+  ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION set_entity_access(TEXT, UUID, UUID[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION copy_entity_access_to_image(TEXT, UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION set_entity_access(TEXT, UUID, UUID[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION copy_entity_access_to_image(TEXT, UUID, UUID) TO authenticated;
+
 -- ============================================================================
 -- MENTIONS FROM images.caption
 -- ============================================================================
