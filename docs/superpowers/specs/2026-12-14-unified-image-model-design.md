@@ -18,8 +18,9 @@ the Velkaran docks?".
 - One `images` row for every uploaded image, whatever it is used for.
 - One link table that tags an image with any entity and marks display roles
   (portrait, banner, cover, icon, map).
-- Players see what they see today: display images through their entity,
-  scenes through `document_access`, nothing else.
+- Players see what they see today. Every image, scene or portrait alike, is
+  shared through `document_access` like any other entity, so a portrait can
+  be hidden from players who see its person.
 - Every existing image migrated with its tags; every existing view shows the
   same images as before.
 - Combat map grids belong to the map image, so #101 can reuse a map.
@@ -119,11 +120,29 @@ through `document_access`.
 
 ### Access (RLS)
 
-`images` SELECT: owner, GM, assistant, a `document_access` row with
-`entity_type = 'image'`, **or** a link with role `portrait`, `banner`,
-`cover`, `icon` to an entity the user can read. `depicts` and `map` grant
-nothing. New uploads have no access rows, so players don't see them until
-shared — as scenes work today.
+`images` SELECT: owner, GM, assistant, or a `document_access` row with
+`entity_type = 'image'` — the scene rule of migration 010, unchanged. No link
+grants access, whatever its role. New uploads have no access rows, so players
+don't see them until shared.
+
+*Decided with the user (replacing an earlier draft where display links
+granted access through their entity):* access is managed per image, so a
+portrait or cover can be hidden while its person or place is visible. This
+also removes the policy cycle between `images` and `image_links`. To keep
+display images from drifting away from their entity:
+
+- **Sharing follows the entity.** When the access of a person, place, quest,
+  note or achievement changes (`EditAccessComponent`), the same grant or
+  revoke is applied to its display images (`portrait`, `banner`, `cover`,
+  `icon`) that the user may share. Afterwards a display image can still be
+  unshared on its own.
+- **Setting a display image copies the entity's current access** onto the
+  image, where the user may share it.
+- Where the user may not share the image (someone else's), nothing is copied;
+  viewers without access to the image see the placeholder.
+- Whether this lives in the app or in a database function is left to the
+  builder; a single function that changes entity and display-image access in
+  one transaction is preferred.
 
 **Combat maps** (*my call*, to keep "players see what they see today"): an
 image referenced by any `combat_maps.image_id` is readable by every signed-in
@@ -137,12 +156,10 @@ So a player never sees a tag to a hidden entity, and enemy links stay
 GM-only through `enemies` RLS.
 
 "Entity readable" is one helper, `entity_visible(type, id)`, that runs
-`EXISTS (SELECT 1 FROM <table> WHERE id = …)` under the caller's RLS. The two
-policies reference each other's table, which Postgres rejects as infinite
-recursion; the builder breaks the cycle with a SECURITY DEFINER helper on one
-side (e.g. "has a display link to a visible entity", reading `image_links`
-without RLS but calling `entity_visible` as the user via `auth.uid()`-aware
-checks) and covers it with tests.
+`EXISTS (SELECT 1 FROM <table> WHERE id = …)` under the caller's RLS
+(SECURITY INVOKER). `images` policies don't reference `image_links`, so there
+is no policy cycle — except through the combat-map rule above, which reads
+`combat_maps`, not `image_links`.
 
 Writes:
 
@@ -151,10 +168,8 @@ Writes:
   caller (as `scene_people` today).
 - Display roles and `map`: whoever may update the entity — the same rule as
   that table's update policy (owner or GM for people, places, quests, notes,
-  achievements; GM for enemies and historic events) — **and** owns the image
-  or is a GM (*my call*). A display link grants read access, so without this
-  a player could widen the audience of an image shared only with them, or
-  expose an unshared one by its id.
+  achievements; GM for enemies and historic events) — **and** can read the
+  image. A link grants no access, so it can't widen an image's audience.
 - `image_map_settings`: GM only (combat maps are GM-written today).
 - Assistant: read policies on all three tables, no writes. `COMMENT`s on the
   tables and on `kind` / `role`.
@@ -176,7 +191,12 @@ policy lets the image's owner (or a GM) write in that folder, written with
 | `combat_maps.image` | `combat_map`, width/height copied | none; `image_map_settings` from its grid; `combat_maps.image_id` set |
 
 - `document_access` rows with `entity_type = 'scene'` become `'image'` (ids
-  are kept, so nothing else changes). Display images need no access rows.
+  are kept, so nothing else changes).
+- Every migrated display image (portrait, banner, place cover, achievement
+  icon) gets a copy of its entity's `document_access` rows, so players see
+  exactly the images they see today. Enemy images and combat maps get none
+  (GM-only and the combat-map rule respectively). Count checks cover these
+  rows too.
 - One image row per distinct storage path; a path used twice gets two links.
 - Owner of a migrated image: the scene's owner for scenes, the entity's owner
   otherwise (`auth.uid()` is NULL in psql). Combat maps: the session's owner,
@@ -204,9 +224,8 @@ downloads each image without `width`, fills `width`, `height`, `mime`,
   columns to it; `image_links` goes into their `triggerTables`.
 - **Upload flows** (`EditImageComponent`, the cropper) keep their look; they
   now create an image with the right kind and link it with the right role.
-  Uploading a file whose sha256 matches an image the user may link (their own,
-  or any for a GM) offers that image instead; otherwise the upload goes ahead
-  as a new image.
+  Uploading a file whose sha256 matches an image the user can see offers that
+  image instead.
 - **Removing a display image unlinks it; the image stays** (*my call*): with a
   gallery coming, it remains findable and reusable. Deleting an image is a
   separate action that names where it is used and asks first.
@@ -228,11 +247,13 @@ answer "which scenes show Tau?".
 ### Tests
 
 - `supabase/tests/images.test.sql`: player can't read an unshared image;
-  shared via `document_access` can; portrait of a readable person is readable
-  without access rows, of an unreadable one is not; `depicts` grants nothing;
-  links to hidden entities are invisible; enemy links GM-only; uniqueness of
-  display roles; entity delete removes links, keeps image; player can't set
-  the portrait of someone else's person.
+  shared via `document_access` can; the portrait of a readable person is
+  hidden without its own access row (no link grants access); a fight's map
+  is readable by every signed-in user; links to hidden entities are
+  invisible; enemy links GM-only; uniqueness of display roles; entity delete
+  removes links, keeps image; player can't set the portrait of someone else's
+  person, nor link an image they can't read; changing an entity's access
+  carries over to its display images.
 - A migration test: fixtures with old columns filled, counts and links after 034.
 - Specs for `ImageService` and the switched services; existing specs updated.
 
@@ -244,7 +265,7 @@ image; run `images:backfill` dry run, then `--apply`. Record in
 
 ## Left to the builder
 
-- Exact SQL shape of the recursion break and of `entity_visible`.
+- Exact SQL shape of `entity_visible` and of the access carry-over.
 - View vs. per-type query details for display images, as long as list views
   make one extra query, not one per row.
 - Component structure of the scene editor rewrite.
