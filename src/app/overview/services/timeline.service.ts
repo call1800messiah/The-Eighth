@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, mergeMap, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, switchMap } from 'rxjs';
 import { debounceTime, map, tap } from 'rxjs/operators';
 
 import type { Timeline } from '../models/timeline';
@@ -38,7 +38,9 @@ export class TimelineService {
       this.timelineTotal[timelineId] = 0;
       this.timelineEvents[timelineId] = this.timelineLimit[timelineId].pipe(
         debounceTime(300),
-        mergeMap((limit) => this.realtime.watch<any>(
+        // switchMap: a larger page replaces the smaller one. Keeping both open
+        // (mergeMap) left a channel per page and let a stale page shrink the list.
+        switchMap((limit) => this.realtime.watch<any>(
           'historic_events',
           query => query
             .select('*')

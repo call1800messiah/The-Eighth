@@ -10,6 +10,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
 import { EnemySchemaService } from '../../core/services/enemy-schema.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
+import type { DisplayImages } from '../../core/models/image';
 import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service';
 import { UtilService } from '../../core/services/util.service';
 import { RulesService } from '../../rules/services/rules.service';
@@ -37,6 +39,7 @@ export class EnemyService {
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private data = inject(DataService);
+  private displayImages = inject(DisplayImageService);
   private realtime = inject(RealtimeService);
   private rules = inject(RulesService);
   private schemas = inject(EnemySchemaService);
@@ -52,8 +55,9 @@ export class EnemyService {
       return combineLatest([
         this.schema$.pipe(filter((schema): schema is EnemySchema | null => typeof schema !== 'string')),
         this.realtime.watch<any>(EnemyService.collection),
+        this.displayImages.watch('enemy'),
       ]).pipe(
-        map(([schema, rows]) => this.transform(schema ?? NO_FIELDS, rows)),
+        map(([schema, rows, displayImages]) => this.transform(schema ?? NO_FIELDS, rows, displayImages)),
         catchError(error => {
           console.error(error);
           return of('error' as const);
@@ -188,20 +192,24 @@ export class EnemyService {
   }
 
 
-  private transform(schema: EnemySchema, rows: any[]): Enemy[] {
-    const enemies: Enemy[] = rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      category: row.category ?? null,
-      image: row.image ? this.storage.getImageURL(row.image, IMAGE_WIDTH.large) : null,
-      parentId: row.parent_id ?? null,
-      ownStats: row.stats ?? {},
-      stats: row.stats ?? {},
-      differs: [],
-      status: row.status ?? 'published',
-      owner: row.owner_id ?? null,
-      variants: [],
-    }));
+  private transform(schema: EnemySchema, rows: any[], displayImages: Map<string, DisplayImages>): Enemy[] {
+    const enemies: Enemy[] = rows.map((row) => {
+      const cover = displayImages.get(row.id)?.cover;
+      return {
+        id: row.id,
+        name: row.name,
+        category: row.category ?? null,
+        image: cover ? this.storage.getImageURL(cover.path, IMAGE_WIDTH.large) : null,
+        ...(cover && { imageId: cover.imageId }),
+        parentId: row.parent_id ?? null,
+        ownStats: row.stats ?? {},
+        stats: row.stats ?? {},
+        differs: [],
+        status: row.status ?? 'published',
+        owner: row.owner_id ?? null,
+        variants: [],
+      };
+    });
 
     const byId = new Map(enemies.map((enemy) => [enemy.id, enemy]));
     for (const enemy of enemies) {

@@ -4,18 +4,21 @@ import { PlaceService } from './place.service';
 import { DataService } from '../../core/services/data.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { StorageService } from '../../core/services/storage.service';
-import { createMockDataService, createMockRealtimeService, createMockStorageService } from '../../testing/supabase-test-helpers';
+import { DisplayImageService } from '../../core/services/display-image.service';
+import { createMockDataService, createMockDisplayImageService, createMockRealtimeService, createMockStorageService } from '../../testing/supabase-test-helpers';
 
 describe('PlaceService', () => {
   let service: PlaceService;
   let mockData: ReturnType<typeof createMockDataService>;
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
   let mockStorage: ReturnType<typeof createMockStorageService>;
+  let mockDisplayImages: ReturnType<typeof createMockDisplayImageService>;
 
   beforeEach(() => {
     mockData = createMockDataService();
     mockRealtime = createMockRealtimeService();
     mockStorage = createMockStorageService();
+    mockDisplayImages = createMockDisplayImageService();
 
     TestBed.configureTestingModule({
       providers: [
@@ -23,6 +26,7 @@ describe('PlaceService', () => {
         { provide: DataService, useValue: mockData },
         { provide: RealtimeService, useValue: mockRealtime },
         { provide: StorageService, useValue: mockStorage },
+        { provide: DisplayImageService, useValue: mockDisplayImages },
       ],
     });
     service = TestBed.inject(PlaceService);
@@ -90,16 +94,35 @@ describe('PlaceService', () => {
       ]);
     });
 
-    it('should resolve image URL when image path is set', (done) => {
+    it('takes the cover from display images, not the image column', (done) => {
       service.getPlaces().subscribe(places => {
         if (places.length === 0) return;
-        expect(places[0].image).toBe('https://example.com/render/places/gareth.jpg?width=1600');
+        expect(places[0].image).toBe('https://example.com/render/images/x/a.png?width=1600');
+        expect(places[0].imageId).toBe('img1');
+        expect(mockStorage.getImageURL).not.toHaveBeenCalledWith('old.png', jasmine.anything());
+        done();
+      });
+
+      mockDisplayImages.emit('place', new Map([['p1', {
+        cover: { imageId: 'img1', path: 'images/x/a.png', width: 10, height: 10 },
+      }]]));
+      mockRealtime.emitRows('places', [{
+        id: 'p1', name: 'Gareth', type: 'city', inhabitants: 0,
+        owner_id: 'u1', parent_id: null, image: 'old.png',
+      }]);
+    });
+
+    it('renders a place whose cover is not visible', (done) => {
+      service.getPlaces().subscribe(places => {
+        if (places.length === 0) return;
+        expect(places[0].image).toBeNull();
+        expect(places[0].imageId).toBeUndefined();
         done();
       });
 
       mockRealtime.emitRows('places', [{
         id: 'p1', name: 'Gareth', type: 'city', inhabitants: 0,
-        owner_id: 'u1', parent_id: null, image: 'places/gareth.jpg',
+        owner_id: 'u1', parent_id: null, image: 'old.png',
       }]);
     });
 

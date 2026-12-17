@@ -57,29 +57,28 @@ export class EditAccessComponent implements OnInit, PopoverChild {
 
 
   async save() {
-    // Delete all existing access entries for this document
-    await this.api.from('document_access' as any)
-      .delete()
-      .eq('entity_type', getEntityType(this.props.collection))
-      .eq('entity_id', this.props.documentId);
-
-    // Insert new access entries (exclude GMs - they have access via RLS)
+    // GMs and the owner have access through RLS, not through document_access.
     const gmIds = new Set(this.users.filter(u => u.isGM).map(u => u.id));
     const selectedUserIds = Object.entries(this.selected)
       .filter(([id, selected]) => selected && !gmIds.has(id) && id !== this.props.ownerId)
       .map(([id]) => id);
 
-    if (selectedUserIds.length > 0) {
-      const rows = selectedUserIds.map(userId => ({
-        entity_type: getEntityType(this.props.collection),
-        entity_id: this.props.documentId,
-        user_id: userId,
-      }));
-      await this.api.from('document_access' as any).insert(rows);
+    // One transaction: the entity's sharing, and the same grants and revokes
+    // on the display images the user may share.
+    const { data, error } = await this.api.rpc('set_entity_access', {
+      p_entity_type: getEntityType(this.props.collection),
+      p_entity_id: this.props.documentId,
+      p_user_ids: selectedUserIds,
+    });
+    if (error) {
+      console.error('Saving access failed', error);
+      return;
     }
 
     // Broadcast so other clients (including users who lost access) re-fetch
-    this.realtime.broadcastAccessChange(getEntityType(this.props.collection));
+    for (const entityType of data ?? []) {
+      this.realtime.broadcastAccessChange(entityType);
+    }
 
     this.dismissPopover.emit(true);
   }

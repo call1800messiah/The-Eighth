@@ -9,10 +9,12 @@ import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/services/data.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { StorageService } from '../../core/services/storage.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
 import { RulesService } from '../../rules/services/rules.service';
 import {
   createMockApiService,
   createMockDataService,
+  createMockDisplayImageService,
   createMockQueryBuilder,
   createMockRealtimeService,
   createMockStorageService,
@@ -24,6 +26,7 @@ describe('EnemyService', () => {
   let api: ReturnType<typeof createMockApiService>;
   let data: ReturnType<typeof createMockDataService>;
   let realtime: ReturnType<typeof createMockRealtimeService>;
+  let displayImages: ReturnType<typeof createMockDisplayImageService>;
   let user$: BehaviorSubject<{ id: string; isGM: boolean } | null>;
 
   const krieger = {
@@ -42,6 +45,7 @@ describe('EnemyService', () => {
     }));
     data = createMockDataService();
     realtime = createMockRealtimeService();
+    displayImages = createMockDisplayImageService();
     user$ = new BehaviorSubject({ id: 'gm', isGM: true });
     TestBed.configureTestingModule({
       providers: [
@@ -51,6 +55,7 @@ describe('EnemyService', () => {
         { provide: DataService, useValue: data },
         { provide: RealtimeService, useValue: realtime },
         { provide: StorageService, useValue: createMockStorageService() },
+        { provide: DisplayImageService, useValue: displayImages },
         { provide: RulesService, useValue: {
           getDynamicRules: () => of([
             { id: 'r1', name: 'Wuchtschlag', type: 'feat' },
@@ -67,6 +72,27 @@ describe('EnemyService', () => {
     realtime.emitRows('enemies', [schamane, krieger]);
     return result;
   }
+
+  it('takes the cover from display images, not the image column', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    displayImages.emit('enemy', new Map([['krieger', {
+      cover: { imageId: 'img1', path: 'images/x/k.png', width: 10, height: 10 },
+    }]]));
+    const result = firstValueFrom(service.getEnemies().pipe(filter(l => l.length > 0)));
+    realtime.emitRows('enemies', [{ ...krieger, image: 'old.png' }]);
+    const enemy = (await result).find(e => e.id === 'krieger')!;
+    expect(enemy.image).toBe('https://example.com/render/images/x/k.png?width=1600');
+    expect(enemy.imageId).toBe('img1');
+  });
+
+  it('renders an enemy without a cover', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    const result = firstValueFrom(service.getEnemies().pipe(filter(l => l.length > 0)));
+    realtime.emitRows('enemies', [{ ...krieger, image: 'old.png' }]);
+    const enemy = (await result).find(e => e.id === 'krieger')!;
+    expect(enemy.image).toBeNull();
+    expect(enemy.imageId).toBeUndefined();
+  });
 
   it('clears rows on logout and role loss and refetches only for a GM', async () => {
     setUp([{ enemy_schema: dsa4 }]);

@@ -203,6 +203,32 @@ export class StorageService {
   }
 
 
+  /**
+   * Uploads to exactly `path` (no renaming, no ref update). For callers that
+   * have already recorded the path, such as images, whose row must exist
+   * before the file does.
+   */
+  async uploadTo(path: string, file: File | Blob): Promise<void> {
+    const { error } = await this.api.storage.from(this.bucket).upload(path, file, {
+      cacheControl: '259200',
+    });
+    if (error) {
+      console.error('Storage upload error:', error);
+      throw error;
+    }
+  }
+
+
+  /** Removes the file at a stored path. */
+  async removePath(path: string): Promise<void> {
+    const { error } = await this.api.storage.from(this.bucket).remove([path]);
+    if (error) {
+      console.error('Storage delete error:', error);
+      throw error;
+    }
+  }
+
+
   private async getRefPath(updateRef: FileUpdateRef): Promise<string | null> {
     const { data } = await this.api.from(updateRef.collection as any)
       .select(updateRef.attribute)
@@ -212,7 +238,7 @@ export class StorageService {
   }
 
 
-  private static uniqueName(name: string): string {
+  static uniqueName(name: string): string {
     const dot = name.lastIndexOf('.');
     return dot > 0
       ? `${name.slice(0, dot)}-${ConfigService.nanoid()}${name.slice(dot)}`

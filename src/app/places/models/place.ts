@@ -6,6 +6,8 @@ export interface Place extends AccessControlledItem {
   status?: 'draft' | 'published';
   /** Rendered URL of the image, large size. */
   image: string;
+  /** Image id of the cover, when one is visible to the viewer. */
+  imageId?: string;
   inhabitants?: string;
   name: string;
   parent?: {

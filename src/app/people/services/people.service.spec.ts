@@ -8,9 +8,11 @@ import { PlaceService } from '../../places/services/place.service';
 import { RulesService } from '../../rules/services/rules.service';
 import { StorageService } from '../../core/services/storage.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
 import {
   createMockApiService,
   createMockDataService,
+  createMockDisplayImageService,
   createMockQueryBuilder,
   createMockRealtimeService,
   createMockStorageService,
@@ -22,6 +24,7 @@ describe('PeopleService', () => {
   let mockData: ReturnType<typeof createMockDataService>;
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
   let mockStorage: ReturnType<typeof createMockStorageService>;
+  let mockDisplayImages: ReturnType<typeof createMockDisplayImageService>;
   let mockPlaces: any;
   let mockRules: any;
   let places$: BehaviorSubject<any[]>;
@@ -47,6 +50,7 @@ describe('PeopleService', () => {
     mockData = createMockDataService();
     mockRealtime = createMockRealtimeService();
     mockStorage = createMockStorageService();
+    mockDisplayImages = createMockDisplayImageService();
     places$ = new BehaviorSubject(mockPlacesList);
     rules$ = new BehaviorSubject(mockRulesList);
     mockPlaces = {
@@ -68,6 +72,7 @@ describe('PeopleService', () => {
         { provide: RulesService, useValue: mockRules },
         { provide: StorageService, useValue: mockStorage },
         { provide: RealtimeService, useValue: mockRealtime },
+        { provide: DisplayImageService, useValue: mockDisplayImages },
       ],
     });
     service = TestBed.inject(PeopleService);
@@ -340,16 +345,50 @@ describe('PeopleService', () => {
       emitPeople([basePerson({ location_id: 'loc1' })]);
     });
 
-    it('should resolve portrait and banner as rendered image URLs', (done) => {
+    it('takes the portrait from display images, not the image column', (done) => {
       service.getPeople().subscribe(people => {
         if (people.length === 0) return;
-        expect(people[0].image).toBe('https://example.com/render/images/alice.jpg?width=1600');
-        expect(people[0].imageThumb).toBe('https://example.com/render/images/alice.jpg?width=400');
-        expect(people[0].banner).toBe('https://example.com/render/images/banner.png?width=400');
+        expect(mockStorage.getImageURL).toHaveBeenCalledWith('images/x/a.png', 1600);
+        expect(mockStorage.getImageURL).not.toHaveBeenCalledWith('old.png', jasmine.anything());
+        expect(people[0].image).toBe('https://example.com/render/images/x/a.png?width=1600');
+        expect(people[0].imageThumb).toBe('https://example.com/render/images/x/a.png?width=400');
+        expect(people[0].imageId).toBe('img1');
+        expect(people[0].banner).toBe('https://example.com/render/images/x/b.png?width=400');
+        expect(people[0].bannerId).toBe('img2');
         done();
       });
 
-      emitPeople([basePerson({ image: 'images/alice.jpg', banner: 'images/banner.png' })]);
+      mockDisplayImages.emit('person', new Map([['per1', {
+        portrait: { imageId: 'img1', path: 'images/x/a.png', width: 10, height: 10 },
+        banner: { imageId: 'img2', path: 'images/x/b.png', width: 10, height: 10 },
+      }]]));
+      emitPeople([basePerson({ image: 'old.png', banner: 'old-banner.png' })]);
+    });
+
+    it('renders a person whose portrait is not visible', (done) => {
+      service.getPeople().subscribe(people => {
+        if (people.length === 0) return;
+        expect(people[0].image).toBeNull();
+        expect(people[0].imageId).toBeUndefined();
+        expect(people[0].banner).toBeNull();
+        done();
+      });
+
+      emitPeople([basePerson({ image: 'old.png', banner: 'old-banner.png' })]);
+    });
+
+    it('updates when a portrait changes without a people change', () => {
+      const seen: (string | null)[] = [];
+      service.getPeople().subscribe(people => {
+        if (people.length) seen.push(people[0].imageId ?? null);
+      });
+
+      emitPeople([basePerson()]);
+      mockDisplayImages.emit('person', new Map([['per1', {
+        portrait: { imageId: 'img9', path: 'images/y/a.png', width: 1, height: 1 },
+      }]]));
+
+      expect(seen).toEqual([null, 'img9']);
     });
 
     it('should sort people by name', (done) => {

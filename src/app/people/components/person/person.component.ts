@@ -7,7 +7,8 @@ import { switchMap } from 'rxjs/operators';
 import type { AuthUser } from '../../../auth/models/auth-user';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
-import type { EditSceneProps, Person, Scene } from '../../models';
+import type { EditSceneProps, Person } from '../../models';
+import type { TaggedImage } from '../../../core/models/image';
 import type {
   EditAccessProps,
   EditAttributeProps,
@@ -21,7 +22,6 @@ import { PopoverService } from '../../../core/services/popover.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { DataService } from '../../../core/services/data.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
-import { UtilService } from '../../../core/services/util.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import { EditInfoComponent } from '../../../shared/components/edit-info/edit-info.component';
 import { EditAttributeComponent } from '../../../shared/components/edit-attribute/edit-attribute.component';
@@ -32,7 +32,7 @@ import { EditAccessComponent } from '../../../shared/components/edit-access/edit
 import { EditTagsComponent } from '../../../shared/components/edit-tags/edit-tags.component';
 import type { EditTagsProps } from '../../../shared/models/edit-tags-props';
 import { EditCapabilityComponent } from '../edit-capability/edit-capability.component';
-import { SceneService } from '../../services/scene.service';
+import { ImageService } from '../../../core/services/image.service';
 import { EditSceneComponent } from '../edit-scene/edit-scene.component';
 
 
@@ -48,12 +48,11 @@ export class PersonComponent implements OnInit, OnDestroy {
   private achievementService = inject(AchievementService);
   private auth = inject(AuthService);
   private data = inject(DataService);
+  private images = inject(ImageService);
   private navigation = inject(NavigationService);
   private peopleService = inject(PeopleService);
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
-  private sceneService = inject(SceneService);
-  private util = inject(UtilService);
 
   @Input() entityId?: string; // Optional input for embedded usage
   achievements$: Observable<Achievement[]> | null = null;
@@ -110,7 +109,7 @@ export class PersonComponent implements OnInit, OnDestroy {
   person: Person;
   person$: Observable<Person>;
   relativeTypes = PeopleService.relativeTypes;
-  scenes$: Observable<Scene[]>;
+  scenes$: Observable<TaggedImage[]>;
   user: AuthUser;
   private personSub: Subscription;
 
@@ -136,7 +135,7 @@ export class PersonComponent implements OnInit, OnDestroy {
           this.navigation.setPageLabel(this.isOwnerOrCan('viewName') ? person.name : person.name.split(' ')[0], '/people');
         }
         this.infos$ = this.data.getInfos(this.person.id, PeopleService.collection);
-        this.scenes$ = this.sceneService.getScenesForPerson(this.person.id);
+        this.scenes$ = this.images.watchTagged('person', this.person.id, 'scene');
         this.achievements$ = person.pc
           ? this.achievementService.getAchievementsForPerson(this.person.id)
           : null;
@@ -213,30 +212,20 @@ export class PersonComponent implements OnInit, OnDestroy {
 
   private editBanner() {
     this.popover.showPopover<EditImageProps>('Banner ändern', EditImageComponent, {
-      bucket: 'banners',
+      target: { entityType: 'person', entityId: this.person.id, role: 'banner', kind: 'banner' },
       cropperSettings: ConfigService.imageSettings.banner,
-      imageName: this.util.slugify(this.person.name),
-      imageUrl: this.person.banner,
-      updateRef: {
-        attribute: 'banner',
-        collection: PeopleService.collection,
-        id: this.person.id,
-      },
+      imageUrl: this.person.banner ?? undefined,
+      imageId: this.person.bannerId,
     });
   }
 
 
   private editImage() {
-    this.popover.showPopover('Bild ändern', EditImageComponent, {
-      bucket: PeopleService.collection,
+    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
+      target: { entityType: 'person', entityId: this.person.id, role: 'portrait', kind: 'portrait' },
       cropperSettings: ConfigService.imageSettings.person,
-      imageName: this.util.slugify(this.person.name),
-      imageUrl: this.person.image,
-      updateRef: {
-        attribute: 'image',
-        collection: PeopleService.collection,
-        id: this.person.id
-      },
+      imageUrl: this.person.image ?? undefined,
+      imageId: this.person.imageId,
     });
   }
 

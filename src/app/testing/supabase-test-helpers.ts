@@ -47,6 +47,7 @@ export function createMockQueryBuilder(overrides?: {
     order: jasmine.createSpy('order').and.callFake(() => builder),
     limit: jasmine.createSpy('limit').and.callFake(() => builder),
     single: jasmine.createSpy('single').and.callFake(() => builder),
+    maybeSingle: jasmine.createSpy('maybeSingle').and.callFake(() => builder),
     // PromiseLike support
     then: jasmine.createSpy('then').and.callFake((resolve: any) => {
       return Promise.resolve(result).then(resolve);
@@ -146,6 +147,23 @@ export function createMockApiService() {
       }),
     },
     _queryBuilder: queryBuilder,
+  };
+}
+
+
+/**
+ * Creates a mock DisplayImageService. Every entity type starts with an empty
+ * map, so lists that combine with it emit as soon as their own rows arrive;
+ * `emit(type, map)` pushes display images for that type.
+ */
+export function createMockDisplayImageService() {
+  const subjects: Record<string, BehaviorSubject<Map<string, any>>> = {};
+  const subject = (type: string) => subjects[type] ??= new BehaviorSubject(new Map());
+  return {
+    watch: jasmine.createSpy('watch').and.callFake((type: string) => subject(type).asObservable()),
+    emit(type: string, images: Map<string, any>) {
+      subject(type).next(images);
+    },
   };
 }
 

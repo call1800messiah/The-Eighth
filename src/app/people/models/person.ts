@@ -19,6 +19,8 @@ export interface Person extends AccessControlledItem {
   attributes?: Attribute[];
   /** Rendered URL of the banner, thumb size. */
   banner: string;
+  /** Image id of the banner, when one is visible to the viewer. */
+  bannerId?: string;
   birth: InGameDate | null;
   /** Text from before structured dates (e.g. '9. Rondra 1011'); shown only while `birth` is empty. */
   birthLegacy: string | null;
@@ -39,6 +41,8 @@ export interface Person extends AccessControlledItem {
    * `image` (PeopleService.transform).
    */
   imageThumb?: string;
+  /** Image id of the portrait, when one is visible to the viewer. */
+  imageId?: string;
   liturgys?: Liturgy[];
   location?: Location;
   name: string;

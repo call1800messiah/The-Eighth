@@ -3,19 +3,20 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { of } from 'rxjs';
 
-import type { Scene } from '../../models';
+import type { TaggedImage } from '../../../core/models/image';
 import { EditSceneComponent } from './edit-scene.component';
-import { SceneService } from '../../services/scene.service';
+import { ImageService } from '../../../core/services/image.service';
 import { PeopleService } from '../../services/people.service';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('EditSceneComponent', () => {
   let component: EditSceneComponent;
   let fixture: ComponentFixture<EditSceneComponent>;
-  let sceneService: jasmine.SpyObj<SceneService>;
+  let images: jasmine.SpyObj<ImageService>;
 
-  const scene: Scene = {
-    id: 'scene-1', image: 'url', imageThumb: 'thumb', caption: 'Alt', owner: 'user-1', people: ['p1', 'hidden'],
+  const scene: TaggedImage = {
+    id: 'scene-1', storagePath: 'images/scene-1/scene-x.png', width: 10, height: 10, kind: 'scene',
+    url: 'url', thumbUrl: 'thumb', caption: 'Alt', owner: 'user-1', people: ['p1', 'hidden'],
   };
   const image = new File(['x'], 'bild.png', { type: 'image/png' });
 
@@ -24,16 +25,19 @@ describe('EditSceneComponent', () => {
   }
 
   async function setup(props: any) {
-    sceneService = jasmine.createSpyObj('SceneService', ['create', 'update']);
-    sceneService.create.and.returnValue(Promise.resolve());
-    sceneService.update.and.returnValue(Promise.resolve());
+    images = jasmine.createSpyObj('ImageService', ['upload', 'linkMany', 'unlinkMany', 'updateMeta', 'delete']);
+    images.upload.and.resolveTo({ ...scene, id: 'new-1' });
+    images.linkMany.and.resolveTo();
+    images.unlinkMany.and.resolveTo();
+    images.updateMeta.and.resolveTo();
+    images.delete.and.resolveTo();
 
     await TestBed.configureTestingModule({
       declarations: [EditSceneComponent],
       imports: [FormsModule],
       providers: [
         ...createComponentTestProviders(),
-        { provide: SceneService, useValue: sceneService },
+        { provide: ImageService, useValue: images },
         {
           provide: PeopleService,
           useValue: { getPeople: () => of([{ id: 'p2', name: 'Zora' }, { id: 'p1', name: 'Alrik' }]) },
@@ -95,20 +99,32 @@ describe('EditSceneComponent', () => {
       expect(component.canSave).toBeFalse();
     });
 
-    it('creates the scene and closes', async () => {
+    it('creating uploads a scene image and links every chosen person as depicts', async () => {
       component.fileChanged(fileEvent(image));
       component.caption = 'Am Fluss';
       component.toggle('p2', true);
 
       await component.save();
 
-      expect(sceneService.create).toHaveBeenCalledWith(image, 'Am Fluss', ['p1', 'p2']);
+      expect(images.upload).toHaveBeenCalledWith(image, 'scene', { caption: 'Am Fluss' });
+      expect(images.linkMany).toHaveBeenCalledOnceWith('new-1', 'person', jasmine.arrayWithExactContents(['p1', 'p2']), 'depicts');
       expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
+    });
+
+    it('removes the new image again when tagging fails', async () => {
+      spyOn(console, 'error');
+      images.linkMany.and.rejectWith(new Error('denied'));
+      component.fileChanged(fileEvent(image));
+
+      await component.save();
+
+      expect(images.delete).toHaveBeenCalledWith('new-1');
+      expect(component.dismissPopover.emit).not.toHaveBeenCalled();
     });
 
     it('stays open and can retry when saving fails', async () => {
       spyOn(console, 'error');
-      sceneService.create.and.returnValue(Promise.reject(new Error('upload failed')));
+      images.upload.and.rejectWith(new Error('upload failed'));
       component.fileChanged(fileEvent(image));
 
       await component.save();
@@ -120,7 +136,7 @@ describe('EditSceneComponent', () => {
   });
 
   describe('editing', () => {
-    beforeEach(() => setup({ scene }));
+    beforeEach(() => setup({ image: scene }));
 
     it('starts from the scene caption and tags', () => {
       expect(component.caption).toBe('Alt');
@@ -132,12 +148,24 @@ describe('EditSceneComponent', () => {
       expect(component.canSave).toBeTrue();
     });
 
-    it('keeps tags on people the editor cannot see', async () => {
+    it('editing writes only the tags that changed', async () => {
+      component.caption = 'Neu';
+      component.toggle('p1', false);
       component.toggle('p2', true);
 
       await component.save();
 
-      expect(sceneService.update).toHaveBeenCalledWith(scene, 'Alt', ['p1', 'hidden', 'p2']);
+      expect(images.updateMeta).toHaveBeenCalledWith('scene-1', { caption: 'Neu' });
+      expect(images.unlinkMany).toHaveBeenCalledOnceWith('scene-1', 'person', ['p1'], 'depicts');
+      expect(images.linkMany).toHaveBeenCalledOnceWith('scene-1', 'person', ['p2'], 'depicts');
+      expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
+    });
+
+    it('keeps tags on people the editor cannot see', async () => {
+      await component.save();
+
+      expect(images.unlinkMany).toHaveBeenCalledOnceWith('scene-1', 'person', [], 'depicts');
+      expect(images.linkMany).toHaveBeenCalledOnceWith('scene-1', 'person', [], 'depicts');
     });
   });
 });

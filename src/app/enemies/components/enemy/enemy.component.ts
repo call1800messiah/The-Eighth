@@ -10,9 +10,9 @@ import type { Menu } from '../../../shared/models/menu';
 import { EnemyService } from '../../services/enemy.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { UtilService } from '../../../core/services/util.service';
 import { ConfigService } from '../../../core/services/config.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
+import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { EditEnemyComponent } from '../edit-enemy/edit-enemy.component';
 import { DeleteEnemyComponent } from '../delete-enemy/delete-enemy.component';
 import { CreateNpcComponent } from '../create-npc/create-npc.component';
@@ -29,7 +29,6 @@ export class EnemyComponent implements OnInit, OnDestroy {
   private navigation = inject(NavigationService);
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
-  private util = inject(UtilService);
   private cdr = inject(ChangeDetectorRef);
 
   enemy: Enemy;
@@ -102,16 +101,11 @@ export class EnemyComponent implements OnInit, OnDestroy {
 
 
   private editImage(): void {
-    this.popover.showPopover('Bild ändern', EditImageComponent, {
-      bucket: 'enemies',
+    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
+      target: { entityType: 'enemy', entityId: this.enemy.id, role: 'cover', kind: 'portrait' },
       cropperSettings: ConfigService.imageSettings.person,
-      imageName: this.util.slugify(this.enemy.name),
-      imageUrl: this.enemy.image,
-      updateRef: {
-        attribute: 'image',
-        collection: EnemyService.collection,
-        id: this.enemy.id,
-      },
+      imageUrl: this.enemy.image ?? undefined,
+      imageId: this.enemy.imageId,
     });
   }
 }

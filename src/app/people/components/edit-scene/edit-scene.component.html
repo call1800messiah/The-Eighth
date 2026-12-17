@@ -1,5 +1,5 @@
 <form (ngSubmit)="save()">
-  @if (!props.scene) {
+  @if (!props.image) {
     <div class="form-group">
       <label for="sceneImage">Bild</label>
       <input type="file" id="sceneImage" [accept]="accept" (change)="fileChanged($event)">

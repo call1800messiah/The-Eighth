@@ -4,8 +4,9 @@ import { map } from 'rxjs/operators';
 
 import type { PopoverChild } from '../../../shared/models/popover-child';
 import type { EditSceneProps, Person } from '../../models';
+import type { TaggedImage } from '../../../core/models/image';
 import { PeopleService } from '../../services/people.service';
-import { SceneService } from '../../services/scene.service';
+import { ImageService } from '../../../core/services/image.service';
 import { UtilService } from '../../../core/services/util.service';
 
 
@@ -19,7 +20,7 @@ import { UtilService } from '../../../core/services/util.service';
 })
 export class EditSceneComponent implements OnInit, PopoverChild {
   private peopleService = inject(PeopleService);
-  private sceneService = inject(SceneService);
+  private images = inject(ImageService);
 
   /**
    * Raster formats only: unlike the cropper, scenes store the uploaded bytes
@@ -44,9 +45,9 @@ export class EditSceneComponent implements OnInit, PopoverChild {
       map(people => [...people].sort(UtilService.orderByName)),
     );
 
-    if (this.props.scene) {
-      this.caption = this.props.scene.caption;
-      this.props.scene.people.forEach(id => this.selected.add(id));
+    if (this.props.image) {
+      this.caption = this.props.image.caption;
+      this.props.image.people.forEach(id => this.selected.add(id));
     } else if (this.props.personId) {
       this.selected.add(this.props.personId);
     }
@@ -57,7 +58,7 @@ export class EditSceneComponent implements OnInit, PopoverChild {
   get canSave(): boolean {
     return !this.saving
       && this.selected.size > 0
-      && (!!this.props.scene || !!this.file);
+      && (!!this.props.image || !!this.file);
   }
 
 
@@ -84,15 +85,40 @@ export class EditSceneComponent implements OnInit, PopoverChild {
 
     this.saving = true;
     try {
-      if (this.props.scene) {
-        await this.sceneService.update(this.props.scene, this.caption, [...this.selected]);
+      if (this.props.image) {
+        await this.update(this.props.image);
       } else {
-        await this.sceneService.create(this.file, this.caption, [...this.selected]);
+        await this.create();
       }
       this.dismissPopover.emit(true);
     } catch (error) {
       console.error('Saving scene failed', error);
       this.saving = false;
     }
+  }
+
+
+  /** Uploads the scene and tags its people; an untagged scene would be lost, so it goes again. */
+  private async create(): Promise<void> {
+    const caption = this.caption.trim();
+    const image = await this.images.upload(this.file, 'scene', { caption });
+    try {
+      await this.images.linkMany(image.id, 'person', [...this.selected], 'depicts');
+    } catch (error) {
+      await this.images.delete(image.id)
+        .catch(removeError => console.error('Removing scene image failed', removeError));
+      throw error;
+    }
+  }
+
+
+  /**
+   * Writes only the tags that changed, so a tag on a person the editor cannot
+   * see is never touched.
+   */
+  private async update(image: TaggedImage): Promise<void> {
+    await this.images.updateMeta(image.id, { caption: this.caption.trim() });
+    await this.images.unlinkMany(image.id, 'person', image.people.filter(id => !this.selected.has(id)), 'depicts');
+    await this.images.linkMany(image.id, 'person', [...this.selected].filter(id => !image.people.includes(id)), 'depicts');
   }
 }

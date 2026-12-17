@@ -190,6 +190,46 @@ describe('tools against the database', { skip: !URL_ && 'TEST_POSTGREST_URL not 
     assert.match(parse(result), /no inhabitants/);
   });
 
+  describe('images', () => {
+    let harbor: string;
+
+    before(async () => {
+      const { data, error } = await gm().from('images').insert({
+        storage_path: 'images/x/scene-a.png', kind: 'scene', caption: 'Alrik am Hafen von Gareth', owner_id: GM,
+      }).select('id').single();
+      assert.equal(error, null, error?.message);
+      harbor = (data as { id: string }).id;
+      const links = await gm().from('image_links').insert([
+        { image_id: harbor, entity_type: 'person', entity_id: alrik, role: 'depicts' },
+        { image_id: harbor, entity_type: 'place', entity_id: gareth, role: 'depicts' },
+      ]);
+      assert.equal(links.error, null, links.error?.message);
+    });
+
+    it('search_entities finds an image by caption', async () => {
+      const hits = parse(await call('search_entities', { query: 'Hafen', types: ['image'] }));
+      assert.deepEqual(hits.map((hit: any) => [hit.type, hit.id, hit.name]), [['image', harbor, 'Alrik am Hafen von Gareth']]);
+      assert.equal(hits[0].mention, undefined, 'images cannot be mentioned');
+    });
+
+    it('get_entity returns an image with its tags', async () => {
+      const image = parse(await call('get_entity', { type: 'image', id: harbor }));
+      assert.equal(image.kind, 'scene');
+      assert.equal(image.caption, 'Alrik am Hafen von Gareth');
+      assert.deepEqual(
+        image.tags.map((tag: any) => [tag.entity_type, tag.entity_id, tag.role, tag.name]).sort(),
+        [['person', alrik, 'depicts', 'Alrik von Gareth'], ['place', gareth, 'depicts', 'Gareth']],
+      );
+    });
+
+    it('create tools refuse type image', async () => {
+      const refused = await call('update_draft', { type: 'image', id: harbor, fields: { caption: 'x' } });
+      assert.equal(refused.isError, true);
+      const { data } = await gm().from('images').select('caption').eq('id', harbor).single();
+      assert.equal((data as { caption: string }).caption, 'Alrik am Hafen von Gareth');
+    });
+  });
+
   it('hands over to the GM on publish', async () => {
     const { error } = await gm().rpc('publish_draft', { p_entity_type: 'person', p_entity_id: draft });
     assert.equal(error, null, error?.message);

@@ -11,7 +11,6 @@ import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfigService } from '../../../core/services/config.service';
 import { PopoverService } from '../../../core/services/popover.service';
-import { UtilService } from '../../../core/services/util.service';
 import { AchievementService } from '../../services/achievement.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
@@ -30,7 +29,6 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
   private auth = inject(AuthService);
   private peopleService = inject(PeopleService);
   private popover = inject(PopoverService);
-  private util = inject(UtilService);
 
   @Input() props: Achievement;
   @Output() dismissPopover = new EventEmitter<boolean>();
@@ -104,18 +102,12 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
       id = result.id;
     }
 
-    const name = this.achievementForm.value.name || this.props.name || id;
     this.dismissPopover.emit(true);
     this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
-      bucket: AchievementService.collection,
+      target: { entityType: 'achievement', entityId: id, role: 'icon', kind: 'icon' },
       cropperSettings: ConfigService.imageSettings.achievement,
-      imageName: this.util.slugify(name),
       imageUrl: this.props.icon ?? undefined,
-      updateRef: {
-        attribute: 'icon',
-        collection: AchievementService.collection,
-        id,
-      },
+      imageId: this.props.iconId,
     });
   }
 

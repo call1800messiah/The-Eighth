@@ -26,6 +26,8 @@
 #   7. On server:   bash scripts/run-migrations.sh --dates           (dry run of the
 #      in-game date conversion of migration 018; lists what cannot convert)
 #      then:        bash scripts/run-migrations.sh --dates --apply
+#   8. On server:   bash scripts/run-migrations.sh --images          (dry run of the
+#      image size backfill of migration 034), then --images --apply
 #
 # Updating an EXISTING install to migration 018 (structured in-game dates).
 # run-migrations.sh --schema replays every file from 001 and is for fresh
@@ -41,6 +43,19 @@
 #      the old images read and write the renamed date columns.
 #   5. Convert the dates: run-migrations.sh --dates, then --dates --apply (step 7
 #      above). Until then the app shows the old date text.
+#
+# Updating an EXISTING install to migration 034 (images and image links):
+#   1. docker load -i the-eighth-app.tar; tar xf the-eighth-deploy-*.tar
+#   2. Back up the database (the backup is the rollback):
+#        docker exec supabase-db pg_dump -U postgres -Fc postgres > before-034.dump
+#   3. Apply only 034, in one transaction. It moves every existing image onto
+#      the new tables and aborts (changing nothing) if a count does not match:
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 #          -v ON_ERROR_STOP=1 < supabase/migrations/034_images.sql
+#   4. Recreate this stack (app AND mcp). The new app reads images only from
+#      the new tables; the old image columns stay, unread, until a later
+#      migration drops them.
+#   5. Fill in image sizes and checksums: run-migrations.sh --images (dry
+#      run, lists files it cannot read), then --images --apply.
 #
 # Optional env vars:
 #   APP_PORT (default: 8082)

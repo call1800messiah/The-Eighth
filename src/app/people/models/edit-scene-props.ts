@@ -1,8 +1,8 @@
-import type { Scene } from './scene';
+import type { TaggedImage } from '../../core/models/image';
 
 export interface EditSceneProps {
   /** Set when editing; omitted when creating */
-  scene?: Scene;
+  image?: TaggedImage;
   /** Preselected person when creating from a person page */
   personId?: string;
 }

@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 
 import { PersonComponent } from './person.component';
 import { PeopleService } from '../../services/people.service';
-import { SceneService } from '../../services/scene.service';
+import { ImageService } from '../../../core/services/image.service';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { EditSceneComponent } from '../edit-scene/edit-scene.component';
@@ -13,7 +13,7 @@ import { createComponentTestProviders } from '../../../testing/supabase-test-hel
 describe('PersonComponent', () => {
   let component: PersonComponent;
   let fixture: ComponentFixture<PersonComponent>;
-  let sceneService: jasmine.SpyObj<SceneService>;
+  let images: jasmine.SpyObj<ImageService>;
   let achievementService: jasmine.SpyObj<AchievementService>;
   let currentPerson: any;
 
@@ -25,15 +25,15 @@ describe('PersonComponent', () => {
     currentPerson = person;
     achievementService = jasmine.createSpyObj('AchievementService', ['getAchievementsForPerson']);
     achievementService.getAchievementsForPerson.and.returnValue(of([]));
-    sceneService = jasmine.createSpyObj('SceneService', ['getScenesForPerson']);
-    sceneService.getScenesForPerson.and.returnValue(of([]));
+    images = jasmine.createSpyObj('ImageService', ['watchTagged']);
+    images.watchTagged.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       declarations: [PersonComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: PeopleService, useValue: { getPersonById: () => of(currentPerson), getPeople: () => of([currentPerson]) } },
-        { provide: SceneService, useValue: sceneService },
+        { provide: ImageService, useValue: images },
         { provide: AchievementService, useValue: achievementService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -50,7 +50,7 @@ describe('PersonComponent', () => {
   });
 
   it('loads the scenes of the person', () => {
-    expect(sceneService.getScenesForPerson).toHaveBeenCalledWith('p1');
+    expect(images.watchTagged).toHaveBeenCalledWith('person', 'p1', 'scene');
   });
 
   it('hides the Szenen tab when there are no scenes', () => {
@@ -58,8 +58,8 @@ describe('PersonComponent', () => {
   });
 
   it('shows the Szenen tab when there are scenes', async () => {
-    sceneService.getScenesForPerson.and.returnValue(of([
-      { id: 's1', image: 'url', imageThumb: 'thumb', caption: '', owner: 'user-1', people: ['p1'] },
+    images.watchTagged.and.returnValue(of([
+      { id: 's1', url: 'url', thumbUrl: 'thumb', caption: '', owner: 'user-1', people: ['p1'] } as any,
     ]));
     component.ngOnDestroy();
     component.ngOnInit();

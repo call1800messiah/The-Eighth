@@ -14,7 +14,7 @@ type TableName = keyof Database['public']['Tables'];
  * Watches for unlisted tables (rules, timelines, etc.) are unaffected by
  * access changes and will not re-fetch when document_access changes.
  */
-const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName, string>> = {
+const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_images', string>> = {
   people:          'person',
   places:          'place',
   quests:          'quest',
@@ -26,8 +26,23 @@ const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName, string>> = {
   flows:           'flow',
   historic_events: 'historic_event',
   info_boxes:      'info_box',
-  scenes:          'scene',
+  images:          'image',
+  // A view, not in TableName. Its rows also depend on who sees the entity;
+  // DisplayImageService passes that entity type as an extra access type.
+  entity_display_images: 'image',
 };
+
+/**
+ * A table whose changes re-run a watch. `when` decides per change; a change
+ * it cannot judge (a DELETE carries only the key under RLS) should pass.
+ */
+export interface TriggerTable {
+  table: TableName;
+  when?: (payload: { eventType: string; new: any; old: any }) => boolean;
+}
+
+/** Views watched like tables; they have no change events of their own. */
+const VIEWS = new Set<string>(['entity_display_images']);
 
 @Injectable({
   providedIn: 'root'
@@ -57,12 +72,18 @@ export class RealtimeService implements OnDestroy {
    * @param table    The table name to watch.
    * @param queryFn  Optional function to customise the select query.
    * @param cacheKey Optional key. Identical keys share a single subscription.
+   * @param triggerTables Tables whose changes also re-run the query.
+   * @param accessTypes Further document_access entity types that re-run it
+   *                    (besides the table's own, from ACCESS_CONTROLLED_TABLES).
    */
   watch<T>(
     table: TableName,
-    queryFn?: (query: ReturnType<SupabaseClient<Database>['from']>) => any,
+    // Untyped: queryFn receives from(table).select(), and ReturnType of the
+    // overloaded from() picks its views overload, which no table query fits.
+    queryFn?: (query: any) => any,
     cacheKey?: string,
-    triggerTables?: TableName[],
+    triggerTables?: (TableName | TriggerTable)[],
+    accessTypes?: string[],
   ): Observable<T[]> {
     if (cacheKey && this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey) as Observable<T[]>;
@@ -70,7 +91,8 @@ export class RealtimeService implements OnDestroy {
 
     this.ensureDocumentAccessChannel();
 
-    const entityType = ACCESS_CONTROLLED_TABLES[table];
+    const ownType = ACCESS_CONTROLLED_TABLES[table];
+    const watchedTypes = new Set([...(ownType ? [ownType] : []), ...(accessTypes ?? [])]);
 
     const observable = new Observable<T[]>(subscriber => {
       const fetch = async () => {
@@ -87,21 +109,29 @@ export class RealtimeService implements OnDestroy {
       // Initial fetch
       fetch();
 
-      // Re-fetch when the watched table itself changes
-      const channel = this.supabase
-        .channel(`realtime:${table}:${cacheKey ?? Math.random()}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table }, () => fetch())
-        .subscribe();
+      // Re-fetch when the watched table itself changes. A view is in no
+      // publication and emits nothing; its triggerTables carry its changes.
+      const channel = VIEWS.has(table)
+        ? null
+        : this.supabase
+          .channel(`realtime:${table}:${cacheKey ?? Math.random()}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table }, () => fetch())
+          .subscribe();
 
-      this.channels.push(channel);
+      if (channel) this.channels.push(channel);
 
       // Re-fetch when related tables change (e.g. combatant_attributes for combatants)
       const triggerChannels: RealtimeChannel[] = [];
       if (triggerTables) {
-        for (const triggerTable of triggerTables) {
+        for (const trigger of triggerTables) {
+          const { table: triggerTable, when } = typeof trigger === 'string' ? { table: trigger, when: undefined } : trigger;
           const triggerChannel = this.supabase
             .channel(`realtime:${triggerTable}:trigger-for-${table}:${cacheKey ?? Math.random()}`)
-            .on('postgres_changes', { event: '*', schema: 'public', table: triggerTable }, () => fetch())
+            .on('postgres_changes', { event: '*', schema: 'public', table: triggerTable }, (payload: any) => {
+              if (!when || when(payload)) {
+                fetch();
+              }
+            })
             .subscribe();
           triggerChannels.push(triggerChannel);
           this.channels.push(triggerChannel);
@@ -111,16 +141,18 @@ export class RealtimeService implements OnDestroy {
       // Re-fetch when access rights change for this specific entity type.
       // Only tables in ACCESS_CONTROLLED_TABLES are subscribed; other tables
       // (rules, timelines, etc.) are unaffected and are not re-fetched.
-      const docAccessSub = entityType
+      const docAccessSub = watchedTypes.size
         ? this.documentAccessChanges$.pipe(
-            filter(type => type === entityType),
+            filter(type => watchedTypes.has(type)),
           ).subscribe(() => fetch())
         : null;
 
       return () => {
-        this.supabase.removeChannel(channel);
-        const idx = this.channels.indexOf(channel);
-        if (idx >= 0) this.channels.splice(idx, 1);
+        if (channel) {
+          this.supabase.removeChannel(channel);
+          const idx = this.channels.indexOf(channel);
+          if (idx >= 0) this.channels.splice(idx, 1);
+        }
         for (const tc of triggerChannels) {
           this.supabase.removeChannel(tc);
           const tcIdx = this.channels.indexOf(tc);
@@ -142,13 +174,26 @@ export class RealtimeService implements OnDestroy {
 
   /**
    * Watch a single row by ID. Emits the row or null.
+   *
+   * Watchers of the same row (and select) share one observable and channel:
+   * realtime-js hands back the joined channel for a topic it already has, and
+   * adding a listener to that throws, while the first watcher to leave would
+   * remove the channel from under the others.
    */
   watchOne<T>(
     table: TableName,
     id: string,
     selectQuery?: string,
   ): Observable<T | null> {
-    return new Observable<T | null>(subscriber => {
+    const key = `one:${table}:${id}:${selectQuery ?? '*'}`;
+    const cached = this.cache.get(key);
+    if (cached) {
+      return cached as Observable<T | null>;
+    }
+
+    // A different select of the same row needs its own topic
+    const topic = `realtime:${table}:${id}${selectQuery ? ':' + selectQuery.replace(/\W+/g, '_') : ''}`;
+    const observable = new Observable<T | null>(subscriber => {
       const fetch = async () => {
         // Not every table has an `id` column (combat_tokens is keyed by
         // combatant), so the union of all tables cannot be filtered on it.
@@ -167,7 +212,7 @@ export class RealtimeService implements OnDestroy {
       fetch();
 
       const channel = this.supabase
-        .channel(`realtime:${table}:${id}`)
+        .channel(topic)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table, filter: `id=eq.${id}` },
@@ -185,6 +230,9 @@ export class RealtimeService implements OnDestroy {
     }).pipe(
       shareReplay({ bufferSize: 1, refCount: true }),
     );
+
+    this.cache.set(key, observable);
+    return observable;
   }
 
 
