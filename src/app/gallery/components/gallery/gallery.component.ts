@@ -1,15 +1,19 @@
-import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 
 import type { GalleryImage } from '../../models/gallery-image';
+import type { ImageEntityType } from '../../../core/models/image';
 import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams, KIND_LABELS, parseGalleryFilter } from '../../models/gallery-filter';
 import { GALLERY_PAGE, GalleryService } from '../../services/gallery.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { TagTarget, TagTargetService } from '../../../core/services/tag-target.service';
+import { ImageService } from '../../../core/services/image.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { TAG_TYPE_LABELS, TagTarget, TagTargetService, tagKey } from '../../../core/services/tag-target.service';
+import { UploadImagesComponent, UploadImagesProps } from '../../../shared/components/upload-images/upload-images.component';
 import { markdownToPlainText } from '../../../shared/markdown/mentions';
 
 /** Height a row of thumbnails aims at, in pixels; rows stretch to the full width. */
@@ -18,6 +22,8 @@ const ROW_HEIGHT = 200;
 /**
  * Every image the viewer may see, filtered by the URL (so a filtered gallery
  * can be linked), loaded a page at a time as the end of the grid scrolls in.
+ * Images are uploaded with a button, by dropping or by pasting them, and
+ * tagged in bulk after selecting them.
  */
 @Component({
   selector: 'app-gallery',
@@ -31,12 +37,16 @@ export class GalleryComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
   private gallery = inject(GalleryService);
+  private imageService = inject(ImageService);
+  private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private tagTargets = inject(TagTargetService);
 
+  faCheck = faCheck;
   faEyeSlash = faEyeSlash;
   kindLabels = KIND_LABELS;
+  typeLabels = TAG_TYPE_LABELS;
   filter: GalleryFilter = DEFAULT_FILTER;
   images: GalleryImage[] = [];
   /** The last search returned less than asked for. */
@@ -45,6 +55,11 @@ export class GalleryComponent implements OnInit {
   error = false;
   /** Index of the image open in the lightbox. */
   openIndex: number | null = null;
+  /** Clicking a tile selects it instead of opening it. */
+  selecting = false;
+  selected = new Set<string>();
+  bulkBusy = false;
+  bulkError: string | null = null;
   targets$: Observable<Map<string, TagTarget>> = this.tagTargets.getTargetMap();
   /** Answers to an older search are dropped. */
   private generation = 0;
@@ -104,6 +119,21 @@ export class GalleryComponent implements OnInit {
   }
 
 
+  /** Opens the tile in the lightbox, or selects it while selecting. */
+  tileClicked(index: number): void {
+    const image = this.images[index];
+    if (!this.selecting) {
+      this.openIndex = index;
+    } else if (this.canEdit(image)) {
+      if (this.selected.has(image.id)) {
+        this.selected.delete(image.id);
+      } else {
+        this.selected.add(image.id);
+      }
+    }
+  }
+
+
   open(index: number): void {
     this.openIndex = index;
   }
@@ -111,6 +141,89 @@ export class GalleryComponent implements OnInit {
 
   close(): void {
     this.openIndex = null;
+  }
+
+
+  /** Only the owner and GMs tag an image, so only those can be selected. */
+  canEdit(image: GalleryImage): boolean {
+    const user = this.auth.user;
+    return !!user && (user.isGM || user.id === image.owner);
+  }
+
+
+  toggleSelecting(): void {
+    this.selecting = !this.selecting;
+    this.selected.clear();
+    this.bulkError = null;
+  }
+
+
+  /** The tags (`depicts`) on the selected images, to remove one from all of them. */
+  selectedTags(targets: Map<string, TagTarget> | null): TagTarget[] {
+    const keys = new Set<string>();
+    for (const image of this.images) {
+      if (this.selected.has(image.id)) {
+        image.links.filter(l => l.role === 'depicts').forEach(l => keys.add(tagKey(l.entityType, l.entityId)));
+      }
+    }
+    return [...keys].map(key => targets?.get(key)).filter((t): t is TagTarget => !!t)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+
+  async tagSelected(target: TagTarget): Promise<void> {
+    await this.bulk(() => this.imageService.tagImages([...this.selected], [{ entityType: target.entityType, entityId: target.entityId }]));
+  }
+
+
+  async untagSelected(key: string): Promise<void> {
+    if (!key) {
+      return;
+    }
+    const [entityType, entityId] = key.split(':') as [ImageEntityType, string];
+    await this.bulk(() => this.imageService.untagImages([...this.selected], entityType, entityId));
+  }
+
+
+  /** Opens the upload, pre-set from the filter: its one kind, and its tags on every new image. */
+  upload(files: File[] = []): void {
+    this.popover.showPopover<UploadImagesProps>('Bilder hochladen', UploadImagesComponent, {
+      kind: this.filter.kinds.length === 1 ? this.filter.kinds[0] : 'scene',
+      tags: this.filter.tags.map(t => ({ entityType: t.type, entityId: t.id })),
+      files,
+    });
+  }
+
+
+  @HostListener('document:dragover', ['$event'])
+  dragOver(event: DragEvent): void {
+    if (!this.popover.isPopoverVisible$.value && event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+    }
+  }
+
+
+  /** Images dropped onto the page open the upload with them. */
+  @HostListener('document:drop', ['$event'])
+  drop(event: DragEvent): void {
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (!this.popover.isPopoverVisible$.value && files.length) {
+      event.preventDefault();
+      this.upload(files);
+    }
+  }
+
+
+  /** A pasted image opens the upload with it, unless it is pasted into a field. */
+  @HostListener('document:paste', ['$event'])
+  paste(event: ClipboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    const inField = !!target && (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable);
+    const files = Array.from(event.clipboardData?.files ?? []);
+    if (!this.popover.isPopoverVisible$.value && !inField && files.length) {
+      event.preventDefault();
+      this.upload(files);
+    }
   }
 
 
@@ -131,6 +244,23 @@ export class GalleryComponent implements OnInit {
   }
 
 
+  private async bulk(write: () => Promise<void>): Promise<void> {
+    if (!this.selected.size || this.bulkBusy) {
+      return;
+    }
+    this.bulkBusy = true;
+    this.bulkError = null;
+    try {
+      await write();
+    } catch {
+      this.bulkError = 'Die Markierungen konnten nicht geändert werden.';
+    } finally {
+      this.bulkBusy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+
   private async reload(limit: number): Promise<void> {
     const generation = ++this.generation;
     this.loading = true;
@@ -142,6 +272,8 @@ export class GalleryComponent implements OnInit {
       }
       this.images = images;
       this.exhausted = images.length < limit;
+      const ids = new Set(images.map(i => i.id));
+      [...this.selected].filter(id => !ids.has(id)).forEach(id => this.selected.delete(id));
       if (this.openIndex !== null && this.openIndex >= images.length) {
         this.openIndex = images.length ? images.length - 1 : null;
       }

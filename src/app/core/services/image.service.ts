@@ -5,6 +5,8 @@ import { map } from 'rxjs/operators';
 import type {
   DisplayRole, ImageEntityType, ImageKind, ImageRecord, ImageRole, ImageUsage, TaggedImage,
 } from '../models/image';
+import type { InGameDate } from '@the-eighth/fantasy-calendar';
+
 import { ApiService } from './api.service';
 import { IMAGE_WIDTH, StorageService } from './storage.service';
 import { RealtimeService } from './supabase-realtime.service';
@@ -175,6 +177,48 @@ export class ImageService {
   }
 
 
+  /**
+   * Tags every image with every entity (`depicts`) in one request; a tag an
+   * image already has is skipped. Tagging belongs to the image's owner or a
+   * GM, so the whole request fails if any image is someone else's.
+   */
+  async tagImages(imageIds: string[], tags: { entityType: ImageEntityType; entityId: string }[]): Promise<void> {
+    const rows = imageIds.flatMap(imageId => tags.map(tag => ({
+      image_id: imageId,
+      entity_type: tag.entityType,
+      entity_id: tag.entityId,
+      role: 'depicts',
+    })));
+    if (!rows.length) {
+      return;
+    }
+    const { error } = await this.api.from('image_links' as any)
+      .upsert(rows, { onConflict: 'image_id,entity_type,entity_id,role', ignoreDuplicates: true }) as { error: any };
+    if (error) {
+      console.error('Image tag error:', error);
+      throw error;
+    }
+  }
+
+
+  /** Removes one entity's tag (`depicts`) from every image in one request. */
+  async untagImages(imageIds: string[], entityType: ImageEntityType, entityId: string): Promise<void> {
+    if (!imageIds.length) {
+      return;
+    }
+    const { error } = await this.api.from('image_links' as any)
+      .delete()
+      .in('image_id', imageIds)
+      .eq('entity_type', entityType)
+      .eq('entity_id', entityId)
+      .eq('role', 'depicts') as { error: any };
+    if (error) {
+      console.error('Image untag error:', error);
+      throw error;
+    }
+  }
+
+
   async unlink(imageId: string, entityType: ImageEntityType, entityId: string, role: ImageRole): Promise<void> {
     const { error } = await this.api.from('image_links' as any)
       .delete()
@@ -274,11 +318,18 @@ export class ImageService {
   }
 
 
-  async updateMeta(imageId: string, meta: { caption?: string; altText?: string; credit?: string }): Promise<void> {
-    const changes: Record<string, string> = {};
+  async updateMeta(
+    imageId: string,
+    meta: { caption?: string; altText?: string; credit?: string; date?: InGameDate | null },
+  ): Promise<void> {
+    const changes: Record<string, string | number | null> = {};
     if (meta.caption !== undefined) { changes['caption'] = meta.caption; }
     if (meta.altText !== undefined) { changes['alt_text'] = meta.altText; }
     if (meta.credit !== undefined) { changes['credit'] = meta.credit; }
+    if (meta.date !== undefined) {
+      changes['in_game_day'] = meta.date ? meta.date.day : null;
+      changes['in_game_precision'] = meta.date ? meta.date.precision : null;
+    }
 
     const { error } = await this.api.from('images' as any)
       .update(changes)

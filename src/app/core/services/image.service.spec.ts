@@ -209,6 +209,43 @@ describe('ImageService', () => {
     expect(await service.ownerOf('img-1')).toBeNull();
   });
 
+  it('tagImages tags every image with every entity in one request, skipping existing tags', async () => {
+    setResult({});
+    await service.tagImages(['i1', 'i2'], [{ entityType: 'person', entityId: 'p1' }]);
+
+    expect(api.from).toHaveBeenCalledWith('image_links');
+    expect(qb.upsert).toHaveBeenCalledOnceWith([
+      { image_id: 'i1', entity_type: 'person', entity_id: 'p1', role: 'depicts' },
+      { image_id: 'i2', entity_type: 'person', entity_id: 'p1', role: 'depicts' },
+    ], { onConflict: 'image_id,entity_type,entity_id,role', ignoreDuplicates: true });
+
+    await service.tagImages(['i1'], []);
+    expect(qb.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('tagImages throws when the database refuses', async () => {
+    spyOn(console, 'error');
+    setResult({ error: { code: '42501' } });
+    await expectAsync(service.tagImages(['i1'], [{ entityType: 'person', entityId: 'p1' }]))
+      .toBeRejectedWith({ code: '42501' });
+  });
+
+  it('untagImages removes one tag from several images', async () => {
+    setResult({});
+    await service.untagImages(['i1', 'i2'], 'place', 'pl1');
+    expect(qb.delete).toHaveBeenCalledTimes(1);
+    expect(qb.in).toHaveBeenCalledWith('image_id', ['i1', 'i2']);
+    expect(qb.eq).toHaveBeenCalledWith('entity_id', 'pl1');
+    expect(qb.eq).toHaveBeenCalledWith('role', 'depicts');
+  });
+
+  it('updateMeta writes the in-game date as its two columns, and clears it', async () => {
+    await service.updateMeta('img-1', { date: { day: 42, precision: 'month' } });
+    expect(qb.update).toHaveBeenCalledWith({ in_game_day: 42, in_game_precision: 'month' });
+    await service.updateMeta('img-1', { date: null });
+    expect(qb.update).toHaveBeenCalledWith({ in_game_day: null, in_game_precision: null });
+  });
+
   it('updateMeta writes snake_case columns', async () => {
     await service.updateMeta('img-1', { caption: 'a', altText: 'b', credit: 'c' });
     expect(qb.update).toHaveBeenCalledWith({ caption: 'a', alt_text: 'b', credit: 'c' });

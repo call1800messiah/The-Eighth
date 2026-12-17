@@ -1,3 +1,41 @@
+.toolbar,
+.bulk {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--item-padding) / 2) var(--item-padding);
+  margin-bottom: var(--item-padding);
+
+  .btn {
+    margin: 0;
+    padding: 0 var(--item-padding);
+    width: auto;
+
+    &.active {
+      background: var(--color-primary);
+      color: var(--color-dark);
+    }
+  }
+
+  .form-group {
+    margin-bottom: 0;
+  }
+}
+
+.bulk {
+  border: var(--border-line-width) solid var(--color-primary);
+  padding: var(--item-padding);
+
+  .picker {
+    flex: 1 1 240px;
+    max-width: 360px;
+  }
+
+  .picker ::ng-deep .form-group {
+    margin-bottom: 0;
+  }
+}
+
 .grid {
   display: flex;
   flex-wrap: wrap;
@@ -28,6 +66,27 @@
 /* Keeps the last row from stretching a few images across the whole width */
 .filler {
   flex: 10000 1 0;
+}
+
+.grid.selecting .tile:disabled {
+  cursor: not-allowed;
+  opacity: .35;
+}
+
+.tile.selected {
+  border-color: var(--color-primary);
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.selected-mark {
+  background: var(--color-primary);
+  color: var(--color-dark);
+  left: 4px;
+  line-height: 1;
+  padding: 4px;
+  position: absolute;
+  top: 4px;
 }
 
 .hidden-mark {

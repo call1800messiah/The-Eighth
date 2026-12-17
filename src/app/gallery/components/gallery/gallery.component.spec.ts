@@ -6,6 +6,9 @@ import { BehaviorSubject, of, Subject } from 'rxjs';
 import { GalleryComponent } from './gallery.component';
 import { GALLERY_PAGE, GalleryService } from '../../services/gallery.service';
 import { TagTargetService } from '../../../core/services/tag-target.service';
+import { ImageService } from '../../../core/services/image.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { UploadImagesComponent } from '../../../shared/components/upload-images/upload-images.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('GalleryComponent', () => {
@@ -37,6 +40,12 @@ describe('GalleryComponent', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: GalleryService, useValue: gallery },
+        {
+          provide: ImageService,
+          useValue: jasmine.createSpyObj<ImageService>('ImageService', {
+            tagImages: Promise.resolve(), untagImages: Promise.resolve(),
+          }),
+        },
         { provide: TagTargetService, useValue: { getTargetMap: () => of(new Map()) } },
         { provide: ActivatedRoute, useValue: { queryParamMap: params } },
         { provide: Router, useValue: router },
@@ -116,6 +125,104 @@ describe('GalleryComponent', () => {
     params.next(convertToParamMap({}));
     await settle();
     expect(fixture.nativeElement.textContent).toContain('Die Bilder konnten nicht geladen werden.');
+  });
+
+  describe('selecting and bulk tagging', () => {
+    let images: jasmine.SpyObj<ImageService>;
+
+    beforeEach(() => {
+      images = TestBed.inject(ImageService) as jasmine.SpyObj<ImageService>;
+      // The mock user (user-1) owns i0 and i2; a player may only select those
+      component.images[0].owner = 'user-1';
+      component.images[2].owner = 'user-1';
+      component.images[0].links = [{ imageId: 'i0', entityType: 'person', entityId: 'p1', role: 'depicts' }];
+      component.toggleSelecting();
+    });
+
+    it('a click selects instead of opening, and only images the viewer may edit', () => {
+      component.tileClicked(0);
+      component.tileClicked(1);
+      component.tileClicked(2);
+      component.tileClicked(2);
+      expect([...component.selected]).toEqual(['i0']);
+      expect(component.openIndex).toBeNull();
+    });
+
+    it('tags and untags the selection in one request each', async () => {
+      component.tileClicked(0);
+      component.tileClicked(2);
+      await component.tagSelected({ entityType: 'place', entityId: 'pl1', name: 'Docks' });
+      expect(images.tagImages).toHaveBeenCalledWith(['i0', 'i2'], [{ entityType: 'place', entityId: 'pl1' }]);
+
+      await component.untagSelected('person:p1');
+      expect(images.untagImages).toHaveBeenCalledWith(['i0', 'i2'], 'person', 'p1');
+    });
+
+    it('offers to remove the tags the selection carries', () => {
+      component.tileClicked(0);
+      const names = new Map([['person:p1', { entityType: 'person', entityId: 'p1', name: 'Katun' } as any]]);
+      expect(component.selectedTags(names).map(t => t.name)).toEqual(['Katun']);
+    });
+
+    it('says when bulk tagging fails', async () => {
+      images.tagImages.and.rejectWith({ code: '42501' });
+      component.tileClicked(0);
+      await component.tagSelected({ entityType: 'place', entityId: 'pl1', name: 'Docks' });
+      expect(component.bulkError).toBe('Die Markierungen konnten nicht geändert werden.');
+    });
+
+    it('leaving selection clears it', () => {
+      component.tileClicked(0);
+      component.toggleSelecting();
+      expect(component.selected.size).toBe(0);
+    });
+  });
+
+  describe('uploading', () => {
+    let popover: any;
+
+    beforeEach(() => {
+      popover = TestBed.inject(PopoverService);
+    });
+
+    it('opens the upload pre-set from the filter: its one kind and its tags', () => {
+      component.upload();
+      expect(popover.showPopover).toHaveBeenCalledWith('Bilder hochladen', UploadImagesComponent, {
+        kind: 'scene',
+        tags: [{ entityType: 'person', entityId: '11111111-2222-4333-8444-555555555555' }],
+        files: [],
+      });
+    });
+
+    it('opens it with dropped or pasted images', () => {
+      const file = new File([new Uint8Array([1])], 'a.png', { type: 'image/png' });
+      const dropped = new DataTransfer();
+      dropped.items.add(file);
+      component.drop(new DragEvent('drop', { dataTransfer: dropped, cancelable: true }));
+      expect(popover.showPopover.calls.mostRecent().args[2].files).toEqual([file]);
+
+      const pasted = new DataTransfer();
+      pasted.items.add(file);
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: pasted }));
+      expect(popover.showPopover).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves a paste into a field, and anything while a dialog is open, alone', () => {
+      const file = new File([new Uint8Array([1])], 'a.png', { type: 'image/png' });
+      const input = document.createElement('input');
+      document.body.appendChild(input);
+      const pasted = new DataTransfer();
+      pasted.items.add(file);
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: pasted, bubbles: true }));
+      input.remove();
+
+      popover.isPopoverVisible$.next(true);
+      const dropped = new DataTransfer();
+      dropped.items.add(file);
+      component.drop(new DragEvent('drop', { dataTransfer: dropped }));
+
+      expect(popover.showPopover).not.toHaveBeenCalled();
+    });
   });
 
   it('sizes a tile by its aspect ratio', () => {

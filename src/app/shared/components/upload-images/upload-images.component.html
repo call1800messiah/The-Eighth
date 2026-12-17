@@ -1,0 +1,66 @@
+<div
+  class="dropzone"
+  [class.dragging]="dragging"
+  (dragover)="dragOver($event)"
+  (dragleave)="dragging = false"
+  (drop)="drop($event)"
+>
+  <div class="form-group">
+    <input type="file" id="upload-files" multiple [accept]="accept" (change)="filesPicked($event)" />
+    <label for="upload-files">Bilder</label>
+  </div>
+  <p class="hint">Oder Bilder hierher ziehen oder einfügen (Strg+V).</p>
+</div>
+
+@if (entries.length) {
+  <ul class="files">
+    @for (entry of entries; track entry) {
+      <li [class]="entry.status">
+        <span class="name">{{ entry.file.name || 'Eingefügtes Bild' }}</span>
+        <span class="status">
+          @switch (entry.status) {
+            @case ('uploading') { lädt … }
+            @case ('done') { hochgeladen }
+            @case ('existing') { schon vorhanden, markiert }
+            @case ('error') { {{ entry.message }} }
+          }
+        </span>
+        @if (entry.status === 'waiting' || entry.status === 'error') {
+          <button type="button" class="btn-icon small borderless" title="Entfernen" [disabled]="busy" (click)="remove(entry)">
+            <fa-icon [icon]="faXmark"></fa-icon>
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<div class="form-group">
+  <select id="upload-kind" [value]="kind" (change)="kind = $any($event.target).value" [disabled]="busy">
+    @for (k of kinds; track k) {
+      <option [value]="k">{{ kindLabels[k] }}</option>
+    }
+  </select>
+  <label for="upload-kind">Art</label>
+</div>
+
+<app-tag-picker inputId="upload-tag" label="Markierung hinzufügen" [exclude]="tagKeys" (picked)="addTag($event)"></app-tag-picker>
+@if (targets$ | async; as targets) {
+  @if (tags.length) {
+    <div class="tags">
+      @for (key of tagKeys; track key) {
+        <span class="tag">
+          {{ targets.get(key)?.name ?? 'Unbekannt' }}
+          <span class="type">{{ typeLabels[$any(key.split(':')[0])] }}</span>
+          <button type="button" class="btn-icon small borderless" title="Markierung entfernen" [disabled]="busy" (click)="removeTag(key)">
+            <fa-icon [icon]="faXmark"></fa-icon>
+          </button>
+        </span>
+      }
+    </div>
+  }
+}
+
+<button type="button" class="btn" [disabled]="busy || !waiting" (click)="upload()">
+  @if (waiting === 1) { 1 Bild hochladen } @else { {{ waiting }} Bilder hochladen }
+</button>

@@ -34,24 +34,57 @@
           <dd>{{ current.credit }}</dd>
         }
       </dl>
-      @if (tags(current); as tags) {
-        @if (tags.length) {
-          <ul class="tags">
-            @for (tag of tags; track tag.link.entityType + tag.link.entityId + tag.link.role) {
-              <li>
-                @if (tag.route) {
-                  <a [routerLink]="tag.route.path" [queryParams]="tag.route.queryParams">{{ tag.target.name }}</a>
-                } @else {
-                  {{ tag.target.name }}
+
+      <ul class="tags">
+        @for (row of rows(current); track row.entityType + row.entityId) {
+          <li>
+            <span class="name">
+              @if (row.route) {
+                <a [routerLink]="row.route.path" [queryParams]="row.route.queryParams">{{ row.target.name }}</a>
+              } @else {
+                {{ row.target.name }}
+              }
+              <span class="type">{{ typeLabels[row.entityType] }}@if (roleText(row)) {, {{ roleText(row) }}}</span>
+            </span>
+            @if (canEdit) {
+              @if (rolesToSet(row); as roles) {
+                @if (roles.length) {
+                  <span class="form-group role">
+                    <select [id]="'role-' + row.entityId" [disabled]="busy" (change)="setRole(row, $any($event.target).value); $any($event.target).value = ''">
+                      <option value="">Rolle …</option>
+                      @for (role of roles; track role) {
+                        <option [value]="role">Als {{ roleLabels[role] }} setzen</option>
+                      }
+                    </select>
+                    <label [for]="'role-' + row.entityId">Rolle</label>
+                  </span>
                 }
-                <span class="type">{{ typeLabels[tag.link.entityType] }}@if (roleLabels[tag.link.role]) {, {{ roleLabels[tag.link.role] }}}</span>
-              </li>
+              }
+              <button type="button" class="btn-icon small borderless" title="Markierung entfernen" [disabled]="busy" (click)="removeRow(row)">
+                <fa-icon [icon]="faXmark"></fa-icon>
+              </button>
             }
-          </ul>
+          </li>
         }
+      </ul>
+
+      @if (canEdit) {
+        <app-tag-picker inputId="lightbox-tag" label="Markierung hinzufügen" [exclude]="tagKeys(current)" (picked)="addTag($event)"></app-tag-picker>
       }
+
+      @if (error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+
       <a class="original" [href]="current.url" target="_blank" rel="noopener">Original öffnen</a>
-      <ng-content></ng-content>
+
+      @if (canEdit) {
+        <div class="actions">
+          <button type="button" class="btn" (click)="edit()">Bearbeiten</button>
+          <button type="button" class="btn" (click)="share()">Zugriff regeln</button>
+          <button type="button" class="btn" (click)="remove()">Löschen</button>
+        </div>
+      }
     </div>
   </div>
 }

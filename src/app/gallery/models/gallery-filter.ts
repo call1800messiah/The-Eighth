@@ -1,20 +1,11 @@
 import type { ParamMap, Params } from '@angular/router';
 
-import type { ImageEntityType, ImageKind } from '../../core/models/image';
+import { IMAGE_KINDS, ImageEntityType, ImageKind } from '../../core/models/image';
 
-export const IMAGE_KINDS: readonly ImageKind[] = ['scene', 'portrait', 'banner', 'location', 'combat_map', 'icon', 'other'];
+export { IMAGE_KINDS, KIND_LABELS } from '../../core/models/image';
+
 const ENTITY_TYPES: readonly ImageEntityType[] = ['person', 'place', 'quest', 'note', 'enemy', 'achievement', 'historic_event'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export const KIND_LABELS: Record<ImageKind, string> = {
-  scene: 'Szenen',
-  portrait: 'Porträts',
-  banner: 'Banner',
-  location: 'Orte',
-  combat_map: 'Kampfkarten',
-  icon: 'Symbole',
-  other: 'Sonstige',
-};
 
 export interface TagRef {
   type: ImageEntityType;

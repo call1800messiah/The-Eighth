@@ -46,6 +46,7 @@ import { StatBlockComponent } from './components/stat-block/stat-block.component
 import { BacklinksComponent } from './components/backlinks/backlinks.component';
 import { DraftBannerComponent } from './components/draft-banner/draft-banner.component';
 import { TagPickerComponent } from './components/tag-picker/tag-picker.component';
+import { UploadImagesComponent } from './components/upload-images/upload-images.component';
 
 
 
@@ -66,6 +67,7 @@ import { TagPickerComponent } from './components/tag-picker/tag-picker.component
     DashboardComponent,
     DraftBannerComponent,
     TagPickerComponent,
+    UploadImagesComponent,
     EditAttributeComponent,
     EditEventComponent,
     DeleteImageComponent,
@@ -119,6 +121,7 @@ import { TagPickerComponent } from './components/tag-picker/tag-picker.component
     DashboardComponent,
     DraftBannerComponent,
     TagPickerComponent,
+    UploadImagesComponent,
     EditAccessComponent,
     EditAttributeComponent,
     DeleteImageComponent,

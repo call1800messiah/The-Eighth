@@ -91,13 +91,43 @@
 
   .tags {
     list-style: none;
+    margin: 0 0 var(--item-padding);
     padding: 0;
+
+    li {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px calc(var(--item-padding) / 2);
+      margin-bottom: 4px;
+    }
+
+    .name {
+      flex: 1 1 auto;
+    }
 
     .type {
       font-size: var(--detail-text-font-size);
       margin-left: .4em;
       opacity: .7;
     }
+
+    .role {
+      margin: 0;
+      width: 150px;
+    }
+  }
+
+  .error {
+    border: var(--border-line-width, 1px) solid var(--color-high);
+    color: var(--color-high);
+    padding: calc(var(--item-padding) / 2);
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--item-padding) / 2);
   }
 
   .original {
