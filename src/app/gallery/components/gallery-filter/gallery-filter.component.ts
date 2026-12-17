@@ -4,7 +4,7 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { ImageKind } from '../../../core/models/image';
 import {
   GalleryFilter, GallerySort, IMAGE_KINDS, KIND_LABELS, TagRef, Visibility,
-} from '../../models/gallery-filter';
+} from '../../../core/models/gallery-filter';
 import { TAG_TYPE_LABELS, TagTarget, tagKey } from '../../../core/services/tag-target.service';
 
 /** The gallery's filters; every change emits a whole new filter. */

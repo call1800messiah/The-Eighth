@@ -3,15 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { ApiService } from './api.service';
 import { ImageService } from './image.service';
 import { StorageService } from './storage.service';
-import { RealtimeService } from './supabase-realtime.service';
-import { createMockApiService, createMockRealtimeService } from '../../testing/supabase-test-helpers';
+import { createMockApiService } from '../../testing/supabase-test-helpers';
 
 describe('ImageService', () => {
   let service: ImageService;
   let api: ReturnType<typeof createMockApiService>;
   let storage: any;
   let qb: any;
-  let realtime: ReturnType<typeof createMockRealtimeService>;
 
   const row = {
     id: 'img-1', storage_path: 'images/img-1/scene-abc.png', width: 10, height: 20,
@@ -26,7 +24,6 @@ describe('ImageService', () => {
   beforeEach(() => {
     api = createMockApiService();
     qb = api._queryBuilder;
-    realtime = createMockRealtimeService();
     storage = {
       fitForRendering: jasmine.createSpy('fitForRendering').and.callFake((f: File) => Promise.resolve(f)),
       uploadTo: jasmine.createSpy('uploadTo').and.returnValue(Promise.resolve()),
@@ -38,7 +35,6 @@ describe('ImageService', () => {
       providers: [
         { provide: ApiService, useValue: api },
         { provide: StorageService, useValue: storage },
-        { provide: RealtimeService, useValue: realtime },
       ],
     });
     service = TestBed.inject(ImageService);
@@ -250,51 +246,5 @@ describe('ImageService', () => {
     await service.updateMeta('img-1', { caption: 'a', altText: 'b', credit: 'c' });
     expect(qb.update).toHaveBeenCalledWith({ caption: 'a', alt_text: 'b', credit: 'c' });
     expect(qb.eq).toHaveBeenCalledWith('id', 'img-1');
-  });
-
-  describe('watchTagged()', () => {
-    it('watches images tagged with the entity, refetching on link changes', () => {
-      service.watchTagged('person', 'per1', 'scene').subscribe();
-
-      expect(realtime.watch).toHaveBeenCalledWith(
-        'images', jasmine.any(Function), 'tagged-person-per1-scene', ['image_links'],
-      );
-    });
-
-    it('filters by the inner-joined link and the kind', () => {
-      service.watchTagged('person', 'per1', 'scene').subscribe();
-      const queryFn = realtime.watch.calls.mostRecent().args[1];
-      const query = jasmine.createSpyObj('query', ['select', 'eq', 'order']);
-      query.select.and.returnValue(query);
-      query.eq.and.returnValue(query);
-      query.order.and.returnValue(query);
-
-      queryFn(query);
-
-      expect(query.select.calls.mostRecent().args[0]).toContain('match:image_links!inner(');
-      expect(query.eq).toHaveBeenCalledWith('match.entity_type', 'person');
-      expect(query.eq).toHaveBeenCalledWith('match.entity_id', 'per1');
-      expect(query.eq).toHaveBeenCalledWith('kind', 'scene');
-    });
-
-    it('returns scene images tagged with the person, with all their people', (done) => {
-      service.watchTagged('person', 'per1', 'scene').subscribe(images => {
-        expect(images.length).toBe(1);
-        expect(images[0].id).toBe('img-1');
-        expect(images[0].caption).toBe('Cap');
-        expect(images[0].people).toEqual(['per1', 'per2']);
-        done();
-      });
-
-      realtime.emitRows('tagged-person-per1-scene', [{
-        ...row,
-        image_links: [
-          { entity_type: 'person', entity_id: 'per1', role: 'depicts' },
-          { entity_type: 'person', entity_id: 'per2', role: 'depicts' },
-          { entity_type: 'person', entity_id: 'per3', role: 'portrait' },
-          { entity_type: 'place', entity_id: 'pl1', role: 'depicts' },
-        ],
-      }]);
-    });
   });
 });

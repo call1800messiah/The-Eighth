@@ -1,6 +1,7 @@
 @if (note) {
   <div class="note-detail">
     <app-markdown class="note-content" [text]="note.content"></app-markdown>
+    <app-image-strip entityType="note" [entityId]="note.id"></app-image-strip>
     <app-backlinks entityType="note" [entityId]="note.id"></app-backlinks>
     <div class="note-actions">
       <button type="button" class="btn" (click)="editNote()">

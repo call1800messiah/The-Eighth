@@ -2,13 +2,12 @@ import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, Host
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { faCheck, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 
-import type { GalleryImage } from '../../models/gallery-image';
+import type { GalleryImage } from '../../../core/models/gallery-image';
 import type { ImageEntityType } from '../../../core/models/image';
-import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams, KIND_LABELS, parseGalleryFilter } from '../../models/gallery-filter';
-import { GALLERY_PAGE, GalleryService } from '../../services/gallery.service';
+import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams, KIND_LABELS, parseGalleryFilter } from '../../../core/models/gallery-filter';
+import { GALLERY_PAGE, GalleryService } from '../../../core/services/gallery.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
@@ -63,6 +62,9 @@ export class GalleryComponent implements OnInit {
   targets$: Observable<Map<string, TagTarget>> = this.tagTargets.getTargetMap();
   /** Answers to an older search are dropped. */
   private generation = 0;
+  /** An image to open once it is loaded (`?open=<id>`, e.g. from an entity's image strip). */
+  private openId: string | null = null;
+  private searched = false;
 
 
   get isGM(): boolean {
@@ -72,9 +74,17 @@ export class GalleryComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(
-      map(parseGalleryFilter),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(filter => {
+    ).subscribe(params => {
+      const filter = parseGalleryFilter(params);
+      this.openId = params.get('open');
+      // Only `open` changed (the lightbox closed): no new search
+      if (this.searched && JSON.stringify(filter) === JSON.stringify(this.filter)) {
+        this.openRequested();
+        this.cdr.markForCheck();
+        return;
+      }
+      this.searched = true;
       this.filter = filter;
       this.openIndex = null;
       this.reload(GALLERY_PAGE);
@@ -139,8 +149,12 @@ export class GalleryComponent implements OnInit {
   }
 
 
+  /** Closes the lightbox, and drops `open` from the URL so a reload does not open it again. */
   close(): void {
     this.openIndex = null;
+    if (this.route.snapshot?.queryParamMap.has('open')) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
 
@@ -277,6 +291,7 @@ export class GalleryComponent implements OnInit {
       if (this.openIndex !== null && this.openIndex >= images.length) {
         this.openIndex = images.length ? images.length - 1 : null;
       }
+      this.openRequested();
     } catch {
       if (generation === this.generation) {
         this.images = [];
@@ -287,6 +302,19 @@ export class GalleryComponent implements OnInit {
         this.loading = false;
       }
       this.cdr.markForCheck();
+    }
+  }
+
+
+  /** Opens the image `?open=` asks for, once, if it is loaded. */
+  private openRequested(): void {
+    if (!this.openId) {
+      return;
+    }
+    const index = this.images.findIndex(i => i.id === this.openId);
+    if (index >= 0) {
+      this.openIndex = index;
+      this.openId = null;
     }
   }
 }

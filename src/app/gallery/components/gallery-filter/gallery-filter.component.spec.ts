@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { GalleryFilterComponent } from './gallery-filter.component';
-import { DEFAULT_FILTER, GalleryFilter } from '../../models/gallery-filter';
+import { DEFAULT_FILTER, GalleryFilter } from '../../../core/models/gallery-filter';
 
 describe('GalleryFilterComponent', () => {
   let fixture: ComponentFixture<GalleryFilterComponent>;

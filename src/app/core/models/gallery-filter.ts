@@ -1,8 +1,8 @@
 import type { ParamMap, Params } from '@angular/router';
 
-import { IMAGE_KINDS, ImageEntityType, ImageKind } from '../../core/models/image';
+import { IMAGE_KINDS, ImageEntityType, ImageKind } from './image';
 
-export { IMAGE_KINDS, KIND_LABELS } from '../../core/models/image';
+export { IMAGE_KINDS, KIND_LABELS } from './image';
 
 const ENTITY_TYPES: readonly ImageEntityType[] = ['person', 'place', 'quest', 'note', 'enemy', 'achievement', 'historic_event'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

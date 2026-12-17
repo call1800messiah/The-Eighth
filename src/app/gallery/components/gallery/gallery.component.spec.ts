@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 
 import { GalleryComponent } from './gallery.component';
-import { GALLERY_PAGE, GalleryService } from '../../services/gallery.service';
+import { GALLERY_PAGE, GalleryService } from '../../../core/services/gallery.service';
 import { TagTargetService } from '../../../core/services/tag-target.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
@@ -222,6 +222,30 @@ describe('GalleryComponent', () => {
       component.drop(new DragEvent('drop', { dataTransfer: dropped }));
 
       expect(popover.showPopover).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('opening an image from a link', () => {
+    it('opens the image ?open= names once it is loaded', async () => {
+      params.next(convertToParamMap({ kind: 'scene', open: 'i5' }));
+      await settle();
+      expect(component.openIndex).toBe(5);
+    });
+
+    it('does not search again when only ?open= changes, and closing drops it from the URL', async () => {
+      const filter = { kind: 'scene', tag: 'person:11111111-2222-4333-8444-555555555555' };
+      gallery.search.calls.reset();
+      params.next(convertToParamMap({ ...filter, open: 'i2' }));
+      await settle();
+      expect(gallery.search).not.toHaveBeenCalled();
+      expect(component.openIndex).toBe(2);
+
+      const route = TestBed.inject(ActivatedRoute) as any;
+      route.snapshot = { queryParamMap: convertToParamMap({ ...filter, open: 'i2' }) };
+      component.close();
+      expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({
+        queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true,
+      }));
     });
   });
 

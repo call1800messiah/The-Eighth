@@ -156,7 +156,7 @@ Created once in `src/app/core/providers/supabase.provider.ts` and injected via t
 - **UserService**: User directory from the `users` table
 - **StorageService**: Supabase Storage upload/download against the tenant bucket. Uploads for an entity go to `<folder>/<entity id>/<name>-<nanoid>.<ext>`: the unique name gives replacements a new URL (so realtime and the browser cache pick them up), and the storage policies (migration 006) let the entity's owner write inside its folder. Inside storage policy subqueries, write `objects.name` — `people`/`places` have their own `name` column that an unqualified `name` resolves to.
 - **ConfigService**: App config, sidebar state (localStorage), ID generation (nanoid)
-- **ImageService** / **DisplayImageService**: every uploaded image is an `images` row (migration 034), shown on entities through `image_links` (see *Images* below). `ImageService` uploads (row first at `images/<id>/<kind>-<nanoid>.<ext>`, then the file), links, sets display images through `set_display_image()`, watches images tagged with an entity (`watchTagged`) and deletes. `DisplayImageService.watch(type)` reads every portrait, banner, cover and icon of one entity type from the `entity_display_images` view in one query; people, places, achievements and enemies combine their watch with it
+- **ImageService** / **DisplayImageService**: every uploaded image is an `images` row (migration 034), shown on entities through `image_links` (see *Images* below). `ImageService` uploads (row first at `images/<id>/<kind>-<nanoid>.<ext>`, then the file), links and tags (also many images at once), sets display images through `set_display_image()` and deletes. `GalleryService` searches images through `search_images()` and signals changes, for the gallery and the image strips. `DisplayImageService.watch(type)` reads every portrait, banner, cover and icon of one entity type from the `entity_display_images` view in one query; people, places, achievements and enemies combine their watch with it
 - **MentionService**: What the rich-text editor can mention (id + name of people, places, quests and notes, fetched lean and RLS-scoped), how each mention should look to the viewer (`resolve()`), and backlinks (`getBacklinks()`). See *Rich Text* below
 - **NavigationService**, **PopoverService**, **UtilService**: unchanged from before the migration
 
@@ -189,7 +189,7 @@ One `images` table for every uploaded image (migration 034); design in `docs/sup
 - **Gallery** (`/gallery`, GalleryModule, #100): every image the viewer may see, through `search_images()` (migration 035), which filters by kind, by several tags (AND, a place or quest tag optionally with its sub-places and sub-quests through `parent_id`), untagged (no link at all) and, for GMs, shared or hidden, sorts by upload or in-game date and pages. It is SECURITY INVOKER, so RLS decides every image and link; the gallery shows no counts. The filter lives in the URL (`gallery-filter.ts`: `?kind=scene,portrait&tag=person:<id>&sub=0&untagged=1&visible=hidden&sort=ingame`), so a filtered gallery can be linked. Tags are picked with `<app-tag-picker>` (shared) from `TagTargetService`: the mention targets plus achievements. Uploading (`UploadImagesComponent`, shared: several files picked, dropped or pasted, one kind, the same tags; a file already stored gets the tags instead of a second copy) starts pre-set from where it was opened. The lightbox lets the owner or a GM tag, set a display role, edit caption, alt text, credit and in-game date, share and delete; "Auswählen" tags or untags a selection in one request (`ImageService.tagImages()` / `untagImages()`).
 - Thumbnails are not stored: `StorageService.getImageURL()` renders them through imgproxy.
 - `sha256` is the hash of the file the user picked (before `fitForRendering`), so re-uploading it offers the existing image; `bytes`/`mime` describe the stored file.
-- Scenes are images of kind `scene` tagged `depicts` with people; `SceneService` is gone.
+- Scenes are images of kind `scene` tagged `depicts` with people; the old scene list and editor on the person page are gone. Person, place, quest, enemy and note pages show `<app-image-strip>` beside the backlinks: the entity's display images first, then every image tagged with it, each opening the gallery filtered on the entity (`?open=<id>` opens one image); images added there are tagged with the entity. Achievements have no page and no strip.
 - The old columns (`people.image`, `people.banner`, `places.image`, `achievements.icon`, `enemies.image`, `combat_maps.image`/`image_width`/`image_height`) and the `scenes` / `scene_people` tables are no longer read. A follow-up migration drops them, and should also delete leftover `document_access` rows with `entity_type = 'scene'` (orphans of deleted scenes).
 - After applying 034 to an existing database, `scripts/backfill-images.ts` fills width, height, type, bytes and checksum of the migrated images (`run-migrations.sh --images`, then `--images --apply`).
 
@@ -263,7 +263,7 @@ Junction tables replace Firestore's `Record<id, value>` maps (`person_skills`, `
 ### Component Patterns
 - **Dashboard Pattern**: most features use the shared `DashboardComponent` as a layout wrapper
 - **Popover-based editing**: edit forms loaded dynamically via PopoverService with props passed via resolver
-- **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, Popover, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks
+- **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, Popover, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks, TagPicker, UploadImages, ImageStrip
 
 ### Dependency Injection
 All services use `providedIn: 'root'`.
@@ -306,7 +306,7 @@ All services use `providedIn: 'root'`.
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1152 passing as of 2026-12-17). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1136 passing as of 2026-12-17). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

@@ -1,15 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-
 import type {
-  DisplayRole, ImageEntityType, ImageKind, ImageRecord, ImageRole, ImageUsage, TaggedImage,
+  DisplayRole, ImageEntityType, ImageKind, ImageRecord, ImageRole, ImageUsage,
 } from '../models/image';
 import type { InGameDate } from '@the-eighth/fantasy-calendar';
 
 import { ApiService } from './api.service';
 import { IMAGE_WIDTH, StorageService } from './storage.service';
-import { RealtimeService } from './supabase-realtime.service';
 
 const EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
@@ -30,7 +26,6 @@ const HIDDEN_IMAGE_ERROR = 'Ein verborgenes Bild ist hier bereits gesetzt. Bitte
 })
 export class ImageService {
   private api = inject(ApiService);
-  private realtime = inject(RealtimeService);
   private storage = inject(StorageService);
 
 
@@ -83,38 +78,6 @@ export class ImageService {
     }
 
     return this.transform(data);
-  }
-
-
-  /**
-   * Images tagged with the entity, limited by RLS to those the viewer may see,
-   * each with every person tagged in it. The `match` alias is inner-joined to
-   * filter by entity; the plain `image_links` embed still returns every tag
-   * (RLS hides tags to entities the viewer cannot see).
-   */
-  watchTagged(entityType: ImageEntityType, entityId: string, kind?: ImageKind): Observable<TaggedImage[]> {
-    return this.realtime.watch<any>(
-      'images',
-      (query: any) => {
-        let filtered = query
-          .select('*, match:image_links!inner(entity_type, entity_id), image_links(entity_type, entity_id, role)')
-          .eq('match.entity_type', entityType)
-          .eq('match.entity_id', entityId);
-        if (kind) {
-          filtered = filtered.eq('kind', kind);
-        }
-        return filtered.order('created_at');
-      },
-      `tagged-${entityType}-${entityId}-${kind ?? 'all'}`,
-      ['image_links'],
-    ).pipe(
-      map(rows => rows.map(row => ({
-        ...this.transform(row),
-        people: (row.image_links ?? [])
-          .filter((link: any) => link.entity_type === 'person' && link.role === 'depicts')
-          .map((link: any) => link.entity_id),
-      }))),
-    );
   }
 
 

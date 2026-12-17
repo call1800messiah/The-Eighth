@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 
 import { GalleryService } from './gallery.service';
 import { DEFAULT_FILTER } from '../models/gallery-filter';
-import { ApiService } from '../../core/services/api.service';
-import { StorageService } from '../../core/services/storage.service';
-import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { ApiService } from './api.service';
+import { StorageService } from './storage.service';
+import { RealtimeService } from './supabase-realtime.service';
 import { createMockApiService, createMockRealtimeService } from '../../testing/supabase-test-helpers';
 
 describe('GalleryService', () => {

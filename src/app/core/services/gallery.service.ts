@@ -2,13 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map, skip } from 'rxjs/operators';
 
-import type { ImageLink } from '../../core/models/image';
+import type { ImageLink } from '../models/image';
 import type { GalleryImage } from '../models/gallery-image';
 import { GalleryFilter, searchArgs } from '../models/gallery-filter';
-import { ApiService } from '../../core/services/api.service';
-import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service';
-import { RealtimeService } from '../../core/services/supabase-realtime.service';
-import { readDate } from '../../core/calendar/date-columns';
+import { ApiService } from './api.service';
+import { IMAGE_WIDTH, StorageService } from './storage.service';
+import { RealtimeService } from './supabase-realtime.service';
+import { readDate } from '../calendar/date-columns';
 
 /** Images per page of the gallery. */
 export const GALLERY_PAGE = 60;

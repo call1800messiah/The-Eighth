@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 
 import type { PopoverChild } from '../../../shared/models/popover-child';
-import type { GalleryImage } from '../../models/gallery-image';
+import type { GalleryImage } from '../../../core/models/gallery-image';
 import { ImageService } from '../../../core/services/image.service';
 
 export interface EditImageMetaProps {

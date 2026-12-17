@@ -39,9 +39,6 @@ export interface ImageRecord {
   thumbUrl: string;
 }
 
-/** An image with the ids of the people tagged in it (`depicts`). */
-export type TaggedImage = ImageRecord & { people: string[] };
-
 export interface ImageLink {
   imageId: string;
   entityType: ImageEntityType;

@@ -1,6 +1,6 @@
 import type { InGameDate } from '@the-eighth/fantasy-calendar';
 
-import type { ImageKind, ImageLink } from '../../core/models/image';
+import type { ImageKind, ImageLink } from './image';
 
 /** An image as the gallery shows it, with the links the viewer may see. */
 export interface GalleryImage {

@@ -4,7 +4,7 @@ import {
 import { faChevronLeft, faChevronRight, faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import type { DisplayRole, ImageEntityType, ImageRole } from '../../../core/models/image';
-import type { GalleryImage } from '../../models/gallery-image';
+import type { GalleryImage } from '../../../core/models/gallery-image';
 import type { EditAccessProps } from '../../../shared/models/edit-access-props';
 import { KIND_LABEL_SINGULAR } from '../../../core/models/image';
 import { AuthService } from '../../../core/services/auth.service';
