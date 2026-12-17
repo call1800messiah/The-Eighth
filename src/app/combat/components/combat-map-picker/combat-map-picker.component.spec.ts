@@ -14,7 +14,8 @@ describe('CombatMapPickerComponent', () => {
   let gallery: jasmine.SpyObj<GalleryService>;
   let dismissed: boolean[];
 
-  const image = (id: string) => ({ id, kind: 'combat_map', caption: '', altText: '', thumbUrl: `t/${id}`, links: [] }) as any;
+  const image = (id: string, width = 1600, height = 1000) =>
+    ({ id, kind: 'combat_map', width, height, caption: '', altText: '', thumbUrl: `t/${id}`, links: [] }) as any;
   const tick = () => new Promise(resolve => setTimeout(resolve));
 
   /** Answers the place search and the search of all maps separately. */
@@ -42,7 +43,7 @@ describe('CombatMapPickerComponent', () => {
     maps = jasmine.createSpyObj<CombatMapService>('CombatMapService', ['getPlaceId', 'setPlace', 'useImage', 'uploadImage']);
     maps.setPlace.and.resolveTo(true);
     maps.useImage.and.resolveTo(true);
-    maps.uploadImage.and.resolveTo('ok');
+    maps.uploadImage.and.resolveTo({ status: 'ok', imageId: 'new' });
     gallery = jasmine.createSpyObj<GalleryService>('GalleryService', ['search']);
     searchResults([], []);
     await TestBed.configureTestingModule({
@@ -122,6 +123,45 @@ describe('CombatMapPickerComponent', () => {
     expect(fixture.nativeElement.querySelector('.all-maps app-loading-trigger')).not.toBeNull();
   });
 
+  it('searches the place’s maps and all maps at once', async () => {
+    gallery.search.and.callFake((filter: any) => new Promise(() => {}));
+    maps.getPlaceId.and.resolveTo('pl1');
+    fixture = TestBed.createComponent(CombatMapPickerComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await tick();
+    expect(gallery.search).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves out maps without a size, which would show as a blank area', async () => {
+    searchResults([image('p0', 0, 0), image('p1')], [image('a0', 0, 0), image('a1')]);
+    await render('pl1');
+    expect(tiles('.place-maps')).toEqual(['p1']);
+    expect(tiles('.all-maps')).toEqual(['a1']);
+  });
+
+  it('stops loading after a failed search instead of trying again and again', async () => {
+    gallery.search.and.rejectWith(new Error('offline'));
+    await render(null);
+    expect(component.message).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-loading-trigger')).toBeNull();
+    gallery.search.calls.reset();
+    await component.loadMore();
+    expect(gallery.search).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second place while the first is being saved', async () => {
+    await render(null);
+    let saved!: (ok: boolean) => void;
+    maps.setPlace.and.returnValue(new Promise(resolve => saved = resolve));
+    const first = component.choosePlace({ entityType: 'place', entityId: 'pl1', name: 'A' });
+    const second = component.choosePlace({ entityType: 'place', entityId: 'pl2', name: 'B' });
+    saved(true);
+    await Promise.all([first, second]);
+    expect(maps.setPlace).toHaveBeenCalledOnceWith('pl1');
+    expect(component.placeId).toBe('pl1');
+  });
+
   it('choosing a place stores it on the fight and reloads', async () => {
     await render(null);
     gallery.search.calls.reset();
@@ -179,10 +219,14 @@ describe('CombatMapPickerComponent', () => {
 
   it('stays open when the uploaded map could not be tagged with the place', async () => {
     await render('pl1');
-    maps.uploadImage.and.resolveTo('untagged');
+    maps.uploadImage.and.resolveTo({ status: 'untagged', imageId: 'new' });
+    gallery.search.calls.reset();
     await component.upload({ target: { files: [new File(['x'], 'k.png', { type: 'image/png' })], value: '' } } as any);
     expect(dismissed).toEqual([]);
     expect(component.message).toContain('nicht dem Ort zugeordnet');
+    // The new map is set: it is marked, and the lists are read again to show it
+    expect(component.props.currentImageId).toBe('new');
+    expect(gallery.search).toHaveBeenCalled();
   });
 
   it('refuses a file that is not a raster image', async () => {

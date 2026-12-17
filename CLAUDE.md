@@ -299,7 +299,7 @@ All services use `providedIn: 'root'`.
 - Component styles use SCSS
 - Global: `src/scss/styles.scss`; tenant-specific: `src/scss/{tenant}.scss`
 - Tenant body class scopes CSS: `.{tenant} .your-selector`
-- **Every button and input uses the common styles**, never a bare or custom-styled element: buttons get `.btn` (text), `.btn-icon` (icon, `small`/`borderless` variants), `.btn-text` (inline text link) or `.btn-image` (a picture, e.g. a thumbnail) from `styles.scss`, with `.active` for a pressed or selected one; inputs, selects and textareas sit in a `.form-group` with the `<label for>` after the input (`forms.scss`). Component SCSS only arranges them (flex, gap, width), it does not restyle them
+- **Every button and input uses the common styles**, never a bare or custom-styled element: buttons get `.btn` (text), `.btn-icon` (icon, `small`/`borderless` variants), `.btn-text` (inline text link) or `.btn-image` (a picture, e.g. a thumbnail) from `styles.scss`, with `.active` for a pressed or selected one and `.disabled` for a `<label class="btn">` around a file input; inputs, selects and textareas sit in a `.form-group` with the `<label for>` after the input (`forms.scss`). Component SCSS only arranges them (flex, gap, width), it does not restyle them
 
 ## Testing
 - MCP server: `cd mcp && npm test` (OAuth flow), `bash mcp/test/integration.sh` (tools against Postgres + PostgREST)
@@ -307,7 +307,7 @@ All services use `providedIn: 'root'`.
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1184 passing as of 2026-12-17). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1189 passing as of 2026-12-17). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

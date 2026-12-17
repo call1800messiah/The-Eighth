@@ -31,8 +31,14 @@ export interface CombatMap {
 /** Raster formats only: an SVG could carry scripts (same rule as scene images). */
 export const MAP_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
-/** `untagged`: the map is set, but could not be tagged with the place. */
-export type UploadResult = 'ok' | 'untagged' | 'failed';
+/**
+ * `untagged`: the map is set, but could not be tagged with the place.
+ * `imageId` is the map now set (null when it failed).
+ */
+export interface UploadResult {
+  status: 'ok' | 'untagged' | 'failed';
+  imageId: string | null;
+}
 
 /**
  * Map, grid and token positions for the combat view. Everyone reads them
@@ -134,24 +140,17 @@ export class CombatMapService {
    * gallery. The image's pixel size becomes the map's coordinate space.
    */
   async uploadImage(file: File, placeId?: string | null): Promise<UploadResult> {
-    if (!MAP_IMAGE_TYPES.includes(file.type)) {
-      return 'failed';
+    const failed: UploadResult = { status: 'failed', imageId: null };
+    if (!MAP_IMAGE_TYPES.includes(file.type) || !await this.ensureMap()) {
+      return failed;
     }
-    const stored = await this.images.findDuplicate(file).catch(() => null);
-    let imageId: string;
-    if (stored?.kind === 'combat_map') {
-      if (!await this.useImage(stored.id)) {
-        return 'failed';
-      }
-      imageId = stored.id;
-    } else {
-      const uploaded = await this.uploadNew(file);
-      if (!uploaded) {
-        return 'failed';
-      }
-      imageId = uploaded;
+    // Only a stored map counts: the same file stored as a scene is no map
+    const stored = await this.images.findDuplicate(file, 'combat_map').catch(() => null);
+    const imageId = stored ? (await this.useImage(stored.id) ? stored.id : null) : await this.uploadNew(file);
+    if (!imageId) {
+      return failed;
     }
-    return placeId && !await this.tagWithPlace(imageId, placeId) ? 'untagged' : 'ok';
+    return { status: placeId && !await this.tagWithPlace(imageId, placeId) ? 'untagged' : 'ok', imageId };
   }
 
 
@@ -215,29 +214,16 @@ export class CombatMapService {
   }
 
 
-  /** A new combat-map image with the default grid as the running fight's map; its id, or null. */
+  /** A new combat-map image as the running fight's map; its id, or null. */
   private async uploadNew(file: File): Promise<string | null> {
-    const mapId = await this.ensureMap();
-    if (!mapId) {
-      return null;
-    }
-
     let imageId: string;
     try {
-      const image = await this.images.upload(file, 'combat_map', { keepSize: true });
-      imageId = image.id;
+      imageId = (await this.images.upload(file, 'combat_map', { keepSize: true })).id;
     } catch (error) {
       console.error(error);
       return null;
     }
-
-    const { error: settingsError } = await this.api.from('image_map_settings').insert({ image_id: imageId });
-    const { error } = settingsError
-      ? { error: settingsError }
-      : await this.api.from('combat_maps')
-        .update({ image_id: imageId, updated_at: new Date().toISOString() })
-        .eq('id', mapId);
-    if (!this.ok(error)) {
+    if (!await this.useImage(imageId)) {
       // Nothing points at the new image; do not leave it behind.
       await this.images.delete(imageId).catch(deleteError => console.error(deleteError));
       return null;
@@ -246,13 +232,13 @@ export class CombatMapService {
   }
 
 
-  /** Tags the map as a map of the place; already tagged counts as done. */
+  /** Tags the map as a map of the place; a tag it already has is kept. */
   private async tagWithPlace(imageId: string, placeId: string): Promise<boolean> {
     try {
-      await this.images.link(imageId, 'place', placeId, 'map');
+      await this.images.tagImages([imageId], [{ entityType: 'place', entityId: placeId }], 'map');
       return true;
-    } catch (error: any) {
-      return error?.code === '23505';
+    } catch {
+      return false;
     }
   }
 

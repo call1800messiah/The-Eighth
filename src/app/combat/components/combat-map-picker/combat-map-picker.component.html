@@ -32,7 +32,7 @@
       <h3>Alle Karten</h3>
     }
     <ng-container *ngTemplateOutlet="grid; context: { $implicit: otherMaps, empty: placeId && placeMaps.length ? 'Keine weiteren Karten.' : 'Keine Karten gefunden.' }"></ng-container>
-    @if (!exhausted && !loading) {
+    @if (!exhausted && !loading && !failed) {
       <app-loading-trigger (onVisible)="loadMore()"></app-loading-trigger>
     }
   </section>

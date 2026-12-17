@@ -167,6 +167,12 @@ describe('ImageService', () => {
     expect(storage.uploadTo).toHaveBeenCalledWith(jasmine.stringMatching(/\.png$/), file);
   });
 
+  it('findDuplicate can look for one kind only, e.g. a combat map', async () => {
+    setResult({ data: [row] });
+    await service.findDuplicate(png(), 'combat_map');
+    expect(qb.eq).toHaveBeenCalledWith('kind', 'combat_map');
+  });
+
   it('findDuplicate resolves null without a match', async () => {
     setResult({ data: [] });
     expect(await service.findDuplicate(png())).toBeNull();
@@ -217,6 +223,14 @@ describe('ImageService', () => {
 
     await service.tagImages(['i1'], []);
     expect(qb.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('tagImages can tag with another role, e.g. as a map of a place', async () => {
+    setResult({});
+    await service.tagImages(['i1'], [{ entityType: 'place', entityId: 'pl1' }], 'map');
+    expect(qb.upsert).toHaveBeenCalledOnceWith(
+      [{ image_id: 'i1', entity_type: 'place', entity_id: 'pl1', role: 'map' }],
+      { onConflict: 'image_id,entity_type,entity_id,role', ignoreDuplicates: true });
   });
 
   it('tagImages throws when the database refuses', async () => {

@@ -51,6 +51,8 @@ export class CombatMapPickerComponent implements OnInit {
   loading = false;
   busy = false;
   message = '';
+  /** A search failed; no further pages are loaded until the list is read again. */
+  failed = false;
   private generation = 0;
 
 
@@ -61,20 +63,27 @@ export class CombatMapPickerComponent implements OnInit {
 
 
   async choosePlace(target: TagTarget | null): Promise<void> {
-    const placeId = target?.entityId ?? null;
-    this.message = '';
-    if (!await this.maps.setPlace(placeId)) {
-      this.message = 'Der Ort konnte nicht gespeichert werden.';
-      this.cdr.markForCheck();
+    // One place at a time: a second write could land first and leave another place stored
+    if (this.busy) {
       return;
     }
-    this.placeId = placeId;
-    await this.load();
+    const placeId = target?.entityId ?? null;
+    let saved = false;
+    await this.whileBusy(async () => {
+      saved = await this.maps.setPlace(placeId);
+      if (!saved) {
+        this.message = 'Der Ort konnte nicht gespeichert werden.';
+      }
+    });
+    if (saved) {
+      this.placeId = placeId;
+      await this.load();
+    }
   }
 
 
   async loadMore(): Promise<void> {
-    if (this.loading || this.exhausted) {
+    if (this.loading || this.exhausted || this.failed) {
       return;
     }
     const generation = this.generation;
@@ -87,7 +96,7 @@ export class CombatMapPickerComponent implements OnInit {
       this.addOthers(found);
     } catch {
       if (generation === this.generation) {
-        this.message = 'Die Karten konnten nicht geladen werden.';
+        this.loadFailed();
       }
     } finally {
       if (generation === this.generation) {
@@ -121,16 +130,23 @@ export class CombatMapPickerComponent implements OnInit {
       this.cdr.markForCheck();
       return;
     }
+    let uploaded = false;
     await this.whileBusy(async () => {
       const result = await this.maps.uploadImage(file, this.placeId);
-      if (result === 'ok') {
+      if (result.status === 'ok') {
         this.dismissPopover.emit(true);
-      } else if (result === 'untagged') {
+      } else if (result.status === 'untagged') {
         this.message = 'Die Karte ist gesetzt, konnte aber nicht dem Ort zugeordnet werden.';
+        // It is the fight's map now: mark it, and list it among the maps
+        this.props = { ...this.props, currentImageId: result.imageId };
+        uploaded = true;
       } else {
         this.message = 'Die Karte konnte nicht hochgeladen werden.';
       }
     });
+    if (uploaded) {
+      await this.load();
+    }
   }
 
 
@@ -144,31 +160,31 @@ export class CombatMapPickerComponent implements OnInit {
   }
 
 
-  /** The place's maps (one request), then the first page of all others. */
+  /** The place's maps (one request) and the first page of all others, both at once. */
   private async load(): Promise<void> {
     const generation = ++this.generation;
     this.placeMaps = [];
     this.otherMaps = [];
     this.offset = 0;
     this.exhausted = false;
+    this.failed = false;
     this.loading = true;
     this.cdr.markForCheck();
     try {
-      const placeMaps = this.placeId
-        ? await this.gallery.search(this.filter([{ type: 'place', id: this.placeId }]), 0, PLACE_MAPS_LIMIT)
-        : [];
+      const [placeMaps, found] = await Promise.all([
+        this.placeId
+          ? this.gallery.search(this.filter([{ type: 'place', id: this.placeId }]), 0, PLACE_MAPS_LIMIT)
+          : Promise.resolve([]),
+        this.gallery.search(this.filter([]), 0),
+      ]);
       if (generation !== this.generation) {
         return;
       }
-      this.placeMaps = placeMaps;
-      const found = await this.gallery.search(this.filter([]), 0);
-      if (generation !== this.generation) {
-        return;
-      }
+      this.placeMaps = placeMaps.filter(hasSize);
       this.addOthers(found);
     } catch {
       if (generation === this.generation) {
-        this.message = 'Die Karten konnten nicht geladen werden.';
+        this.loadFailed();
       }
     } finally {
       if (generation === this.generation) {
@@ -179,11 +195,17 @@ export class CombatMapPickerComponent implements OnInit {
   }
 
 
+  private loadFailed(): void {
+    this.failed = true;
+    this.message = 'Die Karten konnten nicht geladen werden.';
+  }
+
+
   private addOthers(found: GalleryImage[]): void {
     this.offset += found.length;
     this.exhausted = found.length < GALLERY_PAGE;
     const shown = new Set([...this.placeMaps, ...this.otherMaps].map(image => image.id));
-    this.otherMaps = [...this.otherMaps, ...found.filter(image => !shown.has(image.id))];
+    this.otherMaps = [...this.otherMaps, ...found.filter(image => hasSize(image) && !shown.has(image.id))];
   }
 
 
@@ -203,4 +225,10 @@ export class CombatMapPickerComponent implements OnInit {
       this.cdr.markForCheck();
     }
   }
+}
+
+
+/** A map without a stored size would show as the blank area; the size backfill after 034 fills it. */
+function hasSize(image: GalleryImage): boolean {
+  return (image.width ?? 0) > 0 && (image.height ?? 0) > 0;
 }
