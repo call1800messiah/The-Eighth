@@ -57,10 +57,17 @@ describe('ImageStripComponent', () => {
   });
 
   it('links to the gallery filtered on exactly this entity, and each image opens there', async () => {
-    await render([image('a')]);
+    await render([image('a'), image('b')]);
     expect(component.galleryParams).toEqual({ tag: 'place:pl1', sub: '0' });
     expect(component.openParams(component.images[0])).toEqual({ tag: 'place:pl1', sub: '0', open: 'a' });
-    expect(fixture.nativeElement.querySelectorAll('.thumb').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.thumb').length).toBe(2);
+  });
+
+  it('shows no thumbnail for a single image, only the link to the gallery and the way to add one', async () => {
+    await render([image('a', 'cover')]);
+    expect(fixture.nativeElement.querySelector('.thumbs')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('In der Galerie');
+    expect(fixture.nativeElement.textContent).toContain('Bild hinzufügen');
   });
 
   it('says when there are more than it shows', async () => {
