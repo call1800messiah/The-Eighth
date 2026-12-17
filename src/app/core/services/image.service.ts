@@ -236,6 +236,20 @@ export class ImageService {
   }
 
 
+  /** Owner of the image, or null if the viewer cannot read it. */
+  async ownerOf(imageId: string): Promise<string | null> {
+    const { data, error } = await this.api.from('images' as any)
+      .select('owner_id')
+      .eq('id', imageId)
+      .maybeSingle() as { data: any; error: any };
+    if (error) {
+      console.error('Image owner error:', error);
+      throw error;
+    }
+    return data?.owner_id ?? null;
+  }
+
+
   /** The file first, so a failure never leaves a row pointing at nothing visible. Links cascade. */
   async delete(imageId: string): Promise<void> {
     const { data, error } = await this.api.from('images' as any)

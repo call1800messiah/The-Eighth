@@ -199,6 +199,16 @@ describe('ImageService', () => {
     expect(api.rpc).toHaveBeenCalledWith('image_usages' as any, { p_image_id: 'img-1' } as any);
   });
 
+  it('ownerOf reads the owner of the image, null when hidden', async () => {
+    setResult({ data: { owner_id: 'u1' } });
+    expect(await service.ownerOf('img-1')).toBe('u1');
+    expect(api.from).toHaveBeenCalledWith('images');
+    expect(qb.eq).toHaveBeenCalledWith('id', 'img-1');
+
+    setResult({ data: null });
+    expect(await service.ownerOf('img-1')).toBeNull();
+  });
+
   it('updateMeta writes snake_case columns', async () => {
     await service.updateMeta('img-1', { caption: 'a', altText: 'b', credit: 'c' });
     expect(qb.update).toHaveBeenCalledWith({ caption: 'a', alt_text: 'b', credit: 'c' });

@@ -1,8 +1,12 @@
-import { Component, EventEmitter, Input, OnInit, Output, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CropperSettings, ImageCropperComponent } from 'ngx-img-cropper';
 
 import type { PopoverChild } from '../../models/popover-child';
 import type { EditImageProps } from '../../models/edit-image-props';
+import type { EditAccessProps } from '../../models/edit-access-props';
+import { AuthService } from '../../../core/services/auth.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { EditAccessComponent } from '../edit-access/edit-access.component';
 import { UtilService } from '../../../core/services/util.service';
 import type { ImageRecord } from '../../../core/models/image';
 import { ImageService } from '../../../core/services/image.service';
@@ -17,7 +21,10 @@ import { ImageService } from '../../../core/services/image.service';
   standalone: false
 })
 export class EditImageComponent implements OnInit, PopoverChild {
+  private auth = inject(AuthService);
+  private cdr = inject(ChangeDetectorRef);
   private images = inject(ImageService);
+  private popover = inject(PopoverService);
   private util = inject(UtilService);
 
   @Input() props: EditImageProps;
@@ -32,6 +39,10 @@ export class EditImageComponent implements OnInit, PopoverChild {
   busy = false;
   private pendingFile: File | null = null;
   imageName: string;
+  /** Owner of the current display image, once loaded. */
+  private imageOwner: string | null = null;
+  /** The viewer may share the current image (GM or its owner). */
+  canShare = false;
 
   constructor() {
     this.cropperSettings = new CropperSettings();
@@ -45,6 +56,37 @@ export class EditImageComponent implements OnInit, PopoverChild {
         this.cropperSettings[key] = value;
       });
     }
+    this.loadOwner();
+  }
+
+
+  /**
+   * Opens the access dialog for the current display image itself, so it can be
+   * shared or unshared apart from its entity.
+   */
+  editAccess(): void {
+    this.dismissPopover.emit(true);
+    this.popover.showPopover<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
+      collection: 'images',
+      documentId: this.props.imageId,
+      ownerId: this.imageOwner ?? undefined,
+    });
+  }
+
+
+  private async loadOwner(): Promise<void> {
+    if (!this.props.imageId) {
+      return;
+    }
+    try {
+      this.imageOwner = await this.images.ownerOf(this.props.imageId);
+    } catch {
+      return;
+    }
+    // Read at call time: isGM can arrive after the component was created
+    const user = this.auth.user;
+    this.canShare = !!user && !!this.imageOwner && (user.isGM || user.id === this.imageOwner);
+    this.cdr.markForCheck();
   }
 
 

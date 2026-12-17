@@ -47,6 +47,7 @@ export function createMockQueryBuilder(overrides?: {
     order: jasmine.createSpy('order').and.callFake(() => builder),
     limit: jasmine.createSpy('limit').and.callFake(() => builder),
     single: jasmine.createSpy('single').and.callFake(() => builder),
+    maybeSingle: jasmine.createSpy('maybeSingle').and.callFake(() => builder),
     // PromiseLike support
     then: jasmine.createSpy('then').and.callFake((resolve: any) => {
       return Promise.resolve(result).then(resolve);

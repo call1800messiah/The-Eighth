@@ -5,6 +5,9 @@ import { EditImageComponent } from './edit-image.component';
 import type { EditImageProps } from '../../models/edit-image-props';
 import { ImageService } from '../../../core/services/image.service';
 import { UtilService } from '../../../core/services/util.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { EditAccessComponent } from '../edit-access/edit-access.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('EditImageComponent', () => {
@@ -34,8 +37,10 @@ describe('EditImageComponent', () => {
 
   beforeEach(async () => {
     images = jasmine.createSpyObj<ImageService>('ImageService', [
-      'findDuplicate', 'upload', 'setDisplayImage', 'clearDisplayImage',
+      'findDuplicate', 'upload', 'setDisplayImage', 'clearDisplayImage', 'ownerOf',
     ]);
+    // The mock user (user-1, a player) owns the current image
+    images.ownerOf.and.resolveTo('user-1');
     images.findDuplicate.and.resolveTo(null);
     images.upload.and.resolveTo({ id: 'new1' } as any);
     images.setDisplayImage.and.resolveTo();
@@ -126,5 +131,54 @@ describe('EditImageComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Ein verborgenes Bild ist hier bereits gesetzt.');
     expect(dismissed).toEqual([]);
+  });
+
+  describe('sharing the current image', () => {
+    /** A fresh fixture per case: changing the rendered one trips NG0100 (Eager view). */
+    async function render(p: EditImageProps) {
+      const fresh = TestBed.createComponent(EditImageComponent);
+      fresh.componentInstance.props = p;
+      fresh.detectChanges();
+      await fresh.whenStable();
+      fresh.detectChanges();
+      return fresh;
+    }
+
+    function shareButton(f: ComponentFixture<EditImageComponent>): HTMLButtonElement | undefined {
+      return Array.from(f.nativeElement.querySelectorAll('button'))
+        .find((b: HTMLButtonElement) => b.textContent.trim() === 'Zugriff regeln') as HTMLButtonElement | undefined;
+    }
+
+    it('the owner opens the access dialog for the image itself', async () => {
+      const fresh = await render(props);
+      const closed: boolean[] = [];
+      fresh.componentInstance.dismissPopover.subscribe(v => closed.push(v));
+
+      shareButton(fresh)!.click();
+
+      expect(images.ownerOf).toHaveBeenCalledWith('old');
+      expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Zugriff regeln', EditAccessComponent, {
+        collection: 'images', documentId: 'old', ownerId: 'user-1',
+      });
+      expect(closed).toEqual([true]);
+    });
+
+    it('a player who does not own the image gets no button', async () => {
+      images.ownerOf.and.resolveTo('someone-else');
+      expect(shareButton(await render(props))).toBeUndefined();
+    });
+
+    it('a GM may share an image of someone else', async () => {
+      images.ownerOf.and.resolveTo('someone-else');
+      (TestBed.inject(AuthService) as any).user.isGM = true;
+      expect(shareButton(await render(props))).toBeTruthy();
+    });
+
+    it('without a current image there is nothing to share', async () => {
+      images.ownerOf.calls.reset();
+      const fresh = await render({ target: props.target });
+      expect(shareButton(fresh)).toBeUndefined();
+      expect(images.ownerOf).not.toHaveBeenCalled();
+    });
   });
 });

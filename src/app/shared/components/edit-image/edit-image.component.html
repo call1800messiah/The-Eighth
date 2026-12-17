@@ -25,6 +25,10 @@
   <p class="error" role="alert">{{ error }}</p>
 }
 
+@if (canShare) {
+  <button type="button" class="btn share" (click)="editAccess()">Zugriff regeln</button>
+}
+
 @if (props.imageUrl) {
   <div class="locked-input">
     <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
