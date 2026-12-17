@@ -101,6 +101,21 @@ describe('RealtimeService', () => {
       sub.unsubscribe();
     });
 
+    it('an access change this client broadcasts re-runs its own watches too', async () => {
+      // Broadcast is not delivered to its sender, so the GM who changed
+      // access would otherwise keep the old result.
+      mockChannel.send = jasmine.createSpy('send');
+      const sub = service.watch<any>('images' as any, undefined, 'own-broadcast').subscribe();
+      await Promise.resolve();
+      mockSupabase.from.calls.reset();
+
+      service.broadcastAccessChange('image');
+
+      expect(mockChannel.send).toHaveBeenCalled();
+      expect(mockSupabase.from).toHaveBeenCalledTimes(1);
+      sub.unsubscribe();
+    });
+
     it('should return cached observable for same cache key', () => {
       const obs1 = service.watch<any>('people' as any, undefined, 'people-cache');
       const obs2 = service.watch<any>('people' as any, undefined, 'people-cache');
