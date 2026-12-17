@@ -174,6 +174,34 @@ describe('EditImageComponent', () => {
       expect(shareButton(await render(props))).toBeTruthy();
     });
 
+    it('a GM may share an image without an owner', async () => {
+      images.ownerOf.and.resolveTo(null);
+      (TestBed.inject(AuthService) as any).user.isGM = true;
+      expect(shareButton(await render(props))).toBeTruthy();
+    });
+
+    it('the button appears once the GM flag arrives after the editor opened', async () => {
+      images.ownerOf.and.resolveTo('someone-else');
+      const fresh = await render(props);
+      expect(shareButton(fresh)).toBeUndefined();
+
+      (TestBed.inject(AuthService) as any).user.isGM = true;
+      // In the app the users row arriving triggers change detection
+      fresh.changeDetectorRef.markForCheck();
+      fresh.detectChanges();
+      expect(shareButton(fresh)).toBeTruthy();
+    });
+
+    it('is hidden while a newly picked image waits to be saved', async () => {
+      const fresh = TestBed.createComponent(EditImageComponent);
+      fresh.componentInstance.props = props;
+      fresh.componentInstance.imageName = 'new.png';
+      fresh.detectChanges();
+      await fresh.whenStable();
+      fresh.detectChanges();
+      expect(shareButton(fresh)).toBeUndefined();
+    });
+
     it('without a current image there is nothing to share', async () => {
       images.ownerOf.calls.reset();
       const fresh = await render({ target: props.target });
