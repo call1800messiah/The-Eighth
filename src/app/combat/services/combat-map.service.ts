@@ -56,7 +56,8 @@ export class CombatMapService {
           .select('*, combat_sessions!inner(is_active), map_image:images(id, storage_path, width, height, image_map_settings(*))')
           .eq('combat_sessions.is_active', true),
         'combat-map',
-        ['combat_sessions', 'images', 'image_map_settings'],
+        // The image's path and size are fixed at upload; changing the map changes the row
+        ['combat_sessions', 'image_map_settings'],
       ).pipe(
         catchError(() => of([])),
         map(rows => rows[0] ? this.transform(rows[0]) : null),
@@ -136,7 +137,7 @@ export class CombatMapService {
 
     let imageId: string;
     try {
-      const image = await this.images.upload(file, 'combat_map');
+      const image = await this.images.upload(file, 'combat_map', { keepSize: true });
       imageId = image.id;
     } catch (error) {
       console.error(error);

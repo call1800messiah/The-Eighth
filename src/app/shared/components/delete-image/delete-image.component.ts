@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, In
 import { firstValueFrom } from 'rxjs';
 
 import type { PopoverChild } from '../../models/popover-child';
-import type { ImageEntityType, ImageLink, ImageRecord, ImageRole } from '../../../core/models/image';
+import type { ImageEntityType, ImageRecord, ImageRole, ImageUsage } from '../../../core/models/image';
 import { ImageService } from '../../../core/services/image.service';
 import { MentionService } from '../../../core/services/mention.service';
 
@@ -97,7 +97,10 @@ export class DeleteImageComponent implements OnInit, PopoverChild {
   }
 
 
-  private static describe(link: ImageLink, names: Map<string, string>): string {
+  private static describe(link: ImageUsage, names: Map<string, string>): string {
+    if (link.entityType === 'combat_session') {
+      return 'Karte eines Kampfes';
+    }
     const name = names.get(`${link.entityType}/${link.entityId}`);
     if (link.role === 'depicts') {
       return `Markiert bei ${name ?? UNNAMED_DATIVE[link.entityType]}`;

@@ -26,6 +26,13 @@ export interface ImageLink {
   role: ImageRole;
 }
 
+/** Where an image is used: a link, or a fight that shows it as its map. */
+export interface ImageUsage {
+  entityType: ImageEntityType | 'combat_session';
+  entityId: string;
+  role: ImageRole;
+}
+
 export interface DisplayImage {
   imageId: string;
   path: string;

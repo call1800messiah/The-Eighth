@@ -145,6 +145,32 @@ describe('ImageService', () => {
     expect(inserted.storage_path).toMatch(/\.webp$/);
   });
 
+  it('linkMany inserts every tag in one request, and skips an empty list', async () => {
+    setResult({});
+    await service.linkMany('img-1', 'person', ['p1', 'p2']);
+    expect(qb.insert).toHaveBeenCalledOnceWith([
+      { image_id: 'img-1', entity_type: 'person', entity_id: 'p1', role: 'depicts' },
+      { image_id: 'img-1', entity_type: 'person', entity_id: 'p2', role: 'depicts' },
+    ]);
+    await service.linkMany('img-1', 'person', []);
+    expect(qb.insert).toHaveBeenCalledTimes(1);
+  });
+
+  it('unlinkMany deletes the tags of several entities in one request', async () => {
+    setResult({});
+    await service.unlinkMany('img-1', 'person', ['p1', 'p2'], 'depicts');
+    expect(qb.delete).toHaveBeenCalledTimes(1);
+    expect(qb.in).toHaveBeenCalledWith('entity_id', ['p1', 'p2']);
+  });
+
+  it('keepSize stores the file as picked, without fitting it', async () => {
+    setResult({ data: row });
+    const file = png();
+    await service.upload(file, 'combat_map', { keepSize: true });
+    expect(storage.fitForRendering).not.toHaveBeenCalled();
+    expect(storage.uploadTo).toHaveBeenCalledWith(jasmine.stringMatching(/\.png$/), file);
+  });
+
   it('findDuplicate resolves null without a match', async () => {
     setResult({ data: [] });
     expect(await service.findDuplicate(png())).toBeNull();
@@ -158,11 +184,19 @@ describe('ImageService', () => {
     expect(qb.delete).toHaveBeenCalled();
   });
 
-  it('usages maps links', async () => {
-    setResult({ data: [{ image_id: 'img-1', entity_type: 'person', entity_id: 'p1', role: 'portrait' }] });
+  it('usages reads every use through image_usages()', async () => {
+    api.rpc.and.returnValue(Promise.resolve({
+      data: [
+        { entity_type: 'person', entity_id: 'p1', role: 'portrait' },
+        { entity_type: 'combat_session', entity_id: 's1', role: 'map' },
+      ],
+      error: null,
+    }) as any);
     expect(await service.usages('img-1')).toEqual([
-      { imageId: 'img-1', entityType: 'person', entityId: 'p1', role: 'portrait' },
+      { entityType: 'person', entityId: 'p1', role: 'portrait' },
+      { entityType: 'combat_session', entityId: 's1', role: 'map' },
     ]);
+    expect(api.rpc).toHaveBeenCalledWith('image_usages' as any, { p_image_id: 'img-1' } as any);
   });
 
   it('updateMeta writes snake_case columns', async () => {

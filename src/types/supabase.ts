@@ -2188,12 +2188,36 @@ export type Database = {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
       }
+      entity_owner_id: {
+        Args: {
+          p_id: string
+          p_type: Database["public"]["Enums"]["image_entity_type"]
+        }
+        Returns: string
+      }
       entity_visible: {
         Args: {
           p_id: string
           p_type: Database["public"]["Enums"]["image_entity_type"]
         }
         Returns: boolean
+      }
+      image_displayed_elsewhere: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_image_id: string
+          p_user: string
+        }
+        Returns: boolean
+      }
+      image_usages: {
+        Args: { p_image_id: string }
+        Returns: {
+          entity_id: string
+          entity_type: string
+          role: string
+        }[]
       }
       inverse_relationship: { Args: { p_type: string }; Returns: string }
       is_assistant: { Args: never; Returns: boolean }

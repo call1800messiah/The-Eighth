@@ -27,9 +27,19 @@ const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_image
   historic_events: 'historic_event',
   info_boxes:      'info_box',
   images:          'image',
-  // A view, not in TableName; it emits no events itself but its watches refetch on access changes.
+  // A view, not in TableName. Its rows also depend on who sees the entity;
+  // DisplayImageService passes that entity type as an extra access type.
   entity_display_images: 'image',
 };
+
+/**
+ * A table whose changes re-run a watch. `when` decides per change; a change
+ * it cannot judge (a DELETE carries only the key under RLS) should pass.
+ */
+export interface TriggerTable {
+  table: TableName;
+  when?: (payload: { eventType: string; new: any; old: any }) => boolean;
+}
 
 /** Views watched like tables; they have no change events of their own. */
 const VIEWS = new Set<string>(['entity_display_images']);
@@ -62,6 +72,9 @@ export class RealtimeService implements OnDestroy {
    * @param table    The table name to watch.
    * @param queryFn  Optional function to customise the select query.
    * @param cacheKey Optional key. Identical keys share a single subscription.
+   * @param triggerTables Tables whose changes also re-run the query.
+   * @param accessTypes Further document_access entity types that re-run it
+   *                    (besides the table's own, from ACCESS_CONTROLLED_TABLES).
    */
   watch<T>(
     table: TableName,
@@ -69,7 +82,8 @@ export class RealtimeService implements OnDestroy {
     // overloaded from() picks its views overload, which no table query fits.
     queryFn?: (query: any) => any,
     cacheKey?: string,
-    triggerTables?: TableName[],
+    triggerTables?: (TableName | TriggerTable)[],
+    accessTypes?: string[],
   ): Observable<T[]> {
     if (cacheKey && this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey) as Observable<T[]>;
@@ -77,7 +91,8 @@ export class RealtimeService implements OnDestroy {
 
     this.ensureDocumentAccessChannel();
 
-    const entityType = ACCESS_CONTROLLED_TABLES[table];
+    const ownType = ACCESS_CONTROLLED_TABLES[table];
+    const watchedTypes = new Set([...(ownType ? [ownType] : []), ...(accessTypes ?? [])]);
 
     const observable = new Observable<T[]>(subscriber => {
       const fetch = async () => {
@@ -108,10 +123,15 @@ export class RealtimeService implements OnDestroy {
       // Re-fetch when related tables change (e.g. combatant_attributes for combatants)
       const triggerChannels: RealtimeChannel[] = [];
       if (triggerTables) {
-        for (const triggerTable of triggerTables) {
+        for (const trigger of triggerTables) {
+          const { table: triggerTable, when } = typeof trigger === 'string' ? { table: trigger, when: undefined } : trigger;
           const triggerChannel = this.supabase
             .channel(`realtime:${triggerTable}:trigger-for-${table}:${cacheKey ?? Math.random()}`)
-            .on('postgres_changes', { event: '*', schema: 'public', table: triggerTable }, () => fetch())
+            .on('postgres_changes', { event: '*', schema: 'public', table: triggerTable }, (payload: any) => {
+              if (!when || when(payload)) {
+                fetch();
+              }
+            })
             .subscribe();
           triggerChannels.push(triggerChannel);
           this.channels.push(triggerChannel);
@@ -121,9 +141,9 @@ export class RealtimeService implements OnDestroy {
       // Re-fetch when access rights change for this specific entity type.
       // Only tables in ACCESS_CONTROLLED_TABLES are subscribed; other tables
       // (rules, timelines, etc.) are unaffected and are not re-fetched.
-      const docAccessSub = entityType
+      const docAccessSub = watchedTypes.size
         ? this.documentAccessChanges$.pipe(
-            filter(type => type === entityType),
+            filter(type => watchedTypes.has(type)),
           ).subscribe(() => fetch())
         : null;
 

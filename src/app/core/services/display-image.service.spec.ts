@@ -32,13 +32,17 @@ describe('DisplayImageService', () => {
     expect(result.get('p2').portrait.imageId).toBe('i3');
   });
 
-  it('watches with image_links and images as trigger tables', () => {
+  it('refetches on links of its own entity type and on sharing of that type', () => {
     service.watch('place').subscribe();
-    expect(realtime.watch).toHaveBeenCalledWith(
-      'entity_display_images' as any,
-      jasmine.any(Function),
-      'display-images-place',
-      ['image_links', 'images'],
-    );
+    const [table, , key, triggers, accessTypes] = realtime.watch.calls.mostRecent().args as any[];
+    expect(table).toBe('entity_display_images');
+    expect(key).toBe('display-images-place');
+    expect(accessTypes).toEqual(['place']);
+    expect(triggers.length).toBe(1);
+    const { table: triggerTable, when } = triggers[0];
+    expect(triggerTable).toBe('image_links');
+    expect(when({ eventType: 'INSERT', new: { entity_type: 'place' }, old: {} })).toBeTrue();
+    expect(when({ eventType: 'INSERT', new: { entity_type: 'person' }, old: {} })).toBeFalse();
+    expect(when({ eventType: 'DELETE', new: {}, old: { id: 'l1' } })).toBeTrue();
   });
 });

@@ -420,6 +420,38 @@ SELECT test.eq((SELECT count(*) FROM images WHERE id = 'e3400000-0000-4000-8000-
 SELECT test.eq((SELECT count(*) FROM entity_display_images WHERE entity_id = :skatun AND role = 'portrait'), 1::BIGINT,
   'and it is their person''s portrait');
 
+-- Unsharing one entity keeps the image for a user who still sees it as the
+-- display image of another.
+SELECT test.login(:gm);
+INSERT INTO people (id, name) VALUES ('e3430000-0000-4000-8000-000000000007', 'Zwilling');
+SELECT set_entity_access('person', 'e3430000-0000-4000-8000-000000000007', ARRAY[:p2::UUID]);
+SELECT set_display_image('person', 'e3430000-0000-4000-8000-000000000007', 'portrait', 'e3400000-0000-4000-8000-0000000000a2');
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = 'e3400000-0000-4000-8000-0000000000a2' AND user_id = :p2), 1::BIGINT,
+  'p2 gets the reused portrait');
+SELECT set_entity_access('person', :skatun, ARRAY[]::UUID[]);
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = 'e3400000-0000-4000-8000-0000000000a2' AND user_id = :p2), 1::BIGINT,
+  'unsharing one person keeps the image p2 still sees on the other');
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = 'e3400000-0000-4000-8000-0000000000a2' AND user_id = :p1), 1::BIGINT,
+  'the owner of the unshared person keeps their own portrait');
+SELECT set_entity_access('person', 'e3430000-0000-4000-8000-000000000007', ARRAY[]::UUID[]);
+SELECT test.eq((SELECT count(*) FROM document_access WHERE entity_type = 'image' AND entity_id = 'e3400000-0000-4000-8000-0000000000a2' AND user_id = :p2), 0::BIGINT,
+  'unsharing the last one revokes it');
+
+-- image_usages: every use, hidden ones and fights included, for GM and owner.
+INSERT INTO people (id, name) VALUES ('e3430000-0000-4000-8000-000000000008', 'Verborgen');
+INSERT INTO combat_sessions (id, name) VALUES ('e3430000-0000-4000-8000-000000000009', 'Kampf');
+INSERT INTO combat_maps (combat_session_id, image_id) VALUES ('e3430000-0000-4000-8000-000000000009', :snew);
+INSERT INTO image_links (image_id, entity_type, entity_id, role) VALUES (:snew, 'person', 'e3430000-0000-4000-8000-000000000008', 'depicts');
+SELECT test.login(:p1);
+SELECT test.eq((SELECT count(*) FROM image_links WHERE image_id = :snew AND entity_id = 'e3430000-0000-4000-8000-000000000008'), 0::BIGINT,
+  'the owner cannot see the tag to a hidden person');
+SELECT test.eq((SELECT count(*) FROM image_usages(:snew) WHERE entity_id = 'e3430000-0000-4000-8000-000000000008'), 1::BIGINT,
+  'image_usages still lists it for the owner');
+SELECT test.eq((SELECT role FROM image_usages(:snew) WHERE entity_type = 'combat_session'), 'map',
+  'and the fight that shows it as its map');
+SELECT test.login(:p2);
+SELECT test.eq((SELECT count(*) FROM image_usages(:snew)), 0::BIGINT, 'image_usages lists nothing for someone else');
+
 -- Signed out: neither function runs.
 SELECT test.login(NULL);
 SELECT test.denied($$SELECT set_entity_access('flow', 'e3430000-0000-4000-8000-000000000004', ARRAY[]::UUID[])$$, 'anon cannot set access');

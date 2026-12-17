@@ -75,7 +75,7 @@ describe('CombatMapService', () => {
       grid: { enabled: true, size: 50, offsetX: 5, offsetY: 7 },
     });
     const call = realtime.watch.calls.argsFor(0);
-    expect(call[3]).toEqual(['combat_sessions', 'images', 'image_map_settings']);
+    expect(call[3]).toEqual(['combat_sessions', 'image_map_settings']);
     const query = { select: jasmine.createSpy('select'), eq: jasmine.createSpy('eq') };
     query.select.and.returnValue(query);
     call[1](query);
@@ -159,7 +159,7 @@ describe('CombatMapService', () => {
   it('uploading a map creates a combat_map image with default grid and points the map at it', async () => {
     const file = new File(['x'], 'Karte.png', { type: 'image/png' });
     expect(await service.uploadImage(file)).toBeTrue();
-    expect(images.upload).toHaveBeenCalledWith(file, 'combat_map');
+    expect(images.upload).toHaveBeenCalledWith(file, 'combat_map', { keepSize: true });
     expect(builders['image_map_settings'].insert).toHaveBeenCalledWith({ image_id: 'img2' });
     expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'img2' }));
   });

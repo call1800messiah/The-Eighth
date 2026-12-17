@@ -25,10 +25,10 @@ describe('EditSceneComponent', () => {
   }
 
   async function setup(props: any) {
-    images = jasmine.createSpyObj('ImageService', ['upload', 'link', 'unlink', 'updateMeta', 'delete']);
+    images = jasmine.createSpyObj('ImageService', ['upload', 'linkMany', 'unlinkMany', 'updateMeta', 'delete']);
     images.upload.and.resolveTo({ ...scene, id: 'new-1' });
-    images.link.and.resolveTo();
-    images.unlink.and.resolveTo();
+    images.linkMany.and.resolveTo();
+    images.unlinkMany.and.resolveTo();
     images.updateMeta.and.resolveTo();
     images.delete.and.resolveTo();
 
@@ -107,14 +107,13 @@ describe('EditSceneComponent', () => {
       await component.save();
 
       expect(images.upload).toHaveBeenCalledWith(image, 'scene', { caption: 'Am Fluss' });
-      expect(images.link).toHaveBeenCalledWith('new-1', 'person', 'p1', 'depicts');
-      expect(images.link).toHaveBeenCalledWith('new-1', 'person', 'p2', 'depicts');
+      expect(images.linkMany).toHaveBeenCalledOnceWith('new-1', 'person', jasmine.arrayWithExactContents(['p1', 'p2']), 'depicts');
       expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
     });
 
     it('removes the new image again when tagging fails', async () => {
       spyOn(console, 'error');
-      images.link.and.rejectWith(new Error('denied'));
+      images.linkMany.and.rejectWith(new Error('denied'));
       component.fileChanged(fileEvent(image));
 
       await component.save();
@@ -157,16 +156,16 @@ describe('EditSceneComponent', () => {
       await component.save();
 
       expect(images.updateMeta).toHaveBeenCalledWith('scene-1', { caption: 'Neu' });
-      expect(images.unlink).toHaveBeenCalledOnceWith('scene-1', 'person', 'p1', 'depicts');
-      expect(images.link).toHaveBeenCalledOnceWith('scene-1', 'person', 'p2', 'depicts');
+      expect(images.unlinkMany).toHaveBeenCalledOnceWith('scene-1', 'person', ['p1'], 'depicts');
+      expect(images.linkMany).toHaveBeenCalledOnceWith('scene-1', 'person', ['p2'], 'depicts');
       expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
     });
 
     it('keeps tags on people the editor cannot see', async () => {
       await component.save();
 
-      expect(images.unlink).not.toHaveBeenCalled();
-      expect(images.link).not.toHaveBeenCalled();
+      expect(images.unlinkMany).toHaveBeenCalledOnceWith('scene-1', 'person', [], 'depicts');
+      expect(images.linkMany).toHaveBeenCalledOnceWith('scene-1', 'person', [], 'depicts');
     });
   });
 });

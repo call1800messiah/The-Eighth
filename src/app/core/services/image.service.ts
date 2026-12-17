@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import type {
-  DisplayRole, ImageEntityType, ImageKind, ImageLink, ImageRecord, ImageRole, TaggedImage,
+  DisplayRole, ImageEntityType, ImageKind, ImageRecord, ImageRole, ImageUsage, TaggedImage,
 } from '../models/image';
 import { ApiService } from './api.service';
 import { IMAGE_WIDTH, StorageService } from './storage.service';
@@ -32,11 +32,16 @@ export class ImageService {
   private storage = inject(StorageService);
 
 
-  async upload(file: File, kind: ImageKind, meta?: { caption?: string }): Promise<ImageRecord> {
+  /**
+   * Stores the file as a new image. It is scaled down to what the image
+   * renderer takes unless `keepSize` is set: a combat map keeps its full
+   * resolution and is served as stored when it is too large to render.
+   */
+  async upload(file: File, kind: ImageKind, meta?: { caption?: string; keepSize?: boolean }): Promise<ImageRecord> {
     if (!EXTENSIONS[file.type]) {
       throw new Error('Nur PNG, JPEG, GIF oder WebP.');
     }
-    const fitted = await this.storage.fitForRendering(file);
+    const fitted = meta?.keepSize ? file : await this.storage.fitForRendering(file);
     const extension = EXTENSIONS[fitted.type] ?? EXTENSIONS[file.type];
     // The hash identifies what the user picked, so findDuplicate matches a
     // re-upload even when fitting changed the stored bytes
@@ -134,6 +139,42 @@ export class ImageService {
   }
 
 
+  /** Tags several entities of one type in one insert: all or none. */
+  async linkMany(imageId: string, entityType: ImageEntityType, entityIds: string[], role: ImageRole = 'depicts'): Promise<void> {
+    if (!entityIds.length) {
+      return;
+    }
+    const { error } = await this.api.from('image_links' as any).insert(entityIds.map(entityId => ({
+      image_id: imageId,
+      entity_type: entityType,
+      entity_id: entityId,
+      role,
+    }))) as { error: any };
+    if (error) {
+      console.error('Image link error:', error);
+      throw error;
+    }
+  }
+
+
+  /** Removes the tags of several entities of one type in one delete. */
+  async unlinkMany(imageId: string, entityType: ImageEntityType, entityIds: string[], role: ImageRole): Promise<void> {
+    if (!entityIds.length) {
+      return;
+    }
+    const { error } = await this.api.from('image_links' as any)
+      .delete()
+      .eq('image_id', imageId)
+      .eq('entity_type', entityType)
+      .in('entity_id', entityIds)
+      .eq('role', role) as { error: any };
+    if (error) {
+      console.error('Image unlink error:', error);
+      throw error;
+    }
+  }
+
+
   async unlink(imageId: string, entityType: ImageEntityType, entityId: string, role: ImageRole): Promise<void> {
     const { error } = await this.api.from('image_links' as any)
       .delete()
@@ -176,16 +217,18 @@ export class ImageService {
   }
 
 
-  async usages(imageId: string): Promise<ImageLink[]> {
-    const { data, error } = await this.api.from('image_links' as any)
-      .select('*')
-      .eq('image_id', imageId) as { data: any; error: any };
+  /**
+   * Every use of the image, also those on entities the viewer cannot see and
+   * as a fight's map, so a delete warns about all of them. Empty unless the
+   * viewer may delete the image (GM or owner).
+   */
+  async usages(imageId: string): Promise<ImageUsage[]> {
+    const { data, error } = await this.api.rpc('image_usages' as any, { p_image_id: imageId } as any) as { data: any; error: any };
     if (error) {
       console.error('Image usages error:', error);
       throw error;
     }
     return (data ?? []).map((row: any) => ({
-      imageId: row.image_id,
       entityType: row.entity_type,
       entityId: row.entity_id,
       role: row.role,

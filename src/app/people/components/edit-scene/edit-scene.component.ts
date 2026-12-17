@@ -103,9 +103,7 @@ export class EditSceneComponent implements OnInit, PopoverChild {
     const caption = this.caption.trim();
     const image = await this.images.upload(this.file, 'scene', { caption });
     try {
-      for (const personId of this.selected) {
-        await this.images.link(image.id, 'person', personId, 'depicts');
-      }
+      await this.images.linkMany(image.id, 'person', [...this.selected], 'depicts');
     } catch (error) {
       await this.images.delete(image.id)
         .catch(removeError => console.error('Removing scene image failed', removeError));
@@ -120,11 +118,7 @@ export class EditSceneComponent implements OnInit, PopoverChild {
    */
   private async update(image: TaggedImage): Promise<void> {
     await this.images.updateMeta(image.id, { caption: this.caption.trim() });
-    for (const personId of image.people.filter(id => !this.selected.has(id))) {
-      await this.images.unlink(image.id, 'person', personId, 'depicts');
-    }
-    for (const personId of [...this.selected].filter(id => !image.people.includes(id))) {
-      await this.images.link(image.id, 'person', personId, 'depicts');
-    }
+    await this.images.unlinkMany(image.id, 'person', image.people.filter(id => !this.selected.has(id)), 'depicts');
+    await this.images.linkMany(image.id, 'person', [...this.selected].filter(id => !image.people.includes(id)), 'depicts');
   }
 }

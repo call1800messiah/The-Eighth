@@ -17,7 +17,12 @@ export class DisplayImageService {
         'entity_display_images' as any,
         (q: any) => q.eq('entity_type', entityType),
         `display-images-${entityType}`,
-        ['image_links', 'images'],
+        // Only links of this entity type; a DELETE carries just the key, so
+        // it always refetches. `images` rows are not watched: what the view
+        // reads of them is fixed at upload, and deleting one deletes its links.
+        [{ table: 'image_links', when: change => change.eventType === 'DELETE' || change.new?.entity_type === entityType }],
+        // Sharing the entity can reveal its links, not only sharing the image
+        [entityType],
       )
       .pipe(
         map((rows: any[]) => {

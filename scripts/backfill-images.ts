@@ -65,7 +65,8 @@ const db: SupabaseClient = createClient(url, serviceRoleKey, { auth: { persistSe
 const store: BackfillStore = {
   pending: async () =>
     (await fetchAll((from, to) =>
-      db.from('images').select('id, storage_path').is('width', null).order('id').range(from, to),
+      // Migrated combat maps already have their size, but no checksum
+      db.from('images').select('id, storage_path').or('width.is.null,sha256.is.null').order('id').range(from, to),
     )).map((row) => ({ id: row.id, storagePath: row.storage_path })),
   download: async (path) => {
     const { data, error } = await db.storage.from(bucket).download(path);

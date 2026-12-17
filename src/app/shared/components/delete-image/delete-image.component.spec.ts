@@ -74,6 +74,12 @@ describe('DeleteImageComponent', () => {
     expect(dismissed).toEqual([true]);
   });
 
+  it('lists use as the map of a fight', async () => {
+    await setup([{ entityType: 'combat_session', entityId: 's1', role: 'map' }]);
+
+    expect(fixture.nativeElement.textContent).toContain('Karte eines Kampfes');
+  });
+
   it('names a use whose entity the viewer cannot see by its kind', async () => {
     await setup([{ imageId: 'img1', entityType: 'achievement', entityId: 'a1', role: 'icon' }]);
 

@@ -440,6 +440,98 @@ BEGIN
 END;
 $$;
 
+-- The owner of an entity that can have images, whoever asks. Only for the
+-- SECURITY DEFINER functions below; not callable by clients.
+CREATE FUNCTION entity_owner_id(p_type image_entity_type, p_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  CASE p_type
+    WHEN 'person'         THEN RETURN (SELECT owner_id FROM people WHERE id = p_id);
+    WHEN 'place'          THEN RETURN (SELECT owner_id FROM places WHERE id = p_id);
+    WHEN 'quest'          THEN RETURN (SELECT owner_id FROM quests WHERE id = p_id);
+    WHEN 'note'           THEN RETURN (SELECT owner_id FROM notes WHERE id = p_id);
+    WHEN 'enemy'          THEN RETURN (SELECT owner_id FROM enemies WHERE id = p_id);
+    WHEN 'achievement'    THEN RETURN (SELECT owner_id FROM achievements WHERE id = p_id);
+    WHEN 'historic_event' THEN RETURN (SELECT owner_id FROM historic_events WHERE id = p_id);
+    ELSE RETURN NULL;
+  END CASE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION entity_owner_id(image_entity_type, UUID) FROM PUBLIC, anon, authenticated;
+
+-- Whether p_user sees p_image_id as a display image of an entity other than
+-- the given one: through a document_access row on that entity, or as its
+-- owner. set_entity_access() keeps such a user's access to the image when
+-- revoking the given entity. Answers only GMs and the image's owner, the
+-- callers who may share the image; FALSE for anyone else.
+CREATE FUNCTION image_displayed_elsewhere(p_image_id UUID, p_user UUID, p_entity_type TEXT, p_entity_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT (is_gm() OR is_entity_owner('image', p_image_id)) THEN
+    RETURN FALSE;
+  END IF;
+  RETURN EXISTS (
+    SELECT 1 FROM image_links l
+    WHERE l.image_id = p_image_id
+    AND l.role IN ('portrait', 'banner', 'cover', 'icon')
+    AND NOT (l.entity_type::TEXT = p_entity_type AND l.entity_id = p_entity_id)
+    AND (
+      EXISTS (
+        SELECT 1 FROM document_access a
+        WHERE a.entity_type = l.entity_type::TEXT
+        AND a.entity_id = l.entity_id
+        AND a.user_id = p_user
+      )
+      OR entity_owner_id(l.entity_type, l.entity_id) = p_user
+    )
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION image_displayed_elsewhere(UUID, UUID, TEXT, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION image_displayed_elsewhere(UUID, UUID, TEXT, UUID) TO authenticated;
+
+-- Everywhere an image is used, including links to entities the caller cannot
+-- see and fights that show it as their map (entity_type 'combat_session'),
+-- so deleting it never surprises. For GMs and the image's owner, who may
+-- delete it; nothing for anyone else. Hidden entities come back by id only:
+-- the app names what the caller can see and describes the rest by kind.
+CREATE FUNCTION image_usages(p_image_id UUID)
+RETURNS TABLE (entity_type TEXT, entity_id UUID, role TEXT)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT (is_gm() OR is_entity_owner('image', p_image_id)) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+    SELECT l.entity_type::TEXT, l.entity_id, l.role::TEXT
+    FROM image_links l
+    WHERE l.image_id = p_image_id
+    UNION ALL
+    SELECT 'combat_session', m.combat_session_id, 'map'
+    FROM combat_maps m
+    WHERE m.image_id = p_image_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION image_usages(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION image_usages(UUID) TO authenticated;
+
 -- Sharing follows the entity. Replaces an entity's document_access rows with
 -- p_user_ids and applies the same grants and revokes to its display images
 -- (portrait, banner, cover, icon) that the caller may share: GM, or the
@@ -499,10 +591,13 @@ BEGIN
   AND (is_gm() OR is_entity_owner('image', l.image_id));
 
   IF cardinality(v_images) > 0 THEN
-    DELETE FROM document_access
-    WHERE entity_type = 'image'
-    AND entity_id = ANY (v_images)
-    AND user_id = ANY (v_revoked);
+    -- A user who still sees the image as the display image of another
+    -- entity keeps it (one image reused as two portraits).
+    DELETE FROM document_access d
+    WHERE d.entity_type = 'image'
+    AND d.entity_id = ANY (v_images)
+    AND d.user_id = ANY (v_revoked)
+    AND NOT image_displayed_elsewhere(d.entity_id, d.user_id, p_entity_type, p_entity_id);
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     v_changed := v_rows;
 
