@@ -38,6 +38,11 @@ export class ListComponent implements OnInit {
   filterText: BehaviorSubject<string>;
   initialFilterText: string;
   user: AuthUser;
+  /**
+   * While set, the filter shows this text for one visit only and is not
+   * stored: a link cleared the stored filter. Typing ends it.
+   */
+  private transientFilterText: string | null = null;
 
   constructor() {
     this.user = this.auth.user;
@@ -61,7 +66,10 @@ export class ListComponent implements OnInit {
 
 
   onFilterChanged(text: string) {
-    localStorage.setItem('achievements-filter', text);
+    if (text !== this.transientFilterText) {
+      this.transientFilterText = null;
+      localStorage.setItem('achievements-filter', text);
+    }
     this.filterText.next(text);
   }
 
@@ -75,6 +83,7 @@ export class ListComponent implements OnInit {
     if (!achievementId) {
       return;
     }
+    this.transientFilterText = '';
     this.initialFilterText = '';
     this.filterText.next('');
     this.filteredAchievements$.pipe(

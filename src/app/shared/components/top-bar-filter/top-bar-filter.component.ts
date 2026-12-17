@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, startWith } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
@@ -12,7 +12,7 @@ import { Subscription } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class TopBarFilterComponent implements OnInit, OnDestroy {
+export class TopBarFilterComponent implements OnChanges, OnInit, OnDestroy {
   @Input() text: string;
   @Input() placeholder: string;
   @Output() filterChanged = new EventEmitter<string>();
@@ -20,6 +20,13 @@ export class TopBarFilterComponent implements OnInit, OnDestroy {
   subscription = new Subscription();
 
   constructor() {
+  }
+
+  /** A text set after the start replaces what the input shows; the parent already knows it, so nothing is emitted. */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['text'] && !changes['text'].firstChange && this.textFilter) {
+      this.textFilter.setValue(this.text || '', { emitEvent: false });
+    }
   }
 
   ngOnInit(): void {

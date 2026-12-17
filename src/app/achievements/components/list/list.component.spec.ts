@@ -54,6 +54,13 @@ describe('ListComponent opened from a person page', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.highlightedAchievementId).toBe('a1');
     expect(fixture.componentInstance.initialFilterText).toBe('');
+
+    // The filter's first emission is the cleared text: shown, not stored
+    fixture.componentInstance.onFilterChanged('');
+    expect(localStorage.getItem('achievements-filter')).toBe('etwas');
+    // Typing stores again
+    fixture.componentInstance.onFilterChanged('Drache');
+    expect(localStorage.getItem('achievements-filter')).toBe('Drache');
     localStorage.removeItem('achievements-filter');
   });
 });

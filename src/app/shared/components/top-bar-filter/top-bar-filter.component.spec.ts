@@ -24,4 +24,13 @@ describe('TopBarFilterComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows a text set later without emitting it', () => {
+    const emitted: string[] = [];
+    component.filterChanged.subscribe(text => emitted.push(text));
+    component.text = 'neu';
+    component.ngOnChanges({ text: { previousValue: undefined, currentValue: 'neu', firstChange: false, isFirstChange: () => false } });
+    expect(component.textFilter.value).toBe('neu');
+    expect(emitted).toEqual([]);
+  });
 });
