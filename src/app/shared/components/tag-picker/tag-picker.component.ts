@@ -3,6 +3,7 @@ import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { TAG_TYPE_LABELS, TagTarget, TagTargetService, tagKey } from '../../../core/services/tag-target.service';
+import type { ImageEntityType } from '../../../core/models/image';
 
 /** How many suggestions the list shows. */
 const LIMIT = 8;
@@ -28,6 +29,10 @@ export class TagPickerComponent {
   @Input() set exclude(keys: string[] | null) {
     this.exclude$.next(new Set(keys ?? []));
   }
+  /** Suggest only these types, e.g. places; all when null. */
+  @Input() set types(types: ImageEntityType[] | null) {
+    this.types$.next(types);
+  }
   @Output() picked = new EventEmitter<TagTarget>();
 
   typeLabels = TAG_TYPE_LABELS;
@@ -35,8 +40,10 @@ export class TagPickerComponent {
   active = 0;
   private text$ = new BehaviorSubject('');
   private exclude$ = new BehaviorSubject<Set<string>>(new Set());
-  suggestions$: Observable<TagTarget[]> = combineLatest([this.tagTargets.getTargets(), this.text$, this.exclude$]).pipe(
-    map(([targets, text, exclude]) => suggest(targets, text, exclude)),
+  private types$ = new BehaviorSubject<ImageEntityType[] | null>(null);
+  suggestions$: Observable<TagTarget[]> = combineLatest([this.tagTargets.getTargets(), this.text$, this.exclude$, this.types$]).pipe(
+    map(([targets, text, exclude, types]) =>
+      suggest(types ? targets.filter(t => types.includes(t.entityType)) : targets, text, exclude)),
   );
 
 

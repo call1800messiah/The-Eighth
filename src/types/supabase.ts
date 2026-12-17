@@ -315,20 +315,31 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          place_id: string | null
         }
         Insert: {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           name: string
+          place_id?: string | null
         }
         Update: {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
+          place_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "combat_sessions_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       combat_states: {
         Row: {

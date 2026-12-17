@@ -49,6 +49,8 @@ describe('CombatMapService', () => {
     images = {
       upload: jasmine.createSpy('upload').and.resolveTo({ id: 'img2', width: 3000, height: 2000 }),
       delete: jasmine.createSpy('delete').and.resolveTo(),
+      findDuplicate: jasmine.createSpy('findDuplicate').and.resolveTo(null),
+      link: jasmine.createSpy('link').and.resolveTo(),
     };
     combat = { ensureActiveSession: jasmine.createSpy('ensureActiveSession').and.returnValue(Promise.resolve('s1')) };
     TestBed.configureTestingModule({
@@ -70,6 +72,7 @@ describe('CombatMapService', () => {
       id: 'm1',
       // Rendered at its own width: WebP, but the same size
       imageUrl: 'https://example.com/render/images/img1/combat_map-x.png?width=2000',
+      imageId: 'img1',
       imagePath: 'images/img1/combat_map-x.png',
       size: { width: 2000, height: 1400 },
       grid: { enabled: true, size: 50, offsetX: 5, offsetY: 7 },
@@ -158,14 +161,15 @@ describe('CombatMapService', () => {
 
   it('uploading a map creates a combat_map image with default grid and points the map at it', async () => {
     const file = new File(['x'], 'Karte.png', { type: 'image/png' });
-    expect(await service.uploadImage(file)).toBeTrue();
+    expect(await service.uploadImage(file)).toBe('ok');
+    expect(images.link).not.toHaveBeenCalled();
     expect(images.upload).toHaveBeenCalledWith(file, 'combat_map', { keepSize: true });
     expect(builders['image_map_settings'].insert).toHaveBeenCalledWith({ image_id: 'img2' });
     expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'img2' }));
   });
 
   it('refuses SVG and other non-raster files', async () => {
-    expect(await service.uploadImage(new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' }))).toBeFalse();
+    expect(await service.uploadImage(new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' }))).toBe('failed');
     expect(images.upload).not.toHaveBeenCalled();
   });
 
@@ -173,7 +177,7 @@ describe('CombatMapService', () => {
     spyOn(console, 'error');
     builders['combat_maps'] = createMockQueryBuilder({ data: { id: 'm1', image_id: null } });
     builders['combat_maps'].update.and.callFake(() => createMockQueryBuilder({ error: { message: 'denied' } }));
-    expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }))).toBeFalse();
+    expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }))).toBe('failed');
     expect(images.delete).toHaveBeenCalledWith('img2');
   });
 
@@ -181,5 +185,99 @@ describe('CombatMapService', () => {
     expect(await service.removeImage()).toBeTrue();
     expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: null }));
     expect(images.delete).not.toHaveBeenCalled();
+  });
+
+  it('reads the map image id', async () => {
+    expect((await firstValueFrom(service.getMap()))!.imageId).toBe('img1');
+  });
+
+  describe('the fight\'s place', () => {
+    it('reads the running fight\'s place', async () => {
+      builders['combat_sessions'] = createMockQueryBuilder({ data: { place_id: 'pl1' } });
+      expect(await service.getPlaceId()).toBe('pl1');
+      expect(builders['combat_sessions'].eq).toHaveBeenCalledWith('id', 's1');
+    });
+
+    it('has no place without a running fight', async () => {
+      combat.ensureActiveSession.and.resolveTo(null);
+      expect(await service.getPlaceId()).toBeNull();
+      expect(api.from).not.toHaveBeenCalled();
+    });
+
+    it('sets and clears the running fight\'s place', async () => {
+      expect(await service.setPlace('pl1')).toBeTrue();
+      expect(builders['combat_sessions'].update).toHaveBeenCalledWith({ place_id: 'pl1' });
+      expect(builders['combat_sessions'].eq).toHaveBeenCalledWith('id', 's1');
+      await service.setPlace(null);
+      expect(builders['combat_sessions'].update).toHaveBeenCalledWith({ place_id: null });
+    });
+  });
+
+  it('picking a map points the fight at it and gives it a default grid if it has none', async () => {
+    expect(await service.useImage('img3')).toBeTrue();
+    expect(builders['image_map_settings'].upsert).toHaveBeenCalledWith(
+      { image_id: 'img3' }, { onConflict: 'image_id', ignoreDuplicates: true });
+    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'img3' }));
+  });
+
+  it('uploading a file that is already stored as a map picks the stored map instead of a copy', async () => {
+    images.findDuplicate.and.resolveTo({ id: 'old', kind: 'combat_map' });
+    expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }))).toBe('ok');
+    expect(images.upload).not.toHaveBeenCalled();
+    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'old' }));
+  });
+
+  it('a file stored as another kind is uploaded again as a map', async () => {
+    images.findDuplicate.and.resolveTo({ id: 'scene', kind: 'scene' });
+    await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }));
+    expect(images.upload).toHaveBeenCalled();
+    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'img2' }));
+  });
+
+  it('an upload with a place tags the map as a map of that place', async () => {
+    expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }), 'pl1')).toBe('ok');
+    expect(images.link).toHaveBeenCalledWith('img2', 'place', 'pl1', 'map');
+  });
+
+  it('a stored map gets the place tag as well', async () => {
+    images.findDuplicate.and.resolveTo({ id: 'old', kind: 'combat_map' });
+    await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }), 'pl1');
+    expect(images.link).toHaveBeenCalledWith('old', 'place', 'pl1', 'map');
+  });
+
+  it('a stored map already tagged with the place is fine', async () => {
+    images.findDuplicate.and.resolveTo({ id: 'old', kind: 'combat_map' });
+    images.link.and.rejectWith({ code: '23505', message: 'duplicate key' });
+    expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }), 'pl1')).toBe('ok');
+  });
+
+  it('a failed place tag keeps the map and reports it untagged', async () => {
+    spyOn(console, 'error');
+    images.link.and.rejectWith({ message: 'place gone' });
+    expect(await service.uploadImage(new File(['x'], 'k.png', { type: 'image/png' }), 'pl1')).toBe('untagged');
+    expect(builders['combat_maps'].update).toHaveBeenCalledWith(jasmine.objectContaining({ image_id: 'img2' }));
+    expect(images.delete).not.toHaveBeenCalled();
+  });
+
+  describe('resetting the tokens', () => {
+    it('deletes the tokens of the running fight\'s combatants', async () => {
+      builders['combatants'] = createMockQueryBuilder({ data: [{ id: 'c1' }, { id: 'c2' }] });
+      expect(await service.resetTokens()).toBeTrue();
+      expect(builders['combatants'].eq).toHaveBeenCalledWith('combat_session_id', 's1');
+      expect(builders['combat_tokens'].delete).toHaveBeenCalled();
+      expect(builders['combat_tokens'].in).toHaveBeenCalledWith('combatant_id', ['c1', 'c2']);
+    });
+
+    it('does nothing without combatants', async () => {
+      builders['combatants'] = createMockQueryBuilder({ data: [] });
+      expect(await service.resetTokens()).toBeTrue();
+      expect(builders['combat_tokens']).toBeUndefined();
+    });
+
+    it('does nothing without a running fight', async () => {
+      combat.ensureActiveSession.and.resolveTo(null);
+      expect(await service.resetTokens()).toBeTrue();
+      expect(api.from).not.toHaveBeenCalled();
+    });
   });
 });

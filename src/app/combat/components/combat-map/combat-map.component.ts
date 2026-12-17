@@ -20,7 +20,9 @@ import type { Combatant } from '../../models/combatant';
 import type { AuthUser } from '../../../auth/models/auth-user';
 import { AuthService } from '../../../core/services/auth.service';
 import { StorageService } from '../../../core/services/storage.service';
-import { CombatMap, CombatMapService, MAP_IMAGE_TYPES } from '../../services/combat-map.service';
+import { CombatMap, CombatMapService } from '../../services/combat-map.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { CombatMapPickerComponent, CombatMapPickerProps } from '../combat-map-picker/combat-map-picker.component';
 import {
   BLANK_MAP,
   DEFAULT_GRID,
@@ -65,18 +67,20 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private maps = inject(CombatMapService);
+  private popover = inject(PopoverService);
   private zone = inject(NgZone);
 
   @Input() combatants: Combatant[] | null = [];
   @ViewChild('stageHost', { static: true }) host: ElementRef<HTMLDivElement>;
 
-  readonly acceptedTypes = MAP_IMAGE_TYPES.join(',');
   readonly gridLimits = GRID_SIZE_LIMITS;
   icons = { fit: faCompress, zoomIn: faMagnifyingGlassPlus, zoomOut: faMagnifyingGlassMinus };
   map: CombatMap | null = null;
   /** Grid as shown in the GM's inputs; ahead of the database while typing. */
   gridDraft: Grid = { ...DEFAULT_GRID };
   busy = false;
+  /** The GM clicked "Aufstellung zurücksetzen" and is asked to confirm. */
+  confirmingReset = false;
   message = '';
   user: AuthUser | null = null;
 
@@ -187,18 +191,17 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   }
 
 
-  async upload(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) {
-      return;
-    }
-    if (!MAP_IMAGE_TYPES.includes(file.type)) {
-      this.message = 'Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.';
-      return;
-    }
-    await this.whileBusy(() => this.maps.uploadImage(file), 'Die Karte konnte nicht hochgeladen werden.');
+  chooseMap() {
+    this.popover.showPopover<CombatMapPickerProps>('Karte wählen', CombatMapPickerComponent, {
+      currentImageId: this.map?.imageId ?? null,
+    });
+  }
+
+
+  /** Back to the staging row; asks inline first (`confirmingReset`). */
+  async resetTokens() {
+    this.confirmingReset = false;
+    await this.whileBusy(() => this.maps.resetTokens(), 'Die Aufstellung konnte nicht zurückgesetzt werden.');
   }
 
 
