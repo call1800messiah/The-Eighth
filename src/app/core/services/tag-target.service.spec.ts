@@ -1,0 +1,59 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+
+import { TagTargetService, tagRoute } from './tag-target.service';
+import { MentionService } from './mention.service';
+import { RealtimeService } from './supabase-realtime.service';
+import { createMockRealtimeService } from '../../testing/supabase-test-helpers';
+
+describe('TagTargetService', () => {
+  let service: TagTargetService;
+  let realtime: ReturnType<typeof createMockRealtimeService>;
+
+  beforeEach(() => {
+    realtime = createMockRealtimeService();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RealtimeService, useValue: realtime },
+        {
+          provide: MentionService,
+          useValue: {
+            getTargets: () => of([
+              { entityType: 'person', entityId: 'p1', name: 'Katun' },
+              { entityType: 'note', entityId: 'n1', name: 'Gerücht', searchText: 'am Hafen' },
+            ]),
+          },
+        },
+      ],
+    });
+    service = TestBed.inject(TagTargetService);
+  });
+
+  it('offers the mention targets and the achievements, sorted by name', (done) => {
+    service.getTargets().subscribe(targets => {
+      expect(targets).toEqual([
+        { entityType: 'achievement', entityId: 'a1', name: 'Erster Kampf' },
+        { entityType: 'note', entityId: 'n1', name: 'Gerücht', searchText: 'am Hafen' },
+        { entityType: 'person', entityId: 'p1', name: 'Katun', searchText: undefined },
+      ]);
+      done();
+    });
+    realtime.emitRows('tag-targets:achievements', [{ id: 'a1', name: 'Erster Kampf' }]);
+  });
+
+  it('maps them by type and id', (done) => {
+    service.getTargetMap().subscribe(targets => {
+      expect(targets.get('person:p1')?.name).toBe('Katun');
+      expect(targets.has('person:other')).toBeFalse();
+      done();
+    });
+    realtime.emitRows('tag-targets:achievements', []);
+  });
+
+  it('routes a tag to its entity, and an achievement to its list', () => {
+    expect(tagRoute('person', 'p1')).toEqual({ path: '/people/p1' });
+    expect(tagRoute('note', 'n1')).toEqual({ path: '/notes', queryParams: { note: 'n1' } });
+    expect(tagRoute('achievement', 'a1')).toEqual({ path: '/achievements', queryParams: { achievement: 'a1' } });
+    expect(tagRoute('historic_event', 'h1')).toBeNull();
+  });
+});

@@ -1,0 +1,57 @@
+@if (image; as current) {
+  <div class="backdrop" (click)="closed.emit()"></div>
+  <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="current.altText || kindLabels[current.kind]">
+    <div class="picture">
+      <img [src]="current.largeUrl" [alt]="current.altText" appImageFallback />
+      <button type="button" class="btn-icon close" title="Schließen" (click)="closed.emit()">
+        <fa-icon [icon]="faXmark"></fa-icon>
+      </button>
+      @if (index > 0) {
+        <button type="button" class="btn-icon prev" title="Vorheriges Bild" (click)="step(-1)">
+          <fa-icon [icon]="faChevronLeft"></fa-icon>
+        </button>
+      }
+      @if (index < images.length - 1) {
+        <button type="button" class="btn-icon next" title="Nächstes Bild" (click)="step(1)">
+          <fa-icon [icon]="faChevronRight"></fa-icon>
+        </button>
+      }
+    </div>
+
+    <div class="details">
+      @if (current.caption) {
+        <app-markdown class="caption" [text]="current.caption"></app-markdown>
+      }
+      <dl>
+        <dt>Art</dt>
+        <dd>{{ kindLabels[current.kind] }}</dd>
+        @if (current.date) {
+          <dt>Datum im Spiel</dt>
+          <dd><app-in-game-date [date]="current.date"></app-in-game-date></dd>
+        }
+        @if (current.credit) {
+          <dt>Quelle</dt>
+          <dd>{{ current.credit }}</dd>
+        }
+      </dl>
+      @if (tags(current); as tags) {
+        @if (tags.length) {
+          <ul class="tags">
+            @for (tag of tags; track tag.link.entityType + tag.link.entityId + tag.link.role) {
+              <li>
+                @if (tag.route) {
+                  <a [routerLink]="tag.route.path" [queryParams]="tag.route.queryParams">{{ tag.target.name }}</a>
+                } @else {
+                  {{ tag.target.name }}
+                }
+                <span class="type">{{ typeLabels[tag.link.entityType] }}@if (roleLabels[tag.link.role]) {, {{ roleLabels[tag.link.role] }}}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+      <a class="original" [href]="current.url" target="_blank" rel="noopener">Original öffnen</a>
+      <ng-content></ng-content>
+    </div>
+  </div>
+}

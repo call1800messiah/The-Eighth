@@ -1,0 +1,36 @@
+<app-container>
+  <app-gallery-filter [filter]="filter" [isGM]="isGM" [targets]="targets$ | async" (filterChange)="setFilter($event)"></app-gallery-filter>
+
+  <div class="grid">
+    @for (image of images; track image.id; let i = $index) {
+      <button type="button" class="btn-text tile" [style.flex]="flex(image)" [title]="label(image)" (click)="open(i)">
+        <img [src]="image.thumbUrl" [alt]="label(image)" [style.aspect-ratio]="ratio(image)" loading="lazy" appImageFallback />
+        @if (isGM && !image.shared) {
+          <span class="hidden-mark" title="Für niemanden freigegeben"><fa-icon [icon]="faEyeSlash"></fa-icon></span>
+        }
+      </button>
+    }
+    <span class="filler" aria-hidden="true"></span>
+  </div>
+
+  @if (error) {
+    <p class="error" role="alert">Die Bilder konnten nicht geladen werden.</p>
+  } @else if (!loading && !images.length) {
+    <p class="empty">Keine Bilder gefunden.</p>
+  }
+
+  @if (!exhausted && !error && images.length) {
+    <app-loading-trigger (onVisible)="loadMore()"></app-loading-trigger>
+  }
+</app-container>
+
+@if (openIndex !== null) {
+  <app-lightbox
+    [images]="images"
+    [index]="openIndex"
+    [targets]="targets$ | async"
+    (indexChange)="open($event)"
+    (closed)="close()"
+    (nearEnd)="loadMore()"
+  ></app-lightbox>
+}

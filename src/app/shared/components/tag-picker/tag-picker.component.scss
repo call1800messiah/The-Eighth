@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.suggestions {
+  background: var(--color-dark);
+  border: var(--border-line-width) solid var(--color-primary);
+  left: 0;
+  list-style: none;
+  margin: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 0;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+
+  li {
+    margin: 0;
+  }
+
+  .btn-text {
+    display: block;
+    padding: calc(var(--item-padding) / 2) var(--item-padding);
+    text-align: left;
+    width: 100%;
+
+    &.active,
+    &:hover {
+      background: var(--color-primary);
+      color: var(--color-dark);
+    }
+  }
+
+  .type {
+    font-size: var(--detail-text-font-size);
+    opacity: .7;
+  }
+}

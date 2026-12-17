@@ -1,0 +1,28 @@
+@if (suggestions$ | async; as suggestions) {
+  <div class="form-group">
+    <input
+      type="text"
+      [id]="inputId"
+      autocomplete="off"
+      role="combobox"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="suggestions.length > 0"
+      [attr.aria-controls]="inputId + '-list'"
+      [value]="text"
+      (input)="textChanged($any($event.target).value)"
+      (keydown)="keydown($event, suggestions)"
+    />
+    <label [for]="inputId">{{ label }}</label>
+    @if (suggestions.length) {
+      <ul class="suggestions" role="listbox" [id]="inputId + '-list'">
+        @for (target of suggestions; track key(target); let i = $index) {
+          <li role="option" [attr.aria-selected]="i === active">
+            <button type="button" class="btn-text" [class.active]="i === active" (mousedown)="$event.preventDefault()" (click)="pick(target)">
+              {{ target.name }} <span class="type">{{ typeLabels[target.entityType] }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

@@ -2288,6 +2288,33 @@ export type Database = {
         }
         Returns: string
       }
+      search_images: {
+        Args: {
+          p_kinds?: Database["public"]["Enums"]["image_kind"][]
+          p_limit?: number
+          p_offset?: number
+          p_shared?: boolean
+          p_sort?: string
+          p_tags?: Json
+          p_untagged?: boolean
+        }
+        Returns: {
+          alt_text: string
+          caption: string
+          created_at: string
+          credit: string
+          height: number
+          id: string
+          in_game_day: number
+          in_game_precision: string
+          kind: Database["public"]["Enums"]["image_kind"]
+          links: Json
+          owner_id: string
+          shared: boolean
+          storage_path: string
+          width: number
+        }[]
+      }
       set_display_image: {
         Args: {
           p_entity_id: string

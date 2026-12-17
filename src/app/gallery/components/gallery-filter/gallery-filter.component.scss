@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  margin-bottom: var(--item-padding);
+}
+
+.kinds,
+.tags,
+.options {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--item-padding) / 2) var(--item-padding);
+  margin-bottom: var(--item-padding);
+}
+
+.kinds .btn {
+  margin: 0;
+  padding: 0 var(--item-padding);
+  width: auto;
+
+  &.active {
+    background: var(--color-primary);
+    color: var(--color-dark);
+  }
+}
+
+.picker {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.tag {
+  align-items: center;
+  border: var(--border-line-width) solid var(--color-primary);
+  display: inline-flex;
+  gap: 4px;
+  padding-left: calc(var(--item-padding) / 2);
+
+  .type {
+    font-size: var(--detail-text-font-size);
+    opacity: .7;
+  }
+}
+
+.options .form-group {
+  margin-bottom: 0;
+}

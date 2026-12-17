@@ -1,0 +1,85 @@
+import { Injectable, inject } from '@angular/core';
+import { combineLatest, Observable, of } from 'rxjs';
+import { catchError, map, shareReplay } from 'rxjs/operators';
+
+import type { ImageEntityType } from '../models/image';
+import { MentionService } from './mention.service';
+import { RealtimeService } from './supabase-realtime.service';
+import { mentionRoute, MENTION_ENTITY_TYPES, MentionEntityType } from '../../shared/markdown/mentions';
+
+/** Something an image can be tagged with. */
+export interface TagTarget {
+  entityType: ImageEntityType;
+  entityId: string;
+  name: string;
+  /** Further text the picker matches, e.g. a note's content. */
+  searchText?: string;
+}
+
+export const TAG_TYPE_LABELS: Record<ImageEntityType, string> = {
+  person: 'Person',
+  place: 'Ort',
+  quest: 'Abenteuer',
+  note: 'Notiz',
+  enemy: 'Gegner',
+  achievement: 'Achievement',
+  historic_event: 'Ereignis',
+};
+
+/** Where a tag's entity is shown, or null for one without a page. */
+export function tagRoute(entityType: ImageEntityType, entityId: string): { path: string; queryParams?: Record<string, string> } | null {
+  if ((MENTION_ENTITY_TYPES as readonly string[]).includes(entityType)) {
+    return mentionRoute(entityType as MentionEntityType, entityId);
+  }
+  if (entityType === 'achievement') {
+    return { path: '/achievements', queryParams: { achievement: entityId } };
+  }
+  return null;
+}
+
+/**
+ * Everything the viewer can tag an image with: what they can mention (people,
+ * places, quests, notes, enemies for GMs) and achievements. RLS scopes every
+ * list, so a hidden entity is neither offered nor named.
+ */
+@Injectable({ providedIn: 'root' })
+export class TagTargetService {
+  private mentions = inject(MentionService);
+  private realtime = inject(RealtimeService);
+
+  private targets$: Observable<TagTarget[]>;
+
+
+  getTargets(): Observable<TagTarget[]> {
+    if (!this.targets$) {
+      const achievements$ = this.realtime.watch<{ id: string; name: string }>(
+        'achievements',
+        query => query.select('id, name'),
+        'tag-targets:achievements',
+      ).pipe(
+        catchError(() => of([])),
+        map(rows => rows.map((row): TagTarget => ({ entityType: 'achievement', entityId: row.id, name: row.name ?? '' }))),
+      );
+      this.targets$ = combineLatest([this.mentions.getTargets(), achievements$]).pipe(
+        map(([mentionTargets, achievements]) => [
+          ...mentionTargets.map((t): TagTarget => ({ entityType: t.entityType, entityId: t.entityId, name: t.name, searchText: t.searchText })),
+          ...achievements,
+        ].sort((a, b) => a.name.localeCompare(b.name))),
+        shareReplay({ bufferSize: 1, refCount: true }),
+      );
+    }
+    return this.targets$;
+  }
+
+
+  /** Targets by `type:id`, to name the tags of an image. */
+  getTargetMap(): Observable<Map<string, TagTarget>> {
+    return this.getTargets().pipe(
+      map(targets => new Map(targets.map(t => [tagKey(t.entityType, t.entityId), t]))),
+    );
+  }
+}
+
+export function tagKey(entityType: ImageEntityType, entityId: string): string {
+  return `${entityType}:${entityId}`;
+}
