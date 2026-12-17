@@ -55,6 +55,8 @@ describe('EditImageComponent', () => {
     component = fixture.componentInstance;
     component.props = props;
     component.croppedImageData = { image: 'data:image/png;base64,eA==' };
+    // A file was picked; Speichern stays disabled until then
+    component.imageName = 'pick.png';
     dismissed = [];
     component.dismissPopover.subscribe(value => dismissed.push(value));
     fixture.detectChanges();
@@ -97,6 +99,16 @@ describe('EditImageComponent', () => {
 
     expect(images.upload).toHaveBeenCalledTimes(1);
     expect(images.setDisplayImage).toHaveBeenCalledWith('person', 'per1', 'portrait', 'new1');
+  });
+
+  it('cannot save before a file is picked', () => {
+    // A fresh fixture: changing the rendered one trips NG0100 (Eager view)
+    const fresh = TestBed.createComponent(EditImageComponent);
+    fresh.componentInstance.props = props;
+    fresh.detectChanges();
+    const save = Array.from(fresh.nativeElement.querySelectorAll('button'))
+      .find((b: HTMLButtonElement) => b.textContent.trim() === 'Speichern') as HTMLButtonElement;
+    expect(save.disabled).toBeTrue();
   });
 
   it('removing clears the display image and keeps the image', async () => {

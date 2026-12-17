@@ -410,6 +410,16 @@ EXCEPTION WHEN raise_exception THEN
   RAISE NOTICE 'ok   a non-display role is rejected';
 END $$;
 
+-- A GM sets the portrait of a player's person: the player sees it.
+SELECT test.login(:gm);
+INSERT INTO images (id, storage_path, kind) VALUES ('e3400000-0000-4000-8000-0000000000a2', 'images/e3400000-0000-4000-8000-0000000000a2/g.png', 'portrait');
+SELECT set_display_image('person', :skatun, 'portrait', 'e3400000-0000-4000-8000-0000000000a2');
+SELECT test.login(:p1);
+SELECT test.eq((SELECT count(*) FROM images WHERE id = 'e3400000-0000-4000-8000-0000000000a2'), 1::BIGINT,
+  'the entity owner sees a display image a GM set');
+SELECT test.eq((SELECT count(*) FROM entity_display_images WHERE entity_id = :skatun AND role = 'portrait'), 1::BIGINT,
+  'and it is their person''s portrait');
+
 -- Signed out: neither function runs.
 SELECT test.login(NULL);
 SELECT test.denied($$SELECT set_entity_access('flow', 'e3430000-0000-4000-8000-000000000004', ARRAY[]::UUID[])$$, 'anon cannot set access');

@@ -125,7 +125,13 @@ export class EditImageComponent implements OnInit, PopoverChild {
   selectedImageChanged(event) {
     const image: any = new Image();
     const file: File = event.target.files[0];
+    if (!file) {
+      return;
+    }
     this.imageName = file.name;
+    // A duplicate found for the previous pick no longer applies
+    this.duplicate = null;
+    this.pendingFile = null;
     const myReader: FileReader = new FileReader();
     const that = this;
     myReader.onloadend = (loadEvent: any) => {

@@ -31,6 +31,9 @@ const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_image
   entity_display_images: 'image',
 };
 
+/** Views watched like tables; they have no change events of their own. */
+const VIEWS = new Set<string>(['entity_display_images']);
+
 @Injectable({
   providedIn: 'root'
 })
@@ -91,13 +94,16 @@ export class RealtimeService implements OnDestroy {
       // Initial fetch
       fetch();
 
-      // Re-fetch when the watched table itself changes
-      const channel = this.supabase
-        .channel(`realtime:${table}:${cacheKey ?? Math.random()}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table }, () => fetch())
-        .subscribe();
+      // Re-fetch when the watched table itself changes. A view is in no
+      // publication and emits nothing; its triggerTables carry its changes.
+      const channel = VIEWS.has(table)
+        ? null
+        : this.supabase
+          .channel(`realtime:${table}:${cacheKey ?? Math.random()}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table }, () => fetch())
+          .subscribe();
 
-      this.channels.push(channel);
+      if (channel) this.channels.push(channel);
 
       // Re-fetch when related tables change (e.g. combatant_attributes for combatants)
       const triggerChannels: RealtimeChannel[] = [];
@@ -122,9 +128,11 @@ export class RealtimeService implements OnDestroy {
         : null;
 
       return () => {
-        this.supabase.removeChannel(channel);
-        const idx = this.channels.indexOf(channel);
-        if (idx >= 0) this.channels.splice(idx, 1);
+        if (channel) {
+          this.supabase.removeChannel(channel);
+          const idx = this.channels.indexOf(channel);
+          if (idx >= 0) this.channels.splice(idx, 1);
+        }
         for (const tc of triggerChannels) {
           this.supabase.removeChannel(tc);
           const tcIdx = this.channels.indexOf(tc);

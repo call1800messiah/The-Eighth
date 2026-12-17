@@ -16,7 +16,7 @@
     </div>
   </div>
 } @else {
-  <button type="button" class="btn" (click)="saveImage()" [disabled]="busy">
+  <button type="button" class="btn" (click)="saveImage()" [disabled]="busy || !imageName">
     Speichern
   </button>
 }

@@ -522,6 +522,9 @@ $$;
 
 -- Setting a display image copies the entity's current access onto it, where
 -- the caller may share the image (GM or its owner); otherwise nothing.
+-- Who sees an entity is its document_access rows plus its owner, who has no
+-- row: an entity owner who does not own the image (a GM set the portrait of
+-- a player's person) gets one, as migrate_legacy_images() does.
 -- Adds only: users the image was already shared with keep it.
 CREATE FUNCTION copy_entity_access_to_image(p_entity_type TEXT, p_entity_id UUID, p_image_id UUID)
 RETURNS VOID
@@ -529,6 +532,8 @@ LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $$
+DECLARE
+  v_entity_owner UUID;
 BEGIN
   IF NOT (is_gm() OR is_entity_owner('image', p_image_id)) THEN
     RETURN;
@@ -540,6 +545,24 @@ BEGIN
   WHERE a.entity_type = p_entity_type
   AND a.entity_id = p_entity_id
   ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+
+  -- Under the caller's RLS: a GM reads every owner, and an image owner who
+  -- cannot see the entity's owner is that owner or sets nothing for others.
+  CASE p_entity_type
+    WHEN 'person'      THEN SELECT owner_id INTO v_entity_owner FROM people WHERE id = p_entity_id;
+    WHEN 'place'       THEN SELECT owner_id INTO v_entity_owner FROM places WHERE id = p_entity_id;
+    WHEN 'quest'       THEN SELECT owner_id INTO v_entity_owner FROM quests WHERE id = p_entity_id;
+    WHEN 'note'        THEN SELECT owner_id INTO v_entity_owner FROM notes WHERE id = p_entity_id;
+    WHEN 'achievement' THEN SELECT owner_id INTO v_entity_owner FROM achievements WHERE id = p_entity_id;
+    ELSE v_entity_owner := NULL;   -- enemies and historic events are GM-only
+  END CASE;
+
+  IF v_entity_owner IS NOT NULL
+     AND v_entity_owner IS DISTINCT FROM (SELECT owner_id FROM images WHERE id = p_image_id) THEN
+    INSERT INTO document_access (entity_type, entity_id, user_id)
+    VALUES ('image', p_image_id, v_entity_owner)
+    ON CONFLICT (entity_type, entity_id, user_id) DO NOTHING;
+  END IF;
 END;
 $$;
 
