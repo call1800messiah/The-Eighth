@@ -58,9 +58,12 @@ export class AccessIndicatorComponent implements OnInit, OnDestroy, OnChanges {
       })
     );
 
-    // Re-fetch whenever document_access changes on any client
+    // Re-fetch whenever document_access changes on any client. One shared
+    // watch for all indicators: a channel per list row overruns the realtime
+    // server's channel limit per connection, and then access broadcasts and
+    // other changes stop arriving.
     this.subscription.add(
-      this.realtime.watch<any>('document_access').subscribe(() => {
+      this.realtime.watch<any>('document_access', undefined, 'access-indicators').subscribe(() => {
         this.fetchAccessState();
       })
     );

@@ -84,6 +84,23 @@ describe('AccessIndicatorComponent', () => {
     component.item = { ...item };
   });
 
+  it('every indicator shares one document_access watch instead of opening a channel each', () => {
+    // A channel per list row overruns the server's channel limit per
+    // connection, and then the access broadcasts no longer arrive.
+    fixture.detectChanges();
+    const second = TestBed.createComponent(AccessIndicatorComponent);
+    second.componentInstance.item = { ...item, id: 'other' };
+    second.detectChanges();
+
+    const realtime = TestBed.inject(RealtimeService) as any;
+    const keys = realtime.watch.calls.allArgs()
+      .filter((args: any[]) => args[0] === 'document_access')
+      .map((args: any[]) => args[2]);
+    expect(keys.length).toBe(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
