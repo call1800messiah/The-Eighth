@@ -78,8 +78,11 @@ export function galleryQueryParams(filter: GalleryFilter): Params {
 }
 
 
-/** The arguments of search_images() for a filter. */
-export function searchArgs(filter: GalleryFilter, offset: number, limit: number) {
+/**
+ * The arguments of search_images() for a filter. `displayFirst` puts the
+ * display images of the first tag before the rest (an entity's image strip).
+ */
+export function searchArgs(filter: GalleryFilter, offset: number, limit: number, displayFirst = false) {
   return {
     p_kinds: filter.kinds.length ? filter.kinds : null,
     p_tags: filter.tags.map(t => ({ type: t.type, id: t.id, children: filter.children })),
@@ -88,5 +91,6 @@ export function searchArgs(filter: GalleryFilter, offset: number, limit: number)
     p_sort: filter.sort,
     p_limit: limit,
     p_offset: offset,
+    p_display_first: displayFirst,
   };
 }

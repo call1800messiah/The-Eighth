@@ -27,6 +27,16 @@ export type ImageEntityType = 'person' | 'place' | 'quest' | 'note' | 'enemy' | 
 /** Roles of which an entity has at most one image. */
 export type DisplayRole = 'portrait' | 'banner' | 'cover' | 'icon';
 
+/** The noun for a role ("Porträt"); a plain tag (`depicts`) has none. */
+export const ROLE_LABELS: Record<ImageRole, string> = {
+  depicts: '',
+  portrait: 'Porträt',
+  banner: 'Banner',
+  cover: 'Titelbild',
+  icon: 'Symbol',
+  map: 'Karte',
+};
+
 export interface ImageRecord {
   id: string;
   storagePath: string;

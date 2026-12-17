@@ -29,15 +29,8 @@
 }
 
 .thumb {
-  border: var(--border-line-width) solid transparent;
   flex: 0 0 auto;
   height: 96px;
-  line-height: 0;
-
-  &:hover,
-  &:focus-visible {
-    border-color: var(--color-primary);
-  }
 
   img {
     height: 100%;

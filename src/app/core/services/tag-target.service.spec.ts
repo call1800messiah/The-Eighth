@@ -29,16 +29,32 @@ describe('TagTargetService', () => {
     service = TestBed.inject(TagTargetService);
   });
 
-  it('offers the mention targets and the achievements, sorted by name', (done) => {
+  function emitLists(achievements: any[] = [], events: any[] = []) {
+    realtime.emitRows('tag-targets:achievements', achievements);
+    realtime.emitRows('tag-targets:historic_events', events);
+  }
+
+  it('offers the mention targets, the achievements and the historic events, sorted by name', (done) => {
     service.getTargets().subscribe(targets => {
       expect(targets).toEqual([
+        { entityType: 'historic_event', entityId: 'h1', name: 'Der Brand im Hafen', searchText: 'Der **Brand** im Hafen' },
         { entityType: 'achievement', entityId: 'a1', name: 'Erster Kampf' },
         { entityType: 'note', entityId: 'n1', name: 'Gerücht', searchText: 'am Hafen' },
         { entityType: 'person', entityId: 'p1', name: 'Katun', searchText: undefined },
       ]);
       done();
     });
-    realtime.emitRows('tag-targets:achievements', [{ id: 'a1', name: 'Erster Kampf' }]);
+    emitLists([{ id: 'a1', name: 'Erster Kampf' }], [{ id: 'h1', content: 'Der **Brand** im Hafen' }]);
+  });
+
+  it('names a historic event by the start of its text', (done) => {
+    service.getTargets().subscribe(targets => {
+      const event = targets.find(t => t.entityType === 'historic_event');
+      expect(event?.name.length).toBeLessThanOrEqual(41);
+      expect(event?.name.endsWith('…')).toBeTrue();
+      done();
+    });
+    emitLists([], [{ id: 'h1', content: 'Ein sehr langer Eintrag über die Ereignisse des Jahres im Hafen' }]);
   });
 
   it('maps them by type and id', (done) => {
@@ -47,7 +63,7 @@ describe('TagTargetService', () => {
       expect(targets.has('person:other')).toBeFalse();
       done();
     });
-    realtime.emitRows('tag-targets:achievements', []);
+    emitLists();
   });
 
   it('routes a tag to its entity, and an achievement to its list', () => {

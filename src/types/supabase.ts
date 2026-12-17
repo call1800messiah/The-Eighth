@@ -2290,6 +2290,7 @@ export type Database = {
       }
       search_images: {
         Args: {
+          p_display_first?: boolean
           p_kinds?: Database["public"]["Enums"]["image_kind"][]
           p_limit?: number
           p_offset?: number

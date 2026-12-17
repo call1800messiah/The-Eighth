@@ -18,19 +18,18 @@
 
   li {
     margin: 0;
+    padding: calc(var(--item-padding) / 2) var(--item-padding);
+
+    /* The suggestion the arrow keys are on; the button itself keeps the common style */
+    &[aria-selected="true"] {
+      box-shadow: inset 4px 0 0 var(--color-primary);
+    }
   }
 
   .btn-text {
     display: block;
-    padding: calc(var(--item-padding) / 2) var(--item-padding);
     text-align: left;
     width: 100%;
-
-    &.active,
-    &:hover {
-      background: var(--color-primary);
-      color: var(--color-dark);
-    }
   }
 
   .type {

@@ -60,7 +60,7 @@ describe('GalleryComponent', () => {
   });
 
   it('searches with the filter from the URL and shows the first page', () => {
-    const [filter, offset, limit] = gallery.search.calls.mostRecent().args;
+    const [filter, offset, limit = GALLERY_PAGE] = gallery.search.calls.mostRecent().args;
     expect(filter.kinds).toEqual(['scene']);
     expect(filter.tags).toEqual([{ type: 'person', id: '11111111-2222-4333-8444-555555555555' }]);
     expect([offset, limit]).toEqual([0, GALLERY_PAGE]);
@@ -105,7 +105,9 @@ describe('GalleryComponent', () => {
     gallery.search.calls.reset();
     changes.next();
     await settle();
-    expect(gallery.search.calls.mostRecent().args.slice(1)).toEqual([0, 70]);
+    // Page by page from the start, until the 70 loaded are there again
+    expect(gallery.search.calls.allArgs().map(args => args[1])).toEqual([0, 60]);
+    expect(component.images.length).toBe(70);
   });
 
   it('opens and closes the lightbox', () => {
@@ -225,7 +227,54 @@ describe('GalleryComponent', () => {
     });
   });
 
+  describe('after a change', () => {
+    it('reloads page by page, so more than the server returns at once stay loaded', async () => {
+      gallery.search.and.callFake(async (_f, offset, limit = GALLERY_PAGE) => page(offset, Math.max(0, Math.min(limit, 300 - offset))));
+      params.next(convertToParamMap({}));
+      await settle();
+      for (let i = 0; i < 3; i++) {
+        await component.loadMore();
+      }
+      expect(component.images.length).toBe(240);
+
+      gallery.search.calls.reset();
+      changes.next();
+      await settle();
+      await settle();
+
+      expect(component.images.length).toBe(240);
+      expect(component.exhausted).toBeFalse();
+      expect(gallery.search.calls.allArgs().every(args => (args[2] ?? GALLERY_PAGE) <= GALLERY_PAGE)).toBeTrue();
+    });
+
+    it('keeps the lightbox on the same image when the order changes', async () => {
+      component.open(3);
+      gallery.search.and.callFake(async (_f, offset) => offset === 0 ? [image('new'), ...page(0, 59)] : page(59, 11));
+      changes.next();
+      await settle();
+      expect(component.openImage?.id).toBe('i3');
+      expect(component.openIndex).toBe(4);
+    });
+
+    it('moves the lightbox to the neighbour when the open image is gone', async () => {
+      component.open(3);
+      gallery.search.and.callFake(async (_f, offset) => offset === 0 ? page(0, 70).filter(i => i.id !== 'i3').slice(0, 60) : []);
+      changes.next();
+      await settle();
+      expect(component.openImage?.id).toBe('i4');
+    });
+  });
+
   describe('opening an image from a link', () => {
+    it('loads further pages until the image to open is there', async () => {
+      gallery.search.and.callFake(async (_f, offset, limit = GALLERY_PAGE) => page(offset, Math.max(0, Math.min(limit, 150 - offset))));
+      params.next(convertToParamMap({ open: 'i130' }));
+      await settle();
+      await settle();
+      await settle();
+      expect(component.openImage?.id).toBe('i130');
+    });
+
     it('opens the image ?open= names once it is loaded', async () => {
       params.next(convertToParamMap({ kind: 'scene', open: 'i5' }));
       await settle();

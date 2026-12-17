@@ -52,8 +52,11 @@ export class GalleryComponent implements OnInit {
   exhausted = false;
   loading = false;
   error = false;
-  /** Index of the image open in the lightbox. */
-  openIndex: number | null = null;
+  /**
+   * The image open in the lightbox, by id: a reload can move it in the list
+   * (a new upload, a changed date), and the lightbox must stay on it.
+   */
+  private openImageId: string | null = null;
   /** Clicking a tile selects it instead of opening it. */
   selecting = false;
   selected = new Set<string>();
@@ -72,6 +75,22 @@ export class GalleryComponent implements OnInit {
   }
 
 
+  /** Where the open image is in the list, or null when none is open. */
+  get openIndex(): number | null {
+    if (!this.openImageId) {
+      return null;
+    }
+    const index = this.images.findIndex(i => i.id === this.openImageId);
+    return index >= 0 ? index : null;
+  }
+
+
+  get openImage(): GalleryImage | null {
+    const index = this.openIndex;
+    return index === null ? null : this.images[index];
+  }
+
+
   ngOnInit(): void {
     this.route.queryParamMap.pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -86,7 +105,7 @@ export class GalleryComponent implements OnInit {
       }
       this.searched = true;
       this.filter = filter;
-      this.openIndex = null;
+      this.openImageId = null;
       this.reload(GALLERY_PAGE);
     });
 
@@ -126,6 +145,9 @@ export class GalleryComponent implements OnInit {
       }
       this.cdr.markForCheck();
     }
+    if (generation === this.generation) {
+      this.openRequested();
+    }
   }
 
 
@@ -133,7 +155,7 @@ export class GalleryComponent implements OnInit {
   tileClicked(index: number): void {
     const image = this.images[index];
     if (!this.selecting) {
-      this.openIndex = index;
+      this.open(index);
     } else if (this.canEdit(image)) {
       if (this.selected.has(image.id)) {
         this.selected.delete(image.id);
@@ -145,13 +167,13 @@ export class GalleryComponent implements OnInit {
 
 
   open(index: number): void {
-    this.openIndex = index;
+    this.openImageId = this.images[index]?.id ?? null;
   }
 
 
   /** Closes the lightbox, and drops `open` from the URL so a reload does not open it again. */
   close(): void {
-    this.openIndex = null;
+    this.openImageId = null;
     if (this.route.snapshot?.queryParamMap.has('open')) {
       this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
@@ -275,23 +297,38 @@ export class GalleryComponent implements OnInit {
   }
 
 
-  private async reload(limit: number): Promise<void> {
+  /**
+   * Searches again from the start for at least `count` images, a page at a
+   * time: the server returns at most 200 at once, and asking for more would
+   * end the list there.
+   */
+  private async reload(count: number): Promise<void> {
     const generation = ++this.generation;
+    const openBefore = this.openIndex;
     this.loading = true;
     this.error = false;
     try {
-      const images = await this.gallery.search(this.filter, 0, limit);
-      if (generation !== this.generation) {
-        return;
+      let images: GalleryImage[] = [];
+      let exhausted = false;
+      while (images.length < count && !exhausted) {
+        const page = await this.gallery.search(this.filter, images.length);
+        if (generation !== this.generation) {
+          return;
+        }
+        const known = new Set(images.map(i => i.id));
+        images = [...images, ...page.filter(i => !known.has(i.id))];
+        exhausted = page.length < GALLERY_PAGE;
       }
       this.images = images;
-      this.exhausted = images.length < limit;
+      this.exhausted = exhausted;
       const ids = new Set(images.map(i => i.id));
       [...this.selected].filter(id => !ids.has(id)).forEach(id => this.selected.delete(id));
-      if (this.openIndex !== null && this.openIndex >= images.length) {
-        this.openIndex = images.length ? images.length - 1 : null;
+      // The open image is gone (deleted, or out of the filter): show its neighbour
+      if (this.openImageId && !ids.has(this.openImageId)) {
+        this.openImageId = images.length && openBefore !== null
+          ? images[Math.min(openBefore, images.length - 1)].id
+          : null;
       }
-      this.openRequested();
     } catch {
       if (generation === this.generation) {
         this.images = [];
@@ -303,18 +340,26 @@ export class GalleryComponent implements OnInit {
       }
       this.cdr.markForCheck();
     }
+    if (generation === this.generation) {
+      this.openRequested();
+    }
   }
 
 
-  /** Opens the image `?open=` asks for, once, if it is loaded. */
+  /**
+   * Opens the image `?open=` asks for, once. Until it is loaded, further
+   * pages are loaded, as long as there are any.
+   */
   private openRequested(): void {
     if (!this.openId) {
       return;
     }
-    const index = this.images.findIndex(i => i.id === this.openId);
-    if (index >= 0) {
-      this.openIndex = index;
+    if (this.images.some(i => i.id === this.openId)) {
+      this.openImageId = this.openId;
       this.openId = null;
+      this.cdr.markForCheck();
+    } else if (!this.exhausted && !this.loading && !this.error) {
+      this.loadMore();
     }
   }
 }

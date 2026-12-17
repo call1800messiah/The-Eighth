@@ -58,8 +58,14 @@ export class ImageStripComponent implements OnInit, OnChanges {
 
 
   ngOnChanges(): void {
-    this.galleryParams = galleryQueryParams({ ...DEFAULT_FILTER, tags: [{ type: this.entityType, id: this.entityId }] });
+    // The same images the strip shows: this entity, not its sub-places or sub-quests
+    this.galleryParams = galleryQueryParams(this.filter);
     this.load();
+  }
+
+
+  private get filter() {
+    return { ...DEFAULT_FILTER, tags: [{ type: this.entityType, id: this.entityId }], children: false };
   }
 
 
@@ -82,32 +88,19 @@ export class ImageStripComponent implements OnInit, OnChanges {
   }
 
 
-  /** Whether the image is one of this entity's display images (portrait, banner, cover, icon). */
-  private isDisplayImage(image: GalleryImage): boolean {
-    return image.links.some(l => l.entityType === this.entityType && l.entityId === this.entityId && l.role !== 'depicts');
-  }
-
-
   private async load(): Promise<void> {
     if (!this.entityType || !this.entityId) {
       return;
     }
     const generation = ++this.generation;
     try {
-      const found = await this.gallery.search(
-        { ...DEFAULT_FILTER, tags: [{ type: this.entityType, id: this.entityId }], children: false },
-        0,
-        STRIP_SIZE + 1,
-      );
+      // The database puts the display images first, however old they are
+      const found = await this.gallery.search(this.filter, 0, STRIP_SIZE + 1, { displayFirst: true });
       if (generation !== this.generation) {
         return;
       }
       this.more = found.length > STRIP_SIZE;
-      // Stable: display images keep their order among themselves, as do the rest
-      this.images = found.slice(0, STRIP_SIZE)
-        .map((image, i) => ({ image, i, display: this.isDisplayImage(image) }))
-        .sort((a, b) => Number(b.display) - Number(a.display) || a.i - b.i)
-        .map(({ image }) => image);
+      this.images = found.slice(0, STRIP_SIZE);
     } catch {
       if (generation === this.generation) {
         this.images = [];

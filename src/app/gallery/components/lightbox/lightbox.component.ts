@@ -6,7 +6,7 @@ import { faChevronLeft, faChevronRight, faXmark } from '@fortawesome/free-solid-
 import type { DisplayRole, ImageEntityType, ImageRole } from '../../../core/models/image';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import type { EditAccessProps } from '../../../shared/models/edit-access-props';
-import { KIND_LABEL_SINGULAR } from '../../../core/models/image';
+import { KIND_LABEL_SINGULAR, ROLE_LABELS } from '../../../core/models/image';
 import { AuthService } from '../../../core/services/auth.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
@@ -14,15 +14,6 @@ import { TAG_TYPE_LABELS, TagTarget, tagKey, tagRoute } from '../../../core/serv
 import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
 import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
 import { EditImageMetaComponent, EditImageMetaProps } from '../edit-image-meta/edit-image-meta.component';
-
-export const ROLE_LABELS: Record<ImageRole, string> = {
-  depicts: '',
-  portrait: 'Porträt',
-  banner: 'Banner',
-  cover: 'Titelbild',
-  icon: 'Symbol',
-  map: 'Karte',
-};
 
 /** The display roles an entity of each type has. */
 export const DISPLAY_ROLES: Partial<Record<ImageEntityType, DisplayRole[]>> = {
@@ -83,10 +74,27 @@ export class LightboxComponent implements OnChanges {
   }
 
 
-  /** The owner and GMs edit an image; the database checks it again. */
+  /** The owner and GMs tag an image and edit its details; the database checks it again. */
   get canEdit(): boolean {
     const user = this.auth.user;
     return !!user && !!this.image && (user.isGM || user.id === this.image.owner);
+  }
+
+
+  /**
+   * Display roles and maps belong to the entity, not the image: the database
+   * lets its owner or a GM change them (GMs only for enemies and events). The
+   * gallery does not know the entity's owner, so it offers them to GMs; a
+   * player sets their own person's portrait on its page.
+   */
+  get canManageRoles(): boolean {
+    return !!this.auth.user?.isGM;
+  }
+
+
+  /** A GM removes any link; the image's owner removes its tag (a display role stays). */
+  canRemove(row: TagRow): boolean {
+    return this.canManageRoles || (this.canEdit && row.roles.includes('depicts'));
   }
 
 
@@ -174,7 +182,10 @@ export class LightboxComponent implements OnChanges {
   }
 
 
-  /** Unlinks the image from the entity in every role: the tag and any display role. */
+  /**
+   * Unlinks the image from the entity in every role the viewer may change:
+   * the tag, and for a GM also display roles and maps.
+   */
   async removeRow(row: TagRow): Promise<void> {
     const image = this.image;
     if (!image) {
@@ -184,7 +195,11 @@ export class LightboxComponent implements OnChanges {
       for (const role of row.roles) {
         if (role === 'depicts') {
           await this.imageService.untagImages([image.id], row.entityType, row.entityId);
-        } else if (role !== 'map') {
+        } else if (!this.canManageRoles) {
+          continue;
+        } else if (role === 'map') {
+          await this.imageService.unlink(image.id, row.entityType, row.entityId, 'map');
+        } else {
           await this.imageService.clearDisplayImage(row.entityType, row.entityId, role);
         }
       }

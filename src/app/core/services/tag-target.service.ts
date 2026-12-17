@@ -5,7 +5,7 @@ import { catchError, map, shareReplay } from 'rxjs/operators';
 import type { ImageEntityType } from '../models/image';
 import { MentionService } from './mention.service';
 import { RealtimeService } from './supabase-realtime.service';
-import { mentionRoute, MENTION_ENTITY_TYPES, MentionEntityType } from '../../shared/markdown/mentions';
+import { markdownToPlainText, mentionRoute, MENTION_ENTITY_TYPES, MentionEntityType } from '../../shared/markdown/mentions';
 
 /** Something an image can be tagged with. */
 export interface TagTarget {
@@ -60,10 +60,25 @@ export class TagTargetService {
         catchError(() => of([])),
         map(rows => rows.map((row): TagTarget => ({ entityType: 'achievement', entityId: row.id, name: row.name ?? '' }))),
       );
-      this.targets$ = combineLatest([this.mentions.getTargets(), achievements$]).pipe(
-        map(([mentionTargets, achievements]) => [
+      // A historic event has no name: the start of its text stands in for one
+      const events$ = this.realtime.watch<{ id: string; content: string | null }>(
+        'historic_events',
+        query => query.select('id, content'),
+        'tag-targets:historic_events',
+      ).pipe(
+        catchError(() => of([])),
+        map(rows => rows.map((row): TagTarget => ({
+          entityType: 'historic_event',
+          entityId: row.id,
+          name: shorten(markdownToPlainText(row.content ?? '')) || 'Ereignis',
+          searchText: row.content ?? '',
+        }))),
+      );
+      this.targets$ = combineLatest([this.mentions.getTargets(), achievements$, events$]).pipe(
+        map(([mentionTargets, achievements, events]) => [
           ...mentionTargets.map((t): TagTarget => ({ entityType: t.entityType, entityId: t.entityId, name: t.name, searchText: t.searchText })),
           ...achievements,
+          ...events,
         ].sort((a, b) => a.name.localeCompare(b.name))),
         shareReplay({ bufferSize: 1, refCount: true }),
       );
@@ -82,4 +97,11 @@ export class TagTargetService {
 
 export function tagKey(entityType: ImageEntityType, entityId: string): string {
   return `${entityType}:${entityId}`;
+}
+
+
+/** The first 40 characters of a text, cut with an ellipsis. */
+function shorten(text: string): string {
+  const trimmed = text.trim();
+  return trimmed.length > 40 ? `${trimmed.slice(0, 40).trimEnd()}…` : trimmed;
 }

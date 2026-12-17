@@ -42,23 +42,24 @@ describe('ImageStripComponent', () => {
     }).compileComponents();
   });
 
-  it('searches the images tagged with exactly this entity, one more than it shows', async () => {
+  it('searches the images tagged with exactly this entity, display images first, one more than it shows', async () => {
     await render([]);
-    const [filter, offset, limit] = gallery.search.calls.mostRecent().args;
+    const [filter, offset, limit, options] = gallery.search.calls.mostRecent().args;
     expect(filter.tags).toEqual([{ type: 'place', id: 'pl1' }]);
     expect(filter.children).toBeFalse();
     expect([offset, limit]).toEqual([0, STRIP_SIZE + 1]);
+    expect(options).toEqual({ displayFirst: true });
   });
 
-  it('puts the display images first, keeping the order otherwise', async () => {
-    await render([image('a'), image('cover', 'cover'), image('b')]);
+  it('keeps the order the search returns', async () => {
+    await render([image('cover', 'cover'), image('a'), image('b')]);
     expect(component.images.map(i => i.id)).toEqual(['cover', 'a', 'b']);
   });
 
-  it('links to the gallery filtered on the entity, and each image opens there', async () => {
+  it('links to the gallery filtered on exactly this entity, and each image opens there', async () => {
     await render([image('a')]);
-    expect(component.galleryParams).toEqual({ tag: 'place:pl1' });
-    expect(component.openParams(component.images[0])).toEqual({ tag: 'place:pl1', open: 'a' });
+    expect(component.galleryParams).toEqual({ tag: 'place:pl1', sub: '0' });
+    expect(component.openParams(component.images[0])).toEqual({ tag: 'place:pl1', sub: '0', open: 'a' });
     expect(fixture.nativeElement.querySelectorAll('.thumb').length).toBe(1);
   });
 

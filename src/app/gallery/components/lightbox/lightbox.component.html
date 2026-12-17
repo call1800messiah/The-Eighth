@@ -46,7 +46,7 @@
               }
               <span class="type">{{ typeLabels[row.entityType] }}@if (roleText(row)) {, {{ roleText(row) }}}</span>
             </span>
-            @if (canEdit) {
+            @if (canManageRoles) {
               @if (rolesToSet(row); as roles) {
                 @if (roles.length) {
                   <span class="form-group role">
@@ -60,6 +60,8 @@
                   </span>
                 }
               }
+            }
+            @if (canRemove(row)) {
               <button type="button" class="btn-icon small borderless" title="Markierung entfernen" [disabled]="busy" (click)="removeRow(row)">
                 <fa-icon [icon]="faXmark"></fa-icon>
               </button>

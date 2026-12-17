@@ -1,6 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 
-import { GalleryService } from './gallery.service';
+import { GALLERY_CHANGE_DELAY, GalleryService } from './gallery.service';
 import { DEFAULT_FILTER } from '../models/gallery-filter';
 import { ApiService } from './api.service';
 import { StorageService } from './storage.service';
@@ -59,17 +59,39 @@ describe('GalleryService', () => {
     await expectAsync(service.search(DEFAULT_FILTER, 0)).toBeRejectedWith(failure);
   });
 
-  it('signals changes to images, links and access, but not the first read', () => {
+  it('signals changes to images, links and access, but not the first read', fakeAsync(() => {
     let changes = 0;
-    service.changes().subscribe(() => changes++);
+    const sub = service.changes().subscribe(() => changes++);
 
     expect(realtime.watch).toHaveBeenCalledWith(
       'images', jasmine.any(Function), 'gallery-changes', ['image_links'],
-      ['person', 'place', 'quest', 'note', 'enemy', 'achievement'],
+      ['person', 'place', 'quest', 'note', 'enemy', 'achievement', 'historic_event'],
     );
     realtime.emitRows('gallery-changes', []);
+    tick(GALLERY_CHANGE_DELAY);
     expect(changes).toBe(0);
     realtime.emitRows('gallery-changes', []);
+    tick(GALLERY_CHANGE_DELAY);
     expect(changes).toBe(1);
+    sub.unsubscribe();
+  }));
+
+  it('signals a burst of changes (a bulk tag) once', fakeAsync(() => {
+    let changes = 0;
+    const sub = service.changes().subscribe(() => changes++);
+    realtime.emitRows('gallery-changes', []);
+    for (let i = 0; i < 5; i++) {
+      realtime.emitRows('gallery-changes', []);
+      tick(50);
+    }
+    tick(GALLERY_CHANGE_DELAY);
+    expect(changes).toBe(1);
+    sub.unsubscribe();
+  }));
+
+  it('passes display_first through', async () => {
+    api.rpc.and.returnValue(Promise.resolve({ data: [], error: null }) as any);
+    await service.search(DEFAULT_FILTER, 0, 13, { displayFirst: true });
+    expect(api.rpc).toHaveBeenCalledWith('search_images' as any, jasmine.objectContaining({ p_display_first: true, p_limit: 13 }) as any);
   });
 });

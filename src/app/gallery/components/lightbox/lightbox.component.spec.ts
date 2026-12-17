@@ -57,7 +57,8 @@ describe('LightboxComponent', () => {
   }
 
   beforeEach(async () => {
-    images = jasmine.createSpyObj<ImageService>('ImageService', ['tagImages', 'untagImages', 'clearDisplayImage', 'setDisplayImage']);
+    images = jasmine.createSpyObj<ImageService>('ImageService', ['tagImages', 'untagImages', 'clearDisplayImage', 'setDisplayImage', 'unlink']);
+    images.unlink.and.resolveTo();
     images.tagImages.and.resolveTo();
     images.untagImages.and.resolveTo();
     images.clearDisplayImage.and.resolveTo();
@@ -138,6 +139,36 @@ describe('LightboxComponent', () => {
     await component.removeRow(katun);
     expect(images.untagImages).toHaveBeenCalledWith(['a'], 'person', 'p1');
     expect(images.clearDisplayImage).toHaveBeenCalledWith('person', 'p1', 'portrait');
+  });
+
+  describe('what a player who owns the image may do', () => {
+    beforeEach(() => render(false, 'user-1'));
+
+    it('gets no role choice: display roles belong to the entity, which the database checks', () => {
+      expect(fixture.nativeElement.querySelector('.role')).toBeNull();
+    });
+
+    it('removes only the tag, never a display role', async () => {
+      const [katun] = component.rows(component.images[0]);
+      await component.removeRow(katun);
+      expect(images.untagImages).toHaveBeenCalledWith(['a'], 'person', 'p1');
+      expect(images.clearDisplayImage).not.toHaveBeenCalled();
+    });
+
+    it('gets no remove button on a row without a tag', () => {
+      component.images = [image('a', [{ imageId: 'a', entityType: 'person', entityId: 'p1', role: 'portrait' }], 'user-1')];
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.tags li button')).toBeNull();
+    });
+  });
+
+  it('a GM removes a map link too', async () => {
+    render(true);
+    component.images = [image('a', [{ imageId: 'a', entityType: 'place', entityId: 'pl1', role: 'map' }])];
+    component.targets = new Map([['place:pl1', { entityType: 'place', entityId: 'pl1', name: 'Docks' } as TagTarget]]);
+    await component.removeRow(component.rows(component.images[0])[0]);
+    expect(images.unlink).toHaveBeenCalledWith('a', 'place', 'pl1', 'map');
   });
 
   it('shows why a change failed', async () => {

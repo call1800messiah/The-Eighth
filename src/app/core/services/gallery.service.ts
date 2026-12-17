@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map, skip } from 'rxjs/operators';
+import { debounceTime, map, skip } from 'rxjs/operators';
 
 import type { ImageLink } from '../models/image';
 import type { GalleryImage } from '../models/gallery-image';
@@ -10,8 +10,11 @@ import { IMAGE_WIDTH, StorageService } from './storage.service';
 import { RealtimeService } from './supabase-realtime.service';
 import { readDate } from '../calendar/date-columns';
 
-/** Images per page of the gallery. */
+/** Images per page of the gallery; search_images() returns at most 200 at once. */
 export const GALLERY_PAGE = 60;
+
+/** Changes within this many milliseconds (a bulk tag, an upload of several files) signal once. */
+export const GALLERY_CHANGE_DELAY = 300;
 
 @Injectable({ providedIn: 'root' })
 export class GalleryService {
@@ -20,9 +23,18 @@ export class GalleryService {
   private storage = inject(StorageService);
 
 
-  /** One page of the images matching the filter, as search_images() finds them for the viewer. */
-  async search(filter: GalleryFilter, offset: number, limit = GALLERY_PAGE): Promise<GalleryImage[]> {
-    const { data, error } = await this.api.rpc('search_images' as any, searchArgs(filter, offset, limit) as any) as { data: any[]; error: any };
+  /**
+   * One page of the images matching the filter, as search_images() finds them
+   * for the viewer. `displayFirst` puts the first tag's display images first.
+   */
+  async search(
+    filter: GalleryFilter,
+    offset: number,
+    limit = GALLERY_PAGE,
+    options: { displayFirst?: boolean } = {},
+  ): Promise<GalleryImage[]> {
+    const args = searchArgs(filter, offset, limit, !!options.displayFirst);
+    const { data, error } = await this.api.rpc('search_images' as any, args as any) as { data: any[]; error: any };
     if (error) {
       console.error('Image search error:', error);
       throw error;
@@ -34,7 +46,9 @@ export class GalleryService {
   /**
    * Fires when images, their links, or who sees them change, so an open
    * gallery can search again. A tag's entity becoming visible can reveal a
-   * link too, hence the entity types as access types.
+   * link too, hence the entity types as access types. A burst of changes
+   * fires once. The watch reads one id per change: RealtimeService has no
+   * channel without a query, and that read costs next to nothing.
    */
   changes(): Observable<void> {
     return this.realtime.watch<any>(
@@ -42,10 +56,11 @@ export class GalleryService {
       query => query.select('id').limit(1),
       'gallery-changes',
       ['image_links'],
-      ['person', 'place', 'quest', 'note', 'enemy', 'achievement'],
+      ['person', 'place', 'quest', 'note', 'enemy', 'achievement', 'historic_event'],
     ).pipe(
       // The first emission is the initial read, not a change
       skip(1),
+      debounceTime(GALLERY_CHANGE_DELAY),
       map(() => undefined),
     );
   }

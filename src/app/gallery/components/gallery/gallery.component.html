@@ -35,8 +35,8 @@
     @for (image of images; track image.id; let i = $index) {
       <button
         type="button"
-        class="btn-text tile"
-        [class.selected]="selected.has(image.id)"
+        class="btn-image tile"
+        [class.active]="selected.has(image.id)"
         [disabled]="selecting && !canEdit(image)"
         [attr.aria-pressed]="selecting ? selected.has(image.id) : null"
         [style.flex]="flex(image)"

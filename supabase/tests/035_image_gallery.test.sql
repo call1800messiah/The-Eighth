@@ -15,6 +15,8 @@
 \set d '\'e3500000-0000-4000-8000-000000000014\''
 \set e '\'e3500000-0000-4000-8000-000000000015\''
 \set f '\'e3500000-0000-4000-8000-000000000016\''
+\set portrait '\'e3500000-0000-4000-8000-000000000017\''
+\set session '\'e3500000-0000-4000-8000-000000000021\''
 \echo '035 image gallery'
 BEGIN;
 
@@ -94,6 +96,26 @@ SELECT test.eq(pg_temp.ids(ARRAY(SELECT id FROM search_images(p_limit => 2, p_of
 SELECT test.eq((SELECT jsonb_array_length(links) FROM search_images() WHERE id = :b), 2,
   'the GM gets every link');
 SELECT test.eq((SELECT shared FROM search_images() WHERE id = :e), false, 'shared tells hidden images apart');
+
+-- Katun gets a portrait older than every image tagged with him.
+INSERT INTO images (id, storage_path, kind, created_at) VALUES (:portrait, 'images/p.png', 'portrait', '2025-01-01');
+INSERT INTO image_links (image_id, entity_type, entity_id, role) VALUES (:portrait, 'person', :katun, 'portrait');
+SELECT test.eq(pg_temp.ids(ARRAY(SELECT id FROM search_images(
+  p_tags => jsonb_build_array(jsonb_build_object('type', 'person', 'id', :katun)), p_limit => 2))), '15,12',
+  'without display_first the old portrait is not among the newest');
+SELECT test.eq(pg_temp.ids(ARRAY(SELECT id FROM search_images(
+  p_tags => jsonb_build_array(jsonb_build_object('type', 'person', 'id', :katun)), p_limit => 2, p_display_first => true))), '17,15',
+  'display_first puts the entity''s portrait first, however old');
+
+-- A fight's map is readable by every signed-in user, so it counts as shared.
+INSERT INTO combat_sessions (id, name) VALUES (:session, 'Kampf');
+INSERT INTO combat_maps (combat_session_id, image_id) VALUES (:session, :e);
+SELECT test.eq((SELECT shared FROM search_images() WHERE id = :e), true, 'a fight''s map is shared');
+SELECT test.eq((SELECT count(*) FROM search_images(p_shared => false) WHERE id = :e), 0::BIGINT,
+  'a fight''s map is not listed as hidden');
+DELETE FROM combat_maps WHERE combat_session_id = :session;
+DELETE FROM image_links WHERE image_id = :portrait;
+DELETE FROM images WHERE id = :portrait;
 
 -- ── Player ────────────────────────────────────────────────────────────────
 SELECT test.login(:p1);

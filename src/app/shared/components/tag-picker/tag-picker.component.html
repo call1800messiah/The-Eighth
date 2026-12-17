@@ -17,7 +17,7 @@
       <ul class="suggestions" role="listbox" [id]="inputId + '-list'">
         @for (target of suggestions; track key(target); let i = $index) {
           <li role="option" [attr.aria-selected]="i === active">
-            <button type="button" class="btn-text" [class.active]="i === active" (mousedown)="$event.preventDefault()" (click)="pick(target)">
+            <button type="button" class="btn-text" (mousedown)="$event.preventDefault()" (click)="pick(target)">
               {{ target.name }} <span class="type">{{ typeLabels[target.entityType] }}</span>
             </button>
           </li>

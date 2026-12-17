@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, In
 import { firstValueFrom } from 'rxjs';
 
 import type { PopoverChild } from '../../models/popover-child';
-import type { ImageEntityType, ImageRecord, ImageRole, ImageUsage } from '../../../core/models/image';
+import { ImageEntityType, ImageRecord, ImageUsage, ROLE_LABELS } from '../../../core/models/image';
 import { ImageService } from '../../../core/services/image.service';
 import { MentionService } from '../../../core/services/mention.service';
 
@@ -10,14 +10,6 @@ export interface DeleteImageProps {
   image: ImageRecord;
 }
 
-/** The noun for a display role ("Porträt von Katun"); `depicts` reads "Markiert bei Katun". */
-const ROLE_NOUNS: Record<Exclude<ImageRole, 'depicts'>, string> = {
-  portrait: 'Porträt',
-  banner: 'Banner',
-  cover: 'Titelbild',
-  icon: 'Symbol',
-  map: 'Karte',
-};
 
 /** An entity the viewer cannot name (hidden, or a type without names), after a noun: "Symbol eines Erfolgs". */
 const UNNAMED_GENITIVE: Record<ImageEntityType, string> = {
@@ -105,7 +97,8 @@ export class DeleteImageComponent implements OnInit, PopoverChild {
     if (link.role === 'depicts') {
       return `Markiert bei ${name ?? UNNAMED_DATIVE[link.entityType]}`;
     }
-    const noun = ROLE_NOUNS[link.role];
+    // A display role reads "Porträt von Katun"; `depicts` is handled above as "Markiert bei Katun"
+    const noun = ROLE_LABELS[link.role];
     return name ? `${noun} von ${name}` : `${noun} ${UNNAMED_GENITIVE[link.entityType]}`;
   }
 }

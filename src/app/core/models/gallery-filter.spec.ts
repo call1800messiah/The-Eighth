@@ -58,6 +58,11 @@ describe('gallery filter', () => {
       p_sort: 'uploaded',
       p_limit: 30,
       p_offset: 60,
+      p_display_first: false,
     });
+  });
+
+  it('asks for the display images of the first tag first when told to', () => {
+    expect(searchArgs(DEFAULT_FILTER, 0, 13, true).p_display_first).toBeTrue();
   });
 });
