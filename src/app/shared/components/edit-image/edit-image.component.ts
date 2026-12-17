@@ -39,10 +39,9 @@ export class EditImageComponent implements OnInit, PopoverChild {
   busy = false;
   private pendingFile: File | null = null;
   imageName: string;
-  /** Owner of the current display image, once loaded. */
+  /** Owner of the current display image, once loaded; null for an image without one. */
   private imageOwner: string | null = null;
-  /** The viewer may share the current image (GM or its owner). */
-  canShare = false;
+  private ownerLoaded = false;
 
   constructor() {
     this.cropperSettings = new CropperSettings();
@@ -83,10 +82,23 @@ export class EditImageComponent implements OnInit, PopoverChild {
     } catch {
       return;
     }
-    // Read at call time: isGM can arrive after the component was created
-    const user = this.auth.user;
-    this.canShare = !!user && !!this.imageOwner && (user.isGM || user.id === this.imageOwner);
+    this.ownerLoaded = true;
     this.cdr.markForCheck();
+  }
+
+
+  /**
+   * The viewer may share the current image: a GM any image, also one without
+   * an owner, a player their own. Read on every check, since isGM can arrive
+   * after the editor opened. Not while a new image is picked: the dialog
+   * would apply to the old one and close the editor with the crop.
+   */
+  get canShare(): boolean {
+    const user = this.auth.user;
+    if (!this.ownerLoaded || !user || this.imageName) {
+      return false;
+    }
+    return user.isGM || (!!this.imageOwner && user.id === this.imageOwner);
   }
 
 

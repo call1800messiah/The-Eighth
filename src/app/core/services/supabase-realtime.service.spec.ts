@@ -199,6 +199,55 @@ describe('RealtimeService', () => {
     });
   });
 
+    describe('channel names', () => {
+    // realtime-js keeps a leaving channel under its name until the server
+    // confirms the leave, and channel(name) hands that one back: a watcher
+    // subscribing again in the same tick would get a dead channel.
+    const topics = (prefix: string) => mockSupabase.channel.calls.allArgs()
+      .map((args: any[]) => String(args[0]))
+      .filter((topic: string) => topic.startsWith(prefix));
+
+    it('a watch subscribed again after its last watcher left opens a channel of a new name', () => {
+      const watched = service.watch<any>('people' as any, undefined, 'people-again', ['person_tags' as any]);
+      watched.subscribe().unsubscribe();
+      watched.subscribe();
+
+      const own = topics('realtime:people:');
+      const trigger = topics('realtime:person_tags:');
+      expect(own.length).toBe(2);
+      expect(own[1]).not.toBe(own[0]);
+      expect(trigger.length).toBe(2);
+      expect(trigger[1]).not.toBe(trigger[0]);
+    });
+
+    it('watchOne subscribed again opens a channel of a new name', () => {
+      mockSupabase.from.and.returnValue(createMockQueryBuilder({ data: { id: 'r2' } }));
+      service.watchOne<any>('rolls' as any, 'r2').subscribe().unsubscribe();
+      service.watchOne<any>('rolls' as any, 'r2').subscribe();
+
+      const opened = topics('realtime:rolls:r2');
+      expect(opened.length).toBe(2);
+      expect(opened[1]).not.toBe(opened[0]);
+    });
+
+    it('selects that differ only in punctuation get channels of their own', () => {
+      mockSupabase.from.and.returnValue(createMockQueryBuilder({ data: { id: 'p1' } }));
+      service.watchOne<any>('people' as any, 'p1', 'id,name').subscribe();
+      service.watchOne<any>('people' as any, 'p1', 'id, name').subscribe();
+
+      const opened = topics('realtime:people:p1');
+      expect(opened.length).toBe(2);
+      expect(opened[1]).not.toBe(opened[0]);
+    });
+
+    it('forgets a watchOne nobody watches any more', () => {
+      mockSupabase.from.and.returnValue(createMockQueryBuilder({ data: { id: 'r3' } }));
+      const first = service.watchOne<any>('rolls' as any, 'r3');
+      first.subscribe().unsubscribe();
+      expect(service.watchOne<any>('rolls' as any, 'r3')).not.toBe(first);
+    });
+  });
+
     describe('ngOnDestroy()', () => {
     it('should remove all channels and clear cache', (done) => {
       service.watch<any>('people' as any, undefined, 'destroy-test').subscribe(() => {

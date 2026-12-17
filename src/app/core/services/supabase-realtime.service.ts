@@ -52,6 +52,8 @@ export class RealtimeService implements OnDestroy {
 
   private channels: RealtimeChannel[] = [];
   private cache = new Map<string, Observable<any>>();
+  /** Makes every channel name unique; see channelName(). */
+  private channelSeq = 0;
 
   /**
    * Emits the entity_type whenever document_access changes.
@@ -114,7 +116,7 @@ export class RealtimeService implements OnDestroy {
       const channel = VIEWS.has(table)
         ? null
         : this.supabase
-          .channel(`realtime:${table}:${cacheKey ?? Math.random()}`)
+          .channel(this.channelName(`${table}:${cacheKey ?? 'watch'}`))
           .on('postgres_changes', { event: '*', schema: 'public', table }, () => fetch())
           .subscribe();
 
@@ -126,7 +128,7 @@ export class RealtimeService implements OnDestroy {
         for (const trigger of triggerTables) {
           const { table: triggerTable, when } = typeof trigger === 'string' ? { table: trigger, when: undefined } : trigger;
           const triggerChannel = this.supabase
-            .channel(`realtime:${triggerTable}:trigger-for-${table}:${cacheKey ?? Math.random()}`)
+            .channel(this.channelName(`${triggerTable}:trigger-for-${table}:${cacheKey ?? 'watch'}`))
             .on('postgres_changes', { event: '*', schema: 'public', table: triggerTable }, (payload: any) => {
               if (!when || when(payload)) {
                 fetch();
@@ -159,6 +161,7 @@ export class RealtimeService implements OnDestroy {
           if (tcIdx >= 0) this.channels.splice(tcIdx, 1);
         }
         docAccessSub?.unsubscribe();
+        this.forget(cacheKey, observable);
       };
     }).pipe(
       shareReplay({ bufferSize: 1, refCount: true }),
@@ -175,10 +178,8 @@ export class RealtimeService implements OnDestroy {
   /**
    * Watch a single row by ID. Emits the row or null.
    *
-   * Watchers of the same row (and select) share one observable and channel:
-   * realtime-js hands back the joined channel for a topic it already has, and
-   * adding a listener to that throws, while the first watcher to leave would
-   * remove the channel from under the others.
+   * Watchers of the same row (and select) share one observable and channel,
+   * so the first one to leave does not remove the channel of the others.
    */
   watchOne<T>(
     table: TableName,
@@ -191,8 +192,6 @@ export class RealtimeService implements OnDestroy {
       return cached as Observable<T | null>;
     }
 
-    // A different select of the same row needs its own topic
-    const topic = `realtime:${table}:${id}${selectQuery ? ':' + selectQuery.replace(/\W+/g, '_') : ''}`;
     const observable = new Observable<T | null>(subscriber => {
       const fetch = async () => {
         // Not every table has an `id` column (combat_tokens is keyed by
@@ -212,7 +211,7 @@ export class RealtimeService implements OnDestroy {
       fetch();
 
       const channel = this.supabase
-        .channel(topic)
+        .channel(this.channelName(`${table}:${id}`))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table, filter: `id=eq.${id}` },
@@ -226,6 +225,7 @@ export class RealtimeService implements OnDestroy {
         this.supabase.removeChannel(channel);
         const idx = this.channels.indexOf(channel);
         if (idx >= 0) this.channels.splice(idx, 1);
+        this.forget(key, observable);
       };
     }).pipe(
       shareReplay({ bufferSize: 1, refCount: true }),
@@ -253,6 +253,27 @@ export class RealtimeService implements OnDestroy {
         event: 'access-changed',
         payload: { entity_type: entityType },
       });
+  }
+
+
+  /**
+   * A channel name no other channel has. realtime-js keeps a leaving channel
+   * under its name until the server confirms the leave, and channel(name)
+   * hands that one back: a watch subscribed again in the meantime (a route
+   * change destroys and creates components in the same tick) would get a
+   * channel that never receives anything, or throw when adding a listener
+   * to a joined one. Sharing is the cache's job, not the channel name's.
+   */
+  private channelName(name: string): string {
+    return `realtime:${name}:${++this.channelSeq}`;
+  }
+
+
+  /** Drops a cached watch once nobody watches it, so the cache does not grow. */
+  private forget(key: string | undefined, observable: Observable<any>): void {
+    if (key && this.cache.get(key) === observable) {
+      this.cache.delete(key);
+    }
   }
 
 
