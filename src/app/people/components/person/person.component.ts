@@ -7,8 +7,7 @@ import { switchMap } from 'rxjs/operators';
 import type { AuthUser } from '../../../auth/models/auth-user';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
-import type { EditSceneProps, Person } from '../../models';
-import type { TaggedImage } from '../../../core/models/image';
+import type { Person } from '../../models';
 import type {
   EditAccessProps,
   EditAttributeProps,
@@ -32,8 +31,7 @@ import { EditAccessComponent } from '../../../shared/components/edit-access/edit
 import { EditTagsComponent } from '../../../shared/components/edit-tags/edit-tags.component';
 import type { EditTagsProps } from '../../../shared/models/edit-tags-props';
 import { EditCapabilityComponent } from '../edit-capability/edit-capability.component';
-import { ImageService } from '../../../core/services/image.service';
-import { EditSceneComponent } from '../edit-scene/edit-scene.component';
+import { UploadImagesComponent, UploadImagesProps } from '../../../shared/components/upload-images/upload-images.component';
 
 
 
@@ -48,7 +46,6 @@ export class PersonComponent implements OnInit, OnDestroy {
   private achievementService = inject(AchievementService);
   private auth = inject(AuthService);
   private data = inject(DataService);
-  private images = inject(ImageService);
   private navigation = inject(NavigationService);
   private peopleService = inject(PeopleService);
   private popover = inject(PopoverService);
@@ -96,8 +93,8 @@ export class PersonComponent implements OnInit, OnDestroy {
         restricted: true,
       },
       {
-        label: 'Szene hinzufügen',
-        action: this.addScene.bind(this),
+        label: 'Bilder hinzufügen',
+        action: this.addImages.bind(this),
       },
       {
         label: 'Neue Info',
@@ -109,7 +106,6 @@ export class PersonComponent implements OnInit, OnDestroy {
   person: Person;
   person$: Observable<Person>;
   relativeTypes = PeopleService.relativeTypes;
-  scenes$: Observable<TaggedImage[]>;
   user: AuthUser;
   private personSub: Subscription;
 
@@ -135,7 +131,6 @@ export class PersonComponent implements OnInit, OnDestroy {
           this.navigation.setPageLabel(this.isOwnerOrCan('viewName') ? person.name : person.name.split(' ')[0], '/people');
         }
         this.infos$ = this.data.getInfos(this.person.id, PeopleService.collection);
-        this.scenes$ = this.images.watchTagged('person', this.person.id, 'scene');
         this.achievements$ = person.pc
           ? this.achievementService.getAchievementsForPerson(this.person.id)
           : null;
@@ -195,9 +190,11 @@ export class PersonComponent implements OnInit, OnDestroy {
   }
 
 
-  private addScene() {
-    this.popover.showPopover<EditSceneProps>('Szene hinzufügen', EditSceneComponent, {
-      personId: this.person.id,
+  /** Images added here are scenes tagged with the person; the gallery shows them. */
+  private addImages() {
+    this.popover.showPopover<UploadImagesProps>('Bilder hinzufügen', UploadImagesComponent, {
+      kind: 'scene',
+      tags: [{ entityType: 'person', entityId: this.person.id }],
     });
   }
 

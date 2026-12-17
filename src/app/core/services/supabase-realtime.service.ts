@@ -253,6 +253,9 @@ export class RealtimeService implements OnDestroy {
         event: 'access-changed',
         payload: { entity_type: entityType },
       });
+    // Broadcast skips its sender (realtime-js `self: false`), and the sender's
+    // pg listener only sees grants to itself, so re-run this client's watches here.
+    this.documentAccessChanges$.next(entityType);
   }
 
 

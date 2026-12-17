@@ -1,0 +1,47 @@
+<div class="kinds" role="group" aria-label="Art">
+  @for (kind of kinds; track kind) {
+    <button type="button" class="btn" [class.active]="hasKind(kind)" [attr.aria-pressed]="hasKind(kind)" (click)="toggleKind(kind)">
+      {{ kindLabels[kind] }}
+    </button>
+  }
+</div>
+
+<div class="tags">
+  <app-tag-picker class="picker" inputId="gallery-tag" label="Nach Markierung filtern" [exclude]="tagKeys" (picked)="addTag($event)"></app-tag-picker>
+  @for (tag of filter.tags; track tag.type + tag.id) {
+    <span class="tag">
+      {{ tagName(tag) }} <span class="type">{{ typeLabels[tag.type] }}</span>
+      <button type="button" class="btn-icon small borderless" title="Markierung entfernen" (click)="removeTag(tag)">
+        <fa-icon [icon]="faXmark"></fa-icon>
+      </button>
+    </span>
+  }
+</div>
+
+<div class="options">
+  <div class="form-group">
+    <input type="checkbox" id="gallery-children" [checked]="filter.children" (change)="setChildren($any($event.target).checked)" />
+    <label for="gallery-children">Unterorte und Unterabenteuer einbeziehen</label>
+  </div>
+  <div class="form-group">
+    <input type="checkbox" id="gallery-untagged" [checked]="filter.untagged" (change)="setUntagged($any($event.target).checked)" />
+    <label for="gallery-untagged">Nur ohne Markierung</label>
+  </div>
+  @if (isGM) {
+    <div class="form-group">
+      <select id="gallery-visibility" [value]="filter.visibility" (change)="setVisibility($any($event.target).value)">
+        <option value="all">Alle</option>
+        <option value="shared">Freigegeben</option>
+        <option value="hidden">Verborgen</option>
+      </select>
+      <label for="gallery-visibility">Sichtbarkeit</label>
+    </div>
+  }
+  <div class="form-group">
+    <select id="gallery-sort" [value]="filter.sort" (change)="setSort($any($event.target).value)">
+      <option value="uploaded">Hochgeladen</option>
+      <option value="in_game">Datum im Spiel</option>
+    </select>
+    <label for="gallery-sort">Sortierung</label>
+  </div>
+</div>

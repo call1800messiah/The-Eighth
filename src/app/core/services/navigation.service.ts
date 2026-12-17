@@ -5,6 +5,7 @@ import {
   faCompass,
   faDharmachakra,
   faFistRaised,
+  faImages,
   faRobot,
   faMeteor,
   faNoteSticky,
@@ -89,6 +90,11 @@ export class NavigationService {
       label: 'Notizen',
       icon: faNoteSticky,
       link: '/notes'
+    },
+    {
+      label: 'Bilder',
+      icon: faImages,
+      link: '/gallery'
     },
     {
       label: 'Regeln',

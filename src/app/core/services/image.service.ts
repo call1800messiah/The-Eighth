@@ -1,13 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-
 import type {
-  DisplayRole, ImageEntityType, ImageKind, ImageRecord, ImageRole, ImageUsage, TaggedImage,
+  DisplayRole, ImageEntityType, ImageKind, ImageRecord, ImageRole, ImageUsage,
 } from '../models/image';
+import type { InGameDate } from '@the-eighth/fantasy-calendar';
+
 import { ApiService } from './api.service';
 import { IMAGE_WIDTH, StorageService } from './storage.service';
-import { RealtimeService } from './supabase-realtime.service';
 
 const EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
@@ -28,7 +26,6 @@ const HIDDEN_IMAGE_ERROR = 'Ein verborgenes Bild ist hier bereits gesetzt. Bitte
 })
 export class ImageService {
   private api = inject(ApiService);
-  private realtime = inject(RealtimeService);
   private storage = inject(StorageService);
 
 
@@ -81,38 +78,6 @@ export class ImageService {
     }
 
     return this.transform(data);
-  }
-
-
-  /**
-   * Images tagged with the entity, limited by RLS to those the viewer may see,
-   * each with every person tagged in it. The `match` alias is inner-joined to
-   * filter by entity; the plain `image_links` embed still returns every tag
-   * (RLS hides tags to entities the viewer cannot see).
-   */
-  watchTagged(entityType: ImageEntityType, entityId: string, kind?: ImageKind): Observable<TaggedImage[]> {
-    return this.realtime.watch<any>(
-      'images',
-      (query: any) => {
-        let filtered = query
-          .select('*, match:image_links!inner(entity_type, entity_id), image_links(entity_type, entity_id, role)')
-          .eq('match.entity_type', entityType)
-          .eq('match.entity_id', entityId);
-        if (kind) {
-          filtered = filtered.eq('kind', kind);
-        }
-        return filtered.order('created_at');
-      },
-      `tagged-${entityType}-${entityId}-${kind ?? 'all'}`,
-      ['image_links'],
-    ).pipe(
-      map(rows => rows.map(row => ({
-        ...this.transform(row),
-        people: (row.image_links ?? [])
-          .filter((link: any) => link.entity_type === 'person' && link.role === 'depicts')
-          .map((link: any) => link.entity_id),
-      }))),
-    );
   }
 
 
@@ -170,6 +135,48 @@ export class ImageService {
       .eq('role', role) as { error: any };
     if (error) {
       console.error('Image unlink error:', error);
+      throw error;
+    }
+  }
+
+
+  /**
+   * Tags every image with every entity (`depicts`) in one request; a tag an
+   * image already has is skipped. Tagging belongs to the image's owner or a
+   * GM, so the whole request fails if any image is someone else's.
+   */
+  async tagImages(imageIds: string[], tags: { entityType: ImageEntityType; entityId: string }[]): Promise<void> {
+    const rows = imageIds.flatMap(imageId => tags.map(tag => ({
+      image_id: imageId,
+      entity_type: tag.entityType,
+      entity_id: tag.entityId,
+      role: 'depicts',
+    })));
+    if (!rows.length) {
+      return;
+    }
+    const { error } = await this.api.from('image_links' as any)
+      .upsert(rows, { onConflict: 'image_id,entity_type,entity_id,role', ignoreDuplicates: true }) as { error: any };
+    if (error) {
+      console.error('Image tag error:', error);
+      throw error;
+    }
+  }
+
+
+  /** Removes one entity's tag (`depicts`) from every image in one request. */
+  async untagImages(imageIds: string[], entityType: ImageEntityType, entityId: string): Promise<void> {
+    if (!imageIds.length) {
+      return;
+    }
+    const { error } = await this.api.from('image_links' as any)
+      .delete()
+      .in('image_id', imageIds)
+      .eq('entity_type', entityType)
+      .eq('entity_id', entityId)
+      .eq('role', 'depicts') as { error: any };
+    if (error) {
+      console.error('Image untag error:', error);
       throw error;
     }
   }
@@ -274,11 +281,18 @@ export class ImageService {
   }
 
 
-  async updateMeta(imageId: string, meta: { caption?: string; altText?: string; credit?: string }): Promise<void> {
-    const changes: Record<string, string> = {};
+  async updateMeta(
+    imageId: string,
+    meta: { caption?: string; altText?: string; credit?: string; date?: InGameDate | null },
+  ): Promise<void> {
+    const changes: Record<string, string | number | null> = {};
     if (meta.caption !== undefined) { changes['caption'] = meta.caption; }
     if (meta.altText !== undefined) { changes['alt_text'] = meta.altText; }
     if (meta.credit !== undefined) { changes['credit'] = meta.credit; }
+    if (meta.date !== undefined) {
+      changes['in_game_day'] = meta.date ? meta.date.day : null;
+      changes['in_game_precision'] = meta.date ? meta.date.precision : null;
+    }
 
     const { error } = await this.api.from('images' as any)
       .update(changes)

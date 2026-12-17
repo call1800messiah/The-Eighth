@@ -1,0 +1,19 @@
+<div class="image-strip">
+  <div class="header">
+    <span class="title">Bilder</span>
+    @if (images.length) {
+      <a class="btn-text" routerLink="/gallery" [queryParams]="galleryParams">{{ more ? 'Alle in der Galerie' : 'In der Galerie' }}</a>
+    }
+    <button type="button" class="btn-text" (click)="add()">Bild hinzufügen</button>
+  </div>
+  <!-- A single image is usually the one the page shows already; the link opens it -->
+  @if (images.length > 1) {
+    <div class="thumbs">
+      @for (image of images; track image.id) {
+        <a class="btn-image thumb" routerLink="/gallery" [queryParams]="openParams(image)" [title]="label(image)">
+          <img [src]="image.thumbUrl" [alt]="label(image)" loading="lazy" appImageFallback />
+        </a>
+      }
+    </div>
+  }
+</div>

@@ -86,6 +86,7 @@
           }
         </div>
       }
+      <app-image-strip entityType="person" [entityId]="person.id"></app-image-strip>
       <app-backlinks entityType="person" [entityId]="person.id"></app-backlinks>
     </div>
     <app-tabs>
@@ -132,13 +133,6 @@
         <app-tab-panel id="stats" label="Werte">
           <app-stats [person$]="person$"></app-stats>
         </app-tab-panel>
-      }
-      @if (scenes$ | async; as scenes) {
-        @if (scenes.length > 0) {
-          <app-tab-panel id="scenes" label="Szenen">
-            <app-scenes [scenes]="scenes"></app-scenes>
-          </app-tab-panel>
-        }
       }
       @if (achievements$ | async; as achievements) {
         @if (achievements.length > 0) {
