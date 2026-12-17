@@ -174,13 +174,26 @@ export class RealtimeService implements OnDestroy {
 
   /**
    * Watch a single row by ID. Emits the row or null.
+   *
+   * Watchers of the same row (and select) share one observable and channel:
+   * realtime-js hands back the joined channel for a topic it already has, and
+   * adding a listener to that throws, while the first watcher to leave would
+   * remove the channel from under the others.
    */
   watchOne<T>(
     table: TableName,
     id: string,
     selectQuery?: string,
   ): Observable<T | null> {
-    return new Observable<T | null>(subscriber => {
+    const key = `one:${table}:${id}:${selectQuery ?? '*'}`;
+    const cached = this.cache.get(key);
+    if (cached) {
+      return cached as Observable<T | null>;
+    }
+
+    // A different select of the same row needs its own topic
+    const topic = `realtime:${table}:${id}${selectQuery ? ':' + selectQuery.replace(/\W+/g, '_') : ''}`;
+    const observable = new Observable<T | null>(subscriber => {
       const fetch = async () => {
         // Not every table has an `id` column (combat_tokens is keyed by
         // combatant), so the union of all tables cannot be filtered on it.
@@ -199,7 +212,7 @@ export class RealtimeService implements OnDestroy {
       fetch();
 
       const channel = this.supabase
-        .channel(`realtime:${table}:${id}`)
+        .channel(topic)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table, filter: `id=eq.${id}` },
@@ -217,6 +230,9 @@ export class RealtimeService implements OnDestroy {
     }).pipe(
       shareReplay({ bufferSize: 1, refCount: true }),
     );
+
+    this.cache.set(key, observable);
+    return observable;
   }
 
 

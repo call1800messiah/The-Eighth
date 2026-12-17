@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { TimelineService } from './timeline.service';
 import { DataService } from '../../core/services/data.service';
@@ -75,6 +75,30 @@ describe('TimelineService', () => {
         }]);
       }, 350);
     });
+  });
+
+  describe('loadMoreEvents()', () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({
+      id: `e${i}`, content: `Event ${i}`, date_day: i, date_precision: 'day', date_legacy: null, type: 'event',
+      owner_id: 'u1', created_at: '2024-06-01T00:00:00Z', modified_at: null,
+    }));
+
+    it('drops the watch of the smaller page, so it neither stays open nor shrinks the list', fakeAsync(() => {
+      const emitted: number[] = [];
+      const sub = service.getEvents('tlp').subscribe(events => emitted.push(events.length));
+      tick(300);
+      mockRealtime.emitRows('historic_events:tlp:10', rows(10));
+
+      service.loadMoreEvents('tlp');
+      tick(300);
+      mockRealtime.emitRows('historic_events:tlp:20', rows(20));
+
+      // The first page re-runs after some change; it must no longer be listened to
+      expect(mockRealtime._watchSubjects['historic_events:tlp:10'].observed).toBeFalse();
+      mockRealtime.emitRows('historic_events:tlp:10', rows(10));
+      expect(emitted).toEqual([10, 20]);
+      sub.unsubscribe();
+    }));
   });
 
   describe('ordering', () => {

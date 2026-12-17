@@ -173,7 +173,33 @@ describe('RealtimeService', () => {
     });
   });
 
-  describe('ngOnDestroy()', () => {
+  describe('watchOne() sharing', () => {
+    it('two watchers of one row share a channel, which stays open until the last one leaves', () => {
+      // realtime-js returns the joined channel for the same topic, and adding a
+      // postgres_changes listener to it throws; so a second watcher must share.
+      mockSupabase.from.and.returnValue(createMockQueryBuilder({ data: { id: 'r1' } }));
+      const first = service.watchOne<any>('rolls' as any, 'r1');
+      const second = service.watchOne<any>('rolls' as any, 'r1');
+      expect(second).toBe(first);
+
+      const a = first.subscribe();
+      const b = second.subscribe();
+      const rowChannels = mockSupabase.channel.calls.allArgs().filter((args: any[]) => String(args[0]).startsWith('realtime:rolls:r1'));
+      expect(rowChannels.length).toBe(1);
+
+      a.unsubscribe();
+      expect(mockSupabase.removeChannel).not.toHaveBeenCalled();
+      b.unsubscribe();
+      expect(mockSupabase.removeChannel).toHaveBeenCalledWith(mockChannel);
+    });
+
+    it('a different select of the same row gets its own observable', () => {
+      expect(service.watchOne<any>('rolls' as any, 'r1', 'id'))
+        .not.toBe(service.watchOne<any>('rolls' as any, 'r1'));
+    });
+  });
+
+    describe('ngOnDestroy()', () => {
     it('should remove all channels and clear cache', (done) => {
       service.watch<any>('people' as any, undefined, 'destroy-test').subscribe(() => {
         service.ngOnDestroy();
