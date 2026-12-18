@@ -215,7 +215,7 @@ Needs the user: they create the Spotify app in the developer dashboard (Web API;
 - [ ] **Step 1: Write failing tests** with a mock auth service:
   - Device choice: the device with `is_active` wins; otherwise the first with `type: 'Computer'`; otherwise `no-device` and no play request.
   - `play` for a track sends `PUT /me/player/play?device_id=<id>` with body `{"uris":["spotify:track:<id>"]}`; for an album/playlist with `{"context_uri":"spotify:album:<id>"}`.
-  - `queue` sends `POST /me/player/queue?uri=spotify%3Atrack%3A<id>&device_id=<id>`.
+  - `queue` sends `POST /me/player/queue?uri=spotify%3Atrack%3A<id>&device_id=<id>`; any 2xx is success (the spike got 200 with a body, not 204).
   - A 403 response → `premium-required`; a 404 with `reason: 'NO_ACTIVE_DEVICE'` → `no-device`; a 500 → `failed`; a `SpotifyError('reconnect')` from `fetchApi` passes through.
   - `lookup` while connected: a track gives `{ title: name, subtitle: artists joined with ', ' }`, an album the same, a playlist `{ title: name, subtitle: owner.display_name }`.
   - `lookup` while not connected uses `https://open.spotify.com/oembed?url=<spotifyUrl>` → `{ title, subtitle: '' }`, and `fetchApi` is never called; if the API fails, it falls back to oEmbed; if both fail, it returns `null`.

@@ -276,6 +276,14 @@ with `code`/`state` (or shows Spotify's `error`), then navigates to
    - Lookups refused or limited (e.g. playlists the user doesn't own): go
      on with oEmbed as the only lookup (title only). The " – " split stays
      harmless.
+   **Result (2026-12-18, Dev Mode app, Premium):** everything works. PKCE
+   login and token exchange 200 (`expires_in` 3600, both scopes granted);
+   devices 200; play 204 for track, album and playlist, including on a
+   desktop app reported as inactive (woken via `device_id`); queue 200 (with
+   a body, not 204, so treat any 2xx as success); lookups of track, album
+   and a user's own playlist 200 with name/artists/owner; oEmbed 200 with
+   the title. Refresh token rotation was not exercised; the design handles
+   both cases.
 2. Then migration and DB test, `SpotifyService`, toasts, settings page,
    renderer and click handling, editor node and paste.
 
