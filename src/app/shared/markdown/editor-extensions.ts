@@ -227,7 +227,10 @@ export const SpotifyLinkNode = Node.create<SpotifyLinkOptions>({
         props: {
           handlePaste: (view, event) => {
             const ref = parseSpotifyUrl(event.clipboardData?.getData('text/plain') ?? '');
-            if (!ref) {
+            // Where a chip can't go (a code block takes only text), the
+            // paste stays the plain URL instead of splitting the block.
+            const { $from } = view.state.selection;
+            if (!ref || !$from.parent.canReplaceWith($from.index(), $from.index(), type)) {
               return false;
             }
             const node = type.create({ ...ref, title: placeholderTitle(ref.kind), subtitle: '' });

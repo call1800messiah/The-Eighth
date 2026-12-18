@@ -165,6 +165,15 @@ describe('editor extensions (Markdown round-trip)', () => {
       expect(spotifyNodes().length).toBe(0);
     });
 
+    it('leaves a paste into a code block to the code block', () => {
+      load('```\nalt\n```');
+      editor.commands.setTextSelection(3);
+      expect(editor.state.selection.$from.parent.type.name).toBe('codeBlock');
+      const before = json();
+      expect(paste(`https://open.spotify.com/track/${TRACK}`)).toBeFalse();
+      expect(json()).toEqual(before);
+    });
+
     describe('pasting a rendered chip', () => {
       const chip = (inner: string, kind = 'track', id = TRACK) =>
         `<p><span class="spotify-link" data-spotify-kind="${kind}" data-spotify-id="${id}">${inner}</span></p>`;
