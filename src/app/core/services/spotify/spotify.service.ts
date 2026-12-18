@@ -19,6 +19,16 @@ export function spotifyErrorMessage(code: SpotifyErrorCode): string {
 }
 
 
+/** Spotify's `error.reason` from an error response, if the body has one. */
+async function errorReason(response: Response): Promise<string | undefined> {
+  try {
+    return (await response.json())?.error?.reason;
+  } catch {
+    return undefined;
+  }
+}
+
+
 @Injectable({
   providedIn: 'root'
 })
@@ -149,19 +159,14 @@ export class SpotifyService {
       return;
     }
 
-    if (response.status === 403) {
+    // Spotify also answers 403 for commands it refuses for other reasons
+    // (a device that blocks remote control), so only its reason tells.
+    const reason = await errorReason(response);
+    if (response.status === 403 && reason === 'PREMIUM_REQUIRED') {
       throw new SpotifyError('premium-required');
     }
-    if (response.status === 404) {
-      let reason: string | undefined;
-      try {
-        reason = (await response.json())?.error?.reason;
-      } catch {
-        reason = undefined;
-      }
-      if (reason === 'NO_ACTIVE_DEVICE') {
-        throw new SpotifyError('no-device');
-      }
+    if (response.status === 404 && reason === 'NO_ACTIVE_DEVICE') {
+      throw new SpotifyError('no-device');
     }
 
     throw new SpotifyError('failed');

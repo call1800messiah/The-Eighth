@@ -175,6 +175,16 @@ describe('SpotifyService', () => {
       await expectAsync(service.play(TRACK)).toBeRejectedWith(jasmine.objectContaining({ code: 'premium-required' }));
     });
 
+    it('maps any other 403 to failed, not to premium-required', async () => {
+      playResponse = () => json({ error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } }, 403);
+      await expectAsync(service.queue(TRACK)).toBeRejectedWith(jasmine.objectContaining({ code: 'failed' }));
+    });
+
+    it('maps a 403 without a readable body to failed', async () => {
+      playResponse = () => new Response('nope', { status: 403 });
+      await expectAsync(service.play(TRACK)).toBeRejectedWith(jasmine.objectContaining({ code: 'failed' }));
+    });
+
     it('maps 404 NO_ACTIVE_DEVICE to no-device', async () => {
       playResponse = () => json({ error: { status: 404, reason: 'NO_ACTIVE_DEVICE' } }, 404);
       await expectAsync(service.queue(TRACK)).toBeRejectedWith(jasmine.objectContaining({ code: 'no-device' }));
