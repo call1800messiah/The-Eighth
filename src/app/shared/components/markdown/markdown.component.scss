@@ -32,4 +32,22 @@ app-markdown {
   .mention-deleted {
     opacity: 0.7;
   }
+
+  .spotify-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0 0.5em;
+    border: 1px solid currentColor;
+    border-radius: 1em;
+
+    &::before {
+      content: '♪';
+    }
+
+    .pending {
+      opacity: 0.5;
+      cursor: progress;
+    }
+  }
 }
