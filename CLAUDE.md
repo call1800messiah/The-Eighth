@@ -14,7 +14,8 @@ The app was migrated from Firebase/Firestore. Some Firebase-era naming survives 
 
 ### Development
 ```bash
-# Start dev server (http://localhost:4200)
+# Start dev server (http://127.0.0.1:4200; bound to 127.0.0.1 in angular.json
+# because Spotify login only accepts that host, localhost still reaches it)
 ng serve
 # or
 npm start
