@@ -5,6 +5,7 @@ import {
   faCompass,
   faDharmachakra,
   faFistRaised,
+  faGear,
   faImages,
   faRobot,
   faMeteor,
@@ -105,6 +106,12 @@ export class NavigationService {
       icon: faRobot,
       label: 'Claude',
       link: '/drafts',
+      gmOnly: true,
+    },
+    {
+      label: 'Einstellungen',
+      icon: faGear,
+      link: '/settings',
       gmOnly: true,
     },
   ];
