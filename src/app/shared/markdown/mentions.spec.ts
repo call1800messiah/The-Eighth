@@ -49,4 +49,9 @@ describe('mentions', () => {
     expect(markdownToPlainText(text)).toBe('Titel\nFett und kursiv mit Alrik, Link und a_b <x>');
     expect(markdownToPlainText(null)).toBe('');
   });
+
+  it('keeps the label of a link with escaped brackets, such as a Spotify title', () => {
+    const text = 'Spiel [Song \\[Live\\] – Band](https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT) ab';
+    expect(markdownToPlainText(text)).toBe('Spiel Song [Live] – Band ab');
+  });
 });

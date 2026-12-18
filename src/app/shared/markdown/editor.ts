@@ -3,6 +3,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import { exitSuggestion, type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 
 import { createEditorExtensions } from './editor-extensions';
+import type { SpotifyMeta, SpotifyRef } from './spotify-links';
 import type { MentionTarget } from '../../core/services/mention.service';
 
 /**
@@ -23,6 +24,7 @@ export interface RichTextEditorConfig {
   editable: boolean;
   inputId?: string;
   searchMentions: (query: string) => MentionTarget[];
+  lookupSpotify?: (ref: SpotifyRef) => Promise<SpotifyMeta | null>;
   onSuggestion: {
     show: (props: SuggestionProps<MentionTarget, MentionAttrs>) => void;
     key: (props: SuggestionKeyDownProps) => boolean;
@@ -53,7 +55,7 @@ export function createRichTextEditor(config: RichTextEditorConfig): RichTextEdit
         onKeyDown: props => config.onSuggestion.key(props),
         onExit: () => config.onSuggestion.hide(),
       }),
-    }),
+    }, { lookup: config.lookupSpotify }),
     content: config.content,
     contentType: 'markdown',
     editable: config.editable,

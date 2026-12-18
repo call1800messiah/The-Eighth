@@ -57,6 +57,12 @@
 #   5. Fill in image sizes and checksums: run-migrations.sh --images (dry
 #      run, lists files it cannot read), then --images --apply.
 #
+# Updating an EXISTING install to migration 037 (Spotify connections, additive):
+#   Apply only 037, before or after recreating the stack (an image running
+#   before 037 just reads as not connected):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/037_spotify_connections.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #

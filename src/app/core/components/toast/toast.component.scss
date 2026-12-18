@@ -1,0 +1,27 @@
+.toasts {
+  align-items: center;
+  bottom: calc(var(--footer-height, 0px) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  left: 16px;
+  pointer-events: none;
+  position: fixed;
+  right: 16px;
+  z-index: 10001;
+}
+
+.toast {
+  align-items: center;
+  background: var(--color-dark);
+  border: var(--border-line-width) solid var(--color-primary);
+  display: flex;
+  gap: 12px;
+  max-width: 480px;
+  padding: 8px 8px 8px 16px;
+  pointer-events: auto;
+}
+
+.toast-message {
+  flex: 1;
+}

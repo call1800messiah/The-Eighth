@@ -78,6 +78,7 @@
           "builder": "@ngx-env/builder:dev-server",
           "options": {
             "buildTarget": "The-Eighth:build",
+            "host": "127.0.0.1",
             "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
