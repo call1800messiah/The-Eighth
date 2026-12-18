@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Host
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Subscription, combineLatest, concat, of } from 'rxjs';
-import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 
 import { MentionService } from '../../../core/services/mention.service';
 import { SpotifyError } from '../../../core/services/spotify/spotify-auth.service';
@@ -44,7 +44,7 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
   private subscription: Subscription;
 
   constructor() {
-    this.subscription = combineLatest([this.text$.pipe(distinctUntilChanged()), this.spotify.connected$]).pipe(
+    this.subscription = combineLatest([this.text$.pipe(distinctUntilChanged()), this.spotify.connected$.pipe(startWith(false), distinctUntilChanged())]).pipe(
       switchMap(([text, spotify]) => {
         this.spotifyEnabled = spotify;
         this.host.nativeElement.classList.toggle('spotify-enabled', spotify);

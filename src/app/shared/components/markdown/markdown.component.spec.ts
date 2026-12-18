@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 
 import { MarkdownComponent } from './markdown.component';
 import { MentionService } from '../../../core/services/mention.service';
@@ -51,6 +51,12 @@ describe('MarkdownComponent', () => {
 
   it('renders Markdown', () => {
     expect(render('**fett**').querySelector('strong').textContent).toBe('fett');
+  });
+
+  it('renders before the Spotify connection is known', () => {
+    spotify.connected$ = new Subject<boolean>();
+    fixture = TestBed.createComponent(MarkdownComponent);
+    expect(render('**fett**').querySelector('strong')?.textContent).toBe('fett');
   });
 
   it('does not resolve when there are no mentions', () => {
