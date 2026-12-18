@@ -113,7 +113,8 @@ export function mentionUrl(entityType: MentionEntityType, entityId: string): str
 export function markdownToPlainText(markdown: string | null | undefined): string {
   return (markdown ?? '')
     .replace(MENTION_LINK_GLOBAL, (_m, label) => unescapeMentionLabel(label))
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    // A label may hold escaped brackets (Spotify titles like "Song \[Live\]").
+    .replace(/!?\[((?:\\.|[^\\\[\]\n])*)\]\([^)]*\)/g, '$1')
     .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/gm, '')
     .replace(/(\*\*|__|~~|`)/g, '')
     .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=$|[\s).,;:!?])/g, '$1$2')
