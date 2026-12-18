@@ -2,16 +2,19 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
-import { SpotifyAuthService } from '../../../core/services/spotify/spotify-auth.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { SpotifyAuthService, SpotifyError } from '../../../core/services/spotify/spotify-auth.service';
 import { SharedModule } from '../../../shared/shared.module';
 import { SettingsComponent } from './settings.component';
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
+  let toast: { show: jasmine.Spy };
   let connected$: BehaviorSubject<boolean>;
   let spotify: { enabled: boolean; connected$: BehaviorSubject<boolean>; connect: jasmine.Spy; disconnect: jasmine.Spy };
 
   async function setup(enabled: boolean, connected: boolean, isGM = true) {
+    toast = { show: jasmine.createSpy('show') };
     connected$ = new BehaviorSubject(connected);
     spotify = {
       enabled,
@@ -24,6 +27,7 @@ describe('SettingsComponent', () => {
       imports: [SharedModule],
       providers: [
         { provide: SpotifyAuthService, useValue: spotify },
+        { provide: ToastService, useValue: toast },
         { provide: AuthService, useValue: { user$: of({ id: 'u', isGM }) } },
       ],
     }).compileComponents();
@@ -53,6 +57,27 @@ describe('SettingsComponent', () => {
     expect(el().textContent).toContain('spotify.com');
     button('Trennen')!.click();
     expect(spotify.disconnect).toHaveBeenCalled();
+  });
+
+  it('offers reconnecting when connected', async () => {
+    await setup(true, true);
+    button('Neu verbinden')!.click();
+    expect(spotify.connect).toHaveBeenCalled();
+  });
+
+  it('shows a toast when disconnecting fails', async () => {
+    await setup(true, true);
+    spotify.disconnect.and.rejectWith(new SpotifyError('failed'));
+    await fixture.componentInstance.disconnect();
+    expect(toast.show).toHaveBeenCalledWith('Spotify hat nicht geantwortet');
+    expect(fixture.componentInstance.busy).toBeFalse();
+  });
+
+  it('shows a toast when connecting fails', async () => {
+    await setup(true, false);
+    spotify.connect.and.rejectWith(new Error('boom'));
+    await fixture.componentInstance.connect();
+    expect(toast.show).toHaveBeenCalledWith('Spotify hat nicht geantwortet');
   });
 
   it('hides the Spotify section from non-GMs', async () => {

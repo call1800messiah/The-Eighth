@@ -96,6 +96,16 @@ describe('SpotifyAuthService', () => {
     it('is true for a GM with a row', async () => {
       expect(await connected(create())).toBeTrue();
     });
+
+    it('does not re-emit when user$ emits the same state again', async () => {
+      const service = create();
+      const values: boolean[] = [];
+      service.connected$.subscribe(v => values.push(v));
+      await new Promise(resolve => setTimeout(resolve, 20));
+      user$.next({ id: 'user-1', isGM: true });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(values).toEqual([true]);
+    });
   });
 
   describe('connect', () => {

@@ -78,6 +78,7 @@ export class SpotifyAuthService {
     switchMap(([user]) => this.enabled && user?.isGM
       ? from(this.readToken(user.id)).pipe(map(token => !!token))
       : of(false)),
+    distinctUntilChanged(),
     shareReplay(1),
   );
 
