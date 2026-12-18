@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { SimpleChange } from '@angular/core';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, NEVER, defer, of, throwError } from 'rxjs';
 
 import { AccessIndicatorComponent } from './access-indicator.component';
 import { ApiService } from '../../../core/services/api.service';
@@ -84,7 +84,54 @@ describe('AccessIndicatorComponent', () => {
     component.item = { ...item };
   });
 
-  it('should create', () => {
+  it('every indicator shares one document_access watch instead of opening a channel each', () => {
+    // A channel per list row overruns the server's channel limit per
+    // connection, and then the access broadcasts no longer arrive.
+    fixture.detectChanges();
+    const second = TestBed.createComponent(AccessIndicatorComponent);
+    second.componentInstance.item = { ...item, id: 'other' };
+    second.detectChanges();
+
+    const realtime = TestBed.inject(RealtimeService) as any;
+    const keys = realtime.watch.calls.allArgs()
+      .filter((args: any[]) => args[0] === 'document_access')
+      .map((args: any[]) => args[2]);
+    expect(keys.length).toBe(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('the shared watch only signals a change and fetches a single cheap row', () => {
+    fixture.detectChanges();
+    const realtime = TestBed.inject(RealtimeService) as any;
+    const queryFn = realtime.watch.calls.mostRecent().args[1];
+    const query = jasmine.createSpyObj('query', ['select', 'limit']);
+    query.select.and.returnValue(query);
+    query.limit.and.returnValue(query);
+
+    queryFn(query);
+
+    expect(query.select).toHaveBeenCalledWith('entity_id');
+    expect(query.limit).toHaveBeenCalledWith(1);
+  });
+
+  it('keeps listening after the shared watch fails once', fakeAsync(() => {
+    let subscriptions = 0;
+    const realtime = TestBed.inject(RealtimeService) as any;
+    realtime.watch.and.returnValue(defer(() => {
+      subscriptions++;
+      return subscriptions === 1 ? throwError(() => new Error('network')) : NEVER;
+    }));
+    spyOn(console, 'error');
+    setupQueryBuilder([]);
+
+    fixture.detectChanges();
+    tick(5000);
+
+    expect(subscriptions).toBe(2);
+  }));
+
+    it('should create', () => {
     expect(component).toBeTruthy();
   });
 

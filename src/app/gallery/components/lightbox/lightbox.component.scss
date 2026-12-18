@@ -1,0 +1,137 @@
+.backdrop {
+  background: rgba(0, 0, 0, .85);
+  inset: 0;
+  position: fixed;
+  z-index: 1000;
+}
+
+.lightbox {
+  display: flex;
+  gap: var(--item-padding);
+  inset: var(--item-padding);
+  position: fixed;
+  z-index: 1001;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+}
+
+.picture {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+
+  img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  @media (max-width: 900px) {
+    flex: 0 0 auto;
+    max-height: 70vh;
+
+    img {
+      max-height: 70vh;
+    }
+  }
+
+  .btn-icon {
+    position: absolute;
+  }
+
+  .close {
+    right: 0;
+    top: 0;
+  }
+
+  .prev {
+    left: 0;
+    top: 50%;
+  }
+
+  .next {
+    right: 0;
+    top: 50%;
+  }
+}
+
+.details {
+  background: var(--color-dark);
+  border: var(--border-line-width) solid var(--color-primary);
+  flex: 0 0 320px;
+  overflow-y: auto;
+  padding: var(--item-padding);
+
+  @media (max-width: 900px) {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  dl {
+    display: grid;
+    gap: 4px var(--item-padding);
+    grid-template-columns: auto 1fr;
+  }
+
+  dt {
+    font-size: var(--detail-text-font-size);
+    opacity: .7;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .tags {
+    list-style: none;
+    margin: 0 0 var(--item-padding);
+    padding: 0;
+
+    li {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px calc(var(--item-padding) / 2);
+      margin-bottom: 4px;
+    }
+
+    .name {
+      flex: 1 1 auto;
+    }
+
+    .type {
+      font-size: var(--detail-text-font-size);
+      margin-left: .4em;
+      opacity: .7;
+    }
+
+    .role {
+      margin: 0;
+      width: 150px;
+    }
+  }
+
+  .error {
+    border: var(--border-line-width, 1px) solid var(--color-high);
+    color: var(--color-high);
+    padding: calc(var(--item-padding) / 2);
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--item-padding) / 2);
+  }
+
+  .original {
+    display: inline-block;
+    margin-bottom: var(--item-padding);
+  }
+}

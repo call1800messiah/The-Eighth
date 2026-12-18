@@ -280,11 +280,11 @@
       "modifiers": [
         {
           "target": "AT",
-          "value": 3
+          "value": -3
         },
         {
           "target": "PA",
-          "value": 3
+          "value": -3
         }
       ]
     },
@@ -293,11 +293,11 @@
       "modifiers": [
         {
           "target": "AT",
-          "value": 1
+          "value": -1
         },
         {
           "target": "PA",
-          "value": 1
+          "value": -1
         }
       ]
     },

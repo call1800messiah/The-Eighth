@@ -1,0 +1,18 @@
+.delete-image img {
+  display: block;
+  margin-bottom: var(--item-padding);
+  max-height: 160px;
+  max-width: 100%;
+}
+
+.usages {
+  margin: 0 0 var(--item-padding);
+  padding-left: 1.2em;
+}
+
+.error {
+  border: var(--border-line-width, 1px) solid var(--color-high);
+  color: var(--color-high);
+  margin: var(--item-padding) 0;
+  padding: calc(var(--item-padding) / 2);
+}

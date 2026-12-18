@@ -5,6 +5,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { of } from 'rxjs';
 
 import { RichTextEditorComponent } from './rich-text-editor.component';
+import { SpotifyService } from '../../../core/services/spotify/spotify.service';
 import { MentionService, MentionTarget } from '../../../core/services/mention.service';
 
 const PERSON = '11111111-1111-4111-8111-111111111111';
@@ -31,7 +32,7 @@ describe('RichTextEditorComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule, FontAwesomeModule],
       declarations: [HostComponent, RichTextEditorComponent],
-      providers: [{
+      providers: [{ provide: SpotifyService, useValue: { lookup: () => Promise.resolve(null) } }, {
         provide: MentionService,
         useValue: {
           getTargets: () => of(targets),

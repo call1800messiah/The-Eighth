@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, withLatestFrom } from 'rxjs';
+import { BehaviorSubject, combineLatest, Observable, withLatestFrom } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 
 import type { Advantage, Cantrip, Disadvantage, Feat, Liturgy, Person, Relative, Skill } from '../models';
@@ -15,6 +15,8 @@ import { DataService } from '../../core/services/data.service';
 import { PlaceService } from '../../places/services/place.service';
 import { RulesService } from '../../rules/services/rules.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
+import type { DisplayImages } from '../../core/models/image';
 
 
 
@@ -24,6 +26,7 @@ import { RealtimeService } from '../../core/services/supabase-realtime.service';
 export class PeopleService {
   private api = inject(ApiService);
   private data = inject(DataService);
+  private displayImages = inject(DisplayImageService);
   private place = inject(PlaceService);
   private realtime = inject(RealtimeService);
   private rules = inject(RulesService);
@@ -234,7 +237,7 @@ export class PeopleService {
   getPeople(): Observable<Person[]> {
     if (!this.people$) {
       this.people$ = new BehaviorSubject<Person[]>([]);
-      this.realtime.watch<any>(
+      combineLatest([this.realtime.watch<any>(
         'people',
         query => query.select(`
           *,
@@ -264,7 +267,10 @@ export class PeopleService {
           'person_spells',
           'person_tags',
         ],
-      ).pipe(
+      ),
+      // Portraits and banners are image links, so a new portrait changes no
+      // `people` row either; combining re-emits on it.
+      this.displayImages.watch('person')]).pipe(
         withLatestFrom(this.place.getPlaces().pipe(
           map((places) => places.reduce((all, p) => {
             all[p.id] = p;
@@ -363,7 +369,7 @@ export class PeopleService {
     return !error;
   }
 
-  private deserializePeople([[rows, placeMap], rules]): Person[] {
+  private deserializePeople([[[rows, displayImages], placeMap], rules]: [[[any[], Map<string, DisplayImages>], Record<string, Place>], any]): Person[] {
     return rows.map(row => {
       let person: Person = {
         access: [],
@@ -394,12 +400,15 @@ export class PeopleService {
 
       person = PeopleService.resolveRules(person, row, rules);
 
-      if (row.image && row.image !== '') {
-        person.image = this.storage.getImageURL(row.image, IMAGE_WIDTH.large);
-        person.imageThumb = this.storage.getImageURL(row.image, IMAGE_WIDTH.thumb);
+      const { portrait, banner } = displayImages.get(row.id) ?? {};
+      if (portrait) {
+        person.image = this.storage.getImageURL(portrait.path, IMAGE_WIDTH.large);
+        person.imageThumb = this.storage.getImageURL(portrait.path, IMAGE_WIDTH.thumb);
+        person.imageId = portrait.imageId;
       }
-      if (row.banner && row.banner !== '') {
-        person.banner = this.storage.getImageURL(row.banner, IMAGE_WIDTH.thumb);
+      if (banner) {
+        person.banner = this.storage.getImageURL(banner.path, IMAGE_WIDTH.thumb);
+        person.bannerId = banner.imageId;
       }
       if (row.location_id) {
         person.location = {

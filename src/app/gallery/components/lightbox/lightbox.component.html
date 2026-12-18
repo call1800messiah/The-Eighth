@@ -1,0 +1,92 @@
+@if (image; as current) {
+  <div class="backdrop" (click)="closed.emit()"></div>
+  <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="current.altText || kindLabels[current.kind]">
+    <div class="picture">
+      <img [src]="current.largeUrl" [alt]="current.altText" appImageFallback />
+      <button type="button" class="btn-icon close" title="Schließen" (click)="closed.emit()">
+        <fa-icon [icon]="faXmark"></fa-icon>
+      </button>
+      @if (index > 0) {
+        <button type="button" class="btn-icon prev" title="Vorheriges Bild" (click)="step(-1)">
+          <fa-icon [icon]="faChevronLeft"></fa-icon>
+        </button>
+      }
+      @if (index < images.length - 1) {
+        <button type="button" class="btn-icon next" title="Nächstes Bild" (click)="step(1)">
+          <fa-icon [icon]="faChevronRight"></fa-icon>
+        </button>
+      }
+    </div>
+
+    <div class="details">
+      @if (current.caption) {
+        <app-markdown class="caption" [text]="current.caption"></app-markdown>
+      }
+      <dl>
+        <dt>Art</dt>
+        <dd>{{ kindLabels[current.kind] }}</dd>
+        @if (current.date) {
+          <dt>Datum im Spiel</dt>
+          <dd><app-in-game-date [date]="current.date"></app-in-game-date></dd>
+        }
+        @if (current.credit) {
+          <dt>Quelle</dt>
+          <dd>{{ current.credit }}</dd>
+        }
+      </dl>
+
+      <ul class="tags">
+        @for (row of rows(current); track row.entityType + row.entityId) {
+          <li>
+            <span class="name">
+              @if (row.route) {
+                <a [routerLink]="row.route.path" [queryParams]="row.route.queryParams">{{ row.target.name }}</a>
+              } @else {
+                {{ row.target.name }}
+              }
+              <span class="type">{{ typeLabels[row.entityType] }}@if (roleText(row)) {, {{ roleText(row) }}}</span>
+            </span>
+            @if (canManageRoles) {
+              @if (rolesToSet(row); as roles) {
+                @if (roles.length) {
+                  <span class="form-group role">
+                    <select [id]="'role-' + row.entityId" [disabled]="busy" (change)="setRole(row, $any($event.target).value); $any($event.target).value = ''">
+                      <option value="">Rolle …</option>
+                      @for (role of roles; track role) {
+                        <option [value]="role">Als {{ roleLabels[role] }} setzen</option>
+                      }
+                    </select>
+                    <label [for]="'role-' + row.entityId">Rolle</label>
+                  </span>
+                }
+              }
+            }
+            @if (canRemove(row)) {
+              <button type="button" class="btn-icon small borderless" title="Markierung entfernen" [disabled]="busy" (click)="removeRow(row)">
+                <fa-icon [icon]="faXmark"></fa-icon>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (canEdit) {
+        <app-tag-picker inputId="lightbox-tag" label="Markierung hinzufügen" [exclude]="tagKeys(current)" (picked)="addTag($event)"></app-tag-picker>
+      }
+
+      @if (error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+
+      <a class="original" [href]="current.url" target="_blank" rel="noopener">Original öffnen</a>
+
+      @if (canEdit) {
+        <div class="actions">
+          <button type="button" class="btn" (click)="edit()">Bearbeiten</button>
+          <button type="button" class="btn" (click)="share()">Zugriff regeln</button>
+          <button type="button" class="btn" (click)="remove()">Löschen</button>
+        </div>
+      }
+    </div>
+  </div>
+}

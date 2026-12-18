@@ -23,6 +23,7 @@ export class AchievementComponent implements OnInit, OnDestroy {
   private popover = inject(PopoverService);
 
   @Input() achievement: Achievement;
+  @Input() highlighted = false;
   faTrophy = faTrophy;
   faUnlock = faUnlock;
   private readonly user: AuthUser;

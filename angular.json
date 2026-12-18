@@ -78,6 +78,7 @@
           "builder": "@ngx-env/builder:dev-server",
           "options": {
             "buildTarget": "The-Eighth:build",
+            "host": "127.0.0.1",
             "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
@@ -95,6 +96,9 @@
         "test": {
           "builder": "@ngx-env/builder:karma",
           "options": {
+            "ngxEnv": {
+              "define": "process.env"
+            },
             "main": "src/test.ts",
             "include": ["**/*.spec.ts", "../libs/**/*.spec.ts"],
             "polyfills": [

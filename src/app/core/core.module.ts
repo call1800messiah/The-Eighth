@@ -9,6 +9,7 @@ import { SharedModule } from '../shared/shared.module';
 import { FooterComponent } from './components/footer/footer.component';
 import { DiceModule } from '../dice/dice.module';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
+import { ToastComponent } from './components/toast/toast.component';
 import { PeopleModule } from '../people/people.module';
 import { CalendarService } from './calendar/calendar.service';
 import { supabaseProvider } from './providers/supabase.provider';
@@ -19,12 +20,14 @@ import { supabaseProvider } from './providers/supabase.provider';
     HeaderComponent,
     PageNotFoundComponent,
     SidebarComponent,
+    ToastComponent,
   ],
   exports: [
     FooterComponent,
     HeaderComponent,
     PageNotFoundComponent,
     SidebarComponent,
+    ToastComponent,
   ],
   imports: [
     CommonModule,

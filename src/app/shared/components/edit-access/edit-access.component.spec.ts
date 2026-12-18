@@ -34,6 +34,7 @@ describe('EditAccessComponent', () => {
 
     mockApi = {
       from: jasmine.createSpy('from').and.returnValue(queryBuilder),
+      rpc: jasmine.createSpy('rpc').and.returnValue(Promise.resolve({ data: ['person'], error: null })),
     };
 
     await TestBed.configureTestingModule({
@@ -101,43 +102,62 @@ describe('EditAccessComponent', () => {
     expect(component.selected['claude']).toBeUndefined();
   }));
 
-  it('should delete with mapped entity_type on save', fakeAsync(() => {
+  it('save() calls set_entity_access and broadcasts every returned type', fakeAsync(() => {
+    component.props = { collection: 'people', documentId: 'id1', ownerId: 'u1' };
     setupQueryBuilder([]);
     fixture.detectChanges();
     tick();
 
-    component.selected = { 'user-1': false, 'user-2': false };
-    const deleteBuilder = createMockQueryBuilder({ data: null, error: null });
-    mockApi.from.and.returnValue(deleteBuilder);
+    // GM (user-3) and the owner are checked but have access without a row.
+    component.selected = { 'u1': true, 'u2': true, 'user-1': false, 'user-3': true };
+    mockApi.rpc.and.returnValue(Promise.resolve({ data: ['person', 'image'], error: null }));
+    const realtime = TestBed.inject(RealtimeService) as any;
 
-    spyOn(component.dismissPopover, 'emit');
     component.save();
     tick();
 
-    expect(mockApi.from).toHaveBeenCalledWith('document_access');
-    expect(deleteBuilder.delete).toHaveBeenCalled();
-    expect(deleteBuilder.eq).toHaveBeenCalledWith('entity_type', 'person');
-    expect(deleteBuilder.eq).toHaveBeenCalledWith('entity_id', 'doc-1');
+    expect(mockApi.rpc).toHaveBeenCalledWith('set_entity_access', {
+      p_entity_type: 'person', p_entity_id: 'id1', p_user_ids: ['u2'],
+    });
+    expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('person');
+    expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('image');
   }));
 
-  it('should insert rows with mapped entity_type on save, excluding GMs', fakeAsync(() => {
+  it('does not touch document_access directly on save', fakeAsync(() => {
     setupQueryBuilder([]);
     fixture.detectChanges();
     tick();
 
-    // GM (user-3) is checked but should be excluded from document_access inserts
-    component.selected = { 'user-1': true, 'user-2': false, 'user-3': true };
-
+    component.selected = { 'user-1': true };
     const saveBuilder = createMockQueryBuilder({ data: null, error: null });
     mockApi.from.and.returnValue(saveBuilder);
 
-    spyOn(component.dismissPopover, 'emit');
     component.save();
     tick();
 
-    expect(saveBuilder.insert).toHaveBeenCalledWith([
-      { entity_type: 'person', entity_id: 'doc-1', user_id: 'user-1' },
-    ]);
+    expect(saveBuilder.delete).not.toHaveBeenCalled();
+    expect(saveBuilder.insert).not.toHaveBeenCalled();
+    expect(mockApi.rpc).toHaveBeenCalledWith('set_entity_access', {
+      p_entity_type: 'person', p_entity_id: 'doc-1', p_user_ids: ['user-1'],
+    });
+  }));
+
+  it('keeps the popover open when saving fails', fakeAsync(() => {
+    setupQueryBuilder([]);
+    fixture.detectChanges();
+    tick();
+
+    component.selected = { 'user-1': true };
+    mockApi.rpc.and.returnValue(Promise.resolve({ data: null, error: { message: 'denied' } }));
+    const realtime = TestBed.inject(RealtimeService) as any;
+    spyOn(console, 'error');
+    spyOn(component.dismissPopover, 'emit');
+
+    component.save();
+    tick();
+
+    expect(realtime.broadcastAccessChange).not.toHaveBeenCalled();
+    expect(component.dismissPopover.emit).not.toHaveBeenCalled();
   }));
 
   it('should dismiss popover after save', fakeAsync(() => {

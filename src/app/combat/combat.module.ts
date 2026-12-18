@@ -12,6 +12,7 @@ import { EditStatesComponent } from './components/edit-states/edit-states.compon
 import { AddEnemiesComponent } from './components/add-enemies/add-enemies.component';
 import { PeopleModule } from '../people/people.module';
 import { EditCombatantStatsComponent } from './components/edit-combatant-stats/edit-combatant-stats.component';
+import { CombatMapPickerComponent } from './components/combat-map-picker/combat-map-picker.component';
 import { CombatMapComponent } from './components/combat-map/combat-map.component';
 import { AttackRollComponent } from './components/attack-roll/attack-roll.component';
 import { DamageRequestsComponent } from './components/damage-requests/damage-requests.component';
@@ -26,6 +27,7 @@ import { DamageRequestsComponent } from './components/damage-requests/damage-req
     CombatantComponent,
     EditStatesComponent,
     CombatMapComponent,
+    CombatMapPickerComponent,
     AddEnemiesComponent,
     EditCombatantStatsComponent,
     AttackRollComponent,

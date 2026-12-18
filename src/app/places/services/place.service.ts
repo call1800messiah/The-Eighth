@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import type { Place } from '../models/place';
@@ -9,6 +9,8 @@ import { IMAGE_WIDTH, StorageService } from '../../core/services/storage.service
 import { DataService } from '../../core/services/data.service';
 import { InfoType } from '../../core/enums/info-type.enum';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
+import type { DisplayImages } from '../../core/models/image';
 
 
 
@@ -17,6 +19,7 @@ import { RealtimeService } from '../../core/services/supabase-realtime.service';
 })
 export class PlaceService {
   private data = inject(DataService);
+  private displayImages = inject(DisplayImageService);
   private realtime = inject(RealtimeService);
   private storage = inject(StorageService);
 
@@ -56,12 +59,15 @@ export class PlaceService {
   getPlaces(): Observable<Place[]> {
     if (!this.places$) {
       this.places$ = new BehaviorSubject<Place[]>([]);
-      this.realtime.watch<any>(
-        'places',
-        undefined,
-        'places',
-      ).pipe(
-        map(rows => this.transformPlaces(rows)),
+      combineLatest([
+        this.realtime.watch<any>(
+          'places',
+          undefined,
+          'places',
+        ),
+        this.displayImages.watch('place'),
+      ]).pipe(
+        map(([rows, displayImages]) => this.transformPlaces(rows, displayImages)),
         map(this.resolveParents),
         map((places: Place[]) => places.sort(UtilService.orderByName)),
         map(this.createPlaceTree)
@@ -90,7 +96,7 @@ export class PlaceService {
 
 
 
-  private transformPlaces(rows: any[]): Place[] {
+  private transformPlaces(rows: any[], displayImages: Map<string, DisplayImages>): Place[] {
     return rows.map(row => {
       const place: Place = {
         access: [],
@@ -106,8 +112,10 @@ export class PlaceService {
       if (row.parent_id) {
         place.parent = { id: row.parent_id };
       }
-      if (row.image && row.image !== '') {
-        place.image = this.storage.getImageURL(row.image, IMAGE_WIDTH.large);
+      const cover = displayImages.get(row.id)?.cover;
+      if (cover) {
+        place.image = this.storage.getImageURL(cover.path, IMAGE_WIDTH.large);
+        place.imageId = cover.imageId;
       }
       return place;
     });

@@ -12,6 +12,7 @@ const ENTITY_TYPE_MAP: Record<string, string> = {
   historic_events: 'historic_event',
   info_boxes: 'info_box',
   scenes: 'scene',
+  images: 'image',
 };
 
 export function getEntityType(collection: string): string {

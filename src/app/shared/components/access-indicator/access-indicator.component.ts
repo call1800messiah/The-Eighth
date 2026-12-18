@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { filter, pairwise } from 'rxjs/operators';
+import { filter, pairwise, retry } from 'rxjs/operators';
 
 import type { AccessControlledItem } from '../../../core/models/access-controlled-item';
 import type { AuthUser } from '../../../auth/models/auth-user';
@@ -58,9 +58,20 @@ export class AccessIndicatorComponent implements OnInit, OnDestroy, OnChanges {
       })
     );
 
-    // Re-fetch whenever document_access changes on any client
+    // Re-fetch whenever document_access changes on any client. One shared
+    // watch for all indicators: a channel per list row overruns the realtime
+    // server's channel limit per connection, and then access broadcasts and
+    // other changes stop arriving. The watch only signals a change, so it
+    // reads one row; each indicator queries its own item. A failed fetch
+    // would end it for every indicator at once, so it subscribes again.
     this.subscription.add(
-      this.realtime.watch<any>('document_access').subscribe(() => {
+      this.realtime.watch<any>(
+        'document_access',
+        query => query.select('entity_id').limit(1),
+        'access-indicators',
+      ).pipe(
+        retry({ delay: 5000 }),
+      ).subscribe(() => {
         this.fetchAccessState();
       })
     );

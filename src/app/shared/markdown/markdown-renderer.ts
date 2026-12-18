@@ -1,6 +1,7 @@
 import { Marked, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
 
+import { SPOTIFY_LINK_MARKER, SPOTIFY_LINK_START, SpotifyKind } from './spotify-links';
 import { MENTION_LINK_START, MentionEntityType, mentionUrl, unescapeMentionLabel } from './mentions';
 
 /**
@@ -26,10 +27,24 @@ interface MentionToken {
   label: string;
 }
 
+interface SpotifyToken {
+  type: 'spotify';
+  raw: string;
+  kind: SpotifyKind;
+  id: string;
+  label: string;
+}
+
+export interface RenderOptions {
+  /** Draw Spotify links with play and queue buttons (connected GMs); otherwise as plain chips. */
+  spotify?: boolean;
+}
+
 const INLINE_TAG = /^<\/?(em|strong|s|del|code)>$/i;
 
 const pendingResolver: MentionResolver = () => ({ state: 'pending' });
 let activeResolver: MentionResolver = pendingResolver;
+let activeSpotify = false;
 
 
 export function escapeHtml(text: string): string {
@@ -54,6 +69,20 @@ function renderMention(token: MentionToken): string {
     default:
       return `<span class="mention mention-hidden">${label}</span>`;
   }
+}
+
+
+function renderSpotify(token: SpotifyToken): string {
+  const label = escapeHtml(token.label);
+  const data = `data-spotify-kind="${token.kind}" data-spotify-id="${token.id}"`;
+  if (!activeSpotify) {
+    return `<span class="spotify-link" ${data}>${label}</span>`;
+  }
+  const play = `<button type="button" class="btn-text spotify-play" data-spotify-action="play">${label}</button>`;
+  const queue = token.kind === 'track'
+    ? '<button type="button" class="btn-icon small borderless spotify-queue" data-spotify-action="queue" title="Als Nächstes">+</button>'
+    : '';
+  return `<span class="spotify-link" ${data}>${play}${queue}</span>`;
 }
 
 
@@ -87,6 +116,27 @@ const marked = new Marked({
       };
     },
     renderer: (token) => renderMention(token as unknown as MentionToken),
+  }, {
+    name: 'spotify',
+    level: 'inline',
+    start: (src: string) => {
+      const index = src.indexOf(SPOTIFY_LINK_MARKER);
+      return index < 0 ? undefined : src.lastIndexOf('[', index);
+    },
+    tokenizer: (src: string): SpotifyToken | undefined => {
+      const match = SPOTIFY_LINK_START.exec(src);
+      if (!match) {
+        return undefined;
+      }
+      return {
+        type: 'spotify',
+        raw: match[0],
+        label: unescapeMentionLabel(match[1]),
+        kind: match[2] as SpotifyKind,
+        id: match[3],
+      };
+    },
+    renderer: (token) => renderSpotify(token as unknown as SpotifyToken),
   }],
   renderer: {
     // Text that looks like a tag ("<Name>") is text here, not markup. The
@@ -104,9 +154,9 @@ const PURIFY_CONFIG = {
   ALLOWED_TAGS: [
     'a', 'p', 'br', 'strong', 'em', 's', 'del', 'code', 'pre', 'blockquote',
     'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'span',
-    'table', 'thead', 'tbody', 'tr', 'th', 'td', 'input',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td', 'input', 'button',
   ],
-  ALLOWED_ATTR: ['href', 'title', 'class', 'data-mention-type', 'data-mention-id', 'type', 'checked', 'disabled', 'start'],
+  ALLOWED_ATTR: ['href', 'title', 'class', 'data-mention-type', 'data-mention-id', 'data-spotify-kind', 'data-spotify-id', 'data-spotify-action', 'type', 'checked', 'disabled', 'start'],
 };
 
 let hooksInstalled = false;
@@ -129,16 +179,22 @@ function installHooks() {
  * Markdown to sanitized HTML. `resolve` decides how each mention appears for
  * the current viewer; see {@link MentionResolution}.
  */
-export function renderMarkdown(markdown: string | null | undefined, resolve: MentionResolver = pendingResolver): string {
+export function renderMarkdown(
+  markdown: string | null | undefined,
+  resolve: MentionResolver = pendingResolver,
+  options: RenderOptions = {},
+): string {
   if (!markdown) {
     return '';
   }
   installHooks();
   activeResolver = resolve;
+  activeSpotify = options.spotify === true;
   try {
     const html = marked.parse(markdown) as string;
     return DOMPurify.sanitize(html, { ...PURIFY_CONFIG, ADD_ATTR: ['target', 'rel'] }) as string;
   } finally {
     activeResolver = pendingResolver;
+    activeSpotify = false;
   }
 }

@@ -31,6 +31,11 @@ const routes: Routes = [
     canLoad: [AuthGuardService]
   },
   {
+    path: 'gallery',
+    loadChildren: () => import('./gallery/gallery.module').then(m => m.GalleryModule),
+    canLoad: [AuthGuardService]
+  },
+  {
     path: 'inventory',
     loadChildren: () => import('./inventory/inventory.module').then(m => m.InventoryModule),
     canLoad: [AuthGuardService]
@@ -73,6 +78,11 @@ const routes: Routes = [
   {
     path: 'rules',
     loadChildren: () => import('./rules/rules.module').then(m => m.RulesModule),
+    canLoad: [AuthGuardService]
+  },
+  {
+    path: 'settings',
+    loadChildren: () => import('./settings/settings.module').then(m => m.SettingsModule),
     canLoad: [AuthGuardService]
   },
   {

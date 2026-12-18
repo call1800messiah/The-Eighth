@@ -23,20 +23,8 @@
   }
 }
 
-.upload {
-  cursor: pointer;
-  display: inline-block;
-  line-height: calc(var(--mobile-interactive-height) - 2px);
-  padding: 0 var(--item-padding);
-
-  &.disabled {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-
-  input {
-    display: none;
-  }
+.confirm {
+  align-self: center;
 }
 
 .grid-settings .form-group input[type="number"] {

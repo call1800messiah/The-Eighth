@@ -6,6 +6,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ImageCropperModule } from 'ngx-img-cropper';
 
 import { AvatarComponent } from './components/avatar/avatar.component';
+import { DeleteImageComponent } from './components/delete-image/delete-image.component';
 import { EditImageComponent } from './components/edit-image/edit-image.component';
 import { AudioPlayerListComponent } from './components/audio-player-list/audio-player-list.component';
 import { AudioPlayerComponent } from './components/audio-player/audio-player.component';
@@ -44,6 +45,9 @@ import { StatFieldsComponent } from './components/stat-fields/stat-fields.compon
 import { StatBlockComponent } from './components/stat-block/stat-block.component';
 import { BacklinksComponent } from './components/backlinks/backlinks.component';
 import { DraftBannerComponent } from './components/draft-banner/draft-banner.component';
+import { TagPickerComponent } from './components/tag-picker/tag-picker.component';
+import { UploadImagesComponent } from './components/upload-images/upload-images.component';
+import { ImageStripComponent } from './components/image-strip/image-strip.component';
 
 
 
@@ -63,8 +67,12 @@ import { DraftBannerComponent } from './components/draft-banner/draft-banner.com
     ContainerComponent,
     DashboardComponent,
     DraftBannerComponent,
+    TagPickerComponent,
+    UploadImagesComponent,
+    ImageStripComponent,
     EditAttributeComponent,
     EditEventComponent,
+    DeleteImageComponent,
     EditImageComponent,
     EditInfoComponent,
     EstimatedAgePipe,
@@ -114,8 +122,12 @@ import { DraftBannerComponent } from './components/draft-banner/draft-banner.com
     ContextMenuComponent,
     DashboardComponent,
     DraftBannerComponent,
+    TagPickerComponent,
+    UploadImagesComponent,
+    ImageStripComponent,
     EditAccessComponent,
     EditAttributeComponent,
+    DeleteImageComponent,
     EditImageComponent,
     EditInfoComponent,
     EditTagsComponent,

@@ -12,6 +12,8 @@
     @for (achievement of filteredAchievements$ | async; track achievement.id) {
       <app-achievement
         [achievement]="achievement"
+        [highlighted]="achievement.id === highlightedAchievementId"
+        [attr.data-achievement-id]="achievement.id"
       ></app-achievement>
     }
   </div>

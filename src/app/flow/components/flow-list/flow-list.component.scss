@@ -37,18 +37,23 @@
   }
 }
 
+.details {
+  align-items: center;
+  display: flex;
+  gap: var(--item-padding);
+  padding-right: calc(var(--access-indicator-size) + 5px);
+}
+
 .flow-title {
   @include text-label;
-  height: var(--item-title-line-height);
-  line-height: var(--item-title-line-height);
-  position: absolute;
-  right: calc(var(--access-indicator-size) + 5px);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: right;
-  top: 0;
-  width: 100px;
 }
 
 .flow-date {
+  flex: 0 0 auto;
   font-size: var(--item-title-font-size);
   font-weight: bold;
   line-height: var(--item-title-line-height);

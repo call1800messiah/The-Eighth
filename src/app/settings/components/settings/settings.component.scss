@@ -1,0 +1,17 @@
+section {
+  margin-bottom: calc(var(--item-padding) * 2);
+}
+
+h2 {
+  font-size: var(--item-title-font-size);
+  font-weight: normal;
+  line-height: var(--item-title-line-height);
+  margin: 0 0 var(--item-padding);
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--item-padding);
+}

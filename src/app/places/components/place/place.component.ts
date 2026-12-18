@@ -9,12 +9,12 @@ import type { Info } from '../../../shared/models/info';
 import type { Menu } from '../../../shared/models/menu';
 import { PopoverService } from '../../../core/services/popover.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { UtilService } from '../../../core/services/util.service';
 import { PlaceService } from '../../services/place.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import { ConfigService } from '../../../core/services/config.service';
 import { EditInfoComponent } from '../../../shared/components/edit-info/edit-info.component';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
+import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { EditPlaceComponent } from '../edit-place/edit-place.component';
 import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
 
@@ -32,7 +32,6 @@ export class PlaceComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private navigation = inject(NavigationService);
   private placeService = inject(PlaceService);
-  private util = inject(UtilService);
 
   @Input() entityId?: string; // Optional input for embedded usage
   faBars = faBars;
@@ -129,16 +128,11 @@ export class PlaceComponent implements OnInit, OnDestroy {
 
 
   private editImage() {
-    this.popover.showPopover('Bild ändern', EditImageComponent, {
-      bucket: 'places',
+    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
+      target: { entityType: 'place', entityId: this.place.id, role: 'cover', kind: 'location' },
       cropperSettings: ConfigService.imageSettings.place,
-      imageName: this.util.slugify(this.place.name),
-      imageUrl: this.place.image,
-      updateRef: {
-        attribute: 'image',
-        collection: PlaceService.collection,
-        id: this.place.id,
-      },
+      imageUrl: this.place.image ?? undefined,
+      imageId: this.place.imageId,
     });
   }
 

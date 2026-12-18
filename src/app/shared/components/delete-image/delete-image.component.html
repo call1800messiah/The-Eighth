@@ -1,0 +1,22 @@
+<div class="delete-image">
+  <img appImageFallback [src]="props.image.thumbUrl" [alt]="props.image.caption || 'Bild'" />
+
+  @if (usages === null) {
+    <p>Lädt …</p>
+  } @else if (usages.length === 0) {
+    <p>Das Bild wird nirgends verwendet.</p>
+  } @else {
+    <p>Das Bild wird hier verwendet und verschwindet überall:</p>
+    <ul class="usages">
+      @for (usage of usages; track $index) {
+        <li>{{ usage }}</li>
+      }
+    </ul>
+  }
+
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+
+  <button type="button" class="btn" (click)="delete()" [disabled]="busy || usages === null">Löschen</button>
+</div>

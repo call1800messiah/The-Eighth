@@ -1,0 +1,62 @@
+<div class="picker">
+  <div class="place">
+    @if (placeId) {
+      <span class="chip">
+        Ort: {{ placeName(targets$ | async) }}
+        <button type="button" class="btn-icon small borderless" title="Ort entfernen" [disabled]="busy" (click)="choosePlace(null)">
+          <fa-icon [icon]="faTimes" [fixedWidth]="true"></fa-icon>
+        </button>
+      </span>
+    } @else {
+      <app-tag-picker class="place-picker" inputId="map-place" label="Ort" [types]="['place']" (picked)="choosePlace($event)"></app-tag-picker>
+    }
+    <label class="btn upload" [class.disabled]="busy">
+      Neue Karte hochladen
+      <input type="file" [accept]="acceptedTypes" [disabled]="busy" (change)="upload($event)">
+    </label>
+  </div>
+
+  @if (message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (placeId) {
+    <section class="place-maps">
+      <h3>Karten dieses Orts</h3>
+      <ng-container *ngTemplateOutlet="grid; context: { $implicit: placeMaps, empty: 'Keine Karten gefunden.' }"></ng-container>
+    </section>
+  }
+
+  <section class="all-maps">
+    @if (placeId) {
+      <h3>Alle Karten</h3>
+    }
+    <ng-container *ngTemplateOutlet="grid; context: { $implicit: otherMaps, empty: placeId && placeMaps.length ? 'Keine weiteren Karten.' : 'Keine Karten gefunden.' }"></ng-container>
+    @if (!exhausted && !loading && !failed) {
+      <app-loading-trigger (onVisible)="loadMore()"></app-loading-trigger>
+    }
+  </section>
+</div>
+
+<ng-template #grid let-images let-empty="empty">
+  @if (images.length) {
+    <div class="maps">
+      @for (image of images; track image.id) {
+        <button
+          type="button"
+          class="btn-image map"
+          [class.active]="image.id === props.currentImageId"
+          [attr.aria-pressed]="image.id === props.currentImageId"
+          [attr.data-id]="image.id"
+          [disabled]="busy"
+          [title]="label(image)"
+          (click)="pick(image)"
+        >
+          <img [src]="image.thumbUrl" [alt]="label(image)" loading="lazy" appImageFallback />
+        </button>
+      }
+    </div>
+  } @else if (!loading) {
+    <p class="empty">{{ empty }}</p>
+  }
+</ng-template>

@@ -1,0 +1,63 @@
+.dropzone {
+  border: var(--border-line-width) dashed var(--color-primary);
+  margin-bottom: var(--item-padding);
+  padding: var(--item-padding) var(--item-padding) 0;
+
+  &.dragging {
+    background: rgba(255, 255, 255, .06);
+  }
+
+  .hint {
+    font-size: var(--detail-text-font-size);
+    opacity: .7;
+  }
+}
+
+.files {
+  list-style: none;
+  margin: 0 0 var(--item-padding);
+  padding: 0;
+
+  li {
+    align-items: center;
+    display: flex;
+    gap: var(--item-padding);
+  }
+
+  .name {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .status {
+    font-size: var(--detail-text-font-size);
+    opacity: .8;
+  }
+
+  .error .status {
+    color: var(--color-high);
+    opacity: 1;
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--item-padding) / 2);
+  margin-bottom: var(--item-padding);
+}
+
+.tag {
+  align-items: center;
+  border: var(--border-line-width) solid var(--color-primary);
+  display: inline-flex;
+  gap: 4px;
+  padding-left: calc(var(--item-padding) / 2);
+
+  .type {
+    font-size: var(--detail-text-font-size);
+    opacity: .7;
+  }
+}

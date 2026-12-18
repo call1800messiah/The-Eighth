@@ -76,7 +76,8 @@ h2 {
   width: 100%;
 
   &:active,
-  &:hover {
+  &:hover,
+  &.active {
     background-color: var(--color-primary);
     color: var(--color-dark);
   }
@@ -85,10 +86,16 @@ h2 {
     border: none;
   }
 
-  &:disabled {
+  // `.disabled` for a <label class="btn"> around a file input, which has no :disabled
+  &:disabled,
+  &.disabled {
     border-color: var(--color-gray);
     color: var(--color-gray);
     cursor: not-allowed;
+  }
+
+  &.disabled {
+    pointer-events: none;
   }
 }
 
@@ -141,6 +148,36 @@ h2 {
     &.borderless {
       line-height: calc(var(--mobile-interactive-height) * 0.8);
     }
+  }
+}
+
+/* A picture that is a button or link, e.g. a thumbnail. `.active` marks it selected. */
+.btn-image {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: transparent;
+  border: var(--border-line-width) solid transparent;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  line-height: 0;
+  padding: 0;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-primary);
+  }
+
+  &.active {
+    border-color: var(--color-primary);
+    outline: 3px solid var(--color-primary);
+    outline-offset: -3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .35;
   }
 }
 
@@ -235,4 +272,19 @@ h2 {
   margin-left: 0.5em;
   padding: 0 4px;
   vertical-align: middle;
+}
+
+// A Spotify play link, the same in displayed texts (app-markdown) and in the
+// editor; each adds only its own state (pending play, selected node).
+.spotify-link {
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 1em;
+  display: inline-flex;
+  gap: 0.25em;
+  padding: 0 0.5em;
+
+  &::before {
+    content: '♪';
+  }
 }

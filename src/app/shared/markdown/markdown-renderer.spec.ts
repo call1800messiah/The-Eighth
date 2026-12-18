@@ -83,4 +83,44 @@ describe('renderMarkdown', () => {
     expect(el.querySelector('b')).toBeNull();
     expect(el.querySelector('a.mention').textContent).toBe('<b>x</b>');
   });
+
+  describe('Spotify links', () => {
+    const SID = '4cOdK2wGLETKBW3PvgPWqT';
+    const TRACK = `[Song – Band](https://open.spotify.com/track/${SID}?si=x)`;
+
+    it('renders a plain chip without buttons by default', () => {
+      const el = dom(renderMarkdown(TRACK));
+      const chip = el.querySelector('span.spotify-link');
+      expect(chip.getAttribute('data-spotify-kind')).toBe('track');
+      expect(chip.getAttribute('data-spotify-id')).toBe(SID);
+      expect(chip.textContent).toBe('Song – Band');
+      expect(el.querySelector('a')).toBeNull();
+      expect(el.querySelector('button')).toBeNull();
+    });
+
+    it('adds a play and, for tracks only, a queue button when enabled', () => {
+      const el = dom(renderMarkdown(TRACK, undefined, { spotify: true }));
+      expect(el.querySelector('button[data-spotify-action="play"]').textContent).toBe('Song – Band');
+      expect(el.querySelector('button[data-spotify-action="queue"]').getAttribute('title')).toBe('Als Nächstes');
+      const album = dom(renderMarkdown(`[A](https://open.spotify.com/album/${SID})`, undefined, { spotify: true }));
+      expect(album.querySelector('button[data-spotify-action="play"]')).not.toBeNull();
+      expect(album.querySelector('button[data-spotify-action="queue"]')).toBeNull();
+    });
+
+    it('does not turn other schemes into chips or hrefs', () => {
+      const el = dom(renderMarkdown(`[x](spotify:track:${SID}) [y](javascript:alert(1))`));
+      expect(el.querySelector('.spotify-link')).toBeNull();
+      expect(el.querySelector('[href^="javascript"]')).toBeNull();
+      expect(el.querySelector('[href^="spotify"]')).toBeNull();
+    });
+
+    it('keeps raw button HTML as text', () => {
+      const el = dom(renderMarkdown('<button data-spotify-action="play">x</button>'));
+      expect(el.querySelector('button')).toBeNull();
+    });
+
+    it('keeps target=_blank on ordinary links', () => {
+      expect(dom(renderMarkdown('[a](https://example.org)')).querySelector('a').getAttribute('target')).toBe('_blank');
+    });
+  });
 });

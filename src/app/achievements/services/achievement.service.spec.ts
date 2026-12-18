@@ -7,9 +7,11 @@ import { DataService } from '../../core/services/data.service';
 import { PeopleService } from '../../people/services/people.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { StorageService } from '../../core/services/storage.service';
+import { DisplayImageService } from '../../core/services/display-image.service';
 import {
   createMockApiService,
   createMockDataService,
+  createMockDisplayImageService,
   createMockRealtimeService,
   createMockStorageService,
 } from '../../testing/supabase-test-helpers';
@@ -20,6 +22,7 @@ describe('AchievementService', () => {
   let mockData: ReturnType<typeof createMockDataService>;
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
   let mockPeople: any;
+  let mockDisplayImages: ReturnType<typeof createMockDisplayImageService>;
   let people$: BehaviorSubject<any[]>;
 
   const mockPeopleList = [
@@ -32,6 +35,7 @@ describe('AchievementService', () => {
     mockApi = createMockApiService();
     mockData = createMockDataService();
     mockRealtime = createMockRealtimeService();
+    mockDisplayImages = createMockDisplayImageService();
     people$ = new BehaviorSubject(mockPeopleList);
     mockPeople = {
       getPeople: jasmine.createSpy('getPeople').and.returnValue(people$),
@@ -47,6 +51,7 @@ describe('AchievementService', () => {
         { provide: PeopleService, useValue: mockPeople },
         { provide: RealtimeService, useValue: mockRealtime },
         { provide: StorageService, useValue: createMockStorageService() },
+        { provide: DisplayImageService, useValue: mockDisplayImages },
       ],
     });
     service = TestBed.inject(AchievementService);
@@ -54,6 +59,20 @@ describe('AchievementService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  describe('getAchievementsForPerson()', () => {
+    it('keeps only the achievements the person earned', (done) => {
+      service.getAchievementsForPerson('person1').subscribe(achievements => {
+        expect(achievements.map(a => a.id)).toEqual(['a1']);
+        done();
+      });
+
+      mockRealtime.emitRows('achievements', [
+        { id: 'a1', name: 'Eins', unlocked: '2024-06-01T00:00:00Z', achievement_people: [{ person_id: 'person1' }] },
+        { id: 'a2', name: 'Zwei', unlocked: '2024-05-01T00:00:00Z', achievement_people: [{ person_id: 'person2' }] },
+      ]);
+    });
   });
 
   describe('getAchievements()', () => {
@@ -74,7 +93,8 @@ describe('AchievementService', () => {
           id: 'a1',
           name: 'First Blood',
           description: 'Win first combat',
-          icon: 'https://example.com/render/achievements/a1/sword-x.jpg?width=400',
+          icon: 'https://example.com/render/images/x/icon.png?width=400',
+          iconId: 'img1',
           owner: 'u1',
           collection: 'achievements',
         }));
@@ -82,6 +102,9 @@ describe('AchievementService', () => {
         done();
       });
 
+      mockDisplayImages.emit('achievement', new Map([['a1', {
+        icon: { imageId: 'img1', path: 'images/x/icon.png', width: 64, height: 64 },
+      }]]));
       mockRealtime.emitRows('achievements', [{
         id: 'a1',
         name: 'First Blood',
@@ -93,14 +116,14 @@ describe('AchievementService', () => {
       }]);
     });
 
-    it('should leave icon null when no image is stored', (done) => {
+    it('leaves the icon null when no icon is visible, whatever the old column holds', (done) => {
       service.getAchievements().subscribe(achievements => {
         expect(achievements.map(a => a.icon)).toEqual([null, null]);
         done();
       });
 
       mockRealtime.emitRows('achievements', [
-        { id: 'a1', name: 'A', description: '', unlocked: '2024-01-01T00:00:00Z', icon: null, owner_id: 'u1', achievement_people: [] },
+        { id: 'a1', name: 'A', description: '', unlocked: '2024-01-01T00:00:00Z', icon: 'old.png', owner_id: 'u1', achievement_people: [] },
         { id: 'a2', name: 'B', description: '', unlocked: '2024-01-01T00:00:00Z', icon: '', owner_id: 'u1', achievement_people: [] },
       ]);
     });

@@ -9,6 +9,25 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const ENTITY_TYPES = ['person', 'place', 'quest', 'note', 'enemy'] as const;
 export type EntityType = typeof ENTITY_TYPES[number];
+/** What Claude can read: the entities, plus images (read-only, never mentioned). */
+export const READ_TYPES = [...ENTITY_TYPES, 'image'] as const;
+export type ReadType = typeof READ_TYPES[number];
+
+/** Image kinds as stored (image_kind enum) and how the app calls them. */
+export const IMAGE_KINDS = {
+  scene: 'Szene', portrait: 'Porträt', banner: 'Banner', location: 'Ort', combat_map: 'Kampfkarte', icon: 'Symbol', other: 'Sonstiges',
+} as const;
+
+/** Tables image_links.entity_type points at, and the column that names a row. */
+const LINKED_TABLES: Record<string, { table: string; name: string }> = {
+  person: { table: 'people', name: 'name' },
+  place: { table: 'places', name: 'name' },
+  quest: { table: 'quests', name: 'name' },
+  note: { table: 'notes', name: 'title' },
+  enemy: { table: 'enemies', name: 'name' },
+  achievement: { table: 'achievements', name: 'name' },
+  historic_event: { table: 'historic_events', name: 'content' },
+};
 export type DraftType = Exclude<EntityType, 'note'>;
 
 const TABLES: Record<EntityType, string> = {
@@ -99,13 +118,13 @@ export interface QuestFields {
 export type DraftFields = PersonFields | PlaceFields | QuestFields;
 
 export interface SearchHit {
-  type: EntityType;
+  type: ReadType;
   id: string;
   name: string;
   status: 'draft' | 'published';
   detail?: string;
-  /** Ready to paste into a text field. */
-  mention: string;
+  /** Ready to paste into a text field. Images have none: they cannot be mentioned. */
+  mention?: string;
 }
 
 /** A failure Claude can act on; becomes an isError tool result. */
@@ -116,6 +135,11 @@ const MENTION = new RegExp(`\\]\\(mention:(person|place|quest|note|enemy)\\/(${U
 
 export function mentionLink(type: EntityType, id: string, name: string): string {
   return `[${name.replace(/\s+/g, ' ').trim().replace(/([\\[\]])/g, '\\$1')}](mention:${type}/${id})`;
+}
+
+/** A value inside a PostgREST or() filter: quoted, so commas and dots in it are literal. */
+function orValue(value: string): string {
+  return `"${value.replace(/["\\]/g, c => `\\${c}`)}"`;
 }
 
 /** Escapes LIKE wildcards so a search for "50%" means that. */
@@ -190,7 +214,8 @@ export class EntityRepository {
 
   // ── Reading ────────────────────────────────────────────────────────────
 
-  async search(query: string, types: readonly EntityType[] = ENTITY_TYPES, limit = 10): Promise<SearchHit[]> {
+  /** Images only when asked for: a name search for a person should not bring every scene they are in. */
+  async search(query: string, types: readonly ReadType[] = ENTITY_TYPES, limit = 10): Promise<SearchHit[]> {
     const text = query.trim();
     if (!text) throw new ToolError('Search text is empty.');
     let hits = await this.searchFor(text, types, limit);
@@ -205,7 +230,7 @@ export class EntityRepository {
     return hits.slice(0, limit * types.length);
   }
 
-  private async searchFor(text: string, types: readonly EntityType[], limit: number): Promise<SearchHit[]> {
+  private async searchFor(text: string, types: readonly ReadType[], limit: number): Promise<SearchHit[]> {
     const db = await this.db();
     const pattern = likePattern(text);
     const results = await Promise.all(types.map(async (type): Promise<SearchHit[]> => {
@@ -263,12 +288,24 @@ export class EntityRepository {
             };
           });
         }
+        case 'image': {
+          const { data, error } = await db.from('images').select('id, kind, caption, alt_text')
+            .or(`caption.ilike.${orValue(pattern)},alt_text.ilike.${orValue(pattern)}`)
+            .order('created_at').limit(limit);
+          if (error) failure(error, 'Searching images');
+          return (data ?? []).map(row => ({
+            type, id: row.id, status: 'published' as const,
+            name: snippet(row.caption, 80) || IMAGE_KINDS[row.kind as keyof typeof IMAGE_KINDS] || row.kind,
+            detail: IMAGE_KINDS[row.kind as keyof typeof IMAGE_KINDS] ?? row.kind,
+          }));
+        }
       }
     }));
     return results.flat();
   }
 
-  async get(type: EntityType, id: string): Promise<Record<string, unknown>> {
+  async get(type: ReadType, id: string): Promise<Record<string, unknown>> {
+    if (type === 'image') return this.getImage(id);
     const db = await this.db();
     const { data: row, error } = await db.from(TABLES[type]).select('*').eq('id', id).maybeSingle();
     if (error) failure(error, `Reading ${type}`);
@@ -326,6 +363,35 @@ export class EntityRepository {
       result['subquests'] = subquests ?? [];
     }
     return result;
+  }
+
+  /** An image with what it shows: its tags and display roles, named where the entity is readable. */
+  private async getImage(id: string): Promise<Record<string, unknown>> {
+    const db = await this.db();
+    const { data: row, error } = await db.from('images')
+      .select('id, kind, caption, alt_text, credit, width, height, in_game_day, in_game_precision, created_at, image_links(entity_type, entity_id, role)')
+      .eq('id', id).maybeSingle();
+    if (error) failure(error, 'Reading image');
+    if (!row) throw new ToolError(`No image with id ${id}.`);
+
+    const links = (row.image_links ?? []) as { entity_type: string; entity_id: string; role: string }[];
+    const names = new Map<string, string>();
+    await Promise.all(Object.entries(LINKED_TABLES).map(async ([type, { table, name }]) => {
+      const ids = links.filter(link => link.entity_type === type).map(link => link.entity_id);
+      if (ids.length === 0) return;
+      const { data } = await db.from(table).select(`id, ${name}`).in('id', ids);
+      for (const entity of (data ?? []) as unknown as Record<string, string>[]) {
+        names.set(`${type}/${entity['id']}`, snippet(entity[name], 80) ?? '');
+      }
+    }));
+
+    const { image_links: _links, ...fields } = row;
+    return {
+      type: 'image',
+      ...fields,
+      kind_label: IMAGE_KINDS[row.kind as keyof typeof IMAGE_KINDS] ?? row.kind,
+      tags: links.map(link => ({ ...link, name: names.get(`${link.entity_type}/${link.entity_id}`) ?? null })),
+    };
   }
 
   /** Tags, attributes and every capability of a person, with rule names, in one request. */

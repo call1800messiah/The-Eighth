@@ -8,6 +8,8 @@ export interface Enemy {
   category: string | null;
   /** Public URL of the image, sized for display. */
   image: string | null;
+  /** Image id of the cover, when one is set. */
+  imageId?: string;
   /** The base of a variant; null for a base. */
   parentId: string | null;
   /** What is stored: the whole stat block, or a variant's overrides. */

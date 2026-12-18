@@ -1,0 +1,78 @@
+<app-container>
+  <app-gallery-filter [filter]="filter" [isGM]="isGM" [targets]="targets$ | async" (filterChange)="setFilter($event)"></app-gallery-filter>
+
+  <div class="toolbar">
+    <button type="button" class="btn" (click)="upload()">Hochladen</button>
+    <button type="button" class="btn" [class.active]="selecting" [attr.aria-pressed]="selecting" (click)="toggleSelecting()">
+      {{ selecting ? 'Fertig' : 'Auswählen' }}
+    </button>
+  </div>
+
+  @if (selecting) {
+    <div class="bulk">
+      <span class="count">{{ selected.size }} ausgewählt</span>
+      <app-tag-picker class="picker" inputId="bulk-tag" label="Markierung hinzufügen" (picked)="tagSelected($event)"></app-tag-picker>
+      @if (selectedTags(targets$ | async); as tags) {
+        @if (tags.length) {
+          <div class="form-group">
+            <select id="bulk-untag" [disabled]="bulkBusy" (change)="untagSelected($any($event.target).value); $any($event.target).value = ''">
+              <option value="">Markierung …</option>
+              @for (tag of tags; track tag.entityType + tag.entityId) {
+                <option [value]="tag.entityType + ':' + tag.entityId">{{ tag.name }} ({{ typeLabels[tag.entityType] }})</option>
+              }
+            </select>
+            <label for="bulk-untag">Markierung entfernen</label>
+          </div>
+        }
+      }
+      @if (bulkError) {
+        <p class="error" role="alert">{{ bulkError }}</p>
+      }
+    </div>
+  }
+
+  <div class="grid" [class.selecting]="selecting">
+    @for (image of images; track image.id; let i = $index) {
+      <button
+        type="button"
+        class="btn-image tile"
+        [class.active]="selected.has(image.id)"
+        [disabled]="selecting && !canEdit(image)"
+        [attr.aria-pressed]="selecting ? selected.has(image.id) : null"
+        [style.flex]="flex(image)"
+        [title]="label(image)"
+        (click)="tileClicked(i)"
+      >
+        <img [src]="image.thumbUrl" [alt]="label(image)" [style.aspect-ratio]="ratio(image)" loading="lazy" appImageFallback />
+        @if (isGM && !image.shared) {
+          <span class="hidden-mark" title="Für niemanden freigegeben"><fa-icon [icon]="faEyeSlash"></fa-icon></span>
+        }
+        @if (selected.has(image.id)) {
+          <span class="selected-mark"><fa-icon [icon]="faCheck"></fa-icon></span>
+        }
+      </button>
+    }
+    <span class="filler" aria-hidden="true"></span>
+  </div>
+
+  @if (error) {
+    <p class="error" role="alert">Die Bilder konnten nicht geladen werden.</p>
+  } @else if (!loading && !images.length) {
+    <p class="empty">Keine Bilder gefunden.</p>
+  }
+
+  @if (!exhausted && !error && images.length) {
+    <app-loading-trigger (onVisible)="loadMore()"></app-loading-trigger>
+  }
+</app-container>
+
+@if (openIndex !== null) {
+  <app-lightbox
+    [images]="images"
+    [index]="openIndex"
+    [targets]="targets$ | async"
+    (indexChange)="open($event)"
+    (closed)="close()"
+    (nearEnd)="loadMore()"
+  ></app-lightbox>
+}

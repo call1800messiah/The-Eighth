@@ -1,19 +1,27 @@
+@import "../../../../scss/variables.scss";
+
 :host {
+  --achievement-image-size: 130px;
   --avatar-size: 2.8rem;
 }
 
 .box {
   display: flex;
   flex-wrap: wrap;
+
+  &.highlighted {
+    outline: 2px solid var(--color-primary);
+  }
 }
 
 .image {
+  flex: 0 0 auto;
   font-size: 4rem;
-  height: var(--item-image-size);
-  line-height: var(--item-image-size);
+  height: var(--achievement-image-size);
+  line-height: var(--achievement-image-size);
   margin-right: var(--item-padding);
   text-align: center;
-  width: var(--item-image-size);
+  width: var(--achievement-image-size);
 
   img {
     display: block;
@@ -23,9 +31,37 @@
   }
 }
 
+// Title and description at the top, the unlock date and the people at the
+// bottom, at least as tall as the image.
 .text {
+  display: flex;
+  flex-direction: column;
   margin-bottom: var(--item-padding);
-  width: calc(100% - var(--item-image-size) - var(--item-padding));
+  min-height: var(--achievement-image-size);
+  width: calc(100% - var(--achievement-image-size) - var(--item-padding));
+
+}
+
+// On phones the avatars get their own row below the date; from $break-sm on
+// they share one row with it.
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 5px;
+
+  .label {
+    flex: 0 0 auto;
+    font-size: var(--detail-text-font-size);
+  }
+
+  @media (min-width: $break-sm) {
+    align-items: flex-end;
+    flex-direction: row;
+    gap: var(--item-padding);
+    justify-content: space-between;
+  }
 }
 
 .title {
@@ -34,22 +70,8 @@
   margin-bottom: 5px;
 }
 
-.meta {
-  line-height: 0;
-  min-height: var(--avatar-size);
-  position: relative;
-  width: 100%;
-
-  .label {
-    bottom: 0;
-    font-size: var(--detail-text-font-size);
-    left: 0;
-    position: absolute;
-  }
-}
-
 .people {
-  padding-left: calc(var(--item-image-size) + var(--item-padding));
+  line-height: 0;
   text-align: right;
 }
 

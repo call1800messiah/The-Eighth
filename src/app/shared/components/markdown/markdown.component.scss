@@ -32,4 +32,12 @@ app-markdown {
   .mention-deleted {
     opacity: 0.7;
   }
+
+  .spotify-link {
+
+    .pending {
+      opacity: 0.5;
+      cursor: progress;
+    }
+  }
 }

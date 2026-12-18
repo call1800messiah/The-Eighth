@@ -262,6 +262,7 @@ export type Database = {
           id: string
           image: string | null
           image_height: number | null
+          image_id: string | null
           image_width: number | null
           updated_at: string
         }
@@ -274,6 +275,7 @@ export type Database = {
           id?: string
           image?: string | null
           image_height?: number | null
+          image_id?: string | null
           image_width?: number | null
           updated_at?: string
         }
@@ -286,6 +288,7 @@ export type Database = {
           id?: string
           image?: string | null
           image_height?: number | null
+          image_id?: string | null
           image_width?: number | null
           updated_at?: string
         }
@@ -297,6 +300,13 @@ export type Database = {
             referencedRelation: "combat_sessions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "combat_maps_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "images"
+            referencedColumns: ["id"]
+          },
         ]
       }
       combat_sessions: {
@@ -305,20 +315,31 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          place_id: string | null
         }
         Insert: {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           name: string
+          place_id?: string | null
         }
         Update: {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
+          place_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "combat_sessions_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       combat_states: {
         Row: {
@@ -429,26 +450,32 @@ export type Database = {
         Row: {
           active: boolean | null
           combat_session_id: string
+          enemy_id: string | null
           id: string
           initiative: number | null
           name: string | null
           person_id: string | null
+          stats: Json | null
         }
         Insert: {
           active?: boolean | null
           combat_session_id: string
+          enemy_id?: string | null
           id?: string
           initiative?: number | null
           name?: string | null
           person_id?: string | null
+          stats?: Json | null
         }
         Update: {
           active?: boolean | null
           combat_session_id?: string
+          enemy_id?: string | null
           id?: string
           initiative?: number | null
           name?: string | null
           person_id?: string | null
+          stats?: Json | null
         }
         Relationships: [
           {
@@ -456,6 +483,13 @@ export type Database = {
             columns: ["combat_session_id"]
             isOneToOne: false
             referencedRelation: "combat_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combatants_enemy_id_fkey"
+            columns: ["enemy_id"]
+            isOneToOne: false
+            referencedRelation: "enemies"
             referencedColumns: ["id"]
           },
           {
@@ -691,6 +725,144 @@ export type Database = {
           tenant?: string
         }
         Relationships: []
+      }
+      image_links: {
+        Row: {
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["image_entity_type"]
+          id: string
+          image_id: string
+          role: Database["public"]["Enums"]["image_link_role"]
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["image_entity_type"]
+          id?: string
+          image_id: string
+          role?: Database["public"]["Enums"]["image_link_role"]
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["image_entity_type"]
+          id?: string
+          image_id?: string
+          role?: Database["public"]["Enums"]["image_link_role"]
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "image_links_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "images"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      image_map_settings: {
+        Row: {
+          grid_enabled: boolean
+          grid_offset_x: number
+          grid_offset_y: number
+          grid_size: number
+          image_id: string
+          updated_at: string
+        }
+        Insert: {
+          grid_enabled?: boolean
+          grid_offset_x?: number
+          grid_offset_y?: number
+          grid_size?: number
+          image_id: string
+          updated_at?: string
+        }
+        Update: {
+          grid_enabled?: boolean
+          grid_offset_x?: number
+          grid_offset_y?: number
+          grid_size?: number
+          image_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "image_map_settings_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: true
+            referencedRelation: "images"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      images: {
+        Row: {
+          alt_text: string | null
+          bytes: number | null
+          caption: string | null
+          created_at: string
+          credit: string | null
+          height: number | null
+          id: string
+          in_game_day: number | null
+          in_game_precision: string | null
+          kind: Database["public"]["Enums"]["image_kind"]
+          mime: string | null
+          modified_at: string
+          owner_id: string | null
+          sha256: string | null
+          storage_path: string
+          width: number | null
+        }
+        Insert: {
+          alt_text?: string | null
+          bytes?: number | null
+          caption?: string | null
+          created_at?: string
+          credit?: string | null
+          height?: number | null
+          id?: string
+          in_game_day?: number | null
+          in_game_precision?: string | null
+          kind?: Database["public"]["Enums"]["image_kind"]
+          mime?: string | null
+          modified_at?: string
+          owner_id?: string | null
+          sha256?: string | null
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          alt_text?: string | null
+          bytes?: number | null
+          caption?: string | null
+          created_at?: string
+          credit?: string | null
+          height?: number | null
+          id?: string
+          in_game_day?: number | null
+          in_game_precision?: string | null
+          kind?: Database["public"]["Enums"]["image_kind"]
+          mime?: string | null
+          modified_at?: string
+          owner_id?: string | null
+          sha256?: string | null
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "images_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       info_boxes: {
         Row: {
@@ -1665,17 +1837,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "rolls_target_combatant_id_fkey"
-            columns: ["target_combatant_id"]
-            isOneToOne: false
-            referencedRelation: "combatants"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "rolls_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rolls_target_combatant_id_fkey"
+            columns: ["target_combatant_id"]
+            isOneToOne: false
+            referencedRelation: "combatants"
             referencedColumns: ["id"]
           },
         ]
@@ -1719,6 +1891,7 @@ export type Database = {
           combat_roll_rules: Json
           edition: number
           enemy_schema: Json | null
+          health_thresholds: Json
           id: string
           tenant: string
         }
@@ -1727,6 +1900,7 @@ export type Database = {
           combat_roll_rules?: Json
           edition: number
           enemy_schema?: Json | null
+          health_thresholds?: Json
           id?: string
           tenant: string
         }
@@ -1735,6 +1909,7 @@ export type Database = {
           combat_roll_rules?: Json
           edition?: number
           enemy_schema?: Json | null
+          health_thresholds?: Json
           id?: string
           tenant?: string
         }
@@ -1800,6 +1975,32 @@ export type Database = {
             foreignKeyName: "scenes_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spotify_connections: {
+        Row: {
+          refresh_token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          refresh_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          refresh_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spotify_connections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1940,9 +2141,40 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      entity_display_images: {
+        Row: {
+          entity_id: string | null
+          entity_type: Database["public"]["Enums"]["image_entity_type"] | null
+          height: number | null
+          image_id: string | null
+          role: Database["public"]["Enums"]["image_link_role"] | null
+          storage_path: string | null
+          width: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "image_links_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "images"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      add_enemy_combatants: {
+        Args: {
+          p_attributes: Json
+          p_enemy_id: string
+          p_initiatives: number[]
+          p_name: string
+          p_positions?: Json
+          p_session_id: string
+          p_stats: Json
+        }
+        Returns: string[]
+      }
       apply_damage: {
         Args: { p_damage: number; p_roll_id: string }
         Returns: undefined
@@ -1953,12 +2185,18 @@ export type Database = {
       }
       assistant_column_values: { Args: { p_table: string }; Returns: Json }
       assistant_schema: { Args: never; Returns: Json }
+      backfill_person_pool_copies: { Args: never; Returns: number }
       beat_session_active_seconds: {
         Args: {
           p_at: string
           s: Database["public"]["Tables"]["beat_sessions"]["Row"]
         }
         Returns: number
+      }
+      combat_roll_rule_valid: { Args: { rule: Json }; Returns: boolean }
+      copy_entity_access_to_image: {
+        Args: { p_entity_id: string; p_entity_type: string; p_image_id: string }
+        Returns: undefined
       }
       create_person_with_stats: {
         Args: {
@@ -1975,12 +2213,48 @@ export type Database = {
       }
       current_user_id: { Args: never; Returns: string }
       delete_enemy: {
-        Args: { p_id: string; p_variants?: Json; p_flatten?: boolean; p_base_stats?: Json }
+        Args: {
+          p_base_stats?: Json
+          p_flatten?: boolean
+          p_id: string
+          p_variants?: Json
+        }
         Returns: undefined
       }
       discard_draft: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
+      }
+      entity_owner_id: {
+        Args: {
+          p_id: string
+          p_type: Database["public"]["Enums"]["image_entity_type"]
+        }
+        Returns: string
+      }
+      entity_visible: {
+        Args: {
+          p_id: string
+          p_type: Database["public"]["Enums"]["image_entity_type"]
+        }
+        Returns: boolean
+      }
+      image_displayed_elsewhere: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_image_id: string
+          p_user: string
+        }
+        Returns: boolean
+      }
+      image_usages: {
+        Args: { p_image_id: string }
+        Returns: {
+          entity_id: string
+          entity_type: string
+          role: string
+        }[]
       }
       inverse_relationship: { Args: { p_type: string }; Returns: string }
       is_assistant: { Args: never; Returns: boolean }
@@ -2010,6 +2284,22 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      may_update_entity: {
+        Args: {
+          p_id: string
+          p_type: Database["public"]["Enums"]["image_entity_type"]
+        }
+        Returns: boolean
+      }
+      may_write_image_link: {
+        Args: {
+          p_id: string
+          p_image_id: string
+          p_role: Database["public"]["Enums"]["image_link_role"]
+          p_type: Database["public"]["Enums"]["image_entity_type"]
+        }
+        Returns: boolean
+      }
       mention_source_visible: {
         Args: { p_source_id: string; p_source_type: string }
         Returns: boolean
@@ -2021,6 +2311,7 @@ export type Database = {
           entity_type: string
         }[]
       }
+      migrate_legacy_images: { Args: never; Returns: undefined }
       publish_draft: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
@@ -2033,6 +2324,51 @@ export type Database = {
           p_requirements?: Json
         }
         Returns: string
+      }
+      search_images: {
+        Args: {
+          p_display_first?: boolean
+          p_kinds?: Database["public"]["Enums"]["image_kind"][]
+          p_limit?: number
+          p_offset?: number
+          p_shared?: boolean
+          p_sort?: string
+          p_tags?: Json
+          p_untagged?: boolean
+        }
+        Returns: {
+          alt_text: string
+          caption: string
+          created_at: string
+          credit: string
+          height: number
+          id: string
+          in_game_day: number
+          in_game_precision: string
+          kind: Database["public"]["Enums"]["image_kind"]
+          links: Json
+          owner_id: string
+          shared: boolean
+          storage_path: string
+          width: number
+        }[]
+      }
+      set_display_image: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_image_id: string
+          p_role: string
+        }
+        Returns: undefined
+      }
+      set_entity_access: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_user_ids: string[]
+        }
+        Returns: string[]
       }
       start_beat_session: {
         Args: { p_flow_id: string; p_interval_minutes?: number }
@@ -2060,10 +2396,34 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: undefined
       }
+      the_eighth_enemy_schema: { Args: never; Returns: Json }
     }
     Enums: {
       entity_status: "draft" | "published"
       flow_item_type: "person" | "place" | "quest" | "note"
+      image_entity_type:
+        | "person"
+        | "place"
+        | "quest"
+        | "note"
+        | "enemy"
+        | "achievement"
+        | "historic_event"
+      image_kind:
+        | "scene"
+        | "portrait"
+        | "banner"
+        | "location"
+        | "combat_map"
+        | "icon"
+        | "other"
+      image_link_role:
+        | "depicts"
+        | "portrait"
+        | "banner"
+        | "cover"
+        | "icon"
+        | "map"
       info_type:
         | "appearance"
         | "background"
@@ -2220,6 +2580,32 @@ export const Constants = {
     Enums: {
       entity_status: ["draft", "published"],
       flow_item_type: ["person", "place", "quest", "note"],
+      image_entity_type: [
+        "person",
+        "place",
+        "quest",
+        "note",
+        "enemy",
+        "achievement",
+        "historic_event",
+      ],
+      image_kind: [
+        "scene",
+        "portrait",
+        "banner",
+        "location",
+        "combat_map",
+        "icon",
+        "other",
+      ],
+      image_link_role: [
+        "depicts",
+        "portrait",
+        "banner",
+        "cover",
+        "icon",
+        "map",
+      ],
       info_type: [
         "appearance",
         "background",
@@ -2228,7 +2614,15 @@ export const Constants = {
         "goals",
         "reward",
       ],
-      roll_type: ["attribute", "skill", "skill5", "damage", "dice", "attack", "parry"],
+      roll_type: [
+        "attribute",
+        "skill",
+        "skill5",
+        "damage",
+        "dice",
+        "attack",
+        "parry",
+      ],
       rule_category: [
         "advantage",
         "disadvantage",
