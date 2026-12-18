@@ -135,6 +135,8 @@ FILES=(
   scripts/validate-migration.ts
   scripts/convert-dates.ts
   scripts/convert-dates.lib.ts
+  scripts/backfill-images.ts
+  scripts/backfill-images.lib.ts
   libs/fantasy-calendar
   data/export
   src/assets
