@@ -81,12 +81,16 @@ export class ImageService {
   }
 
 
-  async findDuplicate(file: File): Promise<ImageRecord | null> {
+  /** A stored image of the same file; with `kind`, only one of that kind. */
+  async findDuplicate(file: File, kind?: ImageKind): Promise<ImageRecord | null> {
     const sha256 = await ImageService.sha256(file);
-    const { data, error } = await this.api.from('images' as any)
+    let query = this.api.from('images' as any)
       .select('*')
-      .eq('sha256', sha256)
-      .limit(1) as { data: any; error: any };
+      .eq('sha256', sha256);
+    if (kind) {
+      query = query.eq('kind', kind);
+    }
+    const { data, error } = await query.limit(1) as { data: any; error: any };
     if (error) {
       console.error('Image duplicate lookup error:', error);
       throw error;
@@ -141,16 +145,21 @@ export class ImageService {
 
 
   /**
-   * Tags every image with every entity (`depicts`) in one request; a tag an
-   * image already has is skipped. Tagging belongs to the image's owner or a
-   * GM, so the whole request fails if any image is someone else's.
+   * Tags every image with every entity (`depicts` unless a role is given) in
+   * one request; a tag an image already has is skipped. Tagging belongs to
+   * the image's owner or a GM, so the whole request fails if any image is
+   * someone else's.
    */
-  async tagImages(imageIds: string[], tags: { entityType: ImageEntityType; entityId: string }[]): Promise<void> {
+  async tagImages(
+    imageIds: string[],
+    tags: { entityType: ImageEntityType; entityId: string }[],
+    role: ImageRole = 'depicts',
+  ): Promise<void> {
     const rows = imageIds.flatMap(imageId => tags.map(tag => ({
       image_id: imageId,
       entity_type: tag.entityType,
       entity_id: tag.entityId,
-      role: 'depicts',
+      role,
     })));
     if (!rows.length) {
       return;

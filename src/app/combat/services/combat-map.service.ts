@@ -18,6 +18,8 @@ import { BLANK_MAP, DEFAULT_GRID, GRID_SIZE_LIMITS, type Grid, type Point, type 
  */
 export interface CombatMap {
   id: string;
+  /** The map image, if one is set. */
+  imageId: string | null;
   /** Public URL of the map image, if one was uploaded. */
   imageUrl: string | null;
   imagePath: string | null;
@@ -28,6 +30,15 @@ export interface CombatMap {
 
 /** Raster formats only: an SVG could carry scripts (same rule as scene images). */
 export const MAP_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+/**
+ * `untagged`: the map is set, but could not be tagged with the place.
+ * `imageId` is the map now set (null when it failed).
+ */
+export interface UploadResult {
+  status: 'ok' | 'untagged' | 'failed';
+  imageId: string | null;
+}
 
 /**
  * Map, grid and token positions for the combat view. Everyone reads them
@@ -122,40 +133,113 @@ export class CombatMapService {
 
 
   /**
-   * Stores the file as a combat-map image with the default grid and points
-   * the running session's map at it. The previous image stays in the
+   * Sets the file as the running fight's map. A file already stored as a
+   * combat map is that map again (stored once, grid included); otherwise it
+   * becomes a new combat-map image with the default grid. With a place, the
+   * map is tagged as a map of that place. The previous image stays in the
    * gallery. The image's pixel size becomes the map's coordinate space.
    */
-  async uploadImage(file: File): Promise<boolean> {
-    if (!MAP_IMAGE_TYPES.includes(file.type)) {
-      return false;
+  async uploadImage(file: File, placeId?: string | null): Promise<UploadResult> {
+    const failed: UploadResult = { status: 'failed', imageId: null };
+    if (!MAP_IMAGE_TYPES.includes(file.type) || !await this.ensureMap()) {
+      return failed;
     }
+    // Only a stored map counts: the same file stored as a scene is no map
+    const stored = await this.images.findDuplicate(file, 'combat_map').catch(() => null);
+    const imageId = stored ? (await this.useImage(stored.id) ? stored.id : null) : await this.uploadNew(file);
+    if (!imageId) {
+      return failed;
+    }
+    return { status: placeId && !await this.tagWithPlace(imageId, placeId) ? 'untagged' : 'ok', imageId };
+  }
+
+
+  /** Points the running fight's map at a stored image, giving it the default grid if it has none. */
+  async useImage(imageId: string): Promise<boolean> {
     const mapId = await this.ensureMap();
     if (!mapId) {
       return false;
     }
+    const { error: settingsError } = await this.api.from('image_map_settings')
+      .upsert({ image_id: imageId }, { onConflict: 'image_id', ignoreDuplicates: true });
+    if (!this.ok(settingsError)) {
+      return false;
+    }
+    const { error } = await this.api.from('combat_maps')
+      .update({ image_id: imageId, updated_at: new Date().toISOString() })
+      .eq('id', mapId);
+    return this.ok(error);
+  }
 
+
+  /** The running fight's place, if it has one. */
+  async getPlaceId(): Promise<string | null> {
+    const sessionId = await this.combat.ensureActiveSession();
+    if (!sessionId) {
+      return null;
+    }
+    const { data, error } = await this.api.from('combat_sessions')
+      .select('place_id').eq('id', sessionId).single() as { data: any; error: any };
+    return this.ok(error) ? data?.place_id ?? null : null;
+  }
+
+
+  async setPlace(placeId: string | null): Promise<boolean> {
+    const sessionId = await this.combat.ensureActiveSession();
+    if (!sessionId) {
+      return false;
+    }
+    const { error } = await this.api.from('combat_sessions').update({ place_id: placeId }).eq('id', sessionId);
+    return this.ok(error);
+  }
+
+
+  /** Sends every combatant of the running fight back to the staging row. */
+  async resetTokens(): Promise<boolean> {
+    const sessionId = await this.combat.ensureActiveSession();
+    if (!sessionId) {
+      return true;
+    }
+    const { data, error } = await this.api.from('combatants')
+      .select('id').eq('combat_session_id', sessionId) as { data: any; error: any };
+    if (!this.ok(error)) {
+      return false;
+    }
+    const ids = (data ?? []).map((row: { id: string }) => row.id);
+    if (!ids.length) {
+      return true;
+    }
+    const { error: deleteError } = await this.api.from('combat_tokens').delete().in('combatant_id', ids);
+    return this.ok(deleteError);
+  }
+
+
+  /** A new combat-map image as the running fight's map; its id, or null. */
+  private async uploadNew(file: File): Promise<string | null> {
     let imageId: string;
     try {
-      const image = await this.images.upload(file, 'combat_map', { keepSize: true });
-      imageId = image.id;
+      imageId = (await this.images.upload(file, 'combat_map', { keepSize: true })).id;
     } catch (error) {
       console.error(error);
-      return false;
+      return null;
     }
-
-    const { error: settingsError } = await this.api.from('image_map_settings').insert({ image_id: imageId });
-    const { error } = settingsError
-      ? { error: settingsError }
-      : await this.api.from('combat_maps')
-        .update({ image_id: imageId, updated_at: new Date().toISOString() })
-        .eq('id', mapId);
-    if (!this.ok(error)) {
+    if (!await this.useImage(imageId)) {
       // Nothing points at the new image; do not leave it behind.
       await this.images.delete(imageId).catch(deleteError => console.error(deleteError));
+      return null;
+    }
+    return imageId;
+  }
+
+
+  /** Tags the map as a map of the place; a tag it already has is kept. */
+  private async tagWithPlace(imageId: string, placeId: string): Promise<boolean> {
+    try {
+      await this.images.tagImages([imageId], [{ entityType: 'place', entityId: placeId }], 'map');
+      return true;
+    } catch {
       return false;
     }
-    return true;
   }
 
 
@@ -220,6 +304,7 @@ export class CombatMapService {
     return {
       id: row.id,
       imageUrl,
+      imageId: hasImage ? image.id : null,
       imagePath: hasImage ? image.storage_path : null,
       size: hasImage ? { width: image.width, height: image.height } : BLANK_MAP,
       grid: {

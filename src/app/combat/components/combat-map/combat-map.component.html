@@ -13,12 +13,16 @@
 
   @if (isGM) {
     <div class="group">
-      <label class="btn upload" [class.disabled]="busy">
-        {{ map?.imageUrl ? 'Karte ersetzen' : 'Karte hochladen' }}
-        <input type="file" [accept]="acceptedTypes" [disabled]="busy" (change)="upload($event)">
-      </label>
+      <button type="button" class="btn" [disabled]="busy" (click)="chooseMap()">Karte wählen</button>
       @if (map?.imageUrl) {
         <button type="button" class="btn" [disabled]="busy" (click)="removeImage()">Bild entfernen</button>
+      }
+      @if (confirmingReset) {
+        <span class="confirm">Wirklich zurücksetzen?</span>
+        <button type="button" class="btn" [disabled]="busy" (click)="resetTokens()">Ja</button>
+        <button type="button" class="btn" (click)="confirmingReset = false">Abbrechen</button>
+      } @else {
+        <button type="button" class="btn" [disabled]="busy" (click)="confirmingReset = true">Aufstellung zurücksetzen</button>
       }
     </div>
 

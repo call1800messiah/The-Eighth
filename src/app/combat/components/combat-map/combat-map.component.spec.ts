@@ -6,6 +6,8 @@ import Konva from 'konva';
 import { CombatMapComponent } from './combat-map.component';
 import { CombatMap, CombatMapService } from '../../services/combat-map.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { CombatMapPickerComponent } from '../combat-map-picker/combat-map-picker.component';
 import type { Combatant } from '../../models/combatant';
 
 describe('CombatMapComponent', () => {
@@ -15,6 +17,7 @@ describe('CombatMapComponent', () => {
   let tokens$: BehaviorSubject<Map<string, { x: number; y: number }>>;
   let maps: any;
   let user$: BehaviorSubject<any>;
+  let popover: jasmine.SpyObj<PopoverService>;
 
   const combatant = (id: string, extra: Partial<Combatant> = {}): Combatant =>
     ({ id, active: true, initiative: 0, attributes: [], name: id, ...extra });
@@ -24,7 +27,7 @@ describe('CombatMapComponent', () => {
 
   beforeEach(async () => {
     map$ = new BehaviorSubject<CombatMap | null>({
-      id: 'm1', imageUrl: null, imagePath: null, size: { width: 1000, height: 600 },
+      id: 'm1', imageId: null, imageUrl: null, imagePath: null, size: { width: 1000, height: 600 },
       grid: { enabled: true, size: 50, offsetX: 0, offsetY: 0 },
     });
     tokens$ = new BehaviorSubject(new Map([['placed', { x: 525, y: 325 }]]));
@@ -34,13 +37,15 @@ describe('CombatMapComponent', () => {
       getTokenPositions: () => tokens$,
       moveToken: jasmine.createSpy('moveToken').and.returnValue(Promise.resolve(true)),
       updateGrid: jasmine.createSpy('updateGrid').and.returnValue(Promise.resolve(true)),
-      uploadImage: jasmine.createSpy('uploadImage').and.returnValue(Promise.resolve(true)),
+      resetTokens: jasmine.createSpy('resetTokens').and.resolveTo(true),
     };
+    popover = jasmine.createSpyObj('PopoverService', ['showPopover']);
     await TestBed.configureTestingModule({
       declarations: [CombatMapComponent],
       providers: [
         { provide: CombatMapService, useValue: maps },
         { provide: AuthService, useValue: { user$ } },
+        { provide: PopoverService, useValue: popover },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -143,12 +148,46 @@ describe('CombatMapComponent', () => {
     expect(component.gridDraft.size).toBe(50);
   });
 
-  it('refuses non-raster uploads before sending them', async () => {
-    const input = document.createElement('input');
-    Object.defineProperty(input, 'files', { value: [new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' })] });
-    await component.upload({ target: input } as any);
-    expect(maps.uploadImage).not.toHaveBeenCalled();
-    expect(component.message).toContain('PNG');
+  it('opens the map picker with the current map', () => {
+    map$.next({ ...map$.value!, imageId: 'img1' });
+    component.chooseMap();
+    expect(popover.showPopover).toHaveBeenCalledWith('Karte wählen', CombatMapPickerComponent, { currentImageId: 'img1' });
+  });
+
+  it('resets the tokens only after confirming inline', async () => {
+    fixture.detectChanges();
+    const button = (text: string) => Array.from(fixture.nativeElement.querySelectorAll('button'))
+      .find((b: any) => b.textContent.trim() === text) as HTMLButtonElement | undefined;
+
+    button('Aufstellung zurücksetzen')!.click();
+    fixture.detectChanges();
+    expect(component.confirmingReset).toBeTrue();
+    expect(maps.resetTokens).not.toHaveBeenCalled();
+
+    button('Abbrechen')!.click();
+    fixture.detectChanges();
+    expect(component.confirmingReset).toBeFalse();
+    expect(maps.resetTokens).not.toHaveBeenCalled();
+
+    button('Aufstellung zurücksetzen')!.click();
+    fixture.detectChanges();
+    button('Ja')!.click();
+    await fixture.whenStable();
+    expect(maps.resetTokens).toHaveBeenCalledTimes(1);
+    expect(component.confirmingReset).toBeFalse();
+  });
+
+  it('says when the tokens could not be reset', async () => {
+    maps.resetTokens.and.resolveTo(false);
+    await component.resetTokens();
+    expect(component.message).toContain('Aufstellung');
+  });
+
+  it('players see neither the picker nor the reset', () => {
+    user$.next({ id: 'player', isGM: false });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Karte wählen');
+    expect(fixture.nativeElement.textContent).not.toContain('Aufstellung zurücksetzen');
   });
 
   it('fits the whole map into view', () => {

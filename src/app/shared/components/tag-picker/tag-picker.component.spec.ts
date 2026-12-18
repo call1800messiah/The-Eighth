@@ -74,6 +74,14 @@ describe('TagPickerComponent', () => {
       expect(fixture.nativeElement.querySelector('.suggestions')).toBeNull();
     });
 
+    it('suggests only the given types', () => {
+      fixture.componentInstance.types = ['note'];
+      type('kat');
+      const options = fixture.nativeElement.querySelectorAll('.suggestions button');
+      expect(options.length).toBe(1);
+      expect(options[0].textContent).toContain('Gerücht');
+    });
+
     it('steps with the arrow keys and picks with Enter, without submitting a form', () => {
       const input = type('kat');
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));

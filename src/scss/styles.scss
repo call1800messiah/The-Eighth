@@ -86,10 +86,16 @@ h2 {
     border: none;
   }
 
-  &:disabled {
+  // `.disabled` for a <label class="btn"> around a file input, which has no :disabled
+  &:disabled,
+  &.disabled {
     border-color: var(--color-gray);
     color: var(--color-gray);
     cursor: not-allowed;
+  }
+
+  &.disabled {
+    pointer-events: none;
   }
 }
 
