@@ -1,8 +1,11 @@
 import { Editor } from '@tiptap/core';
+import { Slice } from '@tiptap/pm/model';
 
 import { createEditorExtensions } from './editor-extensions';
+import type { SpotifyMeta, SpotifyRef } from './spotify-links';
 
 const PERSON = '0b6f1a52-4c1e-4c3a-9a61-2f0f7d3c5e11';
+const TRACK = '4cOdK2wGLETKBW3PvgPWqT';
 const PLACE = '7d1c2e3f-1111-4aaa-8bbb-123456789abc';
 
 describe('editor extensions (Markdown round-trip)', () => {
@@ -10,11 +13,11 @@ describe('editor extensions (Markdown round-trip)', () => {
 
   const json = (): any => editor.getJSON();
 
-  function load(markdown: string): Editor {
+  function load(markdown: string, lookup?: (ref: SpotifyRef) => Promise<SpotifyMeta | null>): Editor {
     editor?.destroy();
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: createEditorExtensions(),
+      extensions: createEditorExtensions(undefined, { lookup }),
       content: markdown,
       contentType: 'markdown',
     });
@@ -75,5 +78,86 @@ describe('editor extensions (Markdown round-trip)', () => {
     editor.commands.focus('end');
     editor.commands.insertContent({ type: 'mention', attrs: { id: PERSON, label: 'Alrik', entityType: 'person' } });
     expect(editor.getMarkdown()).toBe(`Hallo [Alrik](mention:person/${PERSON})`);
+  });
+
+  describe('Spotify links', () => {
+    const paste = (text: string): boolean => {
+      const data = new DataTransfer();
+      data.setData('text/plain', text);
+      const event = new ClipboardEvent('paste', { clipboardData: data });
+      return !!editor.view.someProp('handlePaste', handler => handler(editor.view, event, Slice.empty));
+    };
+    const spotifyNodes = (): any[] => (json().content ?? [])
+      .flatMap((block: any) => block.content ?? [])
+      .filter((node: any) => node.type === 'spotifyLink');
+
+    it('reads a Spotify link as a spotifyLink node and writes it canonically', () => {
+      load(`[Song – Live – Band](https://open.spotify.com/intl-de/track/${TRACK}?si=x)`);
+      expect(spotifyNodes()[0].attrs).toEqual({ kind: 'track', id: TRACK, title: 'Song – Live', subtitle: 'Band' });
+      expect(editor.getMarkdown()).toBe(`[Song – Live – Band](https://open.spotify.com/track/${TRACK})`);
+    });
+
+    it('round-trips a canonical link next to a mention and an ordinary link', () => {
+      const text = `[Song – Band](https://open.spotify.com/track/${TRACK}) mit [Alrik](mention:person/${PERSON}) und [Wiki](https://example.com/wiki).`;
+      expect(load(text).getMarkdown()).toBe(text);
+      expect(spotifyNodes().length).toBe(1);
+    });
+
+    it('gives the label as text', () => {
+      load(`[Song – Band](https://open.spotify.com/track/${TRACK})`);
+      expect(editor.getText()).toContain('Song – Band');
+    });
+
+    it('turns a pasted Spotify URL into a placeholder chip and fills it after the lookup', async () => {
+      const lookup = jasmine.createSpy('lookup').and.resolveTo({ title: 'Song', subtitle: 'Band' });
+      load('', lookup);
+      expect(paste(`https://open.spotify.com/track/${TRACK}?si=x`)).toBeTrue();
+      expect(spotifyNodes()[0].attrs.title).toBe('Spotify-Track');
+      expect(lookup).toHaveBeenCalledWith({ kind: 'track', id: TRACK });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(spotifyNodes()[0].attrs).toEqual({ kind: 'track', id: TRACK, title: 'Song', subtitle: 'Band' });
+    });
+
+    it('changes nothing when the node is gone before the lookup resolves', async () => {
+      let resolve!: (meta: SpotifyMeta) => void;
+      load('', () => new Promise<SpotifyMeta>(r => resolve = r));
+      paste(`https://open.spotify.com/track/${TRACK}`);
+      editor.commands.clearContent();
+      resolve({ title: 'Song', subtitle: 'Band' });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(spotifyNodes().length).toBe(0);
+    });
+
+    it('does not throw when the editor was destroyed before the lookup resolved', async () => {
+      let resolve!: (meta: SpotifyMeta) => void;
+      load('', () => new Promise<SpotifyMeta>(r => resolve = r));
+      paste(`https://open.spotify.com/track/${TRACK}`);
+      editor.destroy();
+      resolve({ title: 'Song', subtitle: 'Band' });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    it('keeps the placeholder when the lookup finds nothing', async () => {
+      load('', () => Promise.resolve(null));
+      paste(`https://open.spotify.com/track/${TRACK}`);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(spotifyNodes()[0].attrs.title).toBe('Spotify-Track');
+    });
+
+    it('does not intercept a paste with more than the link', () => {
+      load('');
+      expect(paste(`hör mal https://open.spotify.com/track/${TRACK}`)).toBeFalse();
+      expect(spotifyNodes().length).toBe(0);
+    });
+
+    it('pastes a Spotify URI as an album chip', () => {
+      load('');
+      expect(paste(`spotify:album:${TRACK}`)).toBeTrue();
+      expect(spotifyNodes()[0].attrs).toEqual(jasmine.objectContaining({ kind: 'album', title: 'Spotify-Album' }));
+    });
   });
 });

@@ -27,6 +27,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 import { MENTION_TYPE_LABELS, MentionService, MentionTarget } from '../../../core/services/mention.service';
+import { SpotifyService } from '../../../core/services/spotify/spotify.service';
 import type { MentionAttrs } from '../../markdown/editor';
 
 interface SuggestionState {
@@ -67,6 +68,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private mentions = inject(MentionService);
   private zone = inject(NgZone);
+  private spotify = inject(SpotifyService);
 
   /** Lets a `<label for="…">` focus the editor. */
   @Input() inputId: string;
@@ -118,6 +120,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
       editable: !this.disabled,
       inputId: this.inputId,
       searchMentions: query => this.mentions.search(this.targets, query),
+      lookupSpotify: ref => this.spotify.lookup(ref),
       onSuggestion: {
         show: props => this.zone.run(() => this.showSuggestion(props)),
         key: props => this.zone.run(() => this.onSuggestionKey(props)),
