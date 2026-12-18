@@ -93,8 +93,8 @@ export const SpotifyLinkNode = Node.create<SpotifyLinkOptions>({
   inline: true,
   atom: true,
   selectable: true,
-  // Before StarterKit's link, so its paste handler and autolink don't take the URL first.
-  priority: 1000,
+  // Above Link (1000), so its paste handler and autolink never take a pasted Spotify URL first.
+  priority: 1001,
 
   addOptions() {
     return { lookup: undefined };

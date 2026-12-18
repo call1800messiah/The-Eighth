@@ -1,5 +1,5 @@
 import { Editor } from '@tiptap/core';
-import { Slice } from '@tiptap/pm/model';
+import { Fragment, Slice } from '@tiptap/pm/model';
 
 import { createEditorExtensions } from './editor-extensions';
 import type { SpotifyMeta, SpotifyRef } from './spotify-links';
@@ -85,7 +85,7 @@ describe('editor extensions (Markdown round-trip)', () => {
       const data = new DataTransfer();
       data.setData('text/plain', text);
       const event = new ClipboardEvent('paste', { clipboardData: data });
-      return !!editor.view.someProp('handlePaste', handler => handler(editor.view, event, Slice.empty));
+      return !!editor.view.someProp('handlePaste', handler => handler(editor.view, event, new Slice(Fragment.from(editor.schema.text(text)), 0, 0)));
     };
     const spotifyNodes = (): any[] => (json().content ?? [])
       .flatMap((block: any) => block.content ?? [])
@@ -130,14 +130,25 @@ describe('editor extensions (Markdown round-trip)', () => {
       expect(spotifyNodes().length).toBe(0);
     });
 
-    it('does not throw when the editor was destroyed before the lookup resolved', async () => {
+    it('does not touch the view when the editor was destroyed before the lookup resolved', async () => {
       let resolve!: (meta: SpotifyMeta) => void;
       load('', () => new Promise<SpotifyMeta>(r => resolve = r));
       paste(`https://open.spotify.com/track/${TRACK}`);
+      const dispatch = spyOn(editor.view, 'dispatch').and.callThrough();
       editor.destroy();
       resolve({ title: 'Song', subtitle: 'Band' });
       await Promise.resolve();
       await Promise.resolve();
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('wins over the link extension when pasting over a selection', () => {
+      load('Hallo Welt');
+      editor.commands.setTextSelection({ from: 1, to: 6 });
+      expect(paste(`https://open.spotify.com/track/${TRACK}`)).toBeTrue();
+      const types = JSON.stringify(json());
+      expect(spotifyNodes().length).toBe(1);
+      expect(types).not.toContain('"link"');
     });
 
     it('keeps the placeholder when the lookup finds nothing', async () => {
