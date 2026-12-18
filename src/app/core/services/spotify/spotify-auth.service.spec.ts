@@ -245,6 +245,46 @@ describe('SpotifyAuthService', () => {
     });
   });
 
+  describe('user change', () => {
+    it('does not reuse the previous users token', async () => {
+      route({});
+      const service = create();
+      await service.fetchApi('/a');
+
+      row = { refresh_token: 'other-user-token' };
+      user$.next({ id: 'user-2', isGM: true });
+      await service.fetchApi('/b');
+
+      expect(tokenCalls().length).toBe(2);
+      expect(tokenCalls()[1]).toContain('refresh_token=other-user-token');
+    });
+
+    it('keeps the cache when only the roles load', async () => {
+      route({});
+      const service = create();
+      await service.fetchApi('/a');
+      user$.next({ id: 'user-1', isGM: true });
+      await service.fetchApi('/b');
+      expect(tokenCalls().length).toBe(1);
+    });
+
+    it('does not cache a refresh that finishes after the user changed', async () => {
+      let release: (r: Response) => void;
+      fetchSpy.and.callFake((url: string) => url.includes('accounts.spotify.com')
+        ? new Promise<Response>(resolve => release = resolve)
+        : Promise.resolve(json({})));
+      const service = create();
+
+      const first = service.fetchApi('/a');
+      await new Promise(resolve => setTimeout(resolve));
+      user$.next({ id: 'user-2', isGM: true });
+      release(json({ access_token: 'old', expires_in: 3600 }));
+
+      await expectAsync(first).toBeRejectedWith(jasmine.objectContaining({ code: 'failed' }));
+      expect((service as any).accessToken).toBeNull();
+    });
+  });
+
   describe('disconnect', () => {
     it('deletes the row and drops the token', async () => {
       route({});

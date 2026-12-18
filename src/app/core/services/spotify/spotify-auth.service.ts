@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, combineLatest, firstValueFrom, from, of } from 'rxjs';
-import { map, shareReplay, switchMap } from 'rxjs/operators';
+import { distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
 
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
@@ -62,6 +62,16 @@ export class SpotifyAuthService {
   private accessToken: string | null = null;
   private expiresAt = 0;
   private pending: Promise<string> | null = null;
+  // Bumped when the user changes or disconnects, so a refresh that was in
+  // flight at that moment cannot cache its token afterwards.
+  private generation = 0;
+
+  constructor() {
+    this.auth.user$.pipe(
+      map(user => user?.id ?? null),
+      distinctUntilChanged(),
+    ).subscribe(() => this.reset());
+  }
 
   // user$ emits the user without roles first and again once they load.
   connected$: Observable<boolean> = combineLatest([this.auth.user$, this.changed$]).pipe(
@@ -139,9 +149,7 @@ export class SpotifyAuthService {
       throw new SpotifyError('failed', error.message);
     }
 
-    this.accessToken = null;
-    this.expiresAt = 0;
-    this.pending = null;
+    this.reset();
     this.changed$.next();
   }
 
@@ -196,7 +204,16 @@ export class SpotifyAuthService {
   }
 
 
+  private reset() {
+    this.generation++;
+    this.accessToken = null;
+    this.expiresAt = 0;
+    this.pending = null;
+  }
+
+
   private async doRefresh(): Promise<string> {
+    const generation = this.generation;
     const userId = await this.userId();
     const stored = await this.readToken(userId);
     if (!stored) {
@@ -219,7 +236,11 @@ export class SpotifyAuthService {
       throw new SpotifyError('failed');
     }
 
-    this.cache(result);
+    // A rotated refresh token is saved either way, or the connection would be lost.
+    const current = generation === this.generation;
+    if (current) {
+      this.cache(result);
+    }
     if (result.refreshToken) {
       const { error } = await this.api.from('spotify_connections')
         .update({ refresh_token: result.refreshToken, updated_at: new Date().toISOString() })
@@ -227,6 +248,10 @@ export class SpotifyAuthService {
       if (error) {
         console.error(error);
       }
+    }
+
+    if (!current) {
+      throw new SpotifyError('failed');
     }
 
     return result.accessToken;
