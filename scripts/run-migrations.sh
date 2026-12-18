@@ -171,7 +171,18 @@ if [ "$RUN_IMAGES" = true ]; then
   else
     log "Backfilling image sizes (dry run; nothing is written - add --apply to write)..."
   fi
-  $DOCKER_RUN     -e SUPABASE_URL="${SUPABASE_URL}"     -e SUPABASE_SERVICE_ROLE_KEY="$SRK"     -e NG_APP_TENANT="${NG_APP_TENANT:-}"     -v "$PROJECT_DIR/scripts":/app/scripts:ro     -v "$PROJECT_DIR/package.json":/app/package.json:ro     -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro     -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro     -w /app     node:22-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/backfill-images.ts $DATES_APPLY"
+  # libs/: backfill-images.ts reuses fetchAll from convert-dates.lib.ts, which imports the calendar.
+  $DOCKER_RUN \
+    -e SUPABASE_URL="${SUPABASE_URL}" \
+    -e SUPABASE_SERVICE_ROLE_KEY="$SRK" \
+    -e NG_APP_TENANT="${NG_APP_TENANT:-}" \
+    -v "$PROJECT_DIR/scripts":/app/scripts:ro \
+    -v "$PROJECT_DIR/libs":/app/libs:ro \
+    -v "$PROJECT_DIR/package.json":/app/package.json:ro \
+    -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro \
+    -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro \
+    -w /app \
+    node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/backfill-images.ts $DATES_APPLY"
 
   log "Image backfill done."
   echo ""
@@ -185,7 +196,8 @@ if [ "$RUN_DATES" = true ]; then
   else
     log "Converting in-game dates (dry run; nothing is written - add --apply to write)..."
   fi
-  # Node 22 (the Firestore steps below still use 20): supabase-js needs Node's native WebSocket.
+  # Node 24, like the Dockerfiles: supabase-js needs Node's native WebSocket, and
+  # npm 10 (Node 22 and older) rejects the lock file that newer npm writes.
   $DOCKER_RUN \
     -e SUPABASE_URL="${SUPABASE_URL}" \
     -e SUPABASE_SERVICE_ROLE_KEY="$SRK" \
@@ -197,7 +209,7 @@ if [ "$RUN_DATES" = true ]; then
     -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro \
     -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro \
     -w /app \
-    node:22-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/convert-dates.ts $DATES_APPLY"
+    node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/convert-dates.ts $DATES_APPLY"
 
   log "Date conversion done."
   echo ""
@@ -227,7 +239,7 @@ if [ "$RUN_DATA" = true ]; then
     -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro \
     -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro \
     -w /app \
-    node:20-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/transform-and-migrate.ts"
+    node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/transform-and-migrate.ts"
 
   log "Data migration complete."
 fi
@@ -251,7 +263,7 @@ if [ "$RUN_STORAGE" = true ]; then
       -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro \
       -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro \
       -w /app \
-      node:20-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/migrate-storage.ts"
+      node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/migrate-storage.ts"
 
     log "Storage migration complete."
   fi
@@ -272,7 +284,7 @@ if [ "$RUN_VALIDATE" = true ]; then
     -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro \
     -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro \
     -w /app \
-    node:20-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/validate-migration.ts"
+    node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/validate-migration.ts"
 
   log "Validation complete."
 fi
