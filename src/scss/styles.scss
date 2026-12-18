@@ -273,3 +273,18 @@ h2 {
   padding: 0 4px;
   vertical-align: middle;
 }
+
+// A Spotify play link, the same in displayed texts (app-markdown) and in the
+// editor; each adds only its own state (pending play, selected node).
+.spotify-link {
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 1em;
+  display: inline-flex;
+  gap: 0.25em;
+  padding: 0 0.5em;
+
+  &::before {
+    content: '♪';
+  }
+}

@@ -103,13 +103,11 @@ describe('MarkdownComponent', () => {
       (el.querySelector('.spotify-link') as HTMLElement).click();
       expect(spotify.play).not.toHaveBeenCalled();
       expect(parentClick).not.toHaveBeenCalled();
-      expect(el.classList).not.toContain('spotify-enabled');
     });
 
     it('plays and queues when connected', () => {
       connected.next(true);
       const el = render(TEXT);
-      expect(el.classList).toContain('spotify-enabled');
       (el.querySelector('[data-spotify-action="play"]') as HTMLElement).click();
       expect(spotify.play).toHaveBeenCalledWith({ kind: 'track', id: SID });
       (el.querySelector('[data-spotify-action="queue"]') as HTMLElement).click();

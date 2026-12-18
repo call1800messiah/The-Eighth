@@ -71,17 +71,6 @@
   }
 
   .spotify-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25em;
-    padding: 0 0.5em;
-    border: 1px solid currentColor;
-    border-radius: 1em;
-
-    &::before {
-      content: '♪';
-    }
-
     &.ProseMirror-selectednode {
       outline: 2px solid var(--color-primary);
     }

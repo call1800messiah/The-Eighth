@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnChanges, OnDestroy, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, Input, OnChanges, OnDestroy, ViewEncapsulation, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Subscription, combineLatest, concat, of } from 'rxjs';
@@ -36,7 +36,6 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
 
   @Input() text: string | null | undefined;
   html: SafeHtml = '';
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private cdr = inject(ChangeDetectorRef);
   private spotifyEnabled = false;
 
@@ -47,7 +46,6 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
     this.subscription = combineLatest([this.text$.pipe(distinctUntilChanged()), this.spotify.connected$.pipe(startWith(false), distinctUntilChanged())]).pipe(
       switchMap(([text, spotify]) => {
         this.spotifyEnabled = spotify;
-        this.host.nativeElement.classList.toggle('spotify-enabled', spotify);
         const refs = extractMentions(text);
         const plain$ = of(renderMarkdown(text, undefined, { spotify }));
         if (refs.length === 0) {
