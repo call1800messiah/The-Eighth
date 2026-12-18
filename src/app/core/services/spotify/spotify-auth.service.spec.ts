@@ -106,6 +106,31 @@ describe('SpotifyAuthService', () => {
       await new Promise(resolve => setTimeout(resolve, 20));
       expect(values).toEqual([true]);
     });
+
+    it('reads the connection once while the same GM is signed in', async () => {
+      const reads = spyOn(table, 'maybeSingle').and.callThrough();
+      const service = create();
+      service.connected$.subscribe();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      user$.next({ id: 'user-1', isGM: true, name: 'renamed' });
+      user$.next({ id: 'user-1', isGM: true });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(reads).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads it again when the GM role arrives late or the user changes', async () => {
+      user$.next({ id: 'user-1', isGM: false });
+      const reads = spyOn(table, 'maybeSingle').and.callThrough();
+      const service = create();
+      service.connected$.subscribe();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(reads).not.toHaveBeenCalled();
+      user$.next({ id: 'user-1', isGM: true });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      user$.next({ id: 'user-2', isGM: true });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(reads).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('connect', () => {

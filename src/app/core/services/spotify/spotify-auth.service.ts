@@ -74,9 +74,17 @@ export class SpotifyAuthService {
   }
 
   // user$ emits the user without roles first and again once they load.
-  connected$: Observable<boolean> = combineLatest([this.auth.user$, this.changed$]).pipe(
-    switchMap(([user]) => this.enabled && user?.isGM
-      ? from(this.readToken(user.id)).pipe(map(token => !!token))
+  // user$ re-emits on every realtime change to users or user_roles; only a
+  // different GM (or the role arriving) is worth reading the row again.
+  connected$: Observable<boolean> = combineLatest([
+    this.auth.user$.pipe(
+      map(user => this.enabled && user?.isGM ? user.id as string : null),
+      distinctUntilChanged(),
+    ),
+    this.changed$,
+  ]).pipe(
+    switchMap(([userId]) => userId
+      ? from(this.readToken(userId)).pipe(map(token => !!token))
       : of(false)),
     distinctUntilChanged(),
     shareReplay(1),
