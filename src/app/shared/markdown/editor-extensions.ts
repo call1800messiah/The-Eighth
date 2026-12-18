@@ -101,16 +101,46 @@ export const SpotifyLinkNode = Node.create<SpotifyLinkOptions>({
   },
 
   addAttributes() {
+    const label = (element: HTMLElement) => {
+      const play = element.querySelector('.spotify-play');
+      if (play) {
+        return (play.textContent ?? '').trim();
+      }
+      const clone = element.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('button').forEach(button => button.remove());
+      return (clone.textContent ?? '').trim();
+    };
     return {
-      kind: { default: 'track' },
-      id: { default: '' },
-      title: { default: '' },
-      subtitle: { default: '' },
+      kind: {
+        default: 'track',
+        parseHTML: (element: HTMLElement) => element.getAttribute('data-spotify-kind'),
+        renderHTML: () => ({}),
+      },
+      id: {
+        default: '',
+        parseHTML: (element: HTMLElement) => element.getAttribute('data-spotify-id'),
+        renderHTML: () => ({}),
+      },
+      title: {
+        default: '',
+        parseHTML: (element: HTMLElement) => splitSpotifyLabel(label(element)).title,
+        renderHTML: () => ({}),
+      },
+      subtitle: {
+        default: '',
+        parseHTML: (element: HTMLElement) => splitSpotifyLabel(label(element)).subtitle,
+        renderHTML: () => ({}),
+      },
     };
   },
 
   parseHTML() {
-    return [{ tag: 'span.spotify-link' }];
+    return [{
+      tag: 'span.spotify-link',
+      getAttrs: (element: HTMLElement) => /^(track|album|playlist)$/.test(element.getAttribute('data-spotify-kind') ?? '')
+        && /^[A-Za-z0-9]{22}$/.test(element.getAttribute('data-spotify-id') ?? '')
+        ? null : false,
+    }];
   },
 
   renderHTML({ node, HTMLAttributes }) {

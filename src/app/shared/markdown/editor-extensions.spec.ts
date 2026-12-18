@@ -165,6 +165,46 @@ describe('editor extensions (Markdown round-trip)', () => {
       expect(spotifyNodes().length).toBe(0);
     });
 
+    describe('pasting a rendered chip', () => {
+      const chip = (inner: string, kind = 'track', id = TRACK) =>
+        `<p><span class="spotify-link" data-spotify-kind="${kind}" data-spotify-id="${id}">${inner}</span></p>`;
+      const play = '<button type="button" class="btn-text spotify-play" data-spotify-action="play">Song – Live – Band</button>';
+      const queue = '<button type="button" class="btn-icon small borderless spotify-queue" data-spotify-action="queue" title="Als Nächstes">+</button>';
+      const canonical = `[Song – Live – Band](https://open.spotify.com/track/${TRACK})`;
+
+      it('keeps a chip without buttons', () => {
+        load('');
+        editor.view.pasteHTML(chip('Song – Live – Band'));
+        expect(spotifyNodes()[0].attrs).toEqual({ kind: 'track', id: TRACK, title: 'Song – Live', subtitle: 'Band' });
+        expect(editor.getMarkdown()).toBe(canonical);
+      });
+
+      it('keeps a chip with play and queue buttons', () => {
+        load('');
+        editor.view.pasteHTML(chip(play + queue));
+        expect(spotifyNodes()[0].attrs).toEqual({ kind: 'track', id: TRACK, title: 'Song – Live', subtitle: 'Band' });
+        expect(editor.getMarkdown()).toBe(canonical);
+      });
+
+      it('falls back to text for an invalid chip', () => {
+        load('');
+        editor.view.pasteHTML(chip('Song', 'artist'));
+        editor.view.pasteHTML(chip('Song', 'track', 'short'));
+        expect(spotifyNodes().length).toBe(0);
+      });
+
+      it('puts no bare id, title or kind attributes on the chip', () => {
+        load('');
+        editor.view.pasteHTML(chip('Song – Band'));
+        const span = editor.view.dom.querySelector('span.spotify-link')!;
+        expect(span.getAttribute('data-spotify-id')).toBe(TRACK);
+        expect(span.hasAttribute('id')).toBeFalse();
+        expect(span.hasAttribute('title')).toBeFalse();
+        expect(span.hasAttribute('kind')).toBeFalse();
+        expect(span.hasAttribute('subtitle')).toBeFalse();
+      });
+    });
+
     it('pastes a Spotify URI as an album chip', () => {
       load('');
       expect(paste(`spotify:album:${TRACK}`)).toBeTrue();
