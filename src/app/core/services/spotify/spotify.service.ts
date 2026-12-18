@@ -38,6 +38,22 @@ export class SpotifyService {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    await this.repeat(ref.kind === 'track' ? 'track' : 'context', deviceId);
+  }
+
+
+  /**
+   * Scene music loops: a track on its own, an album or playlist as a whole.
+   * Repeat is a setting of the player, so every play sets it again and a
+   * looping track never carries over into the next album. The music is
+   * already playing by now, so a failure here is not worth an error.
+   */
+  private async repeat(state: 'track' | 'context', deviceId: string): Promise<void> {
+    try {
+      await this.request(`/me/player/repeat?state=${state}&device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT' });
+    } catch {
+      // Playback started; looping is a bonus.
+    }
   }
 
 

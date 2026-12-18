@@ -152,6 +152,12 @@ lists both the production URL and `http://127.0.0.1:4200/settings/spotify`.
   `PUT /me/player/play?device_id=…` with `uris: ['spotify:track:<id>']` for
   a track, `context_uri: 'spotify:<kind>:<id>'` for album/playlist. The
   explicit `device_id` wakes an idle but open app.
+- After playing, `PUT /me/player/repeat?state=…&device_id=…`: `track` for
+  a track (scene music loops), `context` for an album or playlist (the whole
+  thing loops). Repeat is a setting of the player, so every play sets it
+  again and a looping track never carries over into the next album. A
+  failure here is ignored: the music is already playing. (Added after the
+  manual check, at the GM's request.)
 - `queue(kind, id)`: `POST /me/player/queue?uri=…&device_id=…`. Tracks
   only; the chip offers "Als Nächstes" only on tracks, since the queue
   endpoint takes single items.

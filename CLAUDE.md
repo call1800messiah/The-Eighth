@@ -240,7 +240,7 @@ Attack, parry and damage rolls from the combatant card; design in `docs/superpow
 Play links; design in `docs/superpowers/specs/2026-12-18-spotify-play-links-design.md`.
 
 - A play link is an ordinary Markdown link `[Title – Artist](https://open.spotify.com/<track|album|playlist>/<id>)` (`shared/markdown/spotify-links.ts`), so a text stays readable anywhere and old hand-written Spotify links become chips labelled with their own text. The renderer draws it as a chip; **only a connected GM** gets play and queue buttons (players see plain labels and the browser makes no `spotify.com` request for them). Pasting a Spotify URL into the editor turns it into a chip (`SpotifyLinkNode` in `editor-extensions.ts`) after a lookup of the title.
-- `core/services/spotify/`: `spotify-config.ts` (the client ID from `environment.tenantData[tenant].spotify?.clientId`, injected as `SPOTIFY_CLIENT_ID`; none means the feature is off), `spotify-auth.service.ts` (PKCE login, access token refresh and refresh token rotation, cleared when the user changes) and `spotify.service.ts` (play on the active device, queue, lookups through the Web API with oEmbed as fallback, error copy for toasts). No client secret exists; the client ID is public.
+- `core/services/spotify/`: `spotify-config.ts` (the client ID from `environment.tenantData[tenant].spotify?.clientId`, injected as `SPOTIFY_CLIENT_ID`; none means the feature is off), `spotify-auth.service.ts` (PKCE login, access token refresh and refresh token rotation, cleared when the user changes) and `spotify.service.ts` (play on the active device, then set repeat: a track repeats on its own, an album or playlist as a whole, set again on every play because repeat is a player setting; queue, lookups through the Web API with oEmbed as fallback, error copy for toasts). No client secret exists; the client ID is public.
 - The refresh token lives in `spotify_connections` (migration 037): one row per user, own-row RLS, the assistant may not write it, so a GM stays connected across browsers and reloads. Connecting happens on `/settings` (SettingsModule), which handles the OAuth callback at `/settings/spotify`. **Keep `/settings/spotify` free in the router: it is the redirect URI registered with Spotify** (`${origin}/settings/spotify`, so every host in use, e.g. `http://127.0.0.1:4200` for local login, must be registered in the Spotify app; Spotify refuses `localhost`).
 - Single-campaign assumption: one Spotify client ID per tenant, set in the environment. For multi-campaign support it would move to per-campaign configuration (the table and the connection are already per user).
 
@@ -321,7 +321,7 @@ All services use `providedIn: 'root'`.
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1282 passing as of 2026-12-18). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1297 passing as of 2026-12-18). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

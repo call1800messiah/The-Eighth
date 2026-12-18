@@ -99,6 +99,65 @@ describe('SpotifyService', () => {
     });
   });
 
+  describe('repeat', () => {
+    const repeatCalls = () => fetchApi.calls.allArgs().filter(a => a[0].startsWith('/me/player/repeat'));
+    const paths = () => fetchApi.calls.allArgs().map(a => a[0]).filter(p => p !== '/me/player/devices');
+
+    it('repeats a track on its own, after starting it', async () => {
+      await service.play(TRACK);
+
+      expect(paths()).toEqual(['/me/player/play?device_id=dev-1', '/me/player/repeat?state=track&device_id=dev-1']);
+      expect(repeatCalls()[0][1].method).toBe('PUT');
+    });
+
+    it('repeats an album or a playlist as a whole', async () => {
+      await service.play(ALBUM);
+      expect(repeatCalls().map(a => a[0])).toEqual(['/me/player/repeat?state=context&device_id=dev-1']);
+
+      fetchApi.calls.reset();
+      await service.play(PLAYLIST);
+      expect(repeatCalls().map(a => a[0])).toEqual(['/me/player/repeat?state=context&device_id=dev-1']);
+    });
+
+    it('still counts as played when setting repeat fails', async () => {
+      fetchApi.and.callFake(async (path: string) => {
+        if (path === '/me/player/devices') {
+          return json({ devices });
+        }
+        return path.startsWith('/me/player/repeat') ? new Response(null, { status: 500 }) : new Response(null, { status: 204 });
+      });
+
+      await expectAsync(service.play(TRACK)).toBeResolved();
+    });
+
+    it('still counts as played when the repeat request throws', async () => {
+      fetchApi.and.callFake(async (path: string) => {
+        if (path === '/me/player/devices') {
+          return json({ devices });
+        }
+        if (path.startsWith('/me/player/repeat')) {
+          throw new TypeError('network');
+        }
+        return new Response(null, { status: 204 });
+      });
+
+      await expectAsync(service.play(TRACK)).toBeResolved();
+    });
+
+    it('sets no repeat when playing failed', async () => {
+      playResponse = () => new Response(null, { status: 403 });
+
+      await expectAsync(service.play(TRACK)).toBeRejected();
+      expect(repeatCalls()).toEqual([]);
+    });
+
+    it('leaves repeat alone when queueing', async () => {
+      await service.queue(TRACK);
+
+      expect(repeatCalls()).toEqual([]);
+    });
+  });
+
   describe('queue', () => {
     it('posts the track to the queue, accepting a 200 with a body', async () => {
       playResponse = () => json({ queued: true }, 200);
