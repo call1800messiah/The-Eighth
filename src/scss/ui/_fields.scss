@@ -1,0 +1,203 @@
+// Form fields (docs/design/components/FormField/README.md): the label sits
+// above its control, in ink-muted.
+
+.te-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-muted);
+  font-size: .78rem;
+}
+
+.te-input,
+.te-select,
+.te-textarea {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-md);
+  background: tint(ground, 25%);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font-sans);
+
+  &:focus {
+    border-color: transparent;
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &::placeholder {
+    color: tint(ink-muted, 75%);
+  }
+
+  &:disabled {
+    opacity: .45;
+  }
+}
+
+.te-select {
+  padding: 0 8px;
+}
+
+.te-textarea {
+  min-height: 96px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+// Directly above the button it belongs to, with role="alert".
+.te-error {
+  margin: 0;
+  color: var(--alert-ink);
+  font-size: .83rem;
+}
+
+// Yes/no settings that apply at once; a <button role="switch" aria-checked>.
+.te-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line-control);
+  border-radius: 13px;
+  background: tint(ground, 30%);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+    transition: left .15s;
+  }
+
+  &[aria-checked='true'] {
+    background: tint(teal, 25%);
+    border-color: var(--teal);
+
+    &::after {
+      left: 21px;
+      background: var(--teal);
+    }
+  }
+}
+
+// Free tags with suggestions (docs/design/components/TokenField/README.md).
+// Look only; the behaviour comes with the component.
+.te-token {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-md);
+  background: tint(ground, 25%);
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+
+  input {
+    flex: 1;
+    min-width: 80px;
+    min-height: 28px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 400 .95rem var(--font-sans);
+    outline: none;
+  }
+}
+
+.te-token__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-pill);
+  background: tint(teal, 12%);
+  color: var(--ink);
+  font-size: .875rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink-soft);
+  }
+
+  button svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  small {
+    color: var(--ink-muted);
+    font-size: .75rem;
+  }
+}
+
+.te-sugg {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: -1px;
+  left: -1px;
+  z-index: 5;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid tint(ornament, 45%);
+  border-radius: var(--radius-md);
+  background: var(--surface-rail);
+  box-shadow: 0 12px 30px tint(ground, 50%);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font-size: .95rem;
+    cursor: pointer;
+
+    &[aria-selected='true'],
+    &:hover {
+      background: tint(accent, 12%);
+    }
+
+    small {
+      margin-left: auto;
+      color: var(--ink-muted);
+      font-size: .8rem;
+    }
+  }
+}
+
+// "ähnlich wie …": a near-duplicate of an existing value.
+.te-sugg__warn {
+  color: var(--alert-ink);
+  font-size: .75rem;
+}
+
+.te-sugg__new {
+  border-top: 1px solid tint(ink, 8%);
+  color: var(--ink-soft);
+}
