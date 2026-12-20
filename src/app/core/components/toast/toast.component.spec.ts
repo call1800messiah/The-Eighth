@@ -45,7 +45,7 @@ describe('ToastComponent', () => {
     fixture.detectChanges();
     const link = element().querySelector('a') as HTMLAnchorElement;
     expect(link.textContent.trim()).toBe('Einstellungen');
-    expect(link.classList).toContain('btn-text');
+    expect(link.classList).toContain('toast-link');
     expect(link.getAttribute('href')).toBe('/settings');
   });
 
@@ -53,9 +53,8 @@ describe('ToastComponent', () => {
     toasts$.next([{ id: 7, message: 'eins' }]);
     fixture.detectChanges();
     const close = element().querySelector('button') as HTMLButtonElement;
-    expect(close.classList).toContain('btn-icon');
-    expect(close.classList).toContain('small');
-    expect(close.classList).toContain('borderless');
+    expect(close.classList).toContain('te-icon');
+    expect(close.getAttribute('aria-label')).toBe('Schließen');
     close.click();
     expect(toastService.dismiss).toHaveBeenCalledWith(7);
   });
