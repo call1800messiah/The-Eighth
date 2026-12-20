@@ -1,0 +1,129 @@
+<div class="page">
+  <section class="pane">
+    <h1 class="te-page">Bausteine</h1>
+    <p class="te-small">Vorschau der neuen Buttons, Felder und Schriften. Nur in Entwicklungs-Builds.</p>
+
+    <h2 class="te-label">Buttons</h2>
+    <div class="row">
+      <button type="button" class="te-btn te-btn--primary">Speichern</button>
+      <button type="button" class="te-btn te-btn--secondary">Abbrechen</button>
+      <button type="button" class="te-btn te-btn--ghost">Alle einklappen</button>
+      <button type="button" class="te-btn te-btn--primary" disabled>Speichern</button>
+      <button type="button" class="te-btn te-btn--secondary" disabled>Abbrechen</button>
+    </div>
+    <div class="row">
+      <button type="button" class="te-btn te-btn--secondary">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Seite öffnen
+      </button>
+      <button type="button" class="te-btn te-btn--primary te-btn--sm">In den Ablauf</button>
+      <button type="button" class="te-btn te-btn--secondary te-btn--sm">Stammdaten</button>
+      <button type="button" class="te-btn te-btn--ghost te-btn--sm">Bearbeiten</button>
+    </div>
+
+    <h2 class="te-label">Icons, Werte, Stepper</h2>
+    <div class="row">
+      <button type="button" class="te-icon" aria-label="Bearbeiten">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="te-icon" aria-label="Hinzufügen">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="te-icon" aria-label="Entfernen">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="te-icon te-icon--info" aria-label="Regeltext zeigen">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v4M8 5h0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="te-value">14</button>
+      <button type="button" class="te-value">AT 12</button>
+      <span class="stepper">
+        <button type="button" class="te-step" aria-label="Weniger">−</button>
+        <span class="te-entry">+2</span>
+        <button type="button" class="te-step" aria-label="Mehr">+</button>
+      </span>
+      <button type="button" class="te-toggle" aria-pressed="false" aria-label="Anheften">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6l-1 4 2 3H4l2-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="te-toggle" aria-pressed="true" aria-label="Lösen">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6l-1 4 2 3H4l2-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="row">
+      <button type="button" class="te-add">+ Neue Info</button>
+      <button type="button" class="te-chip" aria-pressed="true">Personen</button>
+      <button type="button" class="te-chip" aria-pressed="false">Orte</button>
+      <button type="button" class="te-chip" aria-pressed="false">Abenteuer</button>
+      <button type="button" class="te-tool" aria-pressed="true">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Suche
+      </button>
+      <button type="button" class="te-tool" aria-pressed="false">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="1.5" fill="currentColor"/></svg>
+        Würfeln
+      </button>
+    </div>
+
+    <h2 class="te-label">Felder</h2>
+    <div class="fields">
+      <label class="te-field">Name
+        <input class="te-input" type="text" value="Katun">
+      </label>
+      <label class="te-field">Kategorie
+        <select class="te-select">
+          <option>Allgemein</option>
+          <option>Zitat</option>
+        </select>
+      </label>
+      <label class="te-field">Platzhalter
+        <input class="te-input" type="text" placeholder="Suchen …">
+      </label>
+      <label class="te-field">Gesperrt
+        <input class="te-input" type="text" value="nur lesen" disabled>
+      </label>
+      <label class="te-field wide">Beschreibung
+        <textarea class="te-textarea">Ein Text, so lang wie er ist.</textarea>
+      </label>
+      <div class="te-field wide">Merkmale
+        <div class="te-token">
+          <span class="te-token__tag">Heilung <small>12</small>
+            <button type="button" aria-label="Heilung entfernen">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </span>
+          <span class="te-token__tag">Form <small>4</small>
+            <button type="button" aria-label="Form entfernen">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </span>
+          <input type="text" aria-label="Merkmal hinzufügen">
+        </div>
+      </div>
+    </div>
+    <p class="te-error" role="alert">E-Mail oder Passwort stimmen nicht.</p>
+    <div class="row end">
+      <button type="button" class="te-btn te-btn--secondary">Abbrechen</button>
+      <button type="button" class="te-btn te-btn--primary">Speichern</button>
+    </div>
+
+    <h2 class="te-label">Auswahl</h2>
+    <div class="row">
+      <label class="te-check"><input type="checkbox"> Erledigte zeigen</label>
+      <label class="te-check"><input type="checkbox" checked> Abgeschlossene zeigen</label>
+      <label class="te-check"><input type="checkbox" #partial> Teilweise</label>
+      <label class="te-check"><input type="checkbox" disabled> Gesperrt</label>
+      <input type="checkbox" class="te-checkbox" checked aria-label="Ohne Label">
+      <button type="button" class="te-switch" role="switch" aria-checked="true" aria-label="Sichtbar"></button>
+      <button type="button" class="te-switch" role="switch" aria-checked="false" aria-label="Unsichtbar"></button>
+    </div>
+
+    <h2 class="te-label">Schrift</h2>
+    <p class="te-title">Das Achte</p>
+    <p class="te-page">Tag 6 der Konvoifahrt</p>
+    <p class="te-section">Interessen</p>
+    <p class="te-entry">Tajura von Nequaria</p>
+    <p class="te-body">Fließtext in Inter, 1 rem auf der Textgröße des Lesers. Prosa wird auf ein lesbares Maß begrenzt, damit Zeilen auch auf breiten Bildschirmen angenehm bleiben.</p>
+    <p class="te-small">7 Treffer · eingeklappt</p>
+    <p class="te-label">Erwähnt in</p>
+  </section>
+</div>

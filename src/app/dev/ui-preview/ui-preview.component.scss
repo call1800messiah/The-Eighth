@@ -1,0 +1,66 @@
+@import "../../../scss/variables.scss";
+
+:host {
+  display: block;
+  height: 100%;
+  overflow: auto;
+}
+
+.page {
+  padding: 46px var(--space-6) var(--space-7);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.pane {
+  @include glass-pane;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 46px var(--space-6) var(--space-6);
+}
+
+h2 {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--ink-soft);
+}
+
+p {
+  margin: 0 0 var(--space-2);
+}
+
+.te-body {
+  max-width: var(--measure);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+
+  @include phone {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
