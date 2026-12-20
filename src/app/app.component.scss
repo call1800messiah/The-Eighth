@@ -78,7 +78,7 @@ main {
   }
 }
 
-@include desktop {
+@include legacy-wide {
   .app {
     padding-right: 0;
     transition: padding-right var(--animation-time);

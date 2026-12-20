@@ -40,7 +40,7 @@
 
 
 
-@include desktop {
+@include legacy-wide {
   .popover-wrapper {
     border-left: var(--border-line-width) solid var(--color-primary);
     left: auto;

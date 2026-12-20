@@ -61,4 +61,15 @@ describe('UiPreviewComponent', () => {
     expect(getComputedStyle(element.querySelector('.te-check input:not(:disabled)')!).cursor).toBe('pointer');
     expect(getComputedStyle(element.querySelector('.te-input:not(:disabled)')!).cursor).toBe('text');
   });
+
+  it('resolves tint() in component styles', () => {
+    const swatch = element.querySelector<HTMLElement>('.swatch--tint')!;
+    expect(getComputedStyle(swatch).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('draws the pane ornament behind the pane content', () => {
+    const pane = element.querySelector<HTMLElement>('.pane')!;
+    expect(getComputedStyle(pane).isolation).toBe('isolate');
+    expect(getComputedStyle(pane, '::before').zIndex).toBe('-1');
+  });
 });

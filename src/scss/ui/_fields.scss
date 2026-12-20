@@ -4,7 +4,7 @@
 .te-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--ink-muted);
   font-size: .78rem;
 }
@@ -14,7 +14,7 @@
 .te-textarea {
   box-sizing: border-box;
   min-height: 40px;
-  padding: 0 10px;
+  padding: 0 .625rem;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-md);
   background: tint(ground, 25%);
@@ -37,12 +37,12 @@
 }
 
 .te-select {
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 
 .te-textarea {
   min-height: 96px;
-  padding: 10px 12px;
+  padding: .625rem var(--space-3);
   resize: vertical;
 }
 
@@ -94,9 +94,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: .375rem;
   min-height: 40px;
-  padding: 4px 6px;
+  padding: var(--space-1) .375rem;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-md);
   background: tint(ground, 25%);
@@ -109,7 +109,7 @@
     flex: 1;
     min-width: 80px;
     min-height: 28px;
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     border: 0;
     background: none;
     color: var(--ink);
@@ -121,9 +121,9 @@
 .te-token__tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 28px;
-  padding: 0 4px 0 10px;
+  padding: 0 var(--space-1) 0 .625rem;
   border-radius: var(--radius-pill);
   background: tint(teal, 12%);
   color: var(--ink);
@@ -160,9 +160,9 @@
   left: -1px;
   z-index: 5;
   margin: 0;
-  padding: 4px;
+  padding: var(--space-1);
   list-style: none;
-  border: 1px solid tint(ornament, 45%);
+  border: 1px solid tint(accent, 45%);
   border-radius: var(--radius-md);
   background: var(--surface-rail);
   box-shadow: 0 12px 30px tint(ground, 50%);
@@ -170,9 +170,9 @@
   li {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-height: 36px;
-    padding: 0 10px;
+    padding: 0 .625rem;
     border-radius: var(--radius-sm);
     color: var(--ink);
     font-size: .95rem;

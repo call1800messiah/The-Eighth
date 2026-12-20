@@ -14,8 +14,11 @@
 // --ornament and --ornament-deep once a second ornament set exists.
 //
 // Content should start 44–46 px below the pane's top edge to clear the crest.
+// The ornament reaches outside the pane (24 px above, 12 px to the sides,
+// 17 px below): the pane and its ancestors must not clip it (overflow).
 @mixin glass-pane($ornament: true) {
   position: relative;
+  isolation: isolate; // keeps the ornament's z-index: -1 inside the pane
   background: var(--glass);
   border-left: 1px solid var(--glass-edge);
   border-right: 1px solid var(--glass-edge);
@@ -26,6 +29,7 @@
       content: '';
       position: absolute;
       inset: -24px -12px -17px;
+      z-index: -1; // behind the pane's content, above its glass fill
       pointer-events: none;
       background-repeat: no-repeat;
       background-image:

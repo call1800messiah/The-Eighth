@@ -62,3 +62,11 @@ test('a reference to an unknown token is refused', () => {
   data.color.tokens.find((t: any) => t.name === 'type-note').value = '{nope}';
   assert.throws(() => generateTokens(data), /nope/);
 });
+
+test('a shared token that refers to a theme token is refused', () => {
+  // :root resolves var(--accent) once, to the base theme's value; body.<tenant>
+  // overrides would never reach it.
+  const data = json();
+  data.color.tokens.find((t: any) => t.name === 'type-note').value = '{accent}';
+  assert.throws(() => generateTokens(data), /type-note.*accent/);
+});

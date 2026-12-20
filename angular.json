@@ -36,8 +36,11 @@
             ],
             "styles": [
               "node_modules/@fontsource/inter/400.css",
+              "node_modules/@fontsource/inter/400-italic.css",
+              "node_modules/@fontsource/inter/500.css",
               "node_modules/@fontsource/inter/600.css",
               "node_modules/@fontsource/inter/700.css",
+              "node_modules/@fontsource/inter/700-italic.css",
               "node_modules/@fontsource/spectral/600.css",
               "src/scss/styles.scss",
               "src/scss/tde5.scss",
@@ -120,8 +123,11 @@
             ],
             "styles": [
               "node_modules/@fontsource/inter/400.css",
+              "node_modules/@fontsource/inter/400-italic.css",
+              "node_modules/@fontsource/inter/500.css",
               "node_modules/@fontsource/inter/600.css",
               "node_modules/@fontsource/inter/700.css",
+              "node_modules/@fontsource/inter/700-italic.css",
               "node_modules/@fontsource/spectral/600.css",
               "src/scss/styles.scss",
               "src/scss/tde5.scss",

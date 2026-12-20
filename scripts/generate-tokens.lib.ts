@@ -71,9 +71,17 @@ export function generateTokens(json: TokensJson): GeneratedTokens {
   const baseTheme = themeIds[0];
   const known = new Set([...json.color.tokens, ...json.spacing.tokens, ...json.radius.tokens, ...json.size.tokens].map(token => token.name));
 
+  const themed = new Set(json.color.tokens.filter(isThemeToken).map(token => token.name));
   for (const token of json.color.tokens) {
     if (isThemeToken(token)) {
       continue;
+    }
+    // A shared token resolves its var() once, on :root, to the base theme's
+    // value; a body.<tenant> override would never reach it.
+    for (const [, ref] of JSON.stringify(token.value).matchAll(/\{([a-z0-9-]+)\}/g)) {
+      if (themed.has(ref)) {
+        throw new Error(`Shared token ${token.name} refers to theme token ${ref}`);
+      }
     }
     const values = new Set(themeIds.map(id => valueFor(token, id, known)));
     if (values.size > 1) {

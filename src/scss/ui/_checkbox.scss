@@ -28,7 +28,7 @@
   }
 
   &:hover:not(:disabled) {
-    border-color: var(--ornament);
+    border-color: var(--accent);
     box-shadow: 0 0 0 4px tint(accent, 8%);
   }
 
@@ -60,7 +60,7 @@
 .te-check {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: .625rem;
   min-height: 36px;
   cursor: pointer;
 

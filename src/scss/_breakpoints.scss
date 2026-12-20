@@ -19,3 +19,11 @@ $bp-desktop: 68.75em;
 @mixin desktop {
   @media (min-width: $bp-desktop) { @content; }
 }
+
+// Old frame only: the docked edit popover (app.component, popover) keeps the
+// old 1450 px edge until the redesigned shell replaces it. Below it the
+// popover covers the page; docking it next to the open sidebar from 1100 px
+// left the page about 360–540 px wide. Not for new code.
+@mixin legacy-wide {
+  @media (min-width: 90.625em) { @content; }
+}
