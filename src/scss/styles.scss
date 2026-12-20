@@ -208,27 +208,6 @@ h2 {
   @include unstyled-list;
 }
 
-.page-header {
-  --page-header-background: var(--color-dark);
-  --page-header-box-shadow: 0 3px 3px rgba(255, 255, 255, 0.1);
-  --page-header-color: inherit;
-  background: var(--page-header-background);
-  box-shadow: var(--page-header-box-shadow);
-  color: var(--page-header-color);
-  height: var(--header-height);
-  padding: 0 60px;
-  width: 100%;
-  z-index: 90;
-
-  h1 {
-    height: 100%;
-    line-height: var(--header-height);
-    overflow: hidden;
-    text-align: center;
-    text-overflow: ellipsis;
-    width: 100%;
-  }
-}
 
 .box {
   --box-background: rgba(var(--color-primary-rgb), 0.15);

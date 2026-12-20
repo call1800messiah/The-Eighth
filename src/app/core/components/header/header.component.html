@@ -1,9 +1,0 @@
-<header class="page-header">
-  @if (showBackButton$ | async) {
-    <button id="back-btn" type="button" class="btn-icon borderless" (click)="navigateBack()">
-      <fa-icon [icon]="faArrowLeft" [fixedWidth]="true"></fa-icon>
-    </button>
-  }
-
-  <h1>{{pageLabel$ | async}}</h1>
-</header>

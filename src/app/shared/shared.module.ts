@@ -30,7 +30,6 @@ import { ProgressBarComponent } from './components/progress-bar/progress-bar.com
 import { BoxGridComponent } from './components/box-grid/box-grid.component';
 import { TopBarFilterComponent } from './components/top-bar-filter/top-bar-filter.component';
 import { ContainerComponent } from './components/container/container.component';
-import { PopoverComponent } from './components/popover/popover.component';
 import { IconComponent } from './icon/icon.component';
 import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 import { EditAccessComponent } from './components/edit-access/edit-access.component';
@@ -84,7 +83,6 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     StatBlockComponent,
     StatFieldsComponent,
     PlainTextPipe,
-    PopoverComponent,
     ProgressBarComponent,
     RichTextEditorComponent,
     SelectOnFocusDirective,
@@ -145,7 +143,6 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     StatFieldsComponent,
     NgOptimizedImage,
     PlainTextPipe,
-    PopoverComponent,
     ProgressBarComponent,
     ReactiveFormsModule,
     RichTextEditorComponent,
