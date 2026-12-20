@@ -26,7 +26,7 @@
   --combatant-states-border-width: 0 1px 1px 1px;
   --combatant-states-border-radius: 0;
   --combatant-states-color: inherit;
-  --combatant-states-padding: 1rem;
+  --combatant-states-padding: 10px;
 }
 
 .combatant {
@@ -122,7 +122,7 @@ app-avatar,
 .name-actions {
   align-items: center;
   display: flex;
-  gap: 0.5rem;
+  gap: 5px;
   margin-left: auto;
 }
 
@@ -250,7 +250,7 @@ app-avatar,
     --combatant-states-background-color: var(--color-primary);
     --combatant-states-border-radius: 0 0 calc(var(--combatant-circle-size) / 2) calc(var(--combatant-circle-size) / 2);
     --combatant-states-color: var(--color-dark);
-    --combatant-states-padding: 1rem 2rem;
+    --combatant-states-padding: 10px 20px;
 
     &.combatant {
       display: block;
@@ -284,8 +284,8 @@ app-avatar,
 
     .name {
       justify-content: center;
-      padding-left: 2rem;
-      padding-right: 2rem;
+      padding-left: 20px;
+      padding-right: 20px;
     }
 
     .initiative {

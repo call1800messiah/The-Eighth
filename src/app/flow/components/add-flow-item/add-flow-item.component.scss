@@ -20,11 +20,11 @@
 .entity-item {
   display: flex;
   min-height: 0;
-  padding-right: 1rem;
+  padding-right: 10px;
 
   app-avatar {
     pointer-events: none;
-    width: 4rem;
+    width: 40px;
   }
 
   label.entity-name {

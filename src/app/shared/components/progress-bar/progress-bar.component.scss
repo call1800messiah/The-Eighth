@@ -1,23 +1,23 @@
 .progress-bar {
-  border-left: 0.2rem solid var(--color-primary);
-  border-right: 0.2rem solid var(--color-primary);
-  height: 2rem;
+  border-left: 2px solid var(--color-primary);
+  border-right: 2px solid var(--color-primary);
+  height: 20px;
   position: relative;
   width: 100%;
 }
 
 .bar {
   background-color: var(--color-primary);
-  height: 0.4rem;
+  height: 4px;
   left: 0;
   position: absolute;
-  top: 0.8rem;
+  top: 8px;
 }
 
 .marker {
   background-color: var(--color-primary);
-  height: 1.2rem;
+  height: 12px;
   position: absolute;
-  top: 0.4rem;
-  width: 0.1rem;
+  top: 4px;
+  width: 1px;
 }

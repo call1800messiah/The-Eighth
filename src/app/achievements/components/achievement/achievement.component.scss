@@ -2,7 +2,7 @@
 
 :host {
   --achievement-image-size: 130px;
-  --avatar-size: 2.8rem;
+  --avatar-size: 28px;
 }
 
 .box {
@@ -16,7 +16,7 @@
 
 .image {
   flex: 0 0 auto;
-  font-size: 4rem;
+  font-size: 40px;
   height: var(--achievement-image-size);
   line-height: var(--achievement-image-size);
   margin-right: var(--item-padding);

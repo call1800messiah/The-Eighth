@@ -15,7 +15,7 @@
 .rule-card {
   background-color: var(--body-background);
   max-height: calc(100dvh - var(--item-padding));
-  max-width: 60rem;
+  max-width: 600px;
   overflow-y: auto;
   width: 100%;
 }
@@ -27,7 +27,7 @@
 
 .top-right {
   display: flex;
-  gap: 0.5rem;
+  gap: 5px;
 }
 
 .attribute {
@@ -48,8 +48,8 @@
 
 .meta {
   display: grid;
-  gap: 0.3rem;
-  grid-template-columns: minmax(16rem, 1fr) 4fr;
+  gap: 3px;
+  grid-template-columns: minmax(160px, 1fr) 4fr;
   margin: 0;
 
   dd {

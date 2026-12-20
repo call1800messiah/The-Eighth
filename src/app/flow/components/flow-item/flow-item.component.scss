@@ -18,7 +18,7 @@
   min-height: var(--mobile-interactive-height);
 
   app-avatar {
-    width: 4rem;
+    width: 40px;
   }
 }
 
@@ -41,9 +41,9 @@
   align-items: center;
   color: var(--text-secondary);
   display: flex;
-  font-size: 2rem;
+  font-size: 20px;
   justify-content: center;
-  width: 3rem;
+  width: 30px;
 
   app-avatar {
     pointer-events: none;
