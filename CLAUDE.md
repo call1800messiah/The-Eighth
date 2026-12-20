@@ -8,6 +8,8 @@ TheEighth is an Angular 22 application for managing tabletop RPG campaigns. It u
 
 `the-eighth` is the active campaign. Prioritize its needs when making feature decisions and keep `tde5` compatible. Use the single-campaign model for current work. When a feature relies on that model, record the assumption and what will need to change for multi-campaign support in the feature's design notes.
 
+**UI redesign in progress** (GitHub milestone "UI redesign", issues #106–#124): all redesign work goes to the branch `redesign`, PRs into `redesign`, never into `development`, and it is released once. `development` is frozen meanwhile: bug fixes only, each merged into `redesign` right away. Migrations on `redesign` add only, nothing is dropped or renamed. Before every redesign PR run `npx tsc --noEmit -p tsconfig.app.json`, `ng test --watch=false --browsers=ChromeHeadless` and `ng build`.
+
 The app was migrated from Firebase/Firestore. Some Firebase-era naming survives in the code — `DataService` still takes a `collection` argument that is really a table name, and the `*DB` model interfaces still carry `access`/`owner` fields that `DataService.store()` strips before writing. Treat these as historical, not as a second backend.
 
 ## Common Commands
@@ -277,7 +279,7 @@ Junction tables replace Firestore's `Record<id, value>` maps (`person_skills`, `
 
 ### Component Patterns
 - **Dashboard Pattern**: most features use the shared `DashboardComponent` as a layout wrapper
-- **Popover-based editing**: edit forms loaded dynamically via PopoverService with props passed via resolver
+- **Popover-based editing** (old pages): edit forms loaded dynamically via PopoverService with props passed via resolver. Redesigned pages edit in place instead (a pencil per section turns it into fields); the right panel is for lookups and tools, not editing
 - **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, Popover, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks, TagPicker, UploadImages, ImageStrip
 
 ### Dependency Injection
@@ -310,10 +312,23 @@ All services use `providedIn: 'root'`.
 - The `liturgy` rule type maps to the `person_liturgies` table, but the `Person` field is `liturgys`
 
 ### Styling
+The UI is being redesigned (see the top of this file). **Read `.claude/skills/UX-DESIGN-GUIDE.md` before any UI work**; it summarises the design and points to the full reference in `docs/design/`:
+
+- `docs/design/README.md`: the design system (principles, colour, type, campaign themes, panes and ornament, the pattern of every screen)
+- `docs/design/components/<Name>/`: one README and `preview.html` per component; `components/bundle.css` is reference CSS, never imported
+- `docs/design/tokens.json` / `tokens.css`: the tokens per theme (the design calls the `the-eighth` theme `das-achte`); `assets/Ornaments/`: `corner.svg`, `crest.svg`
+- The boards (one per screen) are the canvas "the-eighth — UI directions" on claude.ai. Their PNG exports (~400 MB) are gitignored; a local copy may sit in `docs/design/boards/`, named after the board titles
+
+The redesign in short: laptop and tablet first plus a phone layout (breakpoints in em: phone below 700 px, tablet 700–1100 px, desktop above); every colour, space and size from a token; type and spacing in rem on a user-set root size (16 or 18 px); a theme per campaign changes only background, accent, glass edge and ornaments; glass panes with ornament, nothing ornamented inside them; buttons and fields as the `te-*` classes (`te-btn`, `te-icon`, `te-value`, `te-chip`, `te-input`, `te-check`, …); edit in place; no emoji.
+
+**No Tailwind, Bootstrap or any other CSS framework or utility-class library**, not even for a prototype: styling is our own SCSS with semantic classes on the tokens. Ask before reaching for one.
+
+Until a page is converted it keeps the old styles below. Don't mix old and new classes on one page.
+
 - Component styles use SCSS
 - Global: `src/scss/styles.scss`; tenant-specific: `src/scss/{tenant}.scss`
 - Tenant body class scopes CSS: `.{tenant} .your-selector`
-- **Every button and input uses the common styles**, never a bare or custom-styled element: buttons get `.btn` (text), `.btn-icon` (icon, `small`/`borderless` variants), `.btn-text` (inline text link) or `.btn-image` (a picture, e.g. a thumbnail) from `styles.scss`, with `.active` for a pressed or selected one and `.disabled` for a `<label class="btn">` around a file input; inputs, selects and textareas sit in a `.form-group` with the `<label for>` after the input (`forms.scss`). Component SCSS only arranges them (flex, gap, width), it does not restyle them
+- **Old pages: every button and input uses the common styles**, never a bare or custom-styled element: buttons get `.btn` (text), `.btn-icon` (icon, `small`/`borderless` variants), `.btn-text` (inline text link) or `.btn-image` (a picture, e.g. a thumbnail) from `styles.scss`, with `.active` for a pressed or selected one and `.disabled` for a `<label class="btn">` around a file input; inputs, selects and textareas sit in a `.form-group` with the `<label for>` after the input (`forms.scss`). Component SCSS only arranges them (flex, gap, width), it does not restyle them
 
 ## Testing
 - MCP server: `cd mcp && npm test` (OAuth flow), `bash mcp/test/integration.sh` (tools against Postgres + PostgREST)

@@ -1,0 +1,253 @@
+{
+  "manifestVersion": 3,
+  "name": "the-eighth",
+  "namespace": "TheEighth",
+  "files": [
+    "assets/Ornaments/README.md",
+    "components/AccessIndicator/README.md",
+    "components/AccessPopover/README.md",
+    "components/AchievementCard/README.md",
+    "components/Avatar/README.md",
+    "components/Button/README.md",
+    "components/CharacterCard/README.md",
+    "components/CombatantCard/README.md",
+    "components/EnemyCard/README.md",
+    "components/EnergyBar/README.md",
+    "components/FormField/README.md",
+    "components/ImageGrid/README.md",
+    "components/ImagePicker/README.md",
+    "components/ImageWidget/README.md",
+    "components/InfoWidget/README.md",
+    "components/InitiativeOrder/README.md",
+    "components/InventoryBlock/README.md",
+    "components/Lightbox/README.md",
+    "components/MemberTable/README.md",
+    "components/MobileShell/README.md",
+    "components/NoteCard/README.md",
+    "components/PageHeader/README.md",
+    "components/PinCard/README.md",
+    "components/ProjectCard/README.md",
+    "components/RuleBrowser/README.md",
+    "components/RuleRow/README.md",
+    "components/SessionRow/README.md",
+    "components/SettingsRow/README.md",
+    "components/SpotifyChip/README.md",
+    "components/Timeline/README.md",
+    "components/Toast/README.md",
+    "components/TokenField/README.md",
+    "components/ToolStrip/README.md",
+    "components/TreeList/README.md",
+    "components/TurnBar/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "AccessIndicator",
+      "group": "Status",
+      "summary": "Shows who can see one item (an info entry, a note) and opens the access dialog when tapped; no text label."
+    },
+    {
+      "name": "AccessPopover",
+      "group": "Images",
+      "summary": "Access for several items at once: opened by Zugriff regeln in the gallery's selection bar, anchored under the button."
+    },
+    {
+      "name": "AchievementCard",
+      "group": "Tools",
+      "summary": "One achievement: medal (or its icon from the gallery), name, full description, date and the avatars of everyone involved, overlapping."
+    },
+    {
+      "name": "Avatar",
+      "group": "Basics",
+      "summary": "A round portrait for places where the name is not needed or sits beside it: the characters column of MemberTable, achievement participants, pins."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "One set of button kinds for the whole app; pick by what the action weighs, not by where it sits."
+    },
+    {
+      "name": "CharacterCard",
+      "group": "Dashboard",
+      "summary": "A character on the Übersicht: portrait, name, profession and title, the energies as thick bars (te-tbar) with − / +."
+    },
+    {
+      "name": "CombatantCard",
+      "group": "Combat",
+      "summary": "One card per combatant in the combat view: portrait, initiative, energies as thick bars, conditions with their modifiers, and for enemies the quick attack butt…"
+    },
+    {
+      "name": "EnemyCard",
+      "group": "Combat",
+      "summary": "One enemy type in the Gegner list: image, name, access and its variants."
+    },
+    {
+      "name": "EnergyBar",
+      "group": "Character",
+      "summary": "An attribute with the bar display style: name, current / max, steppers and a thin track."
+    },
+    {
+      "name": "FormField",
+      "group": "Forms",
+      "summary": "Labels sit above their control in ink-muted; controls are 40 px high with a line-control border on a dark well."
+    },
+    {
+      "name": "ImageGrid",
+      "group": "Images",
+      "summary": "The gallery and every list of images (the Bilder tab of a person): a justified grid, as on dev."
+    },
+    {
+      "name": "ImagePicker",
+      "group": "Images",
+      "summary": "One picker in the right panel for choosing an image: a portrait (pencil on the portrait), a place's Titelbild, the combat map."
+    },
+    {
+      "name": "ImageWidget",
+      "group": "Images",
+      "summary": "Images attached to a place, quest or note."
+    },
+    {
+      "name": "InfoWidget",
+      "group": "Content",
+      "summary": "One widget per info category (Erscheinungsbild, Charakter, Hintergrund, Notizen) holding that category's entries, each separated by a thin line."
+    },
+    {
+      "name": "InitiativeOrder",
+      "group": "Combat",
+      "summary": "The order of the fight in two forms that share the same data: a list row beside the GM's map and a portrait tile in a strip over the players' map."
+    },
+    {
+      "name": "InventoryBlock",
+      "group": "Tools",
+      "summary": "Inventar is one block per carrier, in three columns: characters with their portrait, places (Lagerraum, Kajüte) with a box icon."
+    },
+    {
+      "name": "Lightbox",
+      "group": "Images",
+      "summary": "An image opened large, over the page it was clicked on (gallery, a person's Bilder tab, a place's Bilder widget). ← → step through that page's images; Esc clos…"
+    },
+    {
+      "name": "MemberTable",
+      "group": "Settings",
+      "summary": "The GM's list of everyone in the campaign, at the bottom of Einstellungen."
+    },
+    {
+      "name": "MobileShell",
+      "group": "Navigation",
+      "summary": "How the app runs on phones (below 700 px) and tablets (700 to 1100 px)."
+    },
+    {
+      "name": "NoteCard",
+      "group": "Tools",
+      "summary": "One note, always in full, edited in place."
+    },
+    {
+      "name": "PageHeader",
+      "group": "Pages",
+      "summary": "The top of a place (and, without the image, a quest): the entity's image with its path and name, then one line of facts."
+    },
+    {
+      "name": "PinCard",
+      "group": "Dashboard",
+      "summary": "A person someone pinned from their page, on that user's Übersicht under \"Angepinnt\"."
+    },
+    {
+      "name": "ProjectCard",
+      "group": "Tools",
+      "summary": "A long-running check (Langzeitprobe): total progress, milestones, the goal, and one row per required skill."
+    },
+    {
+      "name": "RuleBrowser",
+      "group": "Character",
+      "summary": "The Regeln page: every addable rule of the campaign's game system (Vorteile, Nachteile, Sonderfertigkeiten, Talente, Zauber, Liturgien)."
+    },
+    {
+      "name": "RuleRow",
+      "group": "Character",
+      "summary": "One row for every addable rule (advantage, disadvantage, feat, talent, spell, cantrip, liturgy); the same component on the person page and in the character pan…"
+    },
+    {
+      "name": "SessionRow",
+      "group": "Tools",
+      "summary": "A past session in the Sessions list: date, title, item counts in the type colours, access."
+    },
+    {
+      "name": "SettingsRow",
+      "group": "Settings",
+      "summary": "One setting per row inside a widget: label (13 rem), the value with an optional hint line, and the action on the right."
+    },
+    {
+      "name": "SpotifyChip",
+      "group": "Content",
+      "summary": "A Spotify link in any rich text becomes a chip."
+    },
+    {
+      "name": "Timeline",
+      "group": "Dashboard",
+      "summary": "The campaign's timeline on the Übersicht: in-game date in gold, then the entry's lines."
+    },
+    {
+      "name": "Toast",
+      "group": "Status",
+      "summary": "A short message about something that went wrong, at the bottom centre of the screen."
+    },
+    {
+      "name": "TokenField",
+      "group": "Forms",
+      "summary": "Free tags with suggestions, for values a group fills in as they go: a spell's Merkmale, image tags."
+    },
+    {
+      "name": "ToolStrip",
+      "group": "Navigation",
+      "summary": "The narrow pane at the right edge, identical on every page; each tool opens in the right panel and stays open while the person navigates."
+    },
+    {
+      "name": "TreeList",
+      "group": "Lists",
+      "summary": "The list for anything nested: places and quests."
+    },
+    {
+      "name": "TurnBar",
+      "group": "Combat",
+      "summary": "One line above the combatants: the round, the initiative of whoever is on turn, their name, and the GM's Zurück / Weiter."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Ornaments",
+      "order": [
+        "corner.svg",
+        "crest.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Ornaments/corner.svg",
+          "id": "cce88eee5362403eba957afb3d7a170e"
+        },
+        {
+          "path": "assets/Ornaments/crest.svg",
+          "id": "a4ff145baa97d4a03e4b3628c6e00c52"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Ornaments/corner.svg": {
+        "store": "blob",
+        "id": "cce88eee5362403eba957afb3d7a170e",
+        "bytes": 988,
+        "type": "image/svg+xml"
+      },
+      "assets/Ornaments/crest.svg": {
+        "store": "blob",
+        "id": "a4ff145baa97d4a03e4b3628c6e00c52",
+        "bytes": 1439,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 2427
+  }
+}

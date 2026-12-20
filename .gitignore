@@ -55,3 +55,6 @@ Thumbs.db
 firebase-service-account.json
 /data
 *.tar
+
+# Board exports of the UI redesign (~400 MB): kept locally, not in git
+/docs/design/boards/

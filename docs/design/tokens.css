@@ -1,0 +1,135 @@
+/* the-eighth — generated from tokens.json */
+:root, [data-theme="das-achte"] {
+  --ground: #020408; /* Theme: page background, bottom of the gradient (Das Achte: near-black with blue; tde5: near-black with green). */
+  --bg-scrim: rgba(2, 4, 8, 0.55); /* Theme: dark veil laid over a background image so glass panes keep their text contrast. Only used when the theme has a background image. */
+  --bg-top: #050912; /* Theme: top of the page background gradient, fading down into ground. */
+  --bg-light: rgba(50, 100, 145, 0.3); /* Theme: large, very soft light spots in the background (radial, 600–900 px, fading out by 72 %). Das Achte: deep-sea light; tde5: light through the canopy. */
+  --bg-light-soft: rgba(90, 140, 175, 0.15); /* Theme: a third, fainter light spot near the top of the page. */
+  --glass: rgba(255, 255, 255, 0.02); /* Fill of the big panes (rail, main view, lookup panel). No backdrop blur needed. */
+  --glass-item: rgba(255, 255, 255, 0.035); /* Fill of flow items and blocks inside a pane. */
+  --glass-edge: rgba(255, 255, 255, 0.14); /* Theme: thin left and right edge of each pane, and item outlines at half strength. */
+  --ornament-light: #f2dc95; /* Theme: highlight end of the ornament gradient. Unused in themes without ornaments. */
+  --ornament: #c9a24a; /* Theme: body of the ornament gradient (floral corners, crests, avatar rings). Decoration only, never text or state. */
+  --ornament-deep: #9a7a30; /* Theme: shadow end of the ornament gradient. */
+  --ornament-hair: rgba(201, 162, 74, 0.55); /* Theme: fine hairline along the top and bottom edge of each pane. Set to fully transparent in a theme without ornaments. */
+  --surface-rail: #11181b; /* Nav rail and lookup panel background. Opaque fallback where panes cannot be glass (popovers, tablets with reduced effects). */
+  --surface: #141b1f; /* Flow items, cards, tiles. Default container. Opaque fallback where panes cannot be glass (popovers, tablets with reduced effects). */
+  --surface-raised: #182024; /* Inputs, mini cards inside the rail and panel. Opaque fallback where panes cannot be glass (popovers, tablets with reduced effects). */
+  --surface-hover: #1d262b; /* Hover state for nav links, list rows and chips. */
+  --surface-active: #1f2a2f; /* Selected nav item, pressed tab, active result row. */
+  --line: #263035; /* Decorative dividers and card outlines only. Not for controls: 1.4:1 on surface. */
+  --line-control: #64727a; /* Borders of inputs, secondary buttons and focus-adjacent outlines; 3.5:1 on surface. */
+  --ink: #e9e4d4; /* Primary text and headings; 13.7:1 on surface. */
+  --ink-soft: #c9cfcc; /* Body text inside items and secondary copy; 11:1 on surface. */
+  --ink-muted: #93a0a2; /* Labels, metadata, timestamps; 6.5:1 on surface, still fine at 13 px. */
+  --accent: #e3cc5a; /* Theme: the one accent, as solid fills and markers only: primary buttons, active nav marker, links. Never for frames or ornament, never to mark a 'current' flow item. Das Achte brass 10.8:1, tde5 green 6.2:1 on surface. */
+  --accent-ink: #14191c; /* Theme: text and icons on accent fills. */
+  --accent-tint: #2a2a1c; /* Theme: faint background behind accent-marked areas, e.g. the active nav entry. */
+  --teal: #7fc4b8; /* Secondary accent: spotlight bars in range, last-roll result, the access indicator in its "everyone" state. */
+  --teal-deep: #2f6b63; /* Avatar placeholders and large teal fills behind ink text. */
+  --alert: #e0795a; /* Needs attention: a PC overdue for spotlight, live-session dot. Not an error colour by default. */
+  --alert-ink: #f0a184; /* Text in alert state on dark grounds; 8.4:1 on surface. */
+  --alert-tint: #2a1f1b; /* Background of alert chips such as the Live chip. Also the background of the access indicator in its "creator only" state. */
+  --type-note: #8e9aa0; /* Edge and badge accent for Notiz items in the flow. */
+  --type-person: var(--teal); /* Edge and badge accent for Person items. */
+  --type-quest: #b39ddb; /* Edge and badge accent for Abenteuer items. Violet, so it never competes with brass. */
+  --type-place: #6f9fc4; /* Edge and badge accent for Ort items. */
+  --energy-lep: #70ad8c; /* Lebensenergie (LeP) bar. Energy bars keep their type colour whatever their fill. */
+  --energy-aup: #ad9071; /* Ausdauer (AuP) bar. */
+  --energy-asp: #718aad; /* Astralenergie (AsP) bar. */
+  --energy-kap: #8e71ad; /* Karmaenergie (KaP) bar. */
+  --energy-erp: #ad7171; /* Erschöpfung (ErP) bar. */
+  --energy-over: #e0795a; /* Overlay from the right when a value is above its maximum (75 % opacity). */
+  --energy-under: #8e9aa0; /* Overlay from the left when a value is below zero (75 % opacity). */
+}
+[data-theme="tde5"] {
+  --ground: #050805;
+  --bg-scrim: rgba(5, 8, 5, 0.6);
+  --bg-top: #0b120c;
+  --bg-light: rgba(120, 160, 90, 0.22);
+  --bg-light-soft: rgba(200, 210, 150, 0.12);
+  --glass-edge: rgba(220, 255, 220, 0.14);
+  --ornament-hair: rgba(0, 0, 0, 0);
+  --accent: #72a67f;
+  --accent-ink: #0e1410;
+  --accent-tint: #1a2a1e;
+  --type-person: var(--teal);
+}
+:root {
+  --space-1: 0.25rem; /* Icon to text, badge padding. */
+  --space-2: 0.5rem; /* Between chips, list rows, inline controls. */
+  --space-3: 0.75rem; /* Between elements inside a flow item. */
+  --space-4: 1rem; /* Padding of flow items and cards. */
+  --space-5: 1.5rem; /* Between flow items and panel sections. */
+  --space-6: 2rem; /* Page padding of the main view. */
+  --space-7: 3rem; /* Between major page sections. */
+  --radius-sm: 6px; /* Nav links, small buttons, inline chips with text. */
+  --radius-md: 8px; /* Buttons, inputs, list rows. */
+  --radius-lg: 10px; /* Flow items, cards, panel blocks. */
+  --radius-pill: 999px; /* Type badges, filter chips, the Live chip. */
+  --base-default: 18px; /* Default root font size (1 rem). Users can switch to 16px in their settings. */
+  --touch-min: 44px; /* Minimum height and width of anything clickable. */
+  --rail-width: 240px; /* Nav rail. */
+  --panel-width: 380px; /* Lookup panel. */
+  --toolstrip-width: 60px; /* Tool strip on the right edge. */
+  --measure: 34em; /* Max line length for prose inside flow items and notes. */
+  --edge-width: 4px; /* Coloured type edge on the left of flow items. */
+  --font-display: "Spectral", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --text-title: 600 2.074rem/1.15 var(--font-display);
+  --text-page: 600 1.728rem/1.2 var(--font-display);
+  --text-section: 600 1.44rem/1.25 var(--font-sans);
+  --text-entry: 600 1.2rem/1.25 var(--font-sans);
+  --text-body: 400 1rem/1.5 var(--font-sans);
+  --text-small: 400 0.875rem/1.45 var(--font-sans);
+  --text-label: 600 0.75rem/1.3 var(--font-sans);
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 2.074rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.page {
+  font-family: var(--font-display);
+  font-size: 1.728rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.section {
+  font-family: var(--font-sans);
+  font-size: 1.44rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.entry {
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+}
