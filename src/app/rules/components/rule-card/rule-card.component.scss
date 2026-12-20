@@ -65,7 +65,7 @@
   white-space: pre-line;
 }
 
-@media(min-width: $break-sm) {
+@include tablet-up {
   .rule-card-wrapper {
     left: clamp(370px, 25%, 550px);
   }

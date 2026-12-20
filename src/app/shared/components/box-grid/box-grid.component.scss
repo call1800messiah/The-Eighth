@@ -13,7 +13,7 @@
 
 
 
-@media (min-width: $break-sm) {
+@include tablet-up {
   .box-grid {
     grid-gap: 30px;
   }

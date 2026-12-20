@@ -148,7 +148,7 @@ form button {
 
 
 
-@media(min-width: $break-sm) {
+@include tablet-up {
   .form-group {
     &.multiple-inputs {
       .fixed-width {

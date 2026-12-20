@@ -180,7 +180,7 @@ app-avatar,
   }
 }
 
-@media (min-width: $break-sm) {
+@include tablet-up {
   :host {
     --combatant-content-padding: 0;
     --combatant-name-margin: 0;

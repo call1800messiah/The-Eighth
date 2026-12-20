@@ -1,0 +1,21 @@
+// Breakpoints in em: tied to the browser's default size, not the user's
+// text size, so changing the text size never switches the layout.
+// Phone below 700 px, tablet 700–1100 px, desktop above.
+$bp-tablet: 43.75em;
+$bp-desktop: 68.75em;
+
+@mixin phone {
+  @media (max-width: #{$bp-tablet - 0.01em}) { @content; }
+}
+
+@mixin tablet {
+  @media (min-width: $bp-tablet) and (max-width: #{$bp-desktop - 0.01em}) { @content; }
+}
+
+@mixin tablet-up {
+  @media (min-width: $bp-tablet) { @content; }
+}
+
+@mixin desktop {
+  @media (min-width: $bp-desktop) { @content; }
+}

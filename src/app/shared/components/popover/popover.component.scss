@@ -40,7 +40,7 @@
 
 
 
-@media(min-width: $break-xl) {
+@include desktop {
   .popover-wrapper {
     border-left: var(--border-line-width) solid var(--color-primary);
     left: auto;

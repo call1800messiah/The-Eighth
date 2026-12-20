@@ -51,7 +51,7 @@ main {
 
 
 
-@media(min-width: $break-sm) {
+@include tablet-up {
   .page {
     flex-direction: row;
     justify-content: stretch;
@@ -78,7 +78,7 @@ main {
   }
 }
 
-@media(min-width: $break-xl) {
+@include desktop {
   .app {
     padding-right: 0;
     transition: padding-right var(--animation-time);

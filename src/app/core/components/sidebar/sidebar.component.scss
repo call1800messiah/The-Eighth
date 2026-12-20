@@ -26,7 +26,7 @@ dd {
 
 
 
-@media(min-width: $break-sm) {
+@include tablet-up {
   aside {
     border-right: var(--border-line-width) solid var(--color-primary);
   }

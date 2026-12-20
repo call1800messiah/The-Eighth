@@ -144,7 +144,7 @@ body.tde5 {
     --combatant-states-border-radius: 15px;
     --combatant-states-border-width: 0;
 
-    @media (min-width: $break-sm) {
+    @include tablet-up {
       --combatant-initiative-border-radius: var(--box-border-radius);
       --combatant-initiative-right: 0;
       --combatant-initiative-top: 0;

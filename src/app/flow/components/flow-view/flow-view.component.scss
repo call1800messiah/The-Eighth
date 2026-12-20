@@ -50,7 +50,7 @@
 // Keeps the story beat tracker in reach while scrolling a long flow. The filter
 // bar is sticky on its own from this breakpoint, so this takes over from it as
 // the element that sticks.
-@media (min-width: $break-sm) {
+@include tablet-up {
   .flow-head {
     background: var(--body-background);
     position: sticky;

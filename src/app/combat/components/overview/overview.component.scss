@@ -16,7 +16,7 @@
 
 
 
-@media (min-width: $break-sm) {
+@include tablet-up {
   .top-bar {
     button {
       margin-left: var(--item-padding);
