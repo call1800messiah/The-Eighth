@@ -23,7 +23,7 @@ Where this guide and the design README disagree, the issue of the step you are w
 | Tablet | 700–1100 px | top bar with tool buttons; the right panel overlays the main view as a side sheet (430 px) |
 | Phone | below 700 px | top bar, tab bar (Übersicht, Kampf, Personen, Held, Mehr), bottom sheets |
 
-- Breakpoints are written in **em** (`43.75em`, `68.75em`), tied to the browser default, so the user's text size does not switch layouts. Use the breakpoint mixins/variables from `src/scss/` once they exist; never a bare pixel media query.
+- Breakpoints are written in **em** (`43.75em`, `68.75em`), tied to the browser default, so the user's text size does not switch layouts. Use the mixins from `src/scss/_breakpoints.scss` (through `variables.scss`): `@include phone`, `tablet`, `tablet-up`, `desktop`; never a bare pixel media query.
 - On smaller screens side columns move under the main column and two-column blocks become one. Every target is at least 40 px on phones (44 px `touch-min` for full buttons).
 - Don't hardcode widths or heights of content; use grid/flex and the size tokens (`rail-width`, `panel-width`, `toolstrip-width`, `measure`).
 
@@ -33,15 +33,16 @@ Where this guide and the design README disagree, the issue of the step you are w
 
 ## Tokens, not values
 
+- **Tokens** are generated into `src/scss/tokens/` by `npm run tokens` from `docs/design/tokens.json`; never edit them by hand. A partial-strength colour is `tint(accent, 16%)` (`src/scss/ui/_mix.scss`, a `color-mix()` on the token), never an rgba literal.
 - **Every colour, space, radius and size comes from a token** (`var(--accent)`, `var(--space-4)`, `var(--radius-md)`). No hex values, no `rgba()` literals, no variables from the old tenant files (`src/scss/the-eighth.scss`, `tde5.scss`) in new code.
-- **Type and spacing are rem.** The root size is the user's text size (16 or 18 px, default 18). Nothing may assume a fixed pixel size for text. Use the type styles `title`, `page`, `section`, `entry`, `body`, `small`, `label`; prose is capped at `measure`.
+- **Type and spacing are rem.** The root size is the user's text size (16 or 18 px, default 18). Nothing may assume a fixed pixel size for text. Use the type classes `te-title`, `te-page`, `te-section`, `te-entry`, `te-body`, `te-small`, `te-label` (or `font: var(--text-<style>)` in SCSS); prose is capped at `measure`.
 - **Themes** (one per campaign: `the-eighth` = Tiefsee, `tde5` = Wald) may change only background colours, background image, accent, glass edge and ornament set. Everything else is shared, so never put type, spacing, layout or status colours in a theme file. The tenant body class switches the theme.
 - **Status colours are fixed:** `accent` (gold) = the one primary action, the active entry, on turn; `teal` = you, your own characters, done, in range; `alert` = wounds, penalties, enemies, needs attention. One accent per screen region: if two things carry it, one is wrong. Ornament colours decorate and never carry meaning.
 - `line` is decorative only; anything a user operates uses `line-control`.
 
 ## Panes and glass
 
-- Content sits on glass panes over the void background. Panes (rail, main view, lookup panel) carry the ornament: four corners, a crest on top, a smaller crest below, a hairline between. **Nothing inside a pane is ornamented**: items, cards and controls are plain `glass-item` with a half-strength `glass-edge` and `radius-md`.
+- Content sits on glass panes over the void background. A pane is `@include glass-pane;` (`src/scss/base/_glass.scss`, available through `variables.scss`); it draws the theme's ornament itself, no extra markup. Panes (rail, main view, lookup panel) carry the ornament: four corners, a crest on top, a smaller crest below, a hairline between. **Nothing inside a pane is ornamented**: items, cards and controls are plain `glass-item` with a half-strength `glass-edge` and `radius-md`.
 - Content starts 44–46 px below a pane's top edge to clear the ornament. On phones and tablets only the crest under the top bar remains.
 - Popovers and devices without glass use the opaque surfaces (`surface-rail` → `surface-active`).
 
@@ -69,7 +70,7 @@ One set of button kinds; pick by what the action weighs, not where it sits. Full
 - Focus ring: 2 px `accent` outline, 2 px offset, on every kind.
 - Component SCSS arranges buttons (flex, gap, width); it never restyles them.
 
-**Transition:** the `te-*` classes arrive with redesign step 1 (#107). Pages not yet converted keep the old `.btn`, `.btn-icon`, `.btn-text`, `.btn-image` and `forms.scss`; don't mix old and new classes on one page, and convert a page whole.
+**Transition:** the `te-*` classes live in `src/scss/ui/`; `/dev/ui` (development builds only) shows every one of them. Pages not yet converted keep the old `.btn`, `.btn-icon`, `.btn-text`, `.btn-image` and `forms.scss`; don't mix old and new classes on one page, and convert a page whole.
 
 ## Forms
 
