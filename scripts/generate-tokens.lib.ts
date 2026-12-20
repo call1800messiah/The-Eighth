@@ -43,15 +43,18 @@ const HEADER = '// Generated from docs/design/tokens.json — do not edit, run n
 
 const isThemeToken = (token: Token) => /^Theme:/.test(token.usage ?? '');
 
-function valueFor(token: Token, themeId: string): string {
-  if (typeof token.value === 'string') {
-    return token.value;
-  }
-  const value = token.value[themeId];
+function valueFor(token: Token, themeId: string, known: Set<string>): string {
+  const value = typeof token.value === 'string' ? token.value : token.value[themeId];
   if (value === undefined) {
     throw new Error(`Token ${token.name} has no value for theme ${themeId}`);
   }
-  return value;
+  // tokens.json writes a reference to another token as {name}.
+  return value.replace(/\{([a-z0-9-]+)\}/g, (_, name: string) => {
+    if (!known.has(name)) {
+      throw new Error(`Token ${token.name} refers to unknown token ${name}`);
+    }
+    return `var(--${name})`;
+  });
 }
 
 function block(selector: string, lines: string[]): string {
@@ -66,21 +69,22 @@ export function generateTokens(json: TokensJson): GeneratedTokens {
     }
   }
   const baseTheme = themeIds[0];
+  const known = new Set([...json.color.tokens, ...json.spacing.tokens, ...json.radius.tokens, ...json.size.tokens].map(token => token.name));
 
   for (const token of json.color.tokens) {
     if (isThemeToken(token)) {
       continue;
     }
-    const values = new Set(themeIds.map(id => valueFor(token, id)));
+    const values = new Set(themeIds.map(id => valueFor(token, id, known)));
     if (values.size > 1) {
       throw new Error(`Token ${token.name} differs between themes but is not marked "Theme:"`);
     }
   }
 
   const sharedLines = [
-    ...json.color.tokens.map(token => `--${token.name}: ${valueFor(token, baseTheme)};`),
+    ...json.color.tokens.map(token => `--${token.name}: ${valueFor(token, baseTheme, known)};`),
     ...[...json.spacing.tokens, ...json.radius.tokens, ...json.size.tokens]
-      .map(token => `--${token.name}: ${valueFor(token, baseTheme)};`),
+      .map(token => `--${token.name}: ${valueFor(token, baseTheme, known)};`),
     ...Object.entries(json.type.families).map(([family, stack]) => `--font-${family}: ${stack};`),
     ...json.type.groups.flatMap(group => group.styles.map(style =>
       `--text-${style.name}: ${style.fontWeight} ${style.fontSize}/${style.lineHeight} var(--font-${group.family});`,
@@ -92,7 +96,7 @@ export function generateTokens(json: TokensJson): GeneratedTokens {
     const tenant = THEME_MAP[id];
     const lines = json.color.tokens
       .filter(isThemeToken)
-      .map(token => `--${token.name}: ${valueFor(token, id)};`);
+      .map(token => `--${token.name}: ${valueFor(token, id, known)};`);
     themes[tenant] = HEADER + block(`body.${tenant}`, lines);
   }
 

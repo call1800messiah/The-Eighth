@@ -45,4 +45,20 @@ describe('UiPreviewComponent', () => {
   it('shows a glass pane sample', () => {
     expect(element.querySelector('.pane')).not.toBeNull();
   });
+
+  // Global cursor rule (base/_interaction.scss): disabled wins over pointer/text.
+  it('shows not-allowed on a disabled checkbox', () => {
+    const box = element.querySelector<HTMLInputElement>('.te-check input:disabled')!;
+    expect(getComputedStyle(box).cursor).toBe('not-allowed');
+  });
+
+  it('shows not-allowed on a disabled text input', () => {
+    const input = element.querySelector<HTMLInputElement>('.te-input:disabled')!;
+    expect(getComputedStyle(input).cursor).toBe('not-allowed');
+  });
+
+  it('keeps the pointer on an enabled checkbox and the text cursor on an enabled input', () => {
+    expect(getComputedStyle(element.querySelector('.te-check input:not(:disabled)')!).cursor).toBe('pointer');
+    expect(getComputedStyle(element.querySelector('.te-input:not(:disabled)')!).cursor).toBe('text');
+  });
 });

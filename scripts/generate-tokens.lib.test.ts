@@ -50,3 +50,15 @@ test('THEME_MAP maps the design theme das-achte to the tenant the-eighth', () =>
   assert.equal(THEME_MAP['das-achte'], 'the-eighth');
   assert.equal(THEME_MAP['tde5'], 'tde5');
 });
+
+test('a {token} reference becomes a var() of that token', () => {
+  const { shared } = generateTokens(json());
+  assert.ok(shared.includes('--type-person: var(--teal);'));
+  assert.ok(!shared.includes('{'.repeat(1) + 'teal}'));
+});
+
+test('a reference to an unknown token is refused', () => {
+  const data = json();
+  data.color.tokens.find((t: any) => t.name === 'type-note').value = '{nope}';
+  assert.throws(() => generateTokens(data), /nope/);
+});

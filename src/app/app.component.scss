@@ -84,7 +84,7 @@ main {
     transition: padding-right var(--animation-time);
 
     &.popover-open {
-      padding-right: min(550px, max(25%, 330px));
+      padding-right: min(550px, max(25%, 370px)); // matches the popover's min-width
     }
   }
 }
