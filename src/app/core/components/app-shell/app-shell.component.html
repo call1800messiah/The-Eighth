@@ -10,6 +10,7 @@
     <div class="shell__drawer">
       <nav class="shell__rail" aria-label="Hauptnavigation">
         <p class="shell__campaign">{{ campaignName() }}</p>
+        <div class="shell__groups">
 
         @for (group of groups(); track group.label) {
           <section class="shell__group">
@@ -29,6 +30,8 @@
             </ul>
           </section>
         }
+
+        </div>
 
         <div class="shell__account">
           <span class="shell__user">{{ user()?.name }}</span>
@@ -57,6 +60,7 @@
   }
 
   <main class="shell__main">
+    <div class="shell__scroll">
     @if (!bare()) {
       @if (showLive()) {
         <a class="shell__live" [routerLink]="['/flow', live()!.flowId]">
@@ -73,11 +77,14 @@
         <h1 class="te-page">{{ pageLabel() }}</h1>
       </div>
     }
-    <router-outlet />
+      <router-outlet />
+    </div>
   </main>
 
+  @if (!bare()) {
+    <div class="shell__scrim" (click)="closeSheets()" aria-hidden="true"></div>
+  }
   @if (!bare() && panel.isOpen()) {
-    <div class="shell__scrim" (click)="panel.close()" aria-hidden="true"></div>
     <app-panel class="shell__panel" />
   }
 

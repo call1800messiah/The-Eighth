@@ -12,6 +12,11 @@ $bp-desktop: 68.75em;
   @media (min-width: $bp-tablet) and (max-width: #{$bp-desktop - 0.01em}) { @content; }
 }
 
+/// Tablet and phone: everything below the desktop edge.
+@mixin tablet-down {
+  @media (max-width: #{$bp-desktop - 0.01em}) { @content; }
+}
+
 @mixin tablet-up {
   @media (min-width: $bp-tablet) { @content; }
 }

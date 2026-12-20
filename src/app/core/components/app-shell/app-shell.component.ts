@@ -98,6 +98,12 @@ export class AppShellComponent {
     this.navOpen.update(open => !open);
   }
 
+  /** Tablet and phone: a tap outside a sheet closes it. */
+  closeSheets(): void {
+    this.navOpen.set(false);
+    this.panel.close();
+  }
+
   navigateBack(): void {
     this.navigation.navigateBack();
   }
