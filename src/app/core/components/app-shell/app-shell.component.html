@@ -1,0 +1,102 @@
+<div class="shell" [class.shell--bare]="bare()" [class.shell--nav-open]="navOpen()" [class.shell--panel-open]="panel.isOpen()">
+  @if (!bare()) {
+    <header class="shell__top">
+      <button type="button" class="te-icon" aria-label="Menü" [attr.aria-expanded]="navOpen()" (click)="toggleNav()">
+        <app-icon name="menu" />
+      </button>
+      <span class="shell__top-name">{{ campaignName() }}</span>
+    </header>
+
+    <div class="shell__drawer">
+      <nav class="shell__rail" aria-label="Hauptnavigation">
+        <p class="shell__campaign">{{ campaignName() }}</p>
+
+        @for (group of groups(); track group.label) {
+          <section class="shell__group">
+            <h2 class="te-label">{{ group.label }}</h2>
+            <ul>
+              @for (entry of group.entries; track entry.link) {
+                <li>
+                  <a class="shell__link" [routerLink]="entry.link" routerLinkActive="shell__link--active" ariaCurrentWhenActive="page">
+                    <app-icon [name]="entry.icon" />
+                    <span>{{ entry.label }}</span>
+                    @if (entry.link === '/flow' && live()) {
+                      <span class="shell__dot" aria-label="Läuft gerade"></span>
+                    }
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <div class="shell__account">
+          <span class="shell__user">{{ user()?.name }}</span>
+          @if (user()?.isGM) {
+            <a class="shell__link" routerLink="/settings" routerLinkActive="shell__link--active" ariaCurrentWhenActive="page">
+              <app-icon name="settings" />
+              <span>Einstellungen</span>
+            </a>
+          }
+          <a class="shell__link" routerLink="/auth/logout">
+            <app-icon name="log-out" />
+            <span>Abmelden</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="shell__tools" role="toolbar" aria-label="Werkzeuge">
+        @for (tool of tools; track tool.id) {
+          <button type="button" class="te-tool" [attr.aria-pressed]="panel.activeTool() === tool.id" (click)="openTool(tool.id)">
+            <app-icon [name]="tool.icon" />
+            <span>{{ tool.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <main class="shell__main">
+    @if (!bare()) {
+      @if (showLive()) {
+        <a class="shell__live" [routerLink]="['/flow', live()!.flowId]">
+          <span class="shell__dot" aria-hidden="true"></span>
+          Live · {{ live()!.title }} — zurück zum Ablauf
+        </a>
+      }
+      <div class="shell__title">
+        @if (showBack()) {
+          <button type="button" class="te-icon" aria-label="Zurück" (click)="navigateBack()">
+            <app-icon name="arrow-left" />
+          </button>
+        }
+        <h1 class="te-page">{{ pageLabel() }}</h1>
+      </div>
+    }
+    <router-outlet />
+  </main>
+
+  @if (!bare() && panel.isOpen()) {
+    <div class="shell__scrim" (click)="panel.close()" aria-hidden="true"></div>
+    <app-panel class="shell__panel" />
+  }
+
+  @if (!bare()) {
+    <nav class="shell__tabs" aria-label="Schnellzugriff">
+      @for (tab of phoneTabs; track tab.link) {
+        <a [routerLink]="tab.link" routerLinkActive="shell__tab--active" ariaCurrentWhenActive="page">
+          <app-icon [name]="tab.icon" />
+          <span>{{ tab.label }}</span>
+        </a>
+      }
+      <button type="button" [attr.aria-pressed]="panel.activeTool() === 'held'" (click)="openTool('held')">
+        <app-icon name="id-card" />
+        <span>Held</span>
+      </button>
+      <button type="button" [attr.aria-expanded]="navOpen()" (click)="toggleNav()">
+        <app-icon name="ellipsis" />
+        <span>Mehr</span>
+      </button>
+    </nav>
+  }
+</div>
