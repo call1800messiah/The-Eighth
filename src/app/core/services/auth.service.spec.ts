@@ -135,6 +135,25 @@ describe('AuthService', () => {
   });
 
   describe('login()', () => {
+    it('resolves ok after a successful login', async () => {
+      expect(await service.login('test@test.com', 'password')).toBe('ok');
+    });
+
+    it('resolves invalid for wrong credentials', async () => {
+      mockApi.login.and.returnValue(Promise.resolve({ data: null, error: { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' } }));
+      expect(await service.login('test@test.com', 'wrong')).toBe('invalid');
+    });
+
+    it('resolves failed for any other error', async () => {
+      mockApi.login.and.returnValue(Promise.resolve({ data: null, error: { status: 0, message: 'Failed to fetch' } }));
+      expect(await service.login('test@test.com', 'password')).toBe('failed');
+    });
+
+    it('resolves failed when the request throws', async () => {
+      mockApi.login.and.returnValue(Promise.reject(new TypeError('Failed to fetch')));
+      expect(await service.login('test@test.com', 'password')).toBe('failed');
+    });
+
     it('should call api.login with credentials', () => {
       service.login('test@test.com', 'password');
       expect(mockApi.login).toHaveBeenCalledWith('test@test.com', 'password');

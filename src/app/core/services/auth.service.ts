@@ -10,6 +10,8 @@ import { UserService } from './user.service';
 
 
 
+export type LoginResult = 'ok' | 'invalid' | 'failed';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -73,15 +75,21 @@ export class AuthService {
   }
 
 
-  login(email: string, password: string): void {
-    this.api.login(email, password).then(({ error }) => {
+  /** Signs in and opens the page the visitor came for. */
+  async login(email: string, password: string): Promise<LoginResult> {
+    try {
+      const { error } = await this.api.login(email, password);
       if (error) {
         console.error(error);
-        return;
+        return error.code === 'invalid_credentials' ? 'invalid' : 'failed';
       }
-      this.router.navigate([this.redirectUrl]);
-      this.redirectUrl = '/';
-    });
+    } catch (error) {
+      console.error(error);
+      return 'failed';
+    }
+    this.router.navigate([this.redirectUrl]);
+    this.redirectUrl = '/';
+    return 'ok';
   }
 
 
