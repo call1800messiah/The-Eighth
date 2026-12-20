@@ -7,6 +7,7 @@ import { EnemyComponent } from './enemy.component';
 import type { Enemy } from '../../models/enemy';
 import { EnemyService } from '../../services/enemy.service';
 import { NavigationService } from '../../../core/services/navigation.service';
+import { PopoverService } from '../../../core/services/popover.service';
 
 describe('EnemyComponent', () => {
   const enemy: Enemy = {
@@ -29,6 +30,7 @@ describe('EnemyComponent', () => {
           getEnemyById: (id: string) => id === enemy.id ? result : of(null),
         } },
         { provide: NavigationService, useValue: { setPageLabel: jasmine.createSpy('setPageLabel') } },
+        { provide: PopoverService, useValue: { showPopover: jasmine.createSpy('showPopover') } },
       ],
     });
     const fixture = TestBed.createComponent(EnemyComponent);
