@@ -1,0 +1,33 @@
+// Everything interactive shows a pointer, text entry the text cursor,
+// disabled controls not-allowed (docs/design/components/Button/README.md).
+// :where() keeps the pointer and text rules at zero specificity, so the
+// disabled rule below wins over them, and so do component rules.
+:where(
+  a[href], button, select, summary,
+  input[type='checkbox'], input[type='radio'], input[type='range'], input[type='color'], input[type='file'],
+  input[type='button'], input[type='submit'], input[type='reset'],
+  label:has(> input[type='checkbox']), label:has(> input[type='radio']),
+  [role='button'], [role='tab'], [role='menuitem'], [role='option'], [role='switch'], [role='checkbox'],
+  [aria-pressed]
+) {
+  cursor: pointer;
+}
+
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset']),
+  textarea,
+  [contenteditable='true']
+) {
+  cursor: text;
+}
+
+:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+// Keyboard focus only; a mouse click shows no ring.
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -1,18 +1,18 @@
 .name {
-  margin-bottom: 1rem;
+  margin-bottom: 10px;
   font-size: var(--item-title-font-size);
   line-height: var(--item-title-line-height)
 }
 
 .milestones {
-  margin: 1rem 0;
+  margin: 10px 0;
 }
 
 .milestone {
   border-bottom: var(--border-line-width) dotted rgba(var(--color-primary-rgb), 0.5);
   margin-bottom: calc(var(--item-padding) / 2);
   padding-bottom: calc(var(--item-padding) / 2);
-  padding-left: 2.5rem;
+  padding-left: 25px;
   position: relative;
 
   &.open {
@@ -38,7 +38,7 @@
     left: 0;
     position: absolute;
     text-align: center;
-    width: 2rem;
+    width: 20px;
     z-index: 2;
   }
 }

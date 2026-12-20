@@ -16,7 +16,7 @@
 
 
 
-@media (min-width: $break-sm) {
+@include tablet-up {
   .top-bar {
     button {
       margin-left: var(--item-padding);
@@ -24,6 +24,6 @@
   }
 
   .combatants {
-    grid-gap: 3rem;
+    grid-gap: 30px;
   }
 }

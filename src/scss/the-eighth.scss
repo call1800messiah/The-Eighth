@@ -29,22 +29,22 @@ body.the-eighth {
   // ===== FONTS =====
   --base-font-size: 10px;
 
-  --base-body-font-family: 'Open Sans', Helvetica, Arial, sans-serif;
-  --base-body-font-size: 1.6rem;
-  --base-body-line-height: 2rem;
+  --base-body-font-family: var(--font-sans);
+  --base-body-font-size: 16px;
+  --base-body-line-height: 20px;
 
-  --item-title-font-size: 2rem;
-  --item-title-line-height: 2.4rem;
+  --item-title-font-size: 20px;
+  --item-title-line-height: 24px;
 
-  --detail-text-font-size: 1.3rem;
-  --detail-text-line-height: 1.5rem;
+  --detail-text-font-size: 13px;
+  --detail-text-line-height: 15px;
 
-  --headline-huge: 2.4rem;
-  --headline-large: 2.2rem;
+  --headline-huge: 24px;
+  --headline-large: 22px;
 
   // ===== SIZES =====
-  --header-height: 5rem;
-  --footer-height: 5rem;
+  --header-height: 50px;
+  --footer-height: 50px;
   --container-horizontal-padding: 15px;
   --item-padding: 10px;
   --item-image-size: 80px;

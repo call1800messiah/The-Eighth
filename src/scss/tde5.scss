@@ -30,22 +30,22 @@ body.tde5 {
   // ===== FONTS =====
   --base-font-size: 10px;
 
-  --base-body-font-family: 'Open Sans', Helvetica, Arial, sans-serif;
-  --base-body-font-size: 1.6rem;
-  --base-body-line-height: 2rem;
+  --base-body-font-family: var(--font-sans);
+  --base-body-font-size: 16px;
+  --base-body-line-height: 20px;
 
-  --item-title-font-size: 2rem;
-  --item-title-line-height: 2.4rem;
+  --item-title-font-size: 20px;
+  --item-title-line-height: 24px;
 
-  --detail-text-font-size: 1.3rem;
-  --detail-text-line-height: 1.5rem;
+  --detail-text-font-size: 13px;
+  --detail-text-line-height: 15px;
 
-  --headline-huge: 2.4rem;
-  --headline-large: 2.2rem;
+  --headline-huge: 24px;
+  --headline-large: 22px;
 
   // ===== SIZES =====
-  --header-height: 5rem;
-  --footer-height: 5rem;
+  --header-height: 50px;
+  --footer-height: 50px;
   --container-horizontal-padding: 15px;
   --item-padding: 15px;
   --item-image-size: 80px;
@@ -130,7 +130,7 @@ body.tde5 {
     --combatant-content-padding: 0;
     --combatant-default-avatar-border: none;
     --combatant-default-avatar-box-shadow: inset 1px 1px 1px rgba(var(--color-primary-rgb), 0.3), 0 0 40px rgba(var(--color-primary-rgb), 0.3);
-    --combatant-gap: 1rem;
+    --combatant-gap: 10px;
     --combatant-health-border: none;
     --combatant-health-border-radius: 12px;
     --combatant-health-box-shadow: inset 2px 2px 6px rgba(255, 255, 255, 0.6), 3px 3px 10px rgba(0, 0, 0, 0.5);
@@ -144,7 +144,7 @@ body.tde5 {
     --combatant-states-border-radius: 15px;
     --combatant-states-border-width: 0;
 
-    @media (min-width: $break-sm) {
+    @include tablet-up {
       --combatant-initiative-border-radius: var(--box-border-radius);
       --combatant-initiative-right: 0;
       --combatant-initiative-top: 0;
@@ -154,7 +154,7 @@ body.tde5 {
       .grid {
         --combatant-avatar-left: 50%;
         --combatant-avatar-top: calc(var(--item-padding) * -1);
-        --combatant-content-padding: 1rem 0 0;
+        --combatant-content-padding: 10px 0 0;
         --combatant-name-border-width: 0;
         --combatant-initiative-border-radius: 50%;
         --combatant-initiative-right: var(--item-padding);
@@ -164,7 +164,7 @@ body.tde5 {
         --combatant-states-background-color: rgba(255, 255, 255, 0.1);
         --combatant-states-border-radius: 15px;
         --combatant-states-color: inherit;
-        --combatant-states-padding: 1rem;
+        --combatant-states-padding: 10px;
       }
     }
   }

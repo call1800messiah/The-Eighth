@@ -1,0 +1,64 @@
+// Glass pane: the rail, the main view and the lookup panel. Mixin only (no
+// CSS output), so components can @include it through variables.scss.
+//
+// The ornament (four corners, a crest on top, a smaller crest below and a
+// hairline between the corners) is drawn by ::before, so the pane needs no
+// extra markup. Anchor points follow docs/design/assets/Ornaments/README.md:
+// the pane's corner sits at (12, 10) in corner.svg, the crest's middle line
+// 24 px below its top. The mirrored files in src/assets/ornaments/ are
+// generated from those two drawings.
+//
+// Which ornament set a pane gets is a theme setting (--ornament-*-url, see
+// _ornaments.scss); a theme without one shows only the glass edges. The SVGs
+// carry their own gilt gradient for now; recolour them with --ornament-light,
+// --ornament and --ornament-deep once a second ornament set exists.
+//
+// Content should start 44–46 px below the pane's top edge to clear the crest.
+// The ornament reaches outside the pane (24 px above, 12 px to the sides,
+// 17 px below): the pane and its ancestors must not clip it (overflow).
+@mixin glass-pane($ornament: true) {
+  position: relative;
+  isolation: isolate; // keeps the ornament's z-index: -1 inside the pane
+  background: var(--glass);
+  border-left: 1px solid var(--glass-edge);
+  border-right: 1px solid var(--glass-edge);
+  box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--ground) 85%, transparent);
+
+  @if $ornament {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -24px -12px -17px;
+      z-index: -1; // behind the pane's content, above its glass fill
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-image:
+        var(--ornament-corner-tl-url, none),
+        var(--ornament-corner-tr-url, none),
+        var(--ornament-corner-bl-url, none),
+        var(--ornament-corner-br-url, none),
+        var(--ornament-crest-top-url, none),
+        var(--ornament-crest-bottom-url, none),
+        linear-gradient(var(--ornament-hair), var(--ornament-hair)),
+        linear-gradient(var(--ornament-hair), var(--ornament-hair));
+      background-position:
+        left 0 top 14px,
+        right 0 top 14px,
+        left 0 bottom 7px,
+        right 0 bottom 7px,
+        center top 0,
+        center bottom 0,
+        center top 24px,
+        center bottom 17px;
+      background-size:
+        90px 80px,
+        90px 80px,
+        90px 80px,
+        90px 80px,
+        200px 40px,
+        140px 28px,
+        calc(100% - 180px) 1px,
+        calc(100% - 180px) 1px;
+    }
+  }
+}

@@ -24,7 +24,7 @@
 
 
 
-@media (min-width: $break-sm) {
+@include tablet-up {
   :host {
     background: var(--body-background);
     position: sticky;

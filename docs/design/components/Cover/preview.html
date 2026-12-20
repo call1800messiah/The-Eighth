@@ -1,0 +1,42 @@
+<!-- @dsCard height=288 -->
+<div class="te-preview" style="margin: 0; min-height: 100vh; box-sizing: border-box; background: #020408; background: var(--ground, #020408); color: #e9e4d4; font: 1rem/1.5 Inter, system-ui, sans-serif"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Spectral:wght@600&amp;display=swap" rel="stylesheet"><style>html,body{margin:0;background:#020408}
+
+.cover{position:relative;width:960px;height:288px;overflow:hidden;background:var(--ground,#020408)}
+.cover svg{position:absolute;inset:0}
+.brass{fill:var(--accent,#e3cc5a)}
+.teal{fill:var(--teal,#7fc4b8)}
+.gilt{fill:var(--ornament,#c9a24a)}
+.quest{fill:var(--type-quest,#b39ddb)}
+.place{fill:var(--type-place,#6f9fc4)}
+.cut{fill:var(--ground,#020408)}
+.slab{rx:var(--radius-lg,10px)}
+.edge{rx:2px}
+.text{position:absolute;left:40px;bottom:36px;max-width:440px}
+.name{margin:0;font-family:"Spectral",Georgia,serif;font-weight:600;font-size:80px;line-height:.95;color:var(--ink,#e9e4d4)}
+.tag{margin:12px 0 0;font-family:"Inter",system-ui,sans-serif;font-size:14px;color:var(--ink-muted,#93a0a2)}
+</style>
+<div class="cover">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<!--
+blocks: accent 456×72 (current item), ornament 432×56, teal 300×56, type-quest 140×56, type-place 408×32 — slabs with radius-lg
+arrangement: a staggered stack of rounded slabs bleeding off the right edge, like flow items in a scrolled session
+pattern: "the session flow is a document, items told apart by a 4 px type edge" → the ground cut out as one edge-width strip inside each slab
+steps/radii: gaps space-4 (16) and space-5 (24), offsets space-6 (48), slab radius radius-lg, edge 4 px = edge-width
+-->
+<rect class="brass slab" x="504" y="24" width="480" height="72"></rect>
+<rect class="cut edge" x="520" y="40" width="4" height="40"></rect>
+<rect class="gilt slab" x="552" y="112" width="432" height="56"></rect>
+<rect class="cut edge" x="568" y="124" width="4" height="32"></rect>
+<rect class="teal slab" x="504" y="184" width="300" height="56"></rect>
+<rect class="cut edge" x="520" y="196" width="4" height="32"></rect>
+<rect class="quest slab" x="820" y="184" width="164" height="56"></rect>
+<rect class="cut edge" x="836" y="196" width="4" height="32"></rect>
+<rect class="place slab" x="552" y="256" width="432" height="48"></rect>
+<rect class="cut edge" x="568" y="268" width="4" height="20"></rect>
+</svg>
+<div class="text">
+<p class="name">the-eighth</p>
+<p class="tag">Die Kampagnen-App für Das Achte: Glas über der Tiefsee, lesbar am Spieltisch.</p>
+</div>
+</div>
+</div>

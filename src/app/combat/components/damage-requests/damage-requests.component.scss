@@ -1,7 +1,7 @@
 @import "../../../../scss/variables.scss";
 
 .damage-requests {
-  margin-bottom: 1rem;
+  margin-bottom: 10px;
 
   // One row: the summary takes the free space, input and icon buttons
   // (common .form-group / .btn-icon styles) sit at the right
@@ -9,7 +9,7 @@
     align-items: center;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 5px;
     margin-bottom: var(--item-padding);
   }
 
@@ -25,7 +25,7 @@
   .sp {
     flex: 0 0 auto;
     margin-bottom: 0;
-    width: calc(3ch + 4rem);
+    width: calc(3ch + 40px);
   }
 
   .error {

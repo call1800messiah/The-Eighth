@@ -1,13 +1,23 @@
 @import "./variables.scss";
 @import "./mixins.scss";
 @import "./forms.scss";
+@import "./tokens/shared";
+@import "./tokens/themes/the-eighth";
+@import "./tokens/themes/tde5";
+@import "./base/ornaments";
+@import "./base/background";
+@import "./base/type";
+@import "./base/interaction";
+@import "./ui/buttons";
+@import "./ui/fields";
+@import "./ui/checkbox";
 
 * {
   box-sizing: border-box;
 }
 
 html {
-  font-size: 10px;
+  font-size: var(--base-default);
   margin: 0;
   padding: 0;
 }
@@ -15,7 +25,6 @@ html {
 body {
   --body-background: var(--color-dark);
   --body-color: var(--color-primary);
-  background: var(--body-background);
   color: var(--body-color);
   display: flex;
   font-family: var(--base-body-font-family);
@@ -207,7 +216,7 @@ h2 {
   box-shadow: var(--page-header-box-shadow);
   color: var(--page-header-color);
   height: var(--header-height);
-  padding: 0 6rem;
+  padding: 0 60px;
   width: 100%;
   z-index: 90;
 
@@ -252,10 +261,10 @@ h2 {
     background-color: var(--color-secondary);
     border-radius: 2px;
     display: inline-block;
-    font-size: 1.3rem;
+    font-size: 13px;
     height: var(--base-body-font-size);
-    line-height: calc(var(--base-body-font-size) - 0.2rem);
-    padding: 0.1rem 0.3rem;
+    line-height: calc(var(--base-body-font-size) - 2px);
+    padding: 1px 3px;
 
     + .tag {
       margin-left: 5px;

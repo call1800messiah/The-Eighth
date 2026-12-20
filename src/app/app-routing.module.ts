@@ -3,6 +3,8 @@ import { Routes, RouterModule } from '@angular/router';
 
 import { PageNotFoundComponent } from './core/components/page-not-found/page-not-found.component';
 import { AuthGuardService } from './core/services/auth-guard.service';
+import { devRoutes } from './dev/dev-routes';
+import { environment } from '../environments/environment';
 
 
 const routes: Routes = [
@@ -85,6 +87,7 @@ const routes: Routes = [
     loadChildren: () => import('./settings/settings.module').then(m => m.SettingsModule),
     canLoad: [AuthGuardService]
   },
+  ...devRoutes(environment.production),
   {
     path: '',
     redirectTo: '/overview',

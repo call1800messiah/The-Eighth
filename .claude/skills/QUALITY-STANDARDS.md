@@ -23,8 +23,8 @@ component-name/
 ```
 
 ### Responsive Design
-- [ ] Mobile-first: base styles are mobile, breakpoints add desktop
-- [ ] Use CSS media queries in SCSS files
+- [ ] Laptop and tablet first, plus a designed phone layout (breakpoints in em: phone below 700 px, tablet 700–1100 px)
+- [ ] Colours, spacing, radii and sizes from tokens; type and spacing in rem
 
 ---
 

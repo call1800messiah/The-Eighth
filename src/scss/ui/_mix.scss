@@ -1,0 +1,6 @@
+// A token at partial strength: tint(accent, 16%) is the accent at 16 %
+// over whatever is behind it. Keeps every colour on a token, so tints follow
+// the campaign theme.
+@function tint($token, $amount) {
+  @return color-mix(in srgb, var(--#{$token}) $amount, transparent);
+}
