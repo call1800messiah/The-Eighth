@@ -1,0 +1,100 @@
+// Turns docs/design/tokens.json (the design system export) into SCSS files
+// of CSS custom properties: one shared file and one theme file per tenant.
+
+type ThemedValue = string | Record<string, string>;
+
+interface Token {
+  name: string;
+  value: ThemedValue;
+  usage?: string;
+}
+
+interface TypeStyle {
+  name: string;
+  fontSize: string;
+  lineHeight: number;
+  fontWeight: number;
+}
+
+export interface TokensJson {
+  color: { themes: { id: string; name: string }[]; tokens: Token[] };
+  type: {
+    families: Record<string, string>;
+    groups: { name: string; family: string; styles: TypeStyle[] }[];
+  };
+  spacing: { tokens: Token[] };
+  radius: { tokens: Token[] };
+  size: { tokens: Token[] };
+}
+
+export interface GeneratedTokens {
+  shared: string;
+  /** Keyed by tenant name. */
+  themes: Record<string, string>;
+}
+
+/** Design theme id → tenant (body class) name. */
+export const THEME_MAP: Record<string, string> = {
+  'das-achte': 'the-eighth',
+  tde5: 'tde5',
+};
+
+const HEADER = '// Generated from docs/design/tokens.json — do not edit, run npm run tokens\n';
+
+const isThemeToken = (token: Token) => /^Theme:/.test(token.usage ?? '');
+
+function valueFor(token: Token, themeId: string): string {
+  if (typeof token.value === 'string') {
+    return token.value;
+  }
+  const value = token.value[themeId];
+  if (value === undefined) {
+    throw new Error(`Token ${token.name} has no value for theme ${themeId}`);
+  }
+  return value;
+}
+
+function block(selector: string, lines: string[]): string {
+  return `${selector} {\n${lines.map(line => `  ${line}`).join('\n')}\n}\n`;
+}
+
+export function generateTokens(json: TokensJson): GeneratedTokens {
+  const themeIds = json.color.themes.map(theme => theme.id);
+  for (const id of themeIds) {
+    if (!THEME_MAP[id]) {
+      throw new Error(`Theme ${id} has no tenant in THEME_MAP`);
+    }
+  }
+  const baseTheme = themeIds[0];
+
+  for (const token of json.color.tokens) {
+    if (isThemeToken(token)) {
+      continue;
+    }
+    const values = new Set(themeIds.map(id => valueFor(token, id)));
+    if (values.size > 1) {
+      throw new Error(`Token ${token.name} differs between themes but is not marked "Theme:"`);
+    }
+  }
+
+  const sharedLines = [
+    ...json.color.tokens.map(token => `--${token.name}: ${valueFor(token, baseTheme)};`),
+    ...[...json.spacing.tokens, ...json.radius.tokens, ...json.size.tokens]
+      .map(token => `--${token.name}: ${valueFor(token, baseTheme)};`),
+    ...Object.entries(json.type.families).map(([family, stack]) => `--font-${family}: ${stack};`),
+    ...json.type.groups.flatMap(group => group.styles.map(style =>
+      `--text-${style.name}: ${style.fontWeight} ${style.fontSize}/${style.lineHeight} var(--font-${group.family});`,
+    )),
+  ];
+
+  const themes: Record<string, string> = {};
+  for (const id of themeIds) {
+    const tenant = THEME_MAP[id];
+    const lines = json.color.tokens
+      .filter(isThemeToken)
+      .map(token => `--${token.name}: ${valueFor(token, id)};`);
+    themes[tenant] = HEADER + block(`body.${tenant}`, lines);
+  }
+
+  return { shared: HEADER + block(':root', sharedLines), themes };
+}

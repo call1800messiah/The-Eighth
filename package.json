@@ -19,7 +19,8 @@
     "docker:down": "docker compose down",
     "docker:save": "docker save the-eighth-app | gzip > the-eighth-app.tar.gz",
     "deploy:package": "bash scripts/package-for-deploy.sh",
-    "deploy:run": "bash scripts/deploy.sh"
+    "deploy:run": "bash scripts/deploy.sh",
+    "tokens": "tsx scripts/generate-tokens.ts"
   },
   "private": true,
   "dependencies": {

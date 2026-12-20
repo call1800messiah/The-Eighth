@@ -1,6 +1,9 @@
 @import "./variables.scss";
 @import "./mixins.scss";
 @import "./forms.scss";
+@import "./tokens/shared";
+@import "./tokens/themes/the-eighth";
+@import "./tokens/themes/tde5";
 
 * {
   box-sizing: border-box;
