@@ -1,0 +1,13 @@
+// Type styles (docs/design/README.md, "Type"). Prefixed: .title, .page,
+// .small and .label are taken by old components.
+.te-title { font: var(--text-title); }
+.te-page { font: var(--text-page); }
+.te-section { font: var(--text-section); }
+.te-entry { font: var(--text-entry); }
+.te-body { font: var(--text-body); }
+.te-small { font: var(--text-small); }
+.te-label {
+  font: var(--text-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}

@@ -4,6 +4,10 @@
 @import "./tokens/shared";
 @import "./tokens/themes/the-eighth";
 @import "./tokens/themes/tde5";
+@import "./base/ornaments";
+@import "./base/background";
+@import "./base/type";
+@import "./base/interaction";
 
 * {
   box-sizing: border-box;
@@ -18,7 +22,6 @@ html {
 body {
   --body-background: var(--color-dark);
   --body-color: var(--color-primary);
-  background: var(--body-background);
   color: var(--body-color);
   display: flex;
   font-family: var(--base-body-font-family);

@@ -1,0 +1,17 @@
+// The void: a vertical gradient from --bg-top into --ground with large soft
+// light spots (radius 300–450 px, fading out by 72 %). A theme may add one
+// background image by setting --bg-image-layers, e.g.
+//   linear-gradient(var(--bg-scrim), var(--bg-scrim)), url('/assets/…')
+// The scrim keeps the panes' text contrast over it. No theme sets one yet.
+body {
+  background-color: var(--ground);
+  background-image:
+    radial-gradient(circle 420px at 12% 18%, var(--bg-light), transparent 72%),
+    radial-gradient(circle 360px at 88% 72%, var(--bg-light), transparent 72%),
+    radial-gradient(circle 450px at 55% 0%, var(--bg-light-soft), transparent 72%),
+    var(--bg-image-layers, none),
+    linear-gradient(var(--bg-top), var(--ground));
+  background-attachment: fixed;
+  background-position: center;
+  background-size: cover;
+}

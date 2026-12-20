@@ -1,0 +1,10 @@
+// Ornament set per theme (a theme may bring its own set or none). Absolute
+// URLs: custom properties are not rewritten by the build.
+body.the-eighth {
+  --ornament-corner-tl-url: url('/assets/ornaments/corner-tl.svg');
+  --ornament-corner-tr-url: url('/assets/ornaments/corner-tr.svg');
+  --ornament-corner-bl-url: url('/assets/ornaments/corner-bl.svg');
+  --ornament-corner-br-url: url('/assets/ornaments/corner-br.svg');
+  --ornament-crest-top-url: url('/assets/ornaments/crest-top.svg');
+  --ornament-crest-bottom-url: url('/assets/ornaments/crest-bottom.svg');
+}
