@@ -30,7 +30,7 @@ body.tde5 {
   // ===== FONTS =====
   --base-font-size: 10px;
 
-  --base-body-font-family: 'Open Sans', Helvetica, Arial, sans-serif;
+  --base-body-font-family: var(--font-sans);
   --base-body-font-size: 16px;
   --base-body-line-height: 20px;
 
