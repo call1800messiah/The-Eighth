@@ -11,15 +11,17 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let auth: { login: jasmine.Spy };
   let element: HTMLElement;
+  let campaign: { getCampaignInfo: jasmine.Spy };
 
   beforeEach(async () => {
+    campaign = { getCampaignInfo: jasmine.createSpy('getCampaignInfo').and.returnValue(of({ name: 'Das Achte' })) };
     auth = { login: jasmine.createSpy('login').and.returnValue(Promise.resolve('ok')) };
     await TestBed.configureTestingModule({
       declarations: [LoginComponent],
       imports: [ReactiveFormsModule],
       providers: [
         { provide: AuthService, useValue: auth },
-        { provide: CampaignService, useValue: { getCampaignInfo: () => of({ name: 'Das Achte' }) } },
+        { provide: CampaignService, useValue: campaign },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -34,8 +36,12 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
   }
 
-  it('shows the campaign name and no error before an attempt', () => {
-    expect(element.textContent).toContain('Das Achte');
+  it('does not read the campaign before sign-in (its cached watch would stay empty)', () => {
+    expect(campaign.getCampaignInfo).not.toHaveBeenCalled();
+  });
+
+  it('shows the title and no error before an attempt', () => {
+    expect(element.querySelector('h1')?.textContent).toContain('Anmelden');
     expect(element.querySelector('.te-error')).toBeNull();
     expect(element.textContent).toContain('Passwort vergessen? Die Spielleitung setzt dir ein neues.');
   });

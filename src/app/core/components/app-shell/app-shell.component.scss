@@ -28,8 +28,16 @@
 }
 
 .shell__main {
+  // Its own stacking context: overlays inside a page (lightbox, sticky
+  // headers, menus) stay under the scrim, sheets and tabs.
+  isolation: isolate;
   min-width: 0;
   min-height: 0;
+}
+
+// Mounted while closed (the sounds keep playing), shown only when open.
+.shell:not(.shell--panel-open) .shell__panel {
+  display: none;
 }
 
 .shell__title {
@@ -194,33 +202,41 @@
 
 @include desktop {
   .shell:not(.shell--bare) {
-    grid-template-areas: 'rail main panel tools';
-    grid-template-columns: var(--rail-width) minmax(0, 1fr) auto var(--toolstrip-width);
+    grid-template-areas: 'rail main tools';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--toolstrip-width);
     grid-template-rows: minmax(0, 1fr);
     column-gap: var(--space-5);
     padding: 34px var(--space-4) 26px;
+  }
+
+  .shell--panel-open:not(.shell--bare) {
+    grid-template-areas: 'rail main panel tools';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width) var(--toolstrip-width);
   }
 
   .shell__drawer {
     display: contents;
   }
 
-  .shell__rail {
+  // The three panes share one copy of the mixin.
+  .shell__rail,
+  .shell:not(.shell--bare) .shell__main,
+  .shell__panel {
     @include glass-pane;
+  }
+
+  .shell__rail {
     grid-area: rail;
     padding: 46px 0 var(--space-4);
   }
 
   .shell:not(.shell--bare) .shell__main {
-    @include glass-pane;
     grid-area: main;
     padding-top: 46px;
   }
 
   .shell__panel {
-    @include glass-pane;
     grid-area: panel;
-    width: var(--panel-width);
     padding-top: 46px;
   }
 
@@ -249,7 +265,8 @@
   // The tools sit in the top bar, right-aligned.
   .shell__tools {
     grid-area: top;
-    z-index: 6;
+    // Above the scrim, so another tool can be picked while a sheet is open.
+    z-index: 8;
     flex-direction: row;
     justify-self: end;
     align-self: center;
@@ -279,7 +296,7 @@
 
   .shell__panel {
     position: fixed;
-    inset: 0 0 0 auto;
+    inset: 56px 0 0 auto;
     z-index: 8;
     width: min(430px, 100vw);
     border-left: 1px solid tint(ornament, 45%);
@@ -395,6 +412,10 @@
 
 // Top bar (tablet and phone): menu, campaign name, crest below.
 @include tablet-down {
+  .shell:not(.shell--bare) .shell__main {
+    grid-area: main;
+  }
+
   .shell:not(.shell--bare) .shell__top {
     position: relative;
     grid-area: top;

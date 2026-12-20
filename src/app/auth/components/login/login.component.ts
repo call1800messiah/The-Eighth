@@ -1,10 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
-import { map } from 'rxjs/operators';
 
 import { AuthService } from '../../../core/services/auth.service';
-import { CampaignService } from '../../../overview/services/campaign.service';
 
 const ERRORS = {
   invalid: 'E-Mail oder Passwort stimmen nicht.',
@@ -21,10 +18,6 @@ const ERRORS = {
 export class LoginComponent {
   private auth = inject(AuthService);
 
-  protected readonly campaignName = toSignal(
-    inject(CampaignService).getCampaignInfo().pipe(map(info => info?.name ?? '')),
-    { initialValue: '' },
-  );
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
 

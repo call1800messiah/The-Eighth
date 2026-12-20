@@ -77,4 +77,36 @@ describe('PanelComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(panel.content()).toBeNull();
   });
+
+  it('leaves Escape to a component that handled it (e.g. an editor suggestion)', () => {
+    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    fixture.detectChanges();
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    event.preventDefault();
+    document.dispatchEvent(event);
+    expect(panel.content()).not.toBeNull();
+  });
+
+  it('does not close a form on Escape while typing in it', () => {
+    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    fixture.detectChanges();
+    const input = document.createElement('input');
+    element.appendChild(input);
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.content()).not.toBeNull();
+    input.remove();
+  });
+
+  it('keeps the sounds playing while other tools are shown or the panel is closed', () => {
+    panel.openTool('sounds');
+    fixture.detectChanges();
+    expect(element.querySelector('app-audio-player-list')).not.toBeNull();
+    panel.openTool('rolls');
+    fixture.detectChanges();
+    expect(element.querySelector('app-audio-player-list')).not.toBeNull();
+    panel.close();
+    fixture.detectChanges();
+    expect(element.querySelector('app-audio-player-list')).not.toBeNull();
+  });
 });

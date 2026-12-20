@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
-import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from './auth.service';
 import { RealtimeService } from './supabase-realtime.service';
@@ -40,6 +40,8 @@ export class LiveSessionService {
           ? { flowId: rows[0].flow_id as string, title: (rows[0].flows?.title as string | null) || 'Session' }
           : null))
         : of(null)),
+      // A failed fetch must not break the frame that reads this signal.
+      catchError(() => of(null)),
     ),
     { initialValue: null as LiveSession | null },
   );

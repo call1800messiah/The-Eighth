@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { filter, map, switchMap } from 'rxjs/operators';
+import { catchError, filter, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import { LiveSessionService } from '../../services/live-session.service';
 import { NavigationService } from '../../services/navigation.service';
 import { PanelService, ToolId } from '../../services/panel.service';
+import { ToastService } from '../../services/toast.service';
 import { CampaignService } from '../../../overview/services/campaign.service';
 import { PHONE_TABS, navGroups } from '../../models/nav-groups';
 import type { IconName } from '../../../shared/icon/icons';
@@ -38,6 +39,7 @@ export class AppShellComponent {
   protected readonly panel = inject(PanelService);
   private readonly liveSession = inject(LiveSessionService);
   private readonly campaign = inject(CampaignService);
+  private readonly toast = inject(ToastService);
 
   private readonly loggedIn = toSignal(this.auth.isLoggedIn(), { initialValue: false });
   protected readonly user = toSignal(this.auth.user$, { initialValue: null });
@@ -57,6 +59,8 @@ export class AppShellComponent {
     this.auth.isLoggedIn().pipe(
       switchMap(loggedIn => loggedIn ? this.campaign.getCampaignInfo() : of(null)),
       map(info => info?.name ?? ''),
+      // A failed fetch must not break the frame.
+      catchError(() => of('')),
     ),
     { initialValue: '' },
   );
@@ -91,7 +95,9 @@ export class AppShellComponent {
 
   openTool(tool: ToolId): void {
     this.navOpen.set(false);
-    this.panel.openTool(tool);
+    if (!this.panel.openTool(tool)) {
+      this.toast.show('Erst das Formular speichern oder abbrechen.');
+    }
   }
 
   toggleNav(): void {

@@ -63,4 +63,11 @@ describe('LiveSessionService', () => {
     expect(query.order).toHaveBeenCalledWith('started_at', { ascending: false });
     expect(query.limit).toHaveBeenCalledWith(1);
   });
+
+  it('reports nothing, instead of throwing, when the fetch fails', () => {
+    const live = create({ id: 'gm', isGM: true });
+    realtime._watchSubjects['live-session'].error(new Error('network'));
+    expect(() => live.live()).not.toThrow();
+    expect(live.live()).toBeNull();
+  });
 });

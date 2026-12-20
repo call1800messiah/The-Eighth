@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, ComponentRef, HostListener, OnDestroy, ViewContainerRef,
-  effect, inject, signal, viewChild,
+  computed, effect, inject, signal, viewChild,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
@@ -31,6 +31,11 @@ export class PanelComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
+      if (this.panel.activeTool() === 'sounds') {
+        this.soundsKept.set(true);
+      }
+    });
+    effect(() => {
       const content = this.panel.content();
       const host = this.formHost();
       if (content?.kind !== 'popover' || !host) {
@@ -46,7 +51,23 @@ export class PanelComponent implements OnDestroy {
     });
   }
 
-  @HostListener('document:keydown.escape')
+  /** Sounds stay mounted once opened, so music plays on while the panel shows something else or is closed. */
+  protected readonly soundsMounted = computed(() => this.panel.activeTool() === 'sounds' || this.soundsKept());
+  private readonly soundsKept = signal(false);
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    // An editor suggestion or a menu handled it; or the user is typing in a
+    // form, where Escape must not throw away the input.
+    if (event.defaultPrevented) {
+      return;
+    }
+    if (this.panel.content()?.kind === 'popover' && isEditable(event.target)) {
+      return;
+    }
+    this.close();
+  }
+
   close(): void {
     this.panel.close();
   }
@@ -64,4 +85,10 @@ export class PanelComponent implements OnDestroy {
     this.form?.destroy();
     this.form = null;
   }
+}
+
+
+function isEditable(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement
+    && (target.matches('input, textarea, select') || target.isContentEditable);
 }

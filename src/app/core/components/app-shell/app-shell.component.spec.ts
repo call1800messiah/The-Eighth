@@ -1,7 +1,7 @@
 import { Component, NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, RouterModule, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { AppShellComponent } from './app-shell.component';
 import { AuthService } from '../../services/auth.service';
@@ -9,6 +9,7 @@ import { LiveSessionService, LiveSession } from '../../services/live-session.ser
 import { NavigationService } from '../../services/navigation.service';
 import { PanelService } from '../../services/panel.service';
 import { CampaignService } from '../../../overview/services/campaign.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({ template: '', standalone: false })
 class PageComponent {}
@@ -24,7 +25,10 @@ describe('AppShellComponent', () => {
   let panel: PanelService;
   let router: Router;
 
-  async function render(options: { loggedIn?: boolean; isGM?: boolean; url?: string } = {}) {
+  let toast: { show: jasmine.Spy };
+
+  async function render(options: { loggedIn?: boolean; isGM?: boolean; url?: string; campaignFails?: boolean } = {}) {
+    toast = { show: jasmine.createSpy('show') };
     loggedIn$ = new BehaviorSubject(options.loggedIn ?? true);
     user$ = new BehaviorSubject<any>(options.loggedIn === false ? null : { id: 'u1', name: 'Gordon', isGM: !!options.isGM });
     live = signal<LiveSession | null>(null);
@@ -39,7 +43,8 @@ describe('AppShellComponent', () => {
         { provide: AuthService, useValue: { user$, isLoggedIn: () => loggedIn$ } },
         { provide: LiveSessionService, useValue: { live } },
         { provide: NavigationService, useValue: { pageLabel$, showBackButton$: showBack$, navigateBack: jasmine.createSpy('navigateBack') } },
-        { provide: CampaignService, useValue: { getCampaignInfo: () => of({ name: 'Das Achte' }) } },
+        { provide: CampaignService, useValue: { getCampaignInfo: () => options.campaignFails ? throwError(() => new Error('network')) : of({ name: 'Das Achte' }) } },
+        { provide: ToastService, useValue: toast },
       ],
     }).compileComponents();
     router = TestBed.inject(Router);
@@ -160,5 +165,29 @@ describe('AppShellComponent', () => {
     await render();
     const tabs = Array.from(element.querySelectorAll('.shell__tabs a, .shell__tabs button')).map(tab => tab.textContent?.trim());
     expect(tabs).toEqual(['Übersicht', 'Kampf', 'Personen', 'Held', 'Mehr']);
+  });
+
+  it('keeps working when the campaign cannot be read', async () => {
+    await render({ campaignFails: true });
+    expect(() => fixture.detectChanges()).not.toThrow();
+    expect(element.querySelector('.shell__rail')).not.toBeNull();
+  });
+
+  it('isolates the page, so its overlays stay under the sheets', async () => {
+    await render();
+    expect(getComputedStyle(element.querySelector('.shell__main')!).isolation).toBe('isolate');
+  });
+
+  it('says why a tool does not open while a form is open', async () => {
+    await render();
+    panel.openPopover('Notiz bearbeiten', PageComponent);
+    tool('Würfeln')!.click();
+    expect(panel.content()?.title).toBe('Notiz bearbeiten');
+    expect(toast.show).toHaveBeenCalledWith('Erst das Formular speichern oder abbrechen.');
+  });
+
+  it('keeps the panel component while it is closed (the sounds keep playing)', async () => {
+    await render();
+    expect(element.querySelector('app-panel')).not.toBeNull();
   });
 });

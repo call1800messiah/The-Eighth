@@ -1,6 +1,6 @@
 import { Injectable, Type, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { distinctUntilChanged, map, pairwise } from 'rxjs/operators';
+import { distinctUntilChanged, map, pairwise, skip } from 'rxjs/operators';
 
 import { AuthService } from './auth.service';
 import { gmUserId } from '../../auth/models/auth-user';
@@ -35,8 +35,16 @@ export class PanelService {
   });
 
   constructor() {
+    const user$ = inject(AuthService).user$;
+    // Signing out or in as someone else: nothing of the previous user stays.
+    user$.pipe(
+      map(user => user?.id ?? null),
+      distinctUntilChanged(),
+      skip(1),
+      takeUntilDestroyed(),
+    ).subscribe(() => this.close());
     // An open form holds a snapshot made for the previous GM (or player).
-    inject(AuthService).user$.pipe(
+    user$.pipe(
       map(gmUserId),
       distinctUntilChanged(),
       pairwise(),
@@ -48,19 +56,25 @@ export class PanelService {
     });
   }
 
-  /** Shows a tool; the tool that is already shown closes the panel. */
-  openTool(tool: ToolId): void {
+  /**
+   * Shows a tool; the tool that is already shown closes the panel. Refused
+   * (false) while a form is open, so its unsaved input is not lost.
+   */
+  openTool(tool: ToolId): boolean {
+    if (this.state()?.kind === 'popover') {
+      return false;
+    }
     if (tool === 'notes') {
       // The personal scratchpad is the ordinary note form; a new note has no
       // access rows, so only its author (and GMs) see it.
-      this.openPopover('Neue Notiz', EditNoteComponent);
-      return;
+      return this.openPopover('Neue Notiz', EditNoteComponent);
     }
     if (this.activeTool() === tool) {
       this.close();
-      return;
+    } else {
+      this.state.set({ kind: 'tool', tool, title: TOOL_TITLES[tool] });
     }
-    this.state.set({ kind: 'tool', tool, title: TOOL_TITLES[tool] });
+    return true;
   }
 
   /** Shows a form; refused while another form is open. */

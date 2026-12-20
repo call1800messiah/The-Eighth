@@ -84,7 +84,8 @@
   @if (!bare()) {
     <div class="shell__scrim" (click)="closeSheets()" aria-hidden="true"></div>
   }
-  @if (!bare() && panel.isOpen()) {
+  @if (!bare()) {
+    <!-- Always mounted: the sounds keep playing while it is closed. -->
     <app-panel class="shell__panel" />
   }
 

@@ -152,7 +152,7 @@ The site is public, behind Nginx Proxy Manager on the same Docker host, which te
 ### Module Organization
 - **CoreModule**: Singleton services (Api, Auth, Data, Config, Mention, Navigation, Popover, Realtime, Storage, Toast, User, Util), the Supabase client provider, app-wide layout (`AppShellComponent`, `PanelComponent`, Toast)
 - **SharedModule**: Reusable components, directives, pipes
-- **Feature Modules**: Lazy-loaded via routing (achievements, auth, combat (incl. the battle map), dice, drafts, enemies (GM-only, nav entry "Gegner"), flow, gallery (nav entry "Bilder"), inventory, notes, overview, people, places, projects, quests, rules, settings (GM-only nav entry "Einstellungen", Spotify connection))
+- **Feature Modules**: Lazy-loaded via routing (achievements, auth, combat (incl. the battle map), dice, drafts (nav entry "Entwürfe"), enemies (GM-only, nav entry "Gegner"), flow, gallery (nav entry "Galerie"), inventory, notes, overview, people, places, projects, quests, rules, settings (GM only, "Einstellungen" in the rail's account block, Spotify connection))
 - **StoryBeatsModule**: not routed; FlowModule imports it for the `StoryBeatBarComponent` on the flow view. GM-only spotlight tracker (see below)
 
 ### Supabase Client
@@ -355,7 +355,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1386 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1400 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

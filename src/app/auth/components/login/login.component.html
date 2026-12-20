@@ -1,6 +1,6 @@
 <div class="login">
   <form class="login__pane" [formGroup]="loginForm" (ngSubmit)="login()">
-    <h1 class="login__title">{{ campaignName() || 'Anmelden' }}</h1>
+    <h1 class="login__title">Anmelden</h1>
 
     <label class="te-field">E-Mail
       <input class="te-input" type="email" formControlName="email" autocomplete="username" required>

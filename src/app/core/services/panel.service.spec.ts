@@ -62,15 +62,15 @@ describe('PanelService', () => {
     expect(panel.content()).toBeNull();
   });
 
-  it('closes an open popover when the GM changes', () => {
+  it('closes an open popover when the same user stops being GM', () => {
     panel.openPopover('X', DummyComponent);
-    user$.next({ id: 'player-1', isGM: false });
+    user$.next({ id: 'gm-1', isGM: false });
     expect(panel.content()).toBeNull();
   });
 
-  it('keeps a tool open when the GM changes', () => {
+  it('keeps a tool open when the same user stops being GM', () => {
     panel.openTool('rolls');
-    user$.next({ id: 'player-1', isGM: false });
+    user$.next({ id: 'gm-1', isGM: false });
     expect(panel.activeTool()).toBe('rolls');
   });
 
@@ -80,5 +80,27 @@ describe('PanelService', () => {
     expect(content?.kind).toBe('popover');
     expect(content?.title).toBe('Neue Notiz');
     expect(content?.kind === 'popover' && content.component).toBe(EditNoteComponent);
+  });
+
+  it('closes everything when the user signs out', () => {
+    panel.openTool('rolls');
+    user$.next(null);
+    expect(panel.content()).toBeNull();
+  });
+
+  it('closes an open form when another user signs in', () => {
+    panel.openPopover('X', DummyComponent, { id: 'n1' });
+    user$.next({ id: 'player-2', isGM: false });
+    expect(panel.content()).toBeNull();
+  });
+
+  it('refuses a tool while a form is open, so the form is not lost', () => {
+    panel.openPopover('X', DummyComponent, { a: 1 });
+    expect(panel.openTool('dice')).toBeFalse();
+    expect(panel.content()?.title).toBe('X');
+  });
+
+  it('reports a tool it opened', () => {
+    expect(panel.openTool('dice')).toBeTrue();
   });
 });

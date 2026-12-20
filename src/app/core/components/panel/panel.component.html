@@ -35,11 +35,14 @@
         @case ('rolls') {
           <app-recent-rolls />
         }
-        @case ('sounds') {
-          <app-audio-player-list />
-        }
       }
     }
     <ng-container #formHost />
+  </div>
+}
+
+@if (soundsMounted()) {
+  <div class="panel__body panel__sounds" [hidden]="panel.activeTool() !== 'sounds'">
+    <app-audio-player-list />
   </div>
 }
