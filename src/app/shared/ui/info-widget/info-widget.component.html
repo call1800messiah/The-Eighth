@@ -1,0 +1,47 @@
+@if (visible()) {
+  <section class="ui-widget">
+    <header class="ui-widget__head">
+      <h2 class="ui-widget__title">{{ title() }}</h2>
+      @if (canAdd()) {
+        <button type="button" class="te-icon" aria-label="Eintrag hinzufügen" (click)="add()"><app-icon name="plus" /></button>
+      }
+    </header>
+
+    <ng-template #editor let-isNew>
+      <div class="ui-entry__edit">
+        <app-rich-text-editor [formControl]="draft" [inputId]="'info-' + (editing() ?? 'new')" />
+        @if (error(); as message) {
+          <p class="te-error" role="alert">{{ message }}</p>
+        }
+        <div class="ui-entry__actions">
+          @if (!isNew) {
+            <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="remove()">
+              {{ confirmDelete() ? 'Wirklich löschen' : 'Löschen' }}
+            </button>
+          }
+          <span class="ui-entry__gap"></span>
+          <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="cancel()">Abbrechen</button>
+          <button type="button" class="te-btn te-btn--primary te-btn--sm" [disabled]="saving()" (click)="save()">Speichern</button>
+        </div>
+      </div>
+    </ng-template>
+
+    @for (info of infos(); track info.id) {
+      <article class="ui-entry">
+        @if (editing() === info.id) {
+          <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="{ $implicit: false }" />
+        } @else {
+          <div class="ui-entry__text" [class.ui-entry__text--editable]="canEdit()(info)" (click)="edit(info)">
+            <app-markdown [text]="info.content" />
+          </div>
+          <ui-access [item]="info" />
+        }
+      </article>
+    }
+    @if (editing() === 'new') {
+      <article class="ui-entry">
+        <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="{ $implicit: true }" />
+      </article>
+    }
+  </section>
+}

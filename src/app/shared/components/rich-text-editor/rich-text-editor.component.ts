@@ -1,3 +1,4 @@
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -56,7 +57,7 @@ interface SuggestionState {
   templateUrl: './rich-text-editor.component.html',
   styleUrls: ['./rich-text-editor.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [FaIconComponent],
   providers: [{
     provide: NG_VALUE_ACCESSOR,
     useExisting: forwardRef(() => RichTextEditorComponent),

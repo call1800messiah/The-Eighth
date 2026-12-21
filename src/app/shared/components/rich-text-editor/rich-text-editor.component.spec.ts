@@ -30,8 +30,8 @@ describe('RichTextEditorComponent', () => {
   beforeEach(async () => {
     const realSearch = MentionService.prototype.search;
     await TestBed.configureTestingModule({
-      imports: [ReactiveFormsModule, FontAwesomeModule],
-      declarations: [HostComponent, RichTextEditorComponent],
+      imports: [ReactiveFormsModule, FontAwesomeModule, RichTextEditorComponent],
+      declarations: [HostComponent],
       providers: [{ provide: SpotifyService, useValue: { lookup: () => Promise.resolve(null) } }, {
         provide: MentionService,
         useValue: {
