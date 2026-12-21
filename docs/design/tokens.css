@@ -41,6 +41,8 @@
   --energy-erp: #ad7171; /* Erschöpfung (ErP) bar. */
   --energy-over: #e0795a; /* Overlay from the right when a value is above its maximum (75 % opacity). */
   --energy-under: #8e9aa0; /* Overlay from the left when a value is below zero (75 % opacity). */
+  --spotify: #8fd18a;
+  --spotify-ink: #a6e0a1;
 }
 [data-theme="tde5"] {
   --ground: #050805;

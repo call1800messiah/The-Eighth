@@ -1,0 +1,19 @@
+@import "../../../../scss/variables.scss";
+
+:host {
+  display: block;
+}
+
+.ui-mod {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-mod__hint {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font: var(--text-small);
+  text-align: right;
+}

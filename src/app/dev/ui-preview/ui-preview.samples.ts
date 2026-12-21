@@ -1,4 +1,6 @@
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+
+import { DiceRollerService } from '../../dice/services/dice-roller.service';
 
 import type { GalleryImage } from '../../core/models/gallery-image';
 import type { TreeNode } from '../../shared/ui/tree/tree-node';
@@ -140,3 +142,74 @@ export const SAMPLE_PROVIDER_VALUES = {
   },
   auth: { user$: of({ id: 'gm', name: 'Spielleitung', isGM: true }) },
 };
+
+/** A character like the board's Katun, for ui-values. */
+export const SAMPLE_PERSON = {
+  id: 'sample-katun',
+  name: 'Katun',
+  attributes: [
+    ['mu', 12], ['kl', 15], ['in', 15], ['ch', 13], ['ff', 15], ['ge', 13], ['ko', 12], ['kk', 14], ['mr', 6], ['gs', 8],
+    ['lep', 16],
+  ].map(([type, value]) => ({ type, current: value, max: value })),
+  advantages: [
+    { id: 'a1', name: 'Begabung für Talent', details: 'Mechanik' },
+    { id: 'a2', name: 'Gebildet', level: '5' },
+  ],
+  disadvantages: [{ id: 'd1', name: 'Höhenangst', level: '4' }],
+  feats: [
+    { id: 'f1', name: 'Ausweichen', level: '2', category: 'Kampf' },
+    { id: 'f2', name: 'Kulturkunde', details: 'Nequarianer', category: 'Allgemein' },
+    { id: 'f3', name: 'Regeneration', level: '2', category: 'Magisch und karmal' },
+  ],
+  skills: [
+    { id: 's1', name: 'Mechanik', value: 23, attributeOne: 'kl', attributeTwo: 'kl', attributeThree: 'ff', category: 'Wissenstalente' },
+    { id: 's2', name: 'Sternkunde', value: 1, attributeOne: 'kl', attributeTwo: 'kl', attributeThree: 'in', category: 'Wissenstalente' },
+    { id: 's3', name: 'Körperbeherrschung', value: 12, attributeOne: 'mu', attributeTwo: 'in', attributeThree: 'ge', category: 'Körperliche Talente' },
+    { id: 's4', name: 'Etikette', value: 0, attributeOne: 'kl', attributeTwo: 'in', attributeThree: 'ch', category: 'Gesellschaftliche Talente' },
+    { id: 's5', name: 'Dolche', value: 2, encumbrance: 'BE-1', category: 'Kampftechniken' },
+    { id: 's6', name: 'Speere', value: 17, encumbrance: 'BE-3', category: 'Kampftechniken' },
+  ],
+  spells: [{ id: 'z1', name: 'Balsam Salabunde', value: 7, attributeOne: 'kl', attributeTwo: 'in', attributeThree: 'ch', category: 'Heilung' }],
+  liturgys: [],
+  cantrips: [],
+} as const;
+
+const d20 = () => Math.ceil(Math.random() * 20);
+
+/**
+ * Rolls like DiceRollerService (edition 4 rules, +N easier), without storing
+ * anything; Meisterlich and Patzer as there.
+ */
+export const SAMPLE_DICE = {
+  edition: 4,
+  attributeCheck: (attribute: number, modifier: number) => {
+    const die = d20();
+    const result = attribute - (die - modifier);
+    const special = die === 1 ? 1 : die === 20 ? -1 : 0;
+    return { dice: [die], result, special, success: special === 1 || (special === 0 && result >= 0), saved: Promise.resolve(true) };
+  },
+  skillCheck: (first: number, second: number, third: number, skill: number, modifier: number) => {
+    const dice: [number, number, number] = [d20(), d20(), d20()];
+    const over = [first, second, third].reduce((sum, value, i) => sum + Math.max(0, dice[i] - value), 0);
+    const left = Math.min(skill, skill + modifier - over);
+    const result = left >= 0 ? Math.max(1, left) : left;
+    const special = DiceRollerService.specialResult(dice);
+    return { dice, result, special, success: special === 1 || (special === 0 && result > 0), saved: Promise.resolve(true) };
+  },
+};
+
+/** Pins kept in memory for the page's lifetime. */
+export class SamplePins {
+  private readonly pins = new BehaviorSubject<ReadonlySet<string>>(new Set(['s1']));
+  watch = () => this.pins.asObservable();
+  toggle = (_person: string, rule: string, pinned: boolean) => {
+    const next = new Set(this.pins.value);
+    if (pinned) {
+      next.add(rule);
+    } else {
+      next.delete(rule);
+    }
+    this.pins.next(next);
+    return Promise.resolve(true);
+  };
+}

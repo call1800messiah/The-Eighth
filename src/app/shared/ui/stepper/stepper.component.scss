@@ -1,0 +1,18 @@
+@import "../../../../scss/variables.scss";
+
+:host {
+  display: inline-flex;
+}
+
+.ui-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-stepper__value {
+  min-width: 2.25rem;
+  font: var(--text-entry);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

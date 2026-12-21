@@ -1,0 +1,55 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Rule row"
+:host {
+  display: block;
+}
+
+.te-rule {
+  display: grid;
+  grid-template-columns: 1.375rem minmax(0, 1fr) auto 2.5rem 1.375rem;
+  gap: var(--space-2);
+  align-items: center;
+  padding: .1875rem 0;
+  border-bottom: 1px solid var(--line);
+  font: var(--text-body);
+}
+
+.te-rule--plain {
+  grid-template-columns: minmax(0, 1fr) 1.375rem;
+}
+
+.te-rule__name {
+  grid-column: 2;
+  min-width: 0;
+  // "Körperbeherrschung" in a narrow panel: break inside the column (the
+  // span carries lang="de" for German hyphenation) instead of running into
+  // the check attributes.
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.te-rule--plain .te-rule__name {
+  grid-column: 1;
+}
+
+.te-rule__detail {
+  color: var(--ink-muted);
+}
+
+.te-rule__level {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.te-rule__check {
+  color: var(--ink-muted);
+  font: var(--text-small);
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+
+.ui-rule__value {
+  font-weight: 600;
+  text-align: center;
+}

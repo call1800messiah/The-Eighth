@@ -94,7 +94,7 @@ export class PeopleService {
       resolvedPerson.cantrips = row.person_cantrips.reduce((acc: Cantrip[], pc: any) => {
         const rule = rules.find(r => r.id === pc.rule_id);
         if (rule && rule.type === 'cantrip') {
-          acc.push({ id: pc.rule_id, name: rule.name });
+          acc.push({ id: pc.rule_id, name: rule.name, ...(rule.category ? { category: rule.category } : {}) });
         }
         return acc;
       }, []).sort(UtilService.orderByName);
@@ -118,6 +118,7 @@ export class PeopleService {
         const rule = rules.find(r => r.id === pf.rule_id);
         if (rule && rule.type === 'feat') {
           const feat: Feat = { id: pf.rule_id, name: rule.name };
+          if (rule.category) feat.category = rule.category;
           if (pf.level) feat.level = pf.level;
           if (pf.details) feat.details = pf.details;
           acc.push(feat);
@@ -131,6 +132,7 @@ export class PeopleService {
         const rule = rules.find(r => r.id === pl.rule_id);
         if (rule && rule.type === 'liturgy') {
           const liturgy: Liturgy = { id: pl.rule_id, name: rule.name, value: pl.value };
+          if (rule.category) liturgy.category = rule.category;
           if (rule.attributeOne) liturgy.attributeOne = rule.attributeOne;
           if (rule.attributeTwo) liturgy.attributeTwo = rule.attributeTwo;
           if (rule.attributeThree) liturgy.attributeThree = rule.attributeThree;
@@ -148,6 +150,8 @@ export class PeopleService {
             attributeOne: rule.attributeOne,
             attributeThree: rule.attributeThree,
             attributeTwo: rule.attributeTwo,
+            ...(rule.category ? { category: rule.category } : {}),
+            ...(rule.encumbrance ? { encumbrance: rule.encumbrance } : {}),
             id: ps.rule_id,
             name: rule.name,
             value: ps.value,
@@ -165,6 +169,7 @@ export class PeopleService {
             attributeOne: rule.attributeOne,
             attributeThree: rule.attributeThree,
             attributeTwo: rule.attributeTwo,
+            ...(rule.category ? { category: rule.category } : {}),
             id: ps.rule_id,
             name: rule.name,
             value: ps.value,

@@ -11,6 +11,13 @@ import { UiEnergyStripComponent } from '../../shared/ui/energy-strip/energy-stri
 import { UiImagePickerComponent } from '../../shared/ui/image-picker/image-picker.component';
 import { UiInfoAddComponent } from '../../shared/ui/info-add/info-add.component';
 import { UiInfoWidgetComponent } from '../../shared/ui/info-widget/info-widget.component';
+import { UiValuesComponent } from '../../shared/ui/values/values.component';
+import { UiRollModifierComponent } from '../../shared/ui/roll-modifier/roll-modifier.component';
+import { UiLastRollComponent } from '../../shared/ui/last-roll/last-roll.component';
+import { CheckRollService } from '../../shared/services/check-roll.service';
+import { PinnedRulesService } from '../../shared/services/pinned-rules.service';
+import { DiceRollerService } from '../../dice/services/dice-roller.service';
+import type { Person } from '../../people/models/person';
 import { DataService } from '../../core/services/data.service';
 import { GalleryService } from '../../core/services/gallery.service';
 import { ImageService } from '../../core/services/image.service';
@@ -26,7 +33,7 @@ import { UiTreeComponent } from '../../shared/ui/tree/tree.component';
 import type { GalleryImage } from '../../core/models/gallery-image';
 import {
   SAMPLE_ACCESS, SAMPLE_BANNER, SAMPLE_ENERGIES, SAMPLE_IMAGES, SAMPLE_INFOS, SAMPLE_PLACES, SAMPLE_PORTRAIT, SAMPLE_PROVIDER_VALUES, SAMPLE_QUESTS,
-  SAMPLE_TIMELINE,
+  SAMPLE_TIMELINE, SAMPLE_DICE, SAMPLE_PERSON, SamplePins,
 } from './ui-preview.samples';
 
 const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
@@ -40,7 +47,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
   imports: [
     UiAccessComponent, UiAvatarComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
     UiTimelineComponent, UiTreeComponent, UiAccessPopoverComponent, UiEnergyStripComponent, UiImagePickerComponent,
-    UiInfoAddComponent, UiInfoWidgetComponent,
+    UiInfoAddComponent, UiInfoWidgetComponent, UiValuesComponent, UiRollModifierComponent, UiLastRollComponent,
   ],
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },
@@ -49,6 +56,10 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
     { provide: DataService, useValue: SAMPLE_PROVIDER_VALUES.data },
     { provide: GalleryService, useValue: SAMPLE_PROVIDER_VALUES.gallery },
     { provide: ImageService, useValue: SAMPLE_PROVIDER_VALUES.images },
+    // The real roll service, its own instance here, rolling without storing.
+    { provide: DiceRollerService, useValue: SAMPLE_DICE },
+    CheckRollService,
+    { provide: PinnedRulesService, useFactory: () => new SamplePins() },
   ],
   templateUrl: './ui-preview.component.html',
   styleUrl: './ui-preview.component.scss',
@@ -75,6 +86,7 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   ];
   protected readonly energies = signal<Attribute[]>(SAMPLE_ENERGIES);
   protected readonly popoverOpen = signal(true);
+  protected readonly person = SAMPLE_PERSON as unknown as Person;
   protected readonly picked = signal<string | null>(null);
 
   protected readonly textSize = signal<16 | 18>(18);

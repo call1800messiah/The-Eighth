@@ -37,7 +37,7 @@ The frame is `AppShellComponent` (one template, arranged per breakpoint): nav ra
 
 ## Building blocks
 
-Pages are assembled from the shared redesign components in `src/app/shared/ui/` (`ui-avatar`, `ui-access`, `ui-page-header`, `ui-tree`, `ui-timeline`, `ui-image-grid`, `ui-image-widget`, `ui-info-widget`, `ui-info-add`, `ui-access-popover`, `ui-image-picker`, `ui-energy-bar`, `ui-energy-strip`; the values component follows in step 3c). Use them before building anything page-specific; if one is missing a variant, extend it rather than copy it. `/dev/ui` shows each with sample data.
+Pages are assembled from the shared redesign components in `src/app/shared/ui/` (`ui-avatar`, `ui-access`, `ui-page-header`, `ui-tree`, `ui-timeline`, `ui-image-grid`, `ui-image-widget`, `ui-info-widget`, `ui-info-add`, `ui-access-popover`, `ui-image-picker`, `ui-energy-bar`, `ui-energy-strip`, `ui-value-button`, `ui-stepper`, `ui-rule-row`, `ui-roll-modifier`, `ui-last-roll`, `ui-values`). Use them before building anything page-specific; if one is missing a variant, extend it rather than copy it. `/dev/ui` shows each with sample data.
 
 ## Tokens, not values
 

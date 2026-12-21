@@ -23,6 +23,8 @@ describe('UiPreviewComponent', () => {
           { shortCode: 'lep', name: 'Lebensenergie', displayStyle: 'bar', order: 10 },
           { shortCode: 'aup', name: 'Ausdauer', displayStyle: 'bar', order: 11 },
           { shortCode: 'asp', name: 'Astralenergie', displayStyle: 'bar', order: 12 },
+          { shortCode: 'mu', name: 'Mut', displayStyle: 'number', order: 1, rollType: 'attribute', group: 'main' },
+          { shortCode: 'kl', name: 'Klugheit', displayStyle: 'number', order: 2, rollType: 'attribute', group: 'main' },
         ] }) } },
       ],
     }).compileComponents();
@@ -115,5 +117,15 @@ describe('UiPreviewComponent', () => {
     fixture.detectChanges();
     expect(element.querySelectorAll('ui-energy-strip ui-energy-bar').length).toBeGreaterThan(0);
     expect(element.querySelector('ui-image-picker .ui-pick button')).not.toBeNull();
+  });
+
+  it('shows the values, and a tap rolls into the last roll', async () => {
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('ui-values .ui-values__tiles .te-value').length).toBeGreaterThan(0);
+    expect(element.querySelector('ui-values ui-rule-row')).not.toBeNull();
+    element.querySelector<HTMLButtonElement>('ui-values button[aria-label="Mechanik würfeln, Wert 23"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('ui-last-roll .ui-last__name')!.textContent).toContain('Mechanik');
   });
 });

@@ -5,7 +5,6 @@ import { map } from 'rxjs/operators';
 import { parseDice, rollDice } from '@the-eighth/stat-blocks';
 
 import type { AttributeRoll, CheckRoll, DamageRoll, DiceRoll, Roll, SkillRoll, WeaponDamageRoll } from '../models/roll';
-import type { AuthUser } from '../../auth/models/auth-user';
 import type { Rules } from '../../rules';
 import { Die } from '../enums/die.enum';
 import { RollType } from '../enums/roll-type.enum';
@@ -16,6 +15,17 @@ import { DataService } from '../../core/services/data.service';
 import { RulesService } from '../../rules/services/rules.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
+
+/** A value check: dice, the points or margin left, and whether it succeeded. */
+export interface CheckOutcome {
+  dice: number[];
+  result: number;
+  /** 1 Meisterlich, -1 Patzer, 0 neither. */
+  special: 1 | -1 | 0;
+  success: boolean;
+  /** Resolves false when the roll could not be stored. */
+  saved: Promise<boolean>;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -30,11 +40,9 @@ export class DiceRollerService {
   static collection = 'rolls';
   private rolls$: Observable<Roll[]>;
   private stats: Record<number, Record<number, number>> = {};
-  private user: AuthUser;
   private rules: Rules;
 
   constructor() {
-    this.user = this.auth.user;
     this.rulesService.getRulesConfig().then((rules) => this.rules = rules);
   }
 
@@ -58,18 +66,38 @@ export class DiceRollerService {
 
 
 
+  /** The rules' edition (4 or 5); null until the rules have loaded. */
+  get edition(): number | null {
+    return this.rules?.edition ?? null;
+  }
+
+
+  /** `modifier`: +N makes the check easier (the house rule, in both editions). */
   rollAttributeCheck(attribute: number, modifier: number = 0, name?: string): number {
-    const result = this.roll(Die.D20);
-    this.storeRoll({
+    return this.attributeCheck(attribute, modifier, name).result;
+  }
+
+
+  /**
+   * A d20 attribute check, stored. `modifier`: +N makes it easier (the
+   * house rule); the row keeps the old convention (positive is harder), which
+   * the roll history reads. A 1 always succeeds, a 20 always fails.
+   */
+  attributeCheck(attribute: number, modifier: number = 0, name?: string): CheckOutcome {
+    const die = this.roll(Die.D20);
+    const stored = -modifier;
+    const saved = this.storeRoll({
       attribute,
       created_at: new Date().toISOString(),
-      modifier,
+      modifier: stored,
       name,
-      owner_id: this.user.id,
-      roll: result,
+      owner_id: this.auth.user.id,
+      roll: die,
       type: RollType.Attribute,
     });
-    return attribute - (result + modifier);
+    const result = attribute - (die + stored);
+    const special = die === 1 ? 1 : die === 20 ? -1 : 0;
+    return { dice: [die], result, special, success: special === 1 || (special === 0 && result >= 0), saved };
   }
 
 
@@ -137,7 +165,7 @@ export class DiceRollerService {
       created_at: new Date().toISOString(),
       dice_type: 'd' + type,
       modifier,
-      owner_id: this.user.id,
+      owner_id: this.auth.user.id,
       dice_rolls: results,
       type: RollType.Damage,
     });
@@ -156,7 +184,7 @@ export class DiceRollerService {
       this.storeRoll({
         created_at: new Date().toISOString(),
         dice_type: 'd' + type,
-        owner_id: this.user.id,
+        owner_id: this.auth.user.id,
         dice_rolls: results,
         type: RollType.Dice,
       });
@@ -165,6 +193,7 @@ export class DiceRollerService {
   }
 
 
+  /** `modifier`: +N makes the check easier (the house rule, in both editions). */
   rollSkillCheck(
     first: number,
     second: number,
@@ -173,38 +202,67 @@ export class DiceRollerService {
     modifier: number = 0,
     name?: string,
   ): number {
+    return this.skillCheck(first, second, third, skill, modifier, name).result;
+  }
+
+
+  /**
+   * A three-d20 talent check by the edition's rules, stored; result is the
+   * points left. `modifier`: +N makes it easier (the house rule); the row
+   * keeps the old per-edition convention (edition 4: positive is harder,
+   * edition 5: positive is easier), which the roll history reads. Two 1s
+   * always succeed, two 20s always fail. Throws before the rules have loaded.
+   */
+  skillCheck(
+    first: number,
+    second: number,
+    third: number,
+    skill: number,
+    modifier: number = 0,
+    name?: string,
+  ): CheckOutcome & { dice: [number, number, number] } {
+    if (!this.rules) {
+      throw new Error('The rules have not loaded yet');
+    }
+    const fifth = this.rules.edition === 5;
+    const stored = fifth ? modifier : -modifier;
     const rollResults = this.rollDice(3, Die.D20, false) as [number, number, number];
     const roll: SkillRoll = {
       attributes: [first, second, third],
       created: new Date(),
       isPrivate: false,
-      modifier,
+      modifier: stored,
       name,
-      owner: this.user.id,
+      owner: this.auth.user.id,
       rolls: rollResults,
       skillPoints: skill,
-      type: this.rules.edition === 5 ? RollType.Skill5 : RollType.Skill,
+      type: fifth ? RollType.Skill5 : RollType.Skill,
     };
 
-    this.storeRoll({
+    const saved = this.storeRoll({
       attributes: [first, second, third],
       created_at: new Date().toISOString(),
-      modifier,
+      modifier: stored,
       name,
-      owner_id: this.user.id,
+      owner_id: this.auth.user.id,
       rolls: rollResults,
       skill_points: skill,
       type: roll.type,
     });
 
-    switch(roll.type) {
-      case RollType.Skill:
-        return this.validateSkillCheck(roll);
-      case RollType.Skill5:
-        return this.validateSkill5Check(roll);
-      default:
-        return this.validateSkillCheck(roll);
-    }
+    const result = fifth ? this.validateSkill5Check(roll) : this.validateSkillCheck(roll);
+    const special = DiceRollerService.specialResult(rollResults);
+    // Edition 4 returns at least 1 on a success; edition 5 may leave 0 points.
+    const passed = fifth ? result >= 0 : result > 0;
+    return { dice: rollResults, result, special, success: special === 1 || (special === 0 && passed), saved };
+  }
+
+
+  /** 1 for two or more 1s, -1 for two or more 20s, else 0 (talent checks). */
+  static specialResult(dice: number[]): 1 | -1 | 0 {
+    const ones = dice.filter(die => die === 1).length;
+    const twenties = dice.filter(die => die === 20).length;
+    return ones >= 2 ? 1 : twenties >= 2 ? -1 : 0;
   }
 
 
@@ -238,8 +296,11 @@ export class DiceRollerService {
       }
     }
 
-    if (netSkill > roll.skillPoints) {
-      netSkill = roll.skillPoints;
+    // No more TaP* left than the TaW, but a success always keeps at least 1:
+    // capping at a negative TaW would turn a passed check into a failure.
+    const cap = Math.max(roll.skillPoints, 1);
+    if (netSkill > cap) {
+      netSkill = cap;
     }
     if (netSkill === 0) {
       netSkill = 1;
@@ -304,8 +365,14 @@ export class DiceRollerService {
   }
 
 
-  private storeRoll(roll: any) {
-    this.data.store(roll, DiceRollerService.collection);
+  /** Stores without waiting; the promise says whether it was saved. */
+  private storeRoll(roll: any): Promise<boolean> {
+    return Promise.resolve(this.data.store(roll, DiceRollerService.collection))
+      .then(result => result?.success !== false)
+      .catch(error => {
+        console.error('Storing the roll failed', error);
+        return false;
+      });
   }
 
 

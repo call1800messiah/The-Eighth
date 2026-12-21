@@ -1,0 +1,76 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { RuleRowView, UiRuleRowComponent } from './rule-row.component';
+
+describe('UiRuleRowComponent', () => {
+  let fixture: ComponentFixture<UiRuleRowComponent>;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const button = (label: string) => el().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+
+  function render(rule: RuleRowView, inputs: Record<string, unknown> = {}) {
+    fixture = TestBed.createComponent(UiRuleRowComponent);
+    fixture.componentRef.setInput('rule', rule);
+    for (const [key, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(key, value);
+    }
+    fixture.detectChanges();
+  }
+
+  const mechanik: RuleRowView = { id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL/KL/FF', value: 23 };
+
+  it('shows a check row: pin, name, check, value button, info', () => {
+    render(mechanik);
+    expect(el().querySelector('.te-rule__name')!.textContent).toContain('Mechanik');
+    expect(el().querySelector('.te-rule__check')!.textContent).toBe('KL/KL/FF');
+    expect(button('Mechanik würfeln, Wert 23')).not.toBeNull();
+    expect(button('Mechanik anheften')!.getAttribute('aria-pressed')).toBe('false');
+    expect(button('Regel zu Mechanik')).not.toBeNull();
+  });
+
+  it('emits roll, the new pin state and info', () => {
+    render(mechanik, { pinned: true });
+    const events: string[] = [];
+    fixture.componentInstance.roll.subscribe(() => events.push('roll'));
+    fixture.componentInstance.pin.subscribe(state => events.push(`pin ${state}`));
+    fixture.componentInstance.info.subscribe(() => events.push('info'));
+    expect(button('Mechanik anheften')!.getAttribute('aria-pressed')).toBe('true');
+    button('Mechanik würfeln, Wert 23')!.click();
+    button('Mechanik anheften')!.click();
+    button('Regel zu Mechanik')!.click();
+    expect(events).toEqual(['roll', 'pin false', 'info']);
+  });
+
+  it('hides the pin when the row may not be pinned', () => {
+    render(mechanik, { canPin: false });
+    expect(button('Mechanik anheften')).toBeNull();
+  });
+
+  it('shows a value of 0 like any other', () => {
+    render({ ...mechanik, value: 0 });
+    expect(button('Mechanik würfeln, Wert 0')!.textContent!.trim()).toBe('0');
+  });
+
+  it('shows a combat technique with its BE and a value that does not roll', () => {
+    render({ id: 'r2', name: 'Dolche', kind: 'technique', check: 'BE-1', value: 2 });
+    expect(el().querySelector('.te-rule__check')!.textContent).toBe('BE-1');
+    expect(el().querySelector('.ui-rule__value')!.textContent!.trim()).toBe('2');
+    expect(el().querySelector('.te-value')).toBeNull();
+    expect(button('Dolche anheften')).toBeNull();
+  });
+
+  it('shows a plain row: name, level bold, details muted, info', () => {
+    render({ id: 'r3', name: 'Kulturkunde', kind: 'plain', level: '2', details: 'Nequarianer' });
+    expect(el().querySelector('.te-rule')!.classList).toContain('te-rule--plain');
+    expect(el().querySelector('.te-rule__level')!.textContent).toBe('2');
+    expect(el().querySelector('.te-rule__detail')!.textContent).toContain('· Nequarianer');
+    expect(button('Regel zu Kulturkunde')).not.toBeNull();
+    expect(el().querySelector('.te-value')).toBeNull();
+  });
+
+  it('breaks a long name inside its column instead of running into the check', () => {
+    render({ ...mechanik, name: 'Körperbeherrschung' });
+    const name = el().querySelector('.te-rule__name') as HTMLElement;
+    expect(getComputedStyle(name).overflowWrap).toBe('anywhere');
+    expect(getComputedStyle(name).hyphens).toBe('auto');
+  });
+});

@@ -38,11 +38,11 @@ describe('PeopleService', () => {
   const mockRulesList = [
     { id: 'adv1', name: 'Lucky', type: 'advantage' },
     { id: 'dis1', name: 'Unlucky', type: 'disadvantage' },
-    { id: 'skill1', name: 'Climbing', type: 'skill', attributeOne: 'MU', attributeTwo: 'GE', attributeThree: 'KK' },
-    { id: 'spell1', name: 'Fireball', type: 'spell', attributeOne: 'KL', attributeTwo: 'IN', attributeThree: 'CH' },
-    { id: 'feat1', name: 'Combat Reflexes', type: 'feat' },
-    { id: 'cantrip1', name: 'Light', type: 'cantrip' },
-    { id: 'liturgy1', name: 'Blessing', type: 'liturgy', attributeOne: 'MU', attributeTwo: 'IN', attributeThree: 'CH' },
+    { id: 'skill1', name: 'Climbing', type: 'skill', attributeOne: 'MU', attributeTwo: 'GE', attributeThree: 'KK', category: 'Körperliche Talente', encumbrance: 'BE-2' },
+    { id: 'spell1', name: 'Fireball', type: 'spell', attributeOne: 'KL', attributeTwo: 'IN', attributeThree: 'CH', category: 'Kampf' },
+    { id: 'feat1', name: 'Combat Reflexes', type: 'feat', category: 'Kampf' },
+    { id: 'cantrip1', name: 'Light', type: 'cantrip', category: 'Licht' },
+    { id: 'liturgy1', name: 'Blessing', type: 'liturgy', attributeOne: 'MU', attributeTwo: 'IN', attributeThree: 'CH', category: 'Segen' },
   ];
 
   beforeEach(() => {
@@ -214,6 +214,28 @@ describe('PeopleService', () => {
 
       emitPeople([basePerson({
         person_skills: [{ rule_id: 'skill1', value: 8 }],
+      })]);
+    });
+
+    it('carries each rule category, and the encumbrance of a skill', (done) => {
+      service.getPeople().subscribe(people => {
+        if (people.length === 0) return;
+        const [person] = people;
+        expect(person.skills[0].category).toBe('Körperliche Talente');
+        expect(person.skills[0].encumbrance).toBe('BE-2');
+        expect(person.spells[0].category).toBe('Kampf');
+        expect(person.feats[0].category).toBe('Kampf');
+        expect(person.cantrips[0].category).toBe('Licht');
+        expect(person.liturgys[0].category).toBe('Segen');
+        done();
+      });
+
+      emitPeople([basePerson({
+        person_skills: [{ rule_id: 'skill1', value: 8 }],
+        person_spells: [{ rule_id: 'spell1', value: 12 }],
+        person_feats: [{ rule_id: 'feat1', level: null, details: null }],
+        person_cantrips: [{ rule_id: 'cantrip1', value: 0 }],
+        person_liturgies: [{ rule_id: 'liturgy1', value: 5 }],
       })]);
     });
 

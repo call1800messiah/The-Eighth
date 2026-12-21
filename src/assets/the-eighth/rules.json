@@ -98,6 +98,7 @@
       "name": "Mut",
       "order": 1,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "mu"
     },
     {
@@ -105,6 +106,7 @@
       "name": "Klugheit",
       "order": 2,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "kl"
     },
     {
@@ -112,6 +114,7 @@
       "name": "Intuition",
       "order": 3,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "in"
     },
     {
@@ -119,6 +122,7 @@
       "name": "Charisma",
       "order": 4,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "ch"
     },
     {
@@ -126,6 +130,7 @@
       "name": "Fingerfertigkeit",
       "order": 5,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "ff"
     },
     {
@@ -133,6 +138,7 @@
       "name": "Gewandtheit",
       "order": 6,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "ge"
     },
     {
@@ -140,6 +146,7 @@
       "name": "Konsitution",
       "order": 7,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "ko"
     },
     {
@@ -147,6 +154,7 @@
       "name": "Körperkraft",
       "order": 8,
       "rollType": "attribute",
+      "group": "main",
       "shortCode": "kk"
     },
     {

@@ -1,0 +1,7 @@
+<button type="button" class="te-value" [class.ui-value--tile]="layout() === 'tile'"
+  [attr.aria-label]="label() + ' würfeln, Wert ' + value()" (click)="roll.emit()">
+  @if (caption(); as caption) {
+    <span class="ui-value__caption" aria-hidden="true">{{ caption }}</span>
+  }
+  {{ value() }}
+</button>

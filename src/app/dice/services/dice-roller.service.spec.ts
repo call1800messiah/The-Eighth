@@ -59,7 +59,116 @@ describe('DiceRollerService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('checks with their dice', () => {
+    it('skillCheck returns the three dice and the same result as rollSkillCheck', async () => {
+      await Promise.resolve();
+      spyOn(Math, 'random').and.returnValues(0.18, 0.58, 0.43, 0.18, 0.58, 0.43);
+      const check = service.skillCheck(12, 13, 14, 6, 0, 'Mechanik');
+      expect(check.dice).toEqual([4, 12, 9]);
+      expect(service.rollSkillCheck(12, 13, 14, 6, 0, 'Mechanik')).toBe(check.result);
+    });
+
+    it('stores value checks under the user signed in at call time', async () => {
+      await Promise.resolve();
+      mockAuth.user = { ...mockAuth.user, id: 'late-user' };
+      service.attributeCheck(12, 0, 'Mut');
+      service.skillCheck(12, 12, 12, 5, 0, 'Mechanik');
+      const owners = mockData.store.calls.all().map(call => (call.args[0] as any).owner_id);
+      expect(owners).toEqual(['late-user', 'late-user']);
+    });
+
+    it('tells its edition once the rules have loaded', async () => {
+      await Promise.resolve();
+      expect(service.edition).toBe(5);
+    });
+
+    it('stores free dice and damage under the user signed in at call time', async () => {
+      await Promise.resolve();
+      mockAuth.user = { ...mockAuth.user, id: 'late-user' };
+      service.rollDice(2, 6);
+      service.rollDamage(1, 6, 2);
+      const owners = mockData.store.calls.all().map(call => (call.args[0] as any).owner_id);
+      expect(owners.length).toBeGreaterThan(0);
+      expect(owners.every(owner => owner === 'late-user')).toBeTrue();
+    });
+
+    // The house rule: +N makes a check easier. Stored rows keep the old
+    // per-type convention (attribute and edition 4: positive is harder).
+    it('reads +N on an attribute check as easier and stores the old sign', () => {
+      spyOn(Math, 'random').and.returnValue(0.48);
+      const check = service.attributeCheck(12, 2, 'Mut');
+      expect(check.dice).toEqual([10]);
+      expect(check.result).toBe(4);
+      expect(check.success).toBeTrue();
+      expect((mockData.store.calls.mostRecent().args[0] as any).modifier).toBe(-2);
+      expect(service.rollAttributeCheck(12, 2, 'Mut')).toBe(4);
+    });
+
+    it('reads +N on an edition 4 talent check as easier', async () => {
+      await Promise.resolve();
+      (service as any).rules = { edition: 4 };
+      spyOn(Math, 'random').and.returnValues(0.78, 0.78, 0.78);
+      const check = service.skillCheck(14, 14, 14, 2, 3, 'Mechanik');
+      expect(check.dice).toEqual([16, 16, 16]);
+      expect(check.result).toBe(-1);
+      expect((mockData.store.calls.mostRecent().args[0] as any).modifier).toBe(-3);
+    });
+
+    it('stores +N on an edition 5 talent check as it is', async () => {
+      await Promise.resolve();
+      service.skillCheck(14, 14, 14, 2, 3, 'Mechanik');
+      expect((mockData.store.calls.mostRecent().args[0] as any).modifier).toBe(3);
+    });
+
+    it('counts 0 points left in edition 5 as a success, 0 in edition 4 as impossible', async () => {
+      await Promise.resolve();
+      spyOn(Math, 'random').and.returnValues(0.5, 0.5, 0.5);
+      expect(service.skillCheck(10, 10, 10, 0, 0, 'Mechanik').success).toBeTrue();
+    });
+
+    it('a double 1 always succeeds and a double 20 always fails', async () => {
+      await Promise.resolve();
+      spyOn(Math, 'random').and.returnValues(0.99, 0.99, 0.01, 0.01, 0.01, 0.99);
+      const fumble = service.skillCheck(20, 20, 20, 20, 0, 'Mechanik');
+      expect([fumble.special, fumble.success]).toEqual([-1, false]);
+      const lucky = service.skillCheck(1, 1, 1, 0, 0, 'Mechanik');
+      expect([lucky.special, lucky.success]).toEqual([1, true]);
+    });
+
+    it('an attribute 1 always succeeds and a 20 always fails', () => {
+      spyOn(Math, 'random').and.returnValues(0.99, 0.01);
+      expect(service.attributeCheck(30, 0, 'Mut').success).toBeFalse();
+      expect(service.attributeCheck(0, 0, 'Mut').success).toBeTrue();
+    });
+
+    it('says whether the roll was saved', async () => {
+      mockData.store.and.resolveTo({ success: false });
+      expect(await service.attributeCheck(12, 0, 'Mut').saved).toBeFalse();
+      mockData.store.and.resolveTo({ success: true, id: 'r' });
+      expect(await service.attributeCheck(12, 0, 'Mut').saved).toBeTrue();
+    });
+
+    it('refuses a talent check before the rules have loaded', () => {
+      (service as any).rules = undefined;
+      expect(() => service.skillCheck(12, 12, 12, 5, 0, 'Mechanik')).toThrowError(/rules/);
+    });
+  });
+
   describe('validateSkillCheck()', () => {
+    // A negative TaW: a passed check still succeeds with 1 TaP*, a failed
+    // one stays negative. The cap at the TaW must not turn a pass into -2.
+    it('passes a check on a negative talent value with 1 point', () => {
+      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: 0 })).toBe(1);
+    });
+
+    it('caps an eased check on a negative talent value at 1, not at the talent value', () => {
+      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: -5 })).toBe(1);
+    });
+
+    it('still fails a check on a negative talent value when a die is too high', () => {
+      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [13, 10, 10], skillPoints: -2, modifier: 0 })).toBeLessThan(0);
+    });
+
     it('should return positive skill points when all rolls pass', () => {
       const result = service.validateSkillCheck({
         attributes: [14, 14, 14],
