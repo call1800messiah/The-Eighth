@@ -1,22 +1,21 @@
 @import "../../../scss/variables.scss";
 
+// Inside the app shell, whose main pane frames and scrolls the page.
 :host {
   display: block;
-  height: 100%;
-  overflow: auto;
 }
 
 .page {
-  padding: 46px var(--space-6) var(--space-7);
+  padding-bottom: var(--space-6);
   color: var(--ink);
   font: var(--text-body);
 }
 
+// The glass pane sample.
 .pane {
   @include glass-pane;
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 46px var(--space-6) var(--space-6);
+  max-width: 28rem;
+  padding: var(--space-6) var(--space-5);
 }
 
 h2 {

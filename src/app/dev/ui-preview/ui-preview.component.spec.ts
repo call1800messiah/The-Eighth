@@ -7,6 +7,7 @@ import { UiPreviewComponent } from './ui-preview.component';
 import { MentionService } from '../../core/services/mention.service';
 import { SpotifyService } from '../../core/services/spotify/spotify.service';
 import { RulesService } from '../../rules/services/rules.service';
+import { NavigationService } from '../../core/services/navigation.service';
 
 describe('UiPreviewComponent', () => {
   let fixture: ComponentFixture<UiPreviewComponent>;
@@ -127,5 +128,18 @@ describe('UiPreviewComponent', () => {
     element.querySelector<HTMLButtonElement>('ui-values button[aria-label="Mechanik würfeln, Wert 23"]')!.click();
     fixture.detectChanges();
     expect(element.querySelector('ui-last-roll .ui-last__name')!.textContent).toContain('Mechanik');
+  });
+
+  // Inside the app shell: the shell's main pane frames, scrolls and titles
+  // the page; the preview adds no second frame or scroll area.
+  it('leaves frame and scrolling to the shell', () => {
+    expect(getComputedStyle(element).overflowY).not.toBe('auto');
+    expect(element.querySelectorAll('.pane').length).toBe(1);
+    expect(element.querySelector('.pane ui-values')).toBeNull();
+    expect(element.querySelector('h1.te-page')).toBeNull();
+  });
+
+  it('names the page in the shell title line', () => {
+    expect(TestBed.inject(NavigationService).pageLabel$.value).toBe('Bausteine');
   });
 });
