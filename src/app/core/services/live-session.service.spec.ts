@@ -70,4 +70,14 @@ describe('LiveSessionService', () => {
     expect(() => live.live()).not.toThrow();
     expect(live.live()).toBeNull();
   });
+
+  it('watches again after a failed fetch, at the next sign-in', () => {
+    const live = create({ id: 'gm', isGM: true });
+    realtime._watchSubjects['live-session'].error(new Error('network'));
+    delete realtime._watchSubjects['live-session'];
+    user$.next({ id: 'p', isGM: false });
+    user$.next({ id: 'gm', isGM: true });
+    realtime.emitRows('live-session', [{ flow_id: 'f2', flows: { title: 'Tag 7' } }]);
+    expect(live.live()).toEqual({ flowId: 'f2', title: 'Tag 7' });
+  });
 });

@@ -67,6 +67,7 @@ One set of button kinds; pick by what the action weighs, not where it sits. Full
 | Chip | `te-chip` + `aria-pressed` | filters and toggles in a group |
 | Toggle | `te-toggle` + `aria-pressed` | an icon that switches (pin a talent) |
 | Tool | `te-tool` + `aria-pressed` | the tool strip only |
+| Tab | `te-tab` (+ `te-tab--active` / `aria-current` / `aria-pressed`) | the phone tab bar only |
 
 - A real `<button type="button">` or `<a href>`, never a clickable `div` or `span`.
 - Pencil means edit, plus means add, × means remove, (i) means show the rule. Nothing else.

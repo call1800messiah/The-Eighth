@@ -373,30 +373,6 @@
     grid-template-columns: repeat(5, 1fr);
     border-top: 1px solid var(--glass-edge);
     background: color-mix(in srgb, var(--surface-rail) 95%, transparent);
-
-    a,
-    button {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--ink-muted);
-      font: 600 .7rem/1 var(--font-sans);
-      text-decoration: none;
-    }
-
-    app-icon {
-      font-size: 22px;
-    }
-
-    .shell__tab--active,
-    [aria-pressed='true'] {
-      color: var(--accent);
-    }
   }
 
   .shell__panel {

@@ -195,4 +195,11 @@ describe('LightboxComponent', () => {
     component.ngOnChanges();
     expect(nearEnd).toBe(1);
   });
+
+  it('marks its Escape as handled, so the panel behind it stays open', () => {
+    render(false);
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(event);
+    expect(event.defaultPrevented).toBeTrue();
+  });
 });

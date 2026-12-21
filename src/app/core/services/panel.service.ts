@@ -1,4 +1,5 @@
 import { Injectable, Type, computed, inject, signal } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged, map, pairwise, skip } from 'rxjs/operators';
 
@@ -28,6 +29,8 @@ export class PanelService {
   private readonly state = signal<PanelContent | null>(null);
 
   readonly content = this.state.asReadonly();
+  /** Whether a form is open, updated at once (PopoverService.isPopoverVisible$). */
+  readonly formOpen$ = new BehaviorSubject<boolean>(false);
   readonly isOpen = computed(() => this.state() !== null);
   readonly activeTool = computed(() => {
     const content = this.state();
@@ -72,7 +75,7 @@ export class PanelService {
     if (this.activeTool() === tool) {
       this.close();
     } else {
-      this.state.set({ kind: 'tool', tool, title: TOOL_TITLES[tool] });
+      this.setState({ kind: 'tool', tool, title: TOOL_TITLES[tool] });
     }
     return true;
   }
@@ -83,11 +86,19 @@ export class PanelService {
       console.error('Can\'t open multiple popovers at once.');
       return false;
     }
-    this.state.set({ kind: 'popover', title, component, props });
+    this.setState({ kind: 'popover', title, component, props });
     return true;
   }
 
   close(): void {
-    this.state.set(null);
+    this.setState(null);
+  }
+
+  private setState(content: PanelContent | null): void {
+    this.state.set(content);
+    const formOpen = content?.kind === 'popover';
+    if (this.formOpen$.value !== formOpen) {
+      this.formOpen$.next(formOpen);
+    }
   }
 }

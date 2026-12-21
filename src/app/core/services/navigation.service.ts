@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Event, NavigationEnd, Router } from '@angular/router';
+import { Event, NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
 import { navGroups } from '../models/nav-groups';
@@ -24,10 +24,13 @@ export class NavigationService {
 
   constructor() {
     this.router.events.subscribe((event: Event) => {
+      // A new page starts without a way back; a detail page sets its own
+      // through setPageLabel() once it knows what it shows.
+      if (event instanceof NavigationStart) {
+        this.currentBackLink = '';
+        this.showBackButton$.next(false);
+      }
       if (event instanceof NavigationEnd) {
-        if (!this.currentBackLink) {
-          this.showBackButton$.next(false);
-        }
         // Ignore the query: mention links open `/notes?note=<id>`.
         const path = event.urlAfterRedirects.split(/[?#]/)[0];
         const label = PAGE_LABELS.get(path);

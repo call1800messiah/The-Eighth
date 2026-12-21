@@ -1,5 +1,4 @@
-import { Injectable, Type, effect, inject } from '@angular/core';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { Injectable, Type, inject } from '@angular/core';
 
 import { PanelService } from './panel.service';
 
@@ -13,18 +12,8 @@ import { PanelService } from './panel.service';
 export class PopoverService {
   private panel = inject(PanelService);
 
-  isPopoverVisible$ = new BehaviorSubject<boolean>(false);
-  popoverTitle$ = new BehaviorSubject<string>('');
-  popoverComponent$ = new Subject<[Type<unknown>, unknown]>();
-
-  constructor() {
-    effect(() => {
-      const content = this.panel.content();
-      const isPopover = content?.kind === 'popover';
-      this.isPopoverVisible$.next(isPopover);
-      this.popoverTitle$.next(isPopover ? content.title : '');
-    });
-  }
+  /** Whether a form is open; updated at once, so its current value is reliable. */
+  readonly isPopoverVisible$ = this.panel.formOpen$;
 
 
   dismissPopover() {
@@ -35,8 +24,6 @@ export class PopoverService {
 
 
   showPopover<T>(title: string, component: Type<unknown>, props: T = {} as T) {
-    if (this.panel.openPopover(title, component, props)) {
-      this.popoverComponent$.next([component, props]);
-    }
+    this.panel.openPopover(title, component, props);
   }
 }

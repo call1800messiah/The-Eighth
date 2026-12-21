@@ -26,9 +26,11 @@ describe('AppShellComponent', () => {
   let router: Router;
 
   let toast: { show: jasmine.Spy };
+  let campaignCalls = 0;
 
   async function render(options: { loggedIn?: boolean; isGM?: boolean; url?: string; campaignFails?: boolean } = {}) {
     toast = { show: jasmine.createSpy('show') };
+    campaignCalls = 0;
     loggedIn$ = new BehaviorSubject(options.loggedIn ?? true);
     user$ = new BehaviorSubject<any>(options.loggedIn === false ? null : { id: 'u1', name: 'Gordon', isGM: !!options.isGM });
     live = signal<LiveSession | null>(null);
@@ -43,7 +45,7 @@ describe('AppShellComponent', () => {
         { provide: AuthService, useValue: { user$, isLoggedIn: () => loggedIn$ } },
         { provide: LiveSessionService, useValue: { live } },
         { provide: NavigationService, useValue: { pageLabel$, showBackButton$: showBack$, navigateBack: jasmine.createSpy('navigateBack') } },
-        { provide: CampaignService, useValue: { getCampaignInfo: () => options.campaignFails ? throwError(() => new Error('network')) : of({ name: 'Das Achte' }) } },
+        { provide: CampaignService, useValue: { getCampaignInfo: jasmine.createSpy('getCampaignInfo').and.callFake(() => campaignCalls++ === 0 && options.campaignFails ? throwError(() => new Error('network')) : of({ name: 'Das Achte' })) } },
         { provide: ToastService, useValue: toast },
       ],
     }).compileComponents();
@@ -189,5 +191,35 @@ describe('AppShellComponent', () => {
   it('keeps the panel component while it is closed (the sounds keep playing)', async () => {
     await render();
     expect(element.querySelector('app-panel')).not.toBeNull();
+  });
+
+  it('reads the campaign again at the next sign-in after a failed fetch', async () => {
+    await render({ campaignFails: true });
+    loggedIn$.next(false);
+    loggedIn$.next(true);
+    fixture.detectChanges();
+    expect(element.querySelector('.shell__campaign')?.textContent).toContain('Das Achte');
+  });
+
+  it('closes a tool, but not a form, on a tap outside the sheet', async () => {
+    await render();
+    tool('Würfe')!.click();
+    (element.querySelector('.shell__scrim') as HTMLElement).click();
+    expect(panel.content()).toBeNull();
+    panel.openPopover('Notiz bearbeiten', PageComponent);
+    (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();
+    (element.querySelector('.shell__scrim') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(panel.content()?.title).toBe('Notiz bearbeiten');
+    expect(element.querySelector('.shell')?.classList).not.toContain('shell--nav-open');
+  });
+
+  it('builds the phone tabs from the shared te-tab control', async () => {
+    await render();
+    const tabs = Array.from(element.querySelectorAll('.shell__tabs a, .shell__tabs button'));
+    expect(tabs.length).toBe(5);
+    for (const tab of tabs) {
+      expect(tab.classList).withContext(tab.textContent ?? '').toContain('te-tab');
+    }
   });
 });

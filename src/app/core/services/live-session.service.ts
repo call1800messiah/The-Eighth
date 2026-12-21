@@ -38,10 +38,11 @@ export class LiveSessionService {
           ['beat_sessions', 'flows'],
         ).pipe(map(rows => rows[0]
           ? { flowId: rows[0].flow_id as string, title: (rows[0].flows?.title as string | null) || 'Session' }
-          : null))
+          : null),
+          // Per fetch: a failure shows nothing but keeps the outer stream,
+          // so the next sign-in watches again.
+          catchError(() => of(null)))
         : of(null)),
-      // A failed fetch must not break the frame that reads this signal.
-      catchError(() => of(null)),
     ),
     { initialValue: null as LiveSession | null },
   );

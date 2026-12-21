@@ -305,8 +305,6 @@ export function createComponentTestProviders() {
       provide: PopoverService,
       useValue: {
         isPopoverVisible$: new BehaviorSubject(false),
-        popoverTitle$: new BehaviorSubject(''),
-        popoverComponent$: new Subject(),
         dismissPopover: jasmine.createSpy('dismissPopover'),
         showPopover: jasmine.createSpy('showPopover'),
       },

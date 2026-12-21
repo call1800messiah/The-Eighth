@@ -92,16 +92,16 @@
   @if (!bare()) {
     <nav class="shell__tabs" aria-label="Schnellzugriff">
       @for (tab of phoneTabs; track tab.link) {
-        <a [routerLink]="tab.link" routerLinkActive="shell__tab--active" ariaCurrentWhenActive="page">
+        <a class="te-tab" [routerLink]="tab.link" routerLinkActive="te-tab--active" ariaCurrentWhenActive="page">
           <app-icon [name]="tab.icon" />
           <span>{{ tab.label }}</span>
         </a>
       }
-      <button type="button" [attr.aria-pressed]="panel.activeTool() === 'held'" (click)="openTool('held')">
+      <button type="button" class="te-tab" [attr.aria-pressed]="panel.activeTool() === 'held'" (click)="openTool('held')">
         <app-icon name="id-card" />
         <span>Held</span>
       </button>
-      <button type="button" [attr.aria-expanded]="navOpen()" (click)="toggleNav()">
+      <button type="button" class="te-tab" [attr.aria-expanded]="navOpen()" (click)="toggleNav()">
         <app-icon name="ellipsis" />
         <span>Mehr</span>
       </button>

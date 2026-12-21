@@ -57,10 +57,11 @@ export class AppShellComponent {
   protected readonly phoneTabs = PHONE_TABS;
   protected readonly campaignName = toSignal(
     this.auth.isLoggedIn().pipe(
-      switchMap(loggedIn => loggedIn ? this.campaign.getCampaignInfo() : of(null)),
+      // Per fetch: a failure shows no name but keeps the outer stream.
+      switchMap(loggedIn => loggedIn
+        ? this.campaign.getCampaignInfo().pipe(catchError(() => of(null)))
+        : of(null)),
       map(info => info?.name ?? ''),
-      // A failed fetch must not break the frame.
-      catchError(() => of('')),
     ),
     { initialValue: '' },
   );
@@ -104,10 +105,13 @@ export class AppShellComponent {
     this.navOpen.update(open => !open);
   }
 
-  /** Tablet and phone: a tap outside a sheet closes it. */
+  /** Tablet and phone: a tap outside a sheet closes the nav and tools. */
   closeSheets(): void {
     this.navOpen.set(false);
-    this.panel.close();
+    // A form closes only through its own buttons or the ×: its input stays.
+    if (this.panel.activeTool()) {
+      this.panel.close();
+    }
   }
 
   navigateBack(): void {

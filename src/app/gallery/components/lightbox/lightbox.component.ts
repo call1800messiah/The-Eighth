@@ -115,6 +115,8 @@ export class LightboxComponent implements OnChanges {
       return;
     }
     if (event.key === 'Escape') {
+      // Handled: the panel behind the lightbox stays as it is.
+      event.preventDefault();
       this.closed.emit();
     } else if (event.key === 'ArrowLeft') {
       this.step(-1);

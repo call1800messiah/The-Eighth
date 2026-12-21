@@ -171,7 +171,7 @@ Created once in `src/app/core/providers/supabase.provider.ts` and injected via t
 - **ToastService** (`toast.service.ts`, shown by `core/components/toast/`): short messages (optionally with a link) that go away on their own, for things the user did not open a dialog for; the Spotify buttons use it for what went wrong.
 - **ImageService** / **DisplayImageService**: every uploaded image is an `images` row (migration 034), shown on entities through `image_links` (see *Images* below). `ImageService` uploads (row first at `images/<id>/<kind>-<nanoid>.<ext>`, then the file), links and tags (also many images at once), sets display images through `set_display_image()` and deletes. `GalleryService` searches images through `search_images()` and signals changes, for the gallery and the image strips. `DisplayImageService.watch(type)` reads every portrait, banner, cover and icon of one entity type from the `entity_display_images` view in one query; people, places, achievements and enemies combine their watch with it
 - **MentionService**: What the rich-text editor can mention (id + name of people, places, quests and notes, fetched lean and RLS-scoped), how each mention should look to the viewer (`resolve()`), and backlinks (`getBacklinks()`). See *Rich Text* below
-- **PanelService** (`panel.service.ts`): what the shell's right panel shows, as signals: one tool (Held, Würfeln, Würfe, Sounds; Notizen opens the new-note form) or one edit form. Same tool again closes it; navigating does not; an open form closes when the GM changes. **PopoverService** keeps `showPopover()` / `dismissPopover()` for its callers and opens their forms in the panel
+- **PanelService** (`panel.service.ts`): what the shell's right panel shows, as signals: one tool (Held, Würfeln, Würfe, Sounds; Notizen opens the new-note form) or one edit form. Same tool again closes it; navigating does not; everything closes on sign-out or a change of user, an open form also when the GM changes. A form is never discarded by accident: tool clicks are refused while it is open (with a toast), and Escape and a tap outside a sheet close only tools and the nav sheet; a form closes through its own buttons or the panel's ×. **PopoverService** keeps `showPopover()` / `dismissPopover()` for its callers and opens their forms in the panel
 - **LiveSessionService**: the running story-beat session (GM only, RLS), for the shell's Live chip and the dot beside Sessions
 - **NavigationService**: page title and back link for the shell's title line (`setPageLabel(title, backLink?)`); the nav rail's groups are `navGroups(isGM)` in `core/models/nav-groups.ts`
 - **UtilService**: unchanged from before the migration
@@ -355,7 +355,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1404 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1412 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

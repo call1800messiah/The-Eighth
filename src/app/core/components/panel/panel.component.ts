@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, ComponentRef, HostListener, OnDestroy, ViewContainerRef,
   computed, effect, inject, signal, viewChild,
 } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { toObservable } from '@angular/core/rxjs-interop';
 
 import { PanelService } from '../../services/panel.service';
 import type { PopoverChild } from '../../../shared/models';
@@ -26,8 +26,8 @@ export class PanelComponent implements OnDestroy {
   private form: ComponentRef<unknown> | null = null;
 
   /** Held: the character chosen in the panel (the old sidebar's state). */
-  protected readonly heldPerson$ = new BehaviorSubject<Person | null>(null);
   protected readonly heldPerson = signal<Person | null>(null);
+  protected readonly heldPerson$ = toObservable(this.heldPerson);
 
   constructor() {
     effect(() => {
@@ -57,12 +57,10 @@ export class PanelComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    // An editor suggestion or a menu handled it; or the user is typing in a
-    // form, where Escape must not throw away the input.
-    if (event.defaultPrevented) {
-      return;
-    }
-    if (this.panel.content()?.kind === 'popover' && isEditable(event.target)) {
+    // Escape closes a tool. A form keeps its input: it closes through its
+    // own buttons or the ×. Something above the panel (an editor suggestion,
+    // the lightbox) may have handled the key already.
+    if (this.panel.content()?.kind !== 'tool' || event.defaultPrevented) {
       return;
     }
     this.close();
@@ -74,7 +72,6 @@ export class PanelComponent implements OnDestroy {
 
   selectHeld(person: Person): void {
     this.heldPerson.set(person);
-    this.heldPerson$.next(person);
   }
 
   ngOnDestroy(): void {
@@ -85,10 +82,4 @@ export class PanelComponent implements OnDestroy {
     this.form?.destroy();
     this.form = null;
   }
-}
-
-
-function isEditable(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement
-    && (target.matches('input, textarea, select') || target.isContentEditable);
 }

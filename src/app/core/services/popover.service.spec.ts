@@ -23,24 +23,26 @@ describe('PopoverService', () => {
 
   it('opens a popover in the panel', () => {
     popover.showPopover('Notiz bearbeiten', DummyComponent, { id: 'n1' });
-    TestBed.tick();
     expect(panel.content()).toEqual({ kind: 'popover', title: 'Notiz bearbeiten', component: DummyComponent, props: { id: 'n1' } });
     expect(popover.isPopoverVisible$.value).toBeTrue();
-    expect(popover.popoverTitle$.value).toBe('Notiz bearbeiten');
   });
 
   it('closes the popover', () => {
     popover.showPopover('X', DummyComponent);
     popover.dismissPopover();
-    TestBed.tick();
     expect(panel.content()).toBeNull();
     expect(popover.isPopoverVisible$.value).toBeFalse();
-    expect(popover.popoverTitle$.value).toBe('');
   });
 
   it('leaves an open tool alone when dismissing', () => {
     panel.openTool('rolls');
     popover.dismissPopover();
     expect(panel.activeTool()).toBe('rolls');
+  });
+
+  it('reports a form closed from the panel at once', () => {
+    popover.showPopover('X', DummyComponent);
+    panel.close();
+    expect(popover.isPopoverVisible$.value).toBeFalse();
   });
 });

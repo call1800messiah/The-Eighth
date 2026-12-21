@@ -109,4 +109,11 @@ describe('PanelComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('app-audio-player-list')).not.toBeNull();
   });
+
+  it('never closes a form on Escape, wherever the focus is', () => {
+    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(panel.content()).not.toBeNull();
+  });
 });
