@@ -69,6 +69,10 @@
 #        docker exec -i supabase-db psql -U postgres -d postgres -1 \
 #          -v ON_ERROR_STOP=1 < supabase/migrations/038_change_entities_access.sql
 #
+# Updating an EXISTING install to migration 039 (pinned_rules, additive):
+#   Apply only 039, before recreating the stack on an image that uses it:
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 #          -v ON_ERROR_STOP=1 < supabase/migrations/039_pinned_rules.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #
