@@ -1,0 +1,30 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Timeline"
+.ui-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1.125rem;
+    padding: 0.625rem 0;
+    border-top: 1px solid tint(ink, 6%);
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    @include phone {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+  }
+
+  time {
+    color: var(--ornament);
+    font-size: .83rem;
+  }
+}

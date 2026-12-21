@@ -25,7 +25,6 @@ import { SpotifyKind } from '../../markdown/spotify-links';
   // The HTML is inserted at runtime, so encapsulated styles would not reach it.
   // Every rule in the stylesheet is scoped to app-markdown instead.
   encapsulation: ViewEncapsulation.None,
-  standalone: false,
 })
 export class MarkdownComponent implements OnChanges, OnDestroy {
   private mentions = inject(MentionService);

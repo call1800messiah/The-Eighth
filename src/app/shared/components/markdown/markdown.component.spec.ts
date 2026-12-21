@@ -31,7 +31,7 @@ describe('MarkdownComponent', () => {
     };
     toast = { show: jasmine.createSpy('show') };
     await TestBed.configureTestingModule({
-      declarations: [MarkdownComponent],
+      imports: [MarkdownComponent],
       providers: [
         { provide: Router, useValue: router },
         { provide: MentionService, useValue: mentions },
