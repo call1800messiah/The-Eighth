@@ -11,7 +11,7 @@ import { UiStepperComponent } from '../stepper/stepper.component';
     <div class="ui-mod">
       <span class="te-label">Modifikator</span>
       <ui-stepper label="Modifikator" [value]="rolls.modifier()" [signed]="true"
-        (valueChange)="rolls.step($event > rolls.modifier() ? 1 : -1)" />
+        (valueChange)="rolls.setModifier($event)" />
       <span class="ui-mod__hint">gilt für den nächsten Wurf</span>
     </div>
   `,

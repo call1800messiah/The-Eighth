@@ -189,4 +189,25 @@ describe('UiValuesComponent', () => {
     expect(() => fixture.detectChanges()).not.toThrow();
     expect(groupNames('Wissenstalente')).toEqual(['Mechanik']);
   });
+
+  it('keeps a write on the next person guarded when the one on the previous person ends', async () => {
+    let finishA!: (ok: boolean) => void;
+    pins.toggle.and.returnValues(new Promise<boolean>(resolve => finishA = resolve), new Promise<boolean>(() => undefined));
+    pinButton('Körperbeherrschung').click();
+    fixture.componentRef.setInput('person', { ...person, id: 'other' });
+    fixture.detectChanges();
+    pinButton('Körperbeherrschung').click();
+    finishA(true);
+    await settle();
+    fixture.detectChanges();
+    pinButton('Körperbeherrschung').click();
+    expect(pins.toggle.calls.allArgs().map(args => args[0])).toEqual(['katun', 'other']);
+  });
+
+  it('uses the shared label style for group titles and attribute codes', () => {
+    const titles = Array.from(el().querySelectorAll('.ui-values__group-title'));
+    expect(titles.length).toBeGreaterThan(0);
+    expect(titles.every(title => title.classList.contains('te-label'))).toBeTrue();
+    expect(el().querySelector('.ui-values__plain .te-label')!.textContent).toBe('GS');
+  });
 });

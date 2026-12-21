@@ -74,17 +74,9 @@ export class RecentRollsComponent implements OnInit {
   }
 
 
-  getSkillCheckResultType(roll): number {
-    const special = roll.rolls.reduce((count, r) => {
-      if (r === 1) {
-        count[0]++;
-      }
-      if (r === 20) {
-        count[1]++;
-      }
-      return count;
-    }, [0, 0]);
-    return special[0] >= 2 ? 1 : (special[1] >= 2 ? -1 : 0);
+  /** 1 Meisterlich, -1 Patzer, 0 neither: the same rule the value toasts use. */
+  getSkillCheckResultType(roll: { rolls: number[] }): number {
+    return DiceRollerService.specialResult(roll.rolls);
   }
 
 

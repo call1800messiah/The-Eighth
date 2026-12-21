@@ -12,7 +12,7 @@
   align-items: center;
   padding: .1875rem 0;
   border-bottom: 1px solid var(--line);
-  font-size: .9375rem;
+  font: var(--text-body);
 }
 
 .te-rule--plain {
@@ -44,7 +44,7 @@
 
 .te-rule__check {
   color: var(--ink-muted);
-  font-size: .8125rem;
+  font: var(--text-small);
   letter-spacing: .03em;
   white-space: nowrap;
 }

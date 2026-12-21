@@ -130,7 +130,8 @@
                 <span class="failure">Patzer!</span>
               }
               @default {
-                @if (netSkill > 0) {
+                <!-- DSA 5: 0 FP left still passes (QS 1). -->
+                @if (netSkill >= 0) {
                   <span class="success">Erfolg!</span>
                 } @else {
                   <span class="failure">Verkackt!</span>

@@ -18,7 +18,7 @@
           (roll)="rollAttribute(attribute)" />
       }
       @for (attribute of plainAttributes(); track attribute.code) {
-        <span class="ui-values__plain"><span class="ui-value__caption">{{ attribute.code }}</span> <b>{{ attribute.value }}</b></span>
+        <span class="ui-values__plain"><span class="te-label">{{ attribute.code }}</span> <b>{{ attribute.value }}</b></span>
       }
     </div>
   </section>
@@ -58,7 +58,7 @@
     <div class="ui-values__columns">
       @for (group of feats(); track group.category) {
         <div class="ui-values__group">
-          <h3 class="ui-values__group-title">{{ group.category }}</h3>
+          <h3 class="te-label ui-values__group-title">{{ group.category }}</h3>
           <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: group.rows }" />
         </div>
       }
@@ -76,13 +76,13 @@
     <div class="ui-values__columns">
       @if (pinnedRows().length) {
         <div class="ui-values__group ui-values__pinned">
-          <h3 class="ui-values__group-title">Angeheftet</h3>
+          <h3 class="te-label ui-values__group-title">Angeheftet</h3>
           <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: pinnedRows() }" />
         </div>
       }
       @for (group of talents(); track group.category) {
         <div class="ui-values__group">
-          <h3 class="ui-values__group-title">{{ group.category }} · {{ group.rows.length }}</h3>
+          <h3 class="te-label ui-values__group-title">{{ group.category }} · {{ group.rows.length }}</h3>
           <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: group.rows }" />
         </div>
       }
@@ -93,7 +93,7 @@
         <div class="ui-values__columns">
           @for (group of section.groups; track group.category) {
             <div class="ui-values__group">
-              <h3 class="ui-values__group-title">{{ group.category }} · {{ group.rows.length }}</h3>
+              <h3 class="te-label ui-values__group-title">{{ group.category }} · {{ group.rows.length }}</h3>
               <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: group.rows }" />
             </div>
           }

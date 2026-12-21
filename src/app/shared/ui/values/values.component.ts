@@ -66,7 +66,7 @@ export class UiValuesComponent {
    * then follows pins changed elsewhere.
    */
   private readonly pending = signal<ReadonlyMap<string, boolean>>(new Map());
-  /** Rules with a write on its way: one at a time each. */
+  /** "<person>|<rule>" with a write on its way: one at a time each. */
   private readonly writing = new Set<string>();
 
   private readonly definitions = toSignal(
@@ -97,14 +97,14 @@ export class UiValuesComponent {
       const id = this.person().id;
       if (last !== undefined && last !== id) {
         this.pending.set(new Map());
-        this.writing.clear();
       }
       last = id;
     });
     effect(() => {
       const stored = this.stored();
       const pending = untracked(this.pending);
-      const settled = [...pending].filter(([id, value]) => !this.writing.has(id) && stored.has(id) === value);
+      const person = untracked(this.person).id;
+      const settled = [...pending].filter(([id, value]) => !this.writing.has(`${person}|${id}`) && stored.has(id) === value);
       if (settled.length) {
         const next = new Map(pending);
         settled.forEach(([id]) => next.delete(id));
@@ -172,14 +172,15 @@ export class UiValuesComponent {
 
   async pin(row: Row, pinned: boolean): Promise<void> {
     const id = row.view.id;
-    if (this.writing.has(id)) {
+    const personId = this.person().id;
+    const key = `${personId}|${id}`;
+    if (this.writing.has(key)) {
       return;
     }
-    const personId = this.person().id;
-    this.writing.add(id);
+    this.writing.add(key);
     this.pending.update(map => new Map(map).set(id, pinned));
     const ok = await this.pinsService.toggle(personId, id, pinned);
-    this.writing.delete(id);
+    this.writing.delete(key);
     if (this.person().id !== personId) {
       return;
     }

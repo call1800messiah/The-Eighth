@@ -14,7 +14,7 @@ describe('UiLastRollComponent', () => {
 
   it('shows the last roll with its modifier, dice and outcome', () => {
     const el = render({ name: 'Mechanik', modifier: 3, dice: [4, 12, 9], success: true,
-      text: 'Mechanik +3 · 4 · 12 · 9 · Gelungen, 14 TaP* übrig' });
+      title: 'Mechanik +3', outcome: 'Gelungen, 14 TaP* übrig', text: 'Mechanik +3 · 4 · 12 · 9 · Gelungen, 14 TaP* übrig' });
     expect(el.querySelector('.ui-last__name')!.textContent).toContain('Mechanik +3');
     expect(el.querySelector('.ui-last__dice')!.textContent).toBe('4 · 12 · 9');
     const outcome = el.querySelector('.ui-last__outcome')!;

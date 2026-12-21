@@ -1,5 +1,7 @@
 import { BehaviorSubject, of } from 'rxjs';
 
+import { DiceRollerService } from '../../dice/services/dice-roller.service';
+
 import type { GalleryImage } from '../../core/models/gallery-image';
 import type { TreeNode } from '../../shared/ui/tree/tree-node';
 import type { TimelineEntry } from '../../shared/ui/timeline/timeline.component';
@@ -174,17 +176,25 @@ export const SAMPLE_PERSON = {
 
 const d20 = () => Math.ceil(Math.random() * 20);
 
-/** Rolls like DiceRollerService (edition 4 rules), without storing anything. */
+/**
+ * Rolls like DiceRollerService (edition 4 rules, +N easier), without storing
+ * anything; Meisterlich and Patzer as there.
+ */
 export const SAMPLE_DICE = {
+  edition: 4,
   attributeCheck: (attribute: number, modifier: number) => {
     const die = d20();
-    return { dice: [die], result: attribute - (die + modifier) };
+    const result = attribute - (die - modifier);
+    const special = die === 1 ? 1 : die === 20 ? -1 : 0;
+    return { dice: [die], result, special, success: special === 1 || (special === 0 && result >= 0), saved: Promise.resolve(true) };
   },
   skillCheck: (first: number, second: number, third: number, skill: number, modifier: number) => {
     const dice: [number, number, number] = [d20(), d20(), d20()];
     const over = [first, second, third].reduce((sum, value, i) => sum + Math.max(0, dice[i] - value), 0);
-    const left = Math.min(skill, skill - modifier - over);
-    return { dice, result: left >= 0 ? Math.max(1, left) : left };
+    const left = Math.min(skill, skill + modifier - over);
+    const result = left >= 0 ? Math.max(1, left) : left;
+    const special = DiceRollerService.specialResult(dice);
+    return { dice, result, special, success: special === 1 || (special === 0 && result > 0), saved: Promise.resolve(true) };
   },
 };
 

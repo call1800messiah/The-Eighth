@@ -12,11 +12,14 @@ describe('CheckRollService', () => {
   let toast: { show: jasmine.Spy };
   let user$: BehaviorSubject<{ id: string } | null>;
 
-  async function setup(edition: number | null) {
+  const outcome = (values: Partial<{ dice: number[]; result: number; special: number; success: boolean; saved: Promise<boolean> }>) =>
+    ({ dice: [10], result: 2, special: 0, success: true, saved: Promise.resolve(true), ...values });
+
+  function setup(edition: number | null) {
     dice = {
       edition,
-      attributeCheck: jasmine.createSpy('attributeCheck').and.returnValue({ dice: [10], result: 2 }),
-      skillCheck: jasmine.createSpy('skillCheck').and.returnValue({ dice: [4, 12, 9], result: 14 }),
+      attributeCheck: jasmine.createSpy('attributeCheck').and.returnValue(outcome({})),
+      skillCheck: jasmine.createSpy('skillCheck').and.returnValue(outcome({ dice: [4, 12, 9], result: 14 })),
     };
     toast = { show: jasmine.createSpy('show') };
     user$ = new BehaviorSubject<{ id: string } | null>({ id: 'u1' });
@@ -29,12 +32,10 @@ describe('CheckRollService', () => {
       ],
     });
     service = TestBed.inject(CheckRollService);
-    await Promise.resolve();
-    await Promise.resolve();
   }
 
-  it('steps the modifier, which a roll uses once and then resets', async () => {
-    await setup(4);
+  it('steps the modifier, which a roll uses once and then resets', () => {
+    setup(4);
     service.step(1);
     service.step(1);
     expect(service.modifier()).toBe(2);
@@ -43,102 +44,84 @@ describe('CheckRollService', () => {
     expect(service.lastRoll()!.name).toBe('Mut');
   });
 
-  it('makes a check easier with +N: an attribute check gets -N', async () => {
-    await setup(4);
+  it('hands the modifier to the dice service as it is (+N is easier there)', () => {
+    setup(4);
     service.setModifier(3);
     service.rollAttribute('Mut', 12);
-    expect(dice.attributeCheck).toHaveBeenCalledWith(12, -3, 'Mut');
-  });
-
-  it('passes -N to an edition 4 talent check', async () => {
-    await setup(4);
+    expect(dice.attributeCheck).toHaveBeenCalledWith(12, 3, 'Mut');
     service.setModifier(3);
     service.rollSkill('Mechanik', [15, 15, 15], 23);
-    expect(dice.skillCheck).toHaveBeenCalledWith(15, 15, 15, 23, -3, 'Mechanik');
+    expect(dice.skillCheck).toHaveBeenCalledWith(15, 15, 15, 23, 3, 'Mechanik');
   });
 
-  it('passes +N to an edition 5 talent check', async () => {
-    await setup(5);
+  it('says what a successful talent check left', () => {
+    setup(4);
     service.setModifier(3);
-    service.rollSkill('Mechanik', [15, 15, 15], 12);
-    expect(dice.skillCheck).toHaveBeenCalledWith(15, 15, 15, 12, 3, 'Mechanik');
-  });
-
-  it('says what a successful talent check left', async () => {
-    await setup(4);
-    service.setModifier(3);
-    const result = service.rollSkill('Mechanik', [15, 15, 15], 23);
+    const result = service.rollSkill('Mechanik', [15, 15, 15], 23)!;
     expect(result.success).toBeTrue();
+    expect(result.title).toBe('Mechanik +3');
+    expect(result.outcome).toBe('Gelungen, 14 TaP* übrig');
     expect(toast.show).toHaveBeenCalledWith('Mechanik +3 · 4 · 12 · 9 · Gelungen, 14 TaP* übrig');
   });
 
-  it('says when a talent check failed, without a modifier part at 0', async () => {
-    await setup(4);
-    dice.skillCheck.and.returnValue({ dice: [20, 18, 3], result: -4 });
-    const result = service.rollSkill('Mechanik', [15, 15, 15], 2);
-    expect(result.success).toBeFalse();
+  it('says when a talent check failed, without a modifier part at 0', () => {
+    setup(4);
+    dice.skillCheck.and.returnValue(outcome({ dice: [20, 18, 3], result: -4, success: false }));
+    expect(service.rollSkill('Mechanik', [15, 15, 15], 2)!.success).toBeFalse();
     expect(toast.show).toHaveBeenCalledWith('Mechanik · 20 · 18 · 3 · Misslungen');
   });
 
-  it('counts an edition 5 check with 0 points left as a success', async () => {
-    await setup(5);
-    dice.skillCheck.and.returnValue({ dice: [10, 10, 10], result: 0 });
-    expect(service.rollSkill('Mechanik', [12, 12, 12], 4).success).toBeTrue();
+  it('names the points FP in edition 5', () => {
+    setup(5);
+    dice.skillCheck.and.returnValue(outcome({ dice: [10, 10, 10], result: 0 }));
+    service.rollSkill('Mechanik', [12, 12, 12], 4);
     expect(toast.show).toHaveBeenCalledWith('Mechanik · 10 · 10 · 10 · Gelungen, 0 FP übrig');
   });
 
-  it('writes a negative modifier with a minus sign', async () => {
-    await setup(4);
+  it('says Meisterlich and Patzer as the roll history does', () => {
+    setup(4);
+    dice.skillCheck.and.returnValue(outcome({ dice: [20, 20, 3], result: 5, special: -1, success: false }));
+    service.rollSkill('Mechanik', [15, 15, 15], 23);
+    expect(toast.show).toHaveBeenCalledWith('Mechanik · 20 · 20 · 3 · Patzer');
+    dice.attributeCheck.and.returnValue(outcome({ dice: [1], result: -3, special: 1, success: true }));
+    service.rollAttribute('Mut', 2);
+    expect(toast.show).toHaveBeenCalledWith('Mut · 1 · Meisterlich');
+  });
+
+  it('writes a negative modifier with a minus sign', () => {
+    setup(4);
     service.setModifier(-2);
-    dice.attributeCheck.and.returnValue({ dice: [14], result: -4 });
+    dice.attributeCheck.and.returnValue(outcome({ dice: [14], result: -4, success: false }));
     service.rollAttribute('Mut', 12);
     expect(toast.show).toHaveBeenCalledWith('Mut −2 · 14 · Misslungen');
   });
 
-  it('keeps the modifier and says so when the roll could not be made', async () => {
-    await setup(4);
+  it('keeps the modifier and says so when the roll could not be made', () => {
+    setup(4);
     spyOn(console, 'error');
     service.setModifier(3);
-    dice.skillCheck.and.throwError('rules not loaded');
+    dice.skillCheck.and.throwError('The rules have not loaded yet');
     expect(service.rollSkill('Mechanik', [15, 15, 15], 23)).toBeNull();
     expect(service.modifier()).toBe(3);
     expect(toast.show).toHaveBeenCalledWith('Würfeln hat nicht geklappt.');
   });
 
-  it('forgets the modifier and the last roll when the user changes', async () => {
-    await setup(4);
+  it('says so when a rolled result could not be saved', async () => {
+    setup(4);
+    dice.attributeCheck.and.returnValue(outcome({ saved: Promise.resolve(false) }));
+    service.rollAttribute('Mut', 12);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(toast.show).toHaveBeenCalledWith('Der Wurf wurde nicht gespeichert.');
+  });
+
+  it('forgets the modifier and the last roll when the user changes', () => {
+    setup(4);
     service.setModifier(3);
     service.rollAttribute('Mut', 12);
     service.setModifier(2);
     user$.next({ id: 'u2' });
     expect(service.modifier()).toBe(0);
     expect(service.lastRoll()).toBeNull();
-  });
-
-  it('rolls by the edition the dice service rolls by, read at roll time', async () => {
-    await setup(4);
-    dice.edition = 5;
-    service.setModifier(3);
-    service.rollSkill('Mechanik', [15, 15, 15], 12);
-    expect(dice.skillCheck).toHaveBeenCalledWith(15, 15, 15, 12, 3, 'Mechanik');
-  });
-
-  it('does not roll before the rules have loaded, and keeps the modifier', async () => {
-    await setup(null);
-    service.setModifier(3);
-    expect(service.rollSkill('Mechanik', [15, 15, 15], 12)).toBeNull();
-    expect(dice.skillCheck).not.toHaveBeenCalled();
-    expect(service.modifier()).toBe(3);
-    expect(toast.show).toHaveBeenCalledWith('Würfeln hat nicht geklappt.');
-  });
-
-  it('reads an attribute 1 and 20 as the roll history does', async () => {
-    await setup(4);
-    dice.attributeCheck.and.returnValue({ dice: [1], result: -3 });
-    expect(service.rollAttribute('Mut', 2)!.success).toBeTrue();
-    expect(toast.show).toHaveBeenCalledWith('Mut · 1 · Meisterlich');
-    dice.attributeCheck.and.returnValue({ dice: [20], result: 1 });
-    expect(service.rollAttribute('Mut', 18)!.success).toBeFalse();
-    expect(toast.show).toHaveBeenCalledWith('Mut · 20 · Patzer');
   });
 });

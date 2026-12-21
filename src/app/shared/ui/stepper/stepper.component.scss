@@ -12,8 +12,7 @@
 
 .ui-stepper__value {
   min-width: 2.25rem;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font: var(--text-entry);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }

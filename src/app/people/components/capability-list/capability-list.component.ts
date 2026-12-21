@@ -50,7 +50,7 @@ export class CapabilityListComponent {
     const skill =  capability.value;
 
     if (first && second && third) {
-      const modifier = parseInt(window.prompt('Mofikator eingeben', '0'), 10);
+      const modifier = parseInt(window.prompt('Modifikator eingeben (+ erleichtert)', '0'), 10);
       this.dice.rollSkillCheck(
         first.current,
         second.current,

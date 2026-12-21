@@ -18,7 +18,7 @@ describe('RecentRollsComponent', () => {
   let fixture: ComponentFixture<RecentRollsComponent>;
   const base = { isPrivate: false, owner: 'u', created: new Date(), combatantId: 'c1' };
 
-  async function setup(rolls: any[]) {
+  async function setup(rolls: any[], pointsLeft = 5) {
     await TestBed.configureTestingModule({
       declarations: [RecentRollsComponent],
       providers: [
@@ -34,7 +34,7 @@ describe('RecentRollsComponent', () => {
     const dice = TestBed.inject(DiceRollerService);
     spyOn(dice, 'getRecentRolls').and.returnValue(of(rolls));
     // The shared mock has no check validation; talent rows need it.
-    Object.assign(dice, { validateSkillCheck: () => 5, validateSkill5Check: () => 5 });
+    Object.assign(dice, { validateSkillCheck: () => pointsLeft, validateSkill5Check: () => pointsLeft });
     fixture = TestBed.createComponent(RecentRollsComponent);
     component = fixture.componentInstance;
     component.amount = 5;
@@ -89,5 +89,17 @@ describe('RecentRollsComponent', () => {
     await setup([{ ...base, id: 'r1', type: RollType.Skill5, name: 'Mechanik', attributes: [15, 15, 15],
       rolls: [4, 12, 9], skillPoints: 12, modifier: 3 }]);
     expect(fixture.nativeElement.textContent).toContain('Mechanik-Probe (+3)');
+  });
+
+  it('counts an edition 5 check with 0 FP left as a success, as DSA 5 does', async () => {
+    await setup([{ ...base, id: 'r1', type: RollType.Skill5, name: 'Mechanik', attributes: [10, 10, 10],
+      rolls: [12, 12, 10], skillPoints: 4, modifier: 0 }], 0);
+    expect(fixture.nativeElement.textContent).toContain('Erfolg!');
+  });
+
+  it('counts an edition 4 check with nothing left as failed', async () => {
+    await setup([{ ...base, id: 'r1', type: RollType.Skill, name: 'Mechanik', attributes: [10, 10, 10],
+      rolls: [14, 14, 10], skillPoints: 4, modifier: 0 }], -4);
+    expect(fixture.nativeElement.textContent).toContain('Verkackt!');
   });
 });

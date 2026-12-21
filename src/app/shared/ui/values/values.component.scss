@@ -26,7 +26,7 @@
 
 .ui-values__hint {
   color: var(--ink-muted);
-  font-size: .8125rem;
+  font: var(--text-small);
 }
 
 .ui-values__tiles {
@@ -48,13 +48,6 @@
   gap: var(--space-1);
 }
 
-.ui-value__caption {
-  color: var(--ink-muted);
-  font-size: .6875rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-}
-
 .ui-values__pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -71,13 +64,10 @@
   margin-bottom: var(--space-3);
 }
 
+// Typography from .te-label; only the colour and spacing here.
 .ui-values__group-title {
   margin: 0 0 var(--space-1);
   color: var(--ink-muted);
-  font-size: .75rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
 }
 
 .ui-values__subhead {

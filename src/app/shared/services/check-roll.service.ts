@@ -3,7 +3,7 @@ import { distinctUntilChanged, map, skip } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { DiceRollerService } from '../../dice/services/dice-roller.service';
+import { CheckOutcome, DiceRollerService } from '../../dice/services/dice-roller.service';
 
 export interface CheckResult {
   name: string;
@@ -11,10 +11,16 @@ export interface CheckResult {
   modifier: number;
   dice: number[];
   success: boolean;
+  /** "Mechanik +3" */
+  title: string;
+  /** "Gelungen, 14 TaP* übrig", "Misslungen", "Meisterlich", "Patzer" */
+  outcome: string;
+  /** The toast: title, dice and outcome. */
   text: string;
 }
 
 const FAILED = 'Würfeln hat nicht geklappt.';
+const NOT_SAVED = 'Der Wurf wurde nicht gespeichert.';
 
 /** "+3", "−2" (U+2212), "" for 0. */
 export const formatModifier = (modifier: number): string =>
@@ -22,11 +28,11 @@ export const formatModifier = (modifier: number): string =>
 
 /**
  * Rolls from value buttons (the Werte tab, the Held panel) with one shared
- * modifier, which applies to the next roll and then resets. +N always makes
- * a check easier, in both editions (the user's house rule, against DSA 4
- * RAW); the old check code reads the sign per check type, so it is
- * converted here, and `rolls.modifier` keeps the old convention. Combat
- * attack rolls have their own Erschwernis and do not use this.
+ * modifier, which applies to the next roll and then resets. +N makes a check
+ * easier, in both editions (the user's house rule, against DSA 4 RAW);
+ * DiceRollerService applies it and decides success, Meisterlich and Patzer,
+ * so the toast and the roll history agree. Combat attack rolls have their
+ * own Erschwernis and do not use this.
  */
 @Injectable({ providedIn: 'root' })
 export class CheckRollService {
@@ -61,53 +67,43 @@ export class CheckRollService {
   /** One d20 against the attribute; null when it could not be rolled. */
   rollAttribute(name: string, value: number): CheckResult | null {
     const modifier = this.modifier();
-    return this.finish(name, modifier, () => {
-      const check = this.dice.attributeCheck(value, -modifier, name);
-      const [die] = check.dice;
-      // As the roll history reads it: a 1 always succeeds, a 20 always fails.
-      if (die === 1 || die === 20) {
-        return { dice: check.dice, success: die === 1, rest: '', word: die === 1 ? 'Meisterlich' : 'Patzer' };
-      }
-      return { dice: check.dice, success: check.result >= 0, rest: '' };
-    });
+    return this.finish(name, modifier, '', () => this.dice.attributeCheck(value, modifier, name));
   }
 
   /** Three d20 against the attributes, with the talent value; null when it could not be rolled. */
   rollSkill(name: string, attributes: [number, number, number], skill: number): CheckResult | null {
     const modifier = this.modifier();
-    return this.finish(name, modifier, () => {
-      // The edition the dice service validates by, so the sign always fits.
-      const edition = this.dice.edition;
-      if (edition === null) {
-        throw new Error('The rules have not loaded yet');
-      }
-      const fifth = edition === 5;
-      const check = this.dice.skillCheck(attributes[0], attributes[1], attributes[2], skill, fifth ? modifier : -modifier, name);
-      // Edition 4 returns at least 1 on a success; edition 5 may leave 0.
-      const success = fifth ? check.result >= 0 : check.result > 0;
-      return { dice: check.dice, success, rest: `, ${check.result} ${fifth ? 'FP' : 'TaP*'} übrig` };
-    });
+    const points = this.dice.edition === 5 ? 'FP' : 'TaP*';
+    return this.finish(name, modifier, points, () =>
+      this.dice.skillCheck(attributes[0], attributes[1], attributes[2], skill, modifier, name));
   }
 
-  private finish(
-    name: string,
-    modifier: number,
-    roll: () => { dice: number[]; success: boolean; rest: string; word?: string },
-  ): CheckResult | null {
-    let outcome: { dice: number[]; success: boolean; rest: string; word?: string };
+  /** `points`: the word for what a talent check leaves; empty for an attribute check. */
+  private finish(name: string, modifier: number, points: string, roll: () => CheckOutcome): CheckResult | null {
+    let check: CheckOutcome;
     try {
-      outcome = roll();
+      check = roll();
     } catch (error) {
       console.error('Rolling failed', error);
       this.toast.show(FAILED);
       return null;
     }
-    const head = [name, formatModifier(modifier)].filter(Boolean).join(' ');
-    const text = [head, ...outcome.dice, outcome.word ?? (outcome.success ? `Gelungen${outcome.rest}` : 'Misslungen')].join(' · ');
-    const result: CheckResult = { name, modifier, dice: outcome.dice, success: outcome.success, text };
+    const outcome = check.special === 1 ? 'Meisterlich'
+      : check.special === -1 ? 'Patzer'
+      : check.success ? (points ? `Gelungen, ${check.result} ${points} übrig` : 'Gelungen')
+      : 'Misslungen';
+    const title = [name, formatModifier(modifier)].filter(Boolean).join(' ');
+    const text = [title, ...check.dice, outcome].join(' · ');
+    const result: CheckResult = { name, modifier, dice: check.dice, success: check.success, title, outcome, text };
+    // The dice were rolled: the modifier is used up even if saving fails.
     this.modifierState.set(0);
     this.lastRollState.set(result);
     this.toast.show(text);
+    check.saved.then(saved => {
+      if (!saved) {
+        this.toast.show(NOT_SAVED);
+      }
+    });
     return result;
   }
 }

@@ -72,7 +72,7 @@ export class AttributesComponent implements OnInit {
 
 
   rollAttribute(attribute: Attribute, name: string) {
-    const modifier = parseInt(window.prompt('Mofikator eingeben', '0'), 10);
+    const modifier = parseInt(window.prompt('Modifikator eingeben (+ erleichtert)', '0'), 10);
     this.dice.rollAttributeCheck(attribute.current, !Number.isNaN(modifier) ? modifier : 0, name);
   }
 }
