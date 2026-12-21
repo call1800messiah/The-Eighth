@@ -1,7 +1,12 @@
 <div class="page">
   <section class="pane">
     <h1 class="te-page">Bausteine</h1>
-    <p class="te-small">Vorschau der neuen Buttons, Felder und Schriften. Nur in Entwicklungs-Builds.</p>
+    <p class="te-small">Vorschau der neuen Buttons, Felder, Schriften und Bausteine. Nur in Entwicklungs-Builds.</p>
+    <div class="row" role="group" aria-label="Textgröße">
+      <span class="te-label">Textgröße</span>
+      <button type="button" class="te-chip" [attr.aria-pressed]="textSize() === 16" (click)="setTextSize(16)">16 px</button>
+      <button type="button" class="te-chip" [attr.aria-pressed]="textSize() === 18" (click)="setTextSize(18)">18 px</button>
+    </div>
 
     <h2 class="te-label">Buttons</h2>
     <div class="row">
@@ -124,6 +129,67 @@
       <span class="swatch swatch--teal" title="teal"></span>
       <span class="swatch swatch--alert" title="alert"></span>
     </div>
+
+    <h2 class="te-label">Avatar</h2>
+    <div class="row">
+      <ui-avatar name="Katun Aranor" [imageUrl]="portrait" />
+      <ui-avatar name="Charina" />
+      <ui-avatar name="Katun Aranor" [imageUrl]="portrait" size="lg" />
+      <ui-avatar name="Papst Schlumpf" size="lg" />
+    </div>
+
+    <h2 class="te-label">Zugriff</h2>
+    <div class="row">
+      <ui-access [item]="access.none" /> <span class="te-small">nur Ersteller</span>
+      <ui-access [item]="access.some" /> <span class="te-small">einige</span>
+      <ui-access [item]="access.all" /> <span class="te-small">alle</span>
+    </div>
+
+    <h2 class="te-label">Kopf einer Seite</h2>
+    <ui-page-header title="Nequaria, die Älteste" [imageUrl]="banner"
+      [crumbs]="[{ label: 'Myranor', link: '/places/myr' }, { label: 'Küste der Mittnacht', link: '/places/kue' }]"
+      [kind]="{ label: 'Stadt', variant: 'place' }"
+      [facts]="[{ label: 'Einwohner', value: '12 000' }, { label: 'Teil von', value: 'Küste der Mittnacht' }, { label: 'Enthält', value: '1 Ort' }]">
+      <ui-access actions [item]="access.some" />
+    </ui-page-header>
+    <div class="spacer"></div>
+    <ui-page-header title="Armada der Meere" [crumbs]="[{ label: 'Abenteuer', link: '/quests' }]"
+      [kind]="{ label: 'Hauptquest', variant: 'quest' }" [facts]="[{ label: 'Fortschritt', value: '2 von 3' }]" />
+
+    <h2 class="te-label">Orte</h2>
+    <div class="field-row">
+      <label class="te-field">Filter
+        <input class="te-input" type="search" [value]="treeFilter()" (input)="treeFilter.set($any($event.target).value)">
+      </label>
+    </div>
+    <ui-tree [nodes]="places" [filter]="treeFilter()" currentId="neq" />
+
+    <h2 class="te-label">Abenteuer (Spielleitung)</h2>
+    <ui-tree [nodes]="quests" [checks]="true" />
+
+    <h2 class="te-label">Zeitleiste</h2>
+    <ui-timeline [entries]="timeline" />
+
+    <h2 class="te-label">Bilder</h2>
+    <div class="row">
+      <button type="button" class="te-chip" [attr.aria-pressed]="selecting()" (click)="selecting.set(!selecting())">Auswählen</button>
+    </div>
+    <ui-image-grid [images]="images" [selectable]="selecting()" [selected]="selected()" [showHidden]="true"
+      [roleOf]="roleOf" (toggle)="toggleSelected($event)" />
+
+    <h2 class="te-label">Bilder einer Seite</h2>
+    <div class="widgets">
+      <ui-image-widget entityType="place" entityId="neq" [canAdd]="true" />
+      <div>
+        <ui-image-widget entityType="place" entityId="empty" [canAdd]="true" />
+        <p class="te-small">Notiz mit Bildern:</p>
+        <ui-image-widget entityType="note" entityId="n1" layout="strip" />
+      </div>
+    </div>
+
+    <h2 class="te-label">Spotify</h2>
+    <div class="spotify" [innerHTML]="spotifyChips"></div>
+    <div class="spotify" [innerHTML]="spotifyLabels"></div>
 
     <h2 class="te-label">Schrift</h2>
     <p class="te-title">Das Achte</p>

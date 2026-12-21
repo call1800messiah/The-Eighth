@@ -57,7 +57,7 @@ p {
   margin-bottom: var(--space-3);
 
   @include phone {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -76,3 +76,28 @@ p {
 .swatch--tint { background: tint(accent, 16%); }
 .swatch--teal { background: var(--teal); }
 .swatch--alert { background: var(--alert); }
+
+.spacer {
+  height: var(--space-5);
+}
+
+.field-row {
+  max-width: 20rem;
+  margin-bottom: var(--space-3);
+}
+
+.widgets {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6);
+
+  @include phone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// The renderer wraps the chips in a <p>, a plain block as in any text.
+.spotify {
+  margin-bottom: var(--space-3);
+  line-height: 2.5;
+}

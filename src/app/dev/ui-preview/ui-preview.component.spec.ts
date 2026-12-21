@@ -1,13 +1,25 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { provideRouter } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+
 import { UiPreviewComponent } from './ui-preview.component';
+import { MentionService } from '../../core/services/mention.service';
+import { SpotifyService } from '../../core/services/spotify/spotify.service';
 
 describe('UiPreviewComponent', () => {
   let fixture: ComponentFixture<UiPreviewComponent>;
   let element: HTMLElement;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [UiPreviewComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [UiPreviewComponent],
+      providers: [
+        provideRouter([]),
+        { provide: MentionService, useValue: { resolve: () => of(() => null) } },
+        { provide: SpotifyService, useValue: { connected$: new BehaviorSubject(false) } },
+      ],
+    }).compileComponents();
     fixture = TestBed.createComponent(UiPreviewComponent);
     fixture.detectChanges();
     element = fixture.nativeElement;
@@ -71,5 +83,20 @@ describe('UiPreviewComponent', () => {
     const pane = element.querySelector<HTMLElement>('.pane')!;
     expect(getComputedStyle(pane).isolation).toBe('isolate');
     expect(getComputedStyle(pane, '::before').zIndex).toBe('-1');
+  });
+
+  for (const selector of ['ui-avatar .ui-avatar', 'ui-access button', 'ui-page-header .ui-hero', 'ui-tree .ui-tree__row',
+    'ui-timeline li', 'ui-image-grid .ui-tile', 'ui-image-widget .ui-thumbs a', '.te-sp', '.te-spq__next', '.te-splabel']) {
+    it(`shows the sample ${selector}`, () => {
+      expect(element.querySelector(selector)).withContext(selector).not.toBeNull();
+    });
+  }
+
+  it('switches the text size for the page and resets it when leaving', () => {
+    const chip = Array.from(element.querySelectorAll<HTMLButtonElement>('.te-chip')).find(b => b.textContent!.trim() === '16 px')!;
+    chip.click();
+    expect(document.documentElement.style.fontSize).toBe('16px');
+    fixture.destroy();
+    expect(document.documentElement.style.fontSize).toBe('');
   });
 });

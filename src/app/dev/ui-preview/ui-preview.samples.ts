@@ -1,0 +1,108 @@
+import { of } from 'rxjs';
+
+import type { GalleryImage } from '../../core/models/gallery-image';
+import type { TreeNode } from '../../shared/ui/tree/tree-node';
+import type { TimelineEntry } from '../../shared/ui/timeline/timeline.component';
+import type { AccessState } from '../../shared/services/access-state.service';
+import type { AccessControlledItem } from '../../core/models/access-controlled-item';
+
+// Sample data for /dev/ui only. Placeholder images are plain gradients.
+
+/** A PNG gradient; Angular's URL sanitizer blocks SVG data URLs in src and style bindings. */
+function placeholder(from: string, to: string, width: number, height: number): string {
+  const scale = 200 / Math.max(width, height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext('2d');
+  if (!context) {
+    return '';
+  }
+  const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
+const image = (id: string, width: number, height: number, colours: [string, string], extra: Partial<GalleryImage> = {}): GalleryImage => {
+  const url = placeholder(colours[0], colours[1], width, height);
+  return {
+    id, storagePath: '', width, height, kind: 'scene', caption: '', altText: `Beispielbild ${id}`, credit: '', date: null,
+    owner: 'u1', createdAt: new Date(), shared: true, links: [], url, thumbUrl: url, largeUrl: url, ...extra,
+  };
+};
+
+export const SAMPLE_IMAGES: GalleryImage[] = [
+  image('1', 1600, 900, ['#2c5866', '#0b1a22']),
+  image('2', 900, 1200, ['#5a3a2c', '#1a0f0b'], { kind: 'portrait', shared: false }),
+  image('3', 1200, 1200, ['#3f5a2c', '#121a0b']),
+  image('4', 1800, 800, ['#2c3f66', '#0b1122'], { caption: 'Der **Hafen** von Nequaria' }),
+  image('5', 800, 1000, ['#663f2c', '#220f0b'], { kind: 'portrait' }),
+  image('6', 1400, 1000, ['#4a2c66', '#140b22']),
+];
+
+export const SAMPLE_PORTRAIT = placeholder('#3a6b63', '#0b1a18', 300, 400);
+export const SAMPLE_BANNER = placeholder('#2c5866', '#04070c', 1600, 500);
+
+const place = (id: string, name: string, type: string, children: TreeNode[] = [], extra: Partial<TreeNode> = {}): TreeNode =>
+  ({ id, name, type, link: `/places/${id}`, children, icon: 'map-pin', ...extra });
+
+export const SAMPLE_PLACES: TreeNode[] = [
+  place('myr', 'Myranor', 'Kontinent', [
+    place('kue', 'Küste der Mittnacht', 'Region', [
+      place('neq', 'Nequaria', 'Stadt', [place('haf', 'Hafen von Nequaria', 'Viertel')], { thumbUrl: SAMPLE_IMAGES[0].thumbUrl, meta: '1 Ort' }),
+      place('leu', 'Leuchtturm', 'Bauwerk'),
+    ], { meta: '2 Orte' }),
+    place('wue', 'Ödland', 'Region'),
+  ], { meta: '2 Orte' }),
+  place('ave', 'Aventurien', 'Kontinent'),
+];
+
+const quest = (id: string, name: string, children: TreeNode[] = [], extra: Partial<TreeNode> = {}): TreeNode =>
+  ({ id, name, type: 'Nebenquest', link: `/quests/${id}`, children, ...extra });
+
+export const SAMPLE_QUESTS: TreeNode[] = [
+  quest('arm', 'Armada der Meere', [
+    quest('flo', 'Die Flotte sammeln', [], { done: true }),
+    quest('wer', 'Werft in Nequaria', [quest('hol', 'Holz aus dem Ödland')], { progress: { done: 0, total: 1 }, meta: '0 von 1' }),
+    quest('kap', 'Einen Kapitän finden', [], { done: true }),
+  ], { type: 'Hauptquest', progress: { done: 2, total: 3 }, meta: '2 von 3' }),
+  quest('ber', 'Bernsteinhandel'),
+];
+
+export const SAMPLE_TIMELINE: TimelineEntry[] = [
+  { id: '3', date: '3. Peraine 1036 BF', text: 'Die **Flotte** sticht von Nequaria aus in See.' },
+  { id: '2', date: 'Ingerimm 1036 BF', text: 'Die Werft nimmt den ersten Auftrag an.' },
+  { id: '1', date: '1035 BF', text: 'Ankunft an der Küste der Mittnacht.' },
+];
+
+/** One item per access state, told apart by id. */
+export const SAMPLE_ACCESS: Record<'none' | 'some' | 'all', AccessControlledItem> = {
+  none: { id: 'none', collection: 'notes', owner: 'gm', access: [] },
+  some: { id: 'some', collection: 'notes', owner: 'gm', access: [] },
+  all: { id: 'all', collection: 'notes', owner: 'gm', access: [] },
+};
+
+const ACCESS_STATES: Record<string, AccessState> = {
+  none: { state: 'none', names: ['Spielleitung'], sharedWith: [] },
+  some: { state: 'some', names: ['Ana', 'Ben', 'Spielleitung'], sharedWith: ['Ana', 'Ben'] },
+  all: { state: 'all', names: [], sharedWith: ['Ana', 'Ben', 'Cleo'] },
+};
+
+/** Stand-ins for the services of the self-loading components. */
+export const SAMPLE_PROVIDER_VALUES = {
+  accessState: {
+    watch: (item: AccessControlledItem) => of(ACCESS_STATES[item.id]),
+    edit: () => undefined,
+  },
+  entityImages: {
+    watch: (_type: string, id: string) => of(id === 'empty'
+      ? { images: [], more: false }
+      : { images: SAMPLE_IMAGES, more: true }),
+    galleryParams: () => ({}),
+    add: () => undefined,
+  },
+  auth: { user$: of({ id: 'gm', name: 'Spielleitung', isGM: true }) },
+};
