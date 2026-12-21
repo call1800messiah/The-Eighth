@@ -1,0 +1,16 @@
+<button type="button" class="te-btn te-btn--secondary ui-pick__upload" (click)="upload()">
+  <app-icon name="plus" /> Neues Bild hochladen
+</button>
+
+<div class="ui-pick" [class.ui-pick--portrait]="portrait()">
+  @for (image of tiles(); track image.id) {
+    <button type="button" [attr.aria-label]="label(image)" [title]="label(image)"
+      [attr.aria-current]="image.id === current()?.currentId ? 'true' : null" [disabled]="busy()" (click)="pick(image)">
+      <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+    </button>
+  }
+</div>
+
+@if (more()) {
+  <button type="button" class="te-btn te-btn--ghost ui-pick__more" (click)="loadMore()">Mehr laden</button>
+}

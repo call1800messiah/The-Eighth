@@ -33,6 +33,7 @@ import { ContainerComponent } from './components/container/container.component';
 import { IconComponent } from './icon/icon.component';
 import { UiAccessComponent } from './ui/access/access.component';
 import { UiAccessPopoverComponent } from './ui/access-popover/access-popover.component';
+import { UiImagePickerComponent } from './ui/image-picker/image-picker.component';
 import { UiInfoAddComponent } from './ui/info-add/info-add.component';
 import { UiInfoWidgetComponent } from './ui/info-widget/info-widget.component';
 import { UiAvatarComponent } from './ui/avatar/avatar.component';
@@ -106,6 +107,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
   ],
   imports: [
     MarkdownComponent,
+    UiImagePickerComponent,
     UiInfoAddComponent,
     UiInfoWidgetComponent,
     RichTextEditorComponent,
@@ -127,6 +129,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     NgOptimizedImage,
   ],
   exports: [
+    UiImagePickerComponent,
     UiInfoAddComponent,
     UiInfoWidgetComponent,
     UiAccessPopoverComponent,
