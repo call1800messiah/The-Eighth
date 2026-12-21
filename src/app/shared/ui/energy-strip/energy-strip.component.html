@@ -1,0 +1,44 @@
+<div class="ui-strip" [class.ui-strip--stack]="layout() === 'stack'">
+  @if (canEdit()) {
+    <button type="button" class="te-icon ui-strip__pencil" aria-label="Energien bearbeiten" [attr.aria-pressed]="editing()"
+      (click)="editing.set(!editing()); adding.set(false)">
+      <app-icon name="pencil" />
+    </button>
+  }
+
+  @if (editing()) {
+    <div class="ui-strip__edit">
+      @for (bar of bars(); track bar.definition.type) {
+        <div class="ui-strip__row">
+          <span class="ui-strip__name">{{ bar.definition.name }}</span>
+          <input class="te-input" type="number" [attr.aria-label]="bar.definition.name + ' aktuell'"
+            [value]="bar.attribute.current" (change)="setNumber(bar.definition.type, 'current', $any($event.target).value)" />
+          <span aria-hidden="true">/</span>
+          <input class="te-input" type="number" [attr.aria-label]="bar.definition.name + ' Maximum'"
+            [value]="bar.attribute.max" (change)="setNumber(bar.definition.type, 'max', $any($event.target).value)" />
+          <button type="button" class="te-icon" [attr.aria-label]="bar.definition.name + ' entfernen'"
+            (click)="remove.emit(bar.definition.type)"><app-icon name="x" /></button>
+        </div>
+      }
+      @if (missing().length) {
+        <button type="button" class="te-add" [attr.aria-expanded]="adding()" (click)="adding.set(!adding())">
+          <app-icon name="plus" /> Energie hinzufügen
+        </button>
+        @if (adding()) {
+          <div class="ui-strip__menu" role="menu">
+            @for (definition of missing(); track definition.type) {
+              <button type="button" class="te-btn te-btn--ghost te-btn--sm" role="menuitem" (click)="addBar(definition.type)">
+                {{ definition.name }}
+              </button>
+            }
+          </div>
+        }
+      }
+    </div>
+  } @else {
+    @for (bar of bars(); track bar.definition.type) {
+      <ui-energy-bar [attribute]="bar.attribute" [label]="bar.definition.name" [canChange]="canChange()"
+        (valueChange)="setCurrent(bar.definition.type, $event)" />
+    }
+  }
+</div>

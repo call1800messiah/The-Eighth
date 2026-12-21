@@ -33,6 +33,8 @@ import { ContainerComponent } from './components/container/container.component';
 import { IconComponent } from './icon/icon.component';
 import { UiAccessComponent } from './ui/access/access.component';
 import { UiAccessPopoverComponent } from './ui/access-popover/access-popover.component';
+import { UiEnergyBarComponent } from './ui/energy-bar/energy-bar.component';
+import { UiEnergyStripComponent } from './ui/energy-strip/energy-strip.component';
 import { UiImagePickerComponent } from './ui/image-picker/image-picker.component';
 import { UiInfoAddComponent } from './ui/info-add/info-add.component';
 import { UiInfoWidgetComponent } from './ui/info-widget/info-widget.component';
@@ -107,6 +109,8 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
   ],
   imports: [
     MarkdownComponent,
+    UiEnergyBarComponent,
+    UiEnergyStripComponent,
     UiImagePickerComponent,
     UiInfoAddComponent,
     UiInfoWidgetComponent,
@@ -129,6 +133,8 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     NgOptimizedImage,
   ],
   exports: [
+    UiEnergyBarComponent,
+    UiEnergyStripComponent,
     UiImagePickerComponent,
     UiInfoAddComponent,
     UiInfoWidgetComponent,
