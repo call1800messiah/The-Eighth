@@ -59,6 +59,23 @@ describe('DiceRollerService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('checks with their dice', () => {
+    it('skillCheck returns the three dice and the same result as rollSkillCheck', async () => {
+      await Promise.resolve();
+      spyOn(Math, 'random').and.returnValues(0.18, 0.58, 0.43, 0.18, 0.58, 0.43);
+      const check = service.skillCheck(12, 13, 14, 6, 0, 'Mechanik');
+      expect(check.dice).toEqual([4, 12, 9]);
+      expect(service.rollSkillCheck(12, 13, 14, 6, 0, 'Mechanik')).toBe(check.result);
+    });
+
+    it('attributeCheck returns its die and attribute - (die + modifier)', () => {
+      spyOn(Math, 'random').and.returnValue(0.48);
+      const check = service.attributeCheck(12, 2, 'Mut');
+      expect(check.dice).toEqual([10]);
+      expect(check.result).toBe(0);
+    });
+  });
+
   describe('validateSkillCheck()', () => {
     it('should return positive skill points when all rolls pass', () => {
       const result = service.validateSkillCheck({

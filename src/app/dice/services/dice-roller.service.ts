@@ -59,6 +59,12 @@ export class DiceRollerService {
 
 
   rollAttributeCheck(attribute: number, modifier: number = 0, name?: string): number {
+    return this.attributeCheck(attribute, modifier, name).result;
+  }
+
+
+  /** A d20 attribute check, stored; returns the die and attribute - (die + modifier). */
+  attributeCheck(attribute: number, modifier: number = 0, name?: string): { dice: number[]; result: number } {
     const result = this.roll(Die.D20);
     this.storeRoll({
       attribute,
@@ -69,7 +75,7 @@ export class DiceRollerService {
       roll: result,
       type: RollType.Attribute,
     });
-    return attribute - (result + modifier);
+    return { dice: [result], result: attribute - (result + modifier) };
   }
 
 
@@ -173,6 +179,19 @@ export class DiceRollerService {
     modifier: number = 0,
     name?: string,
   ): number {
+    return this.skillCheck(first, second, third, skill, modifier, name).result;
+  }
+
+
+  /** A three-d20 talent check (edition 4 or 5 rules), stored; returns the dice and the remaining points. */
+  skillCheck(
+    first: number,
+    second: number,
+    third: number,
+    skill: number,
+    modifier: number = 0,
+    name?: string,
+  ): { dice: [number, number, number]; result: number } {
     const rollResults = this.rollDice(3, Die.D20, false) as [number, number, number];
     const roll: SkillRoll = {
       attributes: [first, second, third],
@@ -197,14 +216,8 @@ export class DiceRollerService {
       type: roll.type,
     });
 
-    switch(roll.type) {
-      case RollType.Skill:
-        return this.validateSkillCheck(roll);
-      case RollType.Skill5:
-        return this.validateSkill5Check(roll);
-      default:
-        return this.validateSkillCheck(roll);
-    }
+    const result = roll.type === RollType.Skill5 ? this.validateSkill5Check(roll) : this.validateSkillCheck(roll);
+    return { dice: rollResults, result };
   }
 
 
