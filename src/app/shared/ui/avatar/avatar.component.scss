@@ -1,0 +1,34 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Small round avatar"
+:host {
+  display: inline-flex;
+}
+
+.ui-avatar {
+  display: inline-flex;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--teal-deep);
+  box-shadow: 0 0 0 1px var(--ornament);
+  color: var(--ink);
+  font: 600 .62rem/1 var(--font-sans);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.ui-avatar--lg {
+  flex-basis: 52px;
+  width: 52px;
+  height: 52px;
+  font-size: .9rem;
+}

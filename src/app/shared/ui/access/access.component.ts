@@ -27,7 +27,7 @@ import type { AccessControlledItem } from '../../../core/models/access-controlle
   styleUrl: './access.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccessComponent {
+export class UiAccessComponent {
   private readonly accessState = inject(AccessStateService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 

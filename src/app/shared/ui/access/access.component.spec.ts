@@ -1,14 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import { AccessComponent } from './access.component';
+import { UiAccessComponent } from './access.component';
 import { AccessState, AccessStateService } from '../../services/access-state.service';
 import { AuthService } from '../../../core/services/auth.service';
 import type { AccessControlledItem } from '../../../core/models/access-controlled-item';
 
-describe('AccessComponent', () => {
+describe('UiAccessComponent', () => {
   const item: AccessControlledItem = { id: 'doc-1', collection: 'people', owner: 'owner-1', access: [] };
-  let fixture: ComponentFixture<AccessComponent>;
+  let fixture: ComponentFixture<UiAccessComponent>;
   let state$: Subject<AccessState>;
   let access: { watch: jasmine.Spy; edit: jasmine.Spy };
   let user$: BehaviorSubject<any>;
@@ -18,13 +18,13 @@ describe('AccessComponent', () => {
     access = { watch: jasmine.createSpy('watch').and.returnValue(state$), edit: jasmine.createSpy('edit') };
     user$ = new BehaviorSubject<any>({ id: 'gm-1', isGM: true });
     TestBed.configureTestingModule({
-      imports: [AccessComponent],
+      imports: [UiAccessComponent],
       providers: [
         { provide: AccessStateService, useValue: access },
         { provide: AuthService, useValue: { user$ } },
       ],
     });
-    fixture = TestBed.createComponent(AccessComponent);
+    fixture = TestBed.createComponent(UiAccessComponent);
     fixture.componentRef.setInput('item', item);
     fixture.detectChanges();
   });

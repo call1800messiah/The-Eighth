@@ -1,0 +1,122 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Entity page header"
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ui-hero {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse at 30% 25%, var(--bg-light), transparent 70%),
+    linear-gradient(170deg, var(--surface), var(--ground));
+  box-shadow: 0 0 0 1px tint(ornament, 50%);
+
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.ui-hero__cap {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 2.5rem var(--space-5) var(--space-4);
+  background: linear-gradient(transparent, tint(ground, 92%));
+}
+
+.ui-hero__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-header__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: 600 2.1rem/1.1 var(--font-display);
+}
+
+.ui-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.ui-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: .78rem;
+
+  a {
+    color: var(--ink-soft);
+  }
+}
+
+.ui-crumbs__sep {
+  opacity: .5;
+}
+
+.ui-kind {
+  display: inline-flex;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: tint(teal, 14%);
+  color: color-mix(in srgb, var(--teal) 70%, var(--ink));
+  font: 600 .72rem/1.4 var(--font-sans);
+}
+
+.ui-kind--quest {
+  background: tint(type-quest, 16%);
+  color: color-mix(in srgb, var(--type-quest) 70%, var(--ink));
+}
+
+.ui-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 1.375rem;
+  margin: 0;
+  font-size: .83rem;
+
+  dt {
+    display: inline;
+    color: var(--ink-muted);
+  }
+
+  dd {
+    display: inline;
+    margin: 0 0 0 4px;
+    color: var(--ink);
+  }
+}
+
+@include phone {
+  .ui-header__title {
+    font-size: 1.6rem;
+  }
+}

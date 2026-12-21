@@ -31,7 +31,9 @@ import { BoxGridComponent } from './components/box-grid/box-grid.component';
 import { TopBarFilterComponent } from './components/top-bar-filter/top-bar-filter.component';
 import { ContainerComponent } from './components/container/container.component';
 import { IconComponent } from './icon/icon.component';
-import { AccessComponent } from './ui/access/access.component';
+import { UiAccessComponent } from './ui/access/access.component';
+import { UiAvatarComponent } from './ui/avatar/avatar.component';
+import { UiPageHeaderComponent } from './ui/page-header/page-header.component';
 import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 import { EditAccessComponent } from './components/edit-access/edit-access.component';
 import { EditTagsComponent } from './components/edit-tags/edit-tags.component';
@@ -98,7 +100,9 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     TabPanelComponent,
   ],
   imports: [
-    AccessComponent,
+    UiAccessComponent,
+    UiAvatarComponent,
+    UiPageHeaderComponent,
     IconComponent,
     CommonModule,
     FontAwesomeModule,
@@ -109,7 +113,9 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     NgOptimizedImage,
   ],
   exports: [
-    AccessComponent,
+    UiAccessComponent,
+    UiAvatarComponent,
+    UiPageHeaderComponent,
     IconComponent,
     ImageFallbackDirective,
     AccessIndicatorComponent,
