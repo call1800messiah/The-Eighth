@@ -3,12 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Params } from '@angular/router';
 
 import type { GalleryImage } from '../../../core/models/gallery-image';
-import { ImageEntityType, ImageKind, KIND_LABEL_SINGULAR } from '../../../core/models/image';
+import { ImageEntityType, ImageKind } from '../../../core/models/image';
 import { DEFAULT_FILTER, galleryQueryParams } from '../../../core/models/gallery-filter';
 import { GalleryService } from '../../../core/services/gallery.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { UploadImagesComponent, UploadImagesProps } from '../upload-images/upload-images.component';
-import { markdownToPlainText } from '../../markdown/mentions';
+import { imageLabel } from '../../utils/image-label';
 
 /** How many images the strip shows; the gallery has the rest. */
 export const STRIP_SIZE = 12;
@@ -84,7 +84,7 @@ export class ImageStripComponent implements OnInit, OnChanges {
 
 
   label(image: GalleryImage): string {
-    return image.altText || markdownToPlainText(image.caption) || KIND_LABEL_SINGULAR[image.kind];
+    return imageLabel(image);
   }
 
 

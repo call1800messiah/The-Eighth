@@ -36,6 +36,7 @@ import { UiAvatarComponent } from './ui/avatar/avatar.component';
 import { UiPageHeaderComponent } from './ui/page-header/page-header.component';
 import { UiTreeComponent } from './ui/tree/tree.component';
 import { UiTimelineComponent } from './ui/timeline/timeline.component';
+import { UiImageGridComponent } from './ui/image-grid/image-grid.component';
 import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 import { EditAccessComponent } from './components/edit-access/edit-access.component';
 import { EditTagsComponent } from './components/edit-tags/edit-tags.component';
@@ -102,6 +103,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
   ],
   imports: [
     MarkdownComponent,
+    UiImageGridComponent,
     UiTimelineComponent,
     UiTreeComponent,
     UiAccessComponent,
@@ -117,6 +119,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     NgOptimizedImage,
   ],
   exports: [
+    UiImageGridComponent,
     UiTimelineComponent,
     UiTreeComponent,
     UiAccessComponent,

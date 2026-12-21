@@ -1,0 +1,106 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Images"
+.ui-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  // Keeps the last row from stretching.
+  &::after {
+    content: '';
+    flex: 10000 1 0;
+  }
+}
+
+.ui-tile {
+  position: relative;
+  min-width: 80px;
+  max-height: 400px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px tint(ink, 10%);
+
+  > i {
+    display: block;
+    width: 100%;
+    max-height: 400px;
+    background-position: center;
+    background-size: cover;
+  }
+
+  &:hover,
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent);
+    outline: none;
+  }
+
+  &:hover .ui-tile__cap,
+  &:focus-visible .ui-tile__cap {
+    opacity: 1;
+  }
+
+  &[aria-pressed='true'] {
+    box-shadow: 0 0 0 3px var(--accent);
+
+    .ui-tile__sel {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+  }
+}
+
+.ui-tile__cap {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 1.375rem 0.625rem var(--space-2);
+  background: linear-gradient(transparent, tint(ground, 85%));
+  color: var(--ink);
+  font-size: .8rem;
+  text-align: left;
+  opacity: 0;
+  transition: opacity .12s;
+}
+
+.ui-tile__role {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: tint(ground, 80%);
+  color: var(--accent);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.ui-tile__sel,
+.ui-tile__hidden {
+  position: absolute;
+  top: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 15px;
+}
+
+.ui-tile__sel {
+  left: var(--space-2);
+  border: 2px solid var(--ink-soft);
+  background: tint(ground, 60%);
+}
+
+.ui-tile__hidden {
+  right: var(--space-2);
+  background: tint(ground, 75%);
+  color: var(--alert-ink);
+}
