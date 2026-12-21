@@ -1,0 +1,31 @@
+@let row = rule();
+<div class="te-rule" [class.te-rule--plain]="row.kind === 'plain'">
+  @if (row.kind === 'plain') {
+    <span class="te-rule__name">
+      {{ row.name }}
+      @if (row.level) {
+        <span class="te-rule__level">{{ row.level }}</span>
+      }
+      @if (row.details) {
+        <span class="te-rule__detail"> · {{ row.details }}</span>
+      }
+    </span>
+  } @else {
+    @if (row.kind === 'check' && canPin()) {
+      <button type="button" class="te-toggle" [attr.aria-pressed]="pinned()"
+        [attr.aria-label]="row.name + ' anheften'" (click)="pin.emit(!pinned())">
+        <app-icon name="pin" />
+      </button>
+    }
+    <span class="te-rule__name">{{ row.name }}</span>
+    <span class="te-rule__check">{{ row.check }}</span>
+    @if (row.kind === 'check') {
+      <ui-value-button [value]="row.value ?? 0" [label]="row.name" (roll)="roll.emit()" />
+    } @else {
+      <span class="ui-rule__value">{{ row.value }}</span>
+    }
+  }
+  <button type="button" class="te-icon te-icon--info" [attr.aria-label]="'Regel zu ' + row.name" (click)="info.emit()">
+    <app-icon name="info" />
+  </button>
+</div>

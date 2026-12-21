@@ -1,0 +1,7 @@
+<span class="ui-stepper">
+  <button type="button" class="te-step" [attr.aria-label]="label() + ' verringern'" [disabled]="atMin()"
+    (click)="valueChange.emit(value() - 1)">−</button>
+  <span class="ui-stepper__value" aria-live="polite">{{ shown() }}</span>
+  <button type="button" class="te-step" [attr.aria-label]="label() + ' erhöhen'" [disabled]="atMax()"
+    (click)="valueChange.emit(value() + 1)">+</button>
+</span>
