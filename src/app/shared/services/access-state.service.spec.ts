@@ -131,8 +131,8 @@ describe('AccessStateService', () => {
     const ids = ['i1', 'i2', 'i3'];
     const owners = { i1: 'player-a', i2: 'gm-1', i3: 'gm-1' };
 
-    function members(): MemberAccess[] | undefined {
-      let result: MemberAccess[] | undefined;
+    function members(): MemberAccess[] | null | undefined {
+      let result: MemberAccess[] | null | undefined;
       service.watchMany('image', ids, owners).subscribe(m => result = m);
       tick();
       return result;
@@ -146,6 +146,12 @@ describe('AccessStateService', () => {
         ['Bob', 1, 3],
         ['Owner', 0, 3],
       ]);
+    }));
+
+    it('is unknown (null), not "nobody", when the access cannot be read', fakeAsync(() => {
+      spyOn(console, 'error');
+      rows([], { message: 'boom' });
+      expect(members()).toBeNull();
     }));
 
     it('leaves out GMs and agents', fakeAsync(() => {

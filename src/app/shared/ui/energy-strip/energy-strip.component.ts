@@ -57,7 +57,7 @@ export class UiEnergyStripComponent {
         .filter(attribute => attribute.displayStyle === 'bar')
         .sort((a, b) => a.order - b.order)
         .map(attribute => ({ type: attribute.shortCode, name: attribute.name })));
-    });
+    }).catch(error => console.error('Loading the energies failed', error));
   }
 
   setCurrent(type: string, current: number): void {
@@ -66,7 +66,8 @@ export class UiEnergyStripComponent {
 
   setNumber(type: string, field: 'current' | 'max', text: string): void {
     const value = Number(text);
-    if (text.trim() !== '' && Number.isInteger(value)) {
+    // A maximum below 1 would draw no bar at all.
+    if (text.trim() !== '' && Number.isSafeInteger(value) && (field === 'current' || value >= 1)) {
       this.change.emit({ type, [field]: value });
     }
   }

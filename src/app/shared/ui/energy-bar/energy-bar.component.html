@@ -1,4 +1,4 @@
-<div class="ui-energy ui-energy--{{ attribute().type }}">
+<div class="ui-energy ui-energy--{{ colour() }}">
   <div class="ui-energy__top">
     <span class="ui-energy__name">{{ label() }}</span>
     @if (canChange()) {
@@ -22,7 +22,7 @@
   </div>
   @if (entering()) {
     <div class="ui-energy__entry">
-      <input class="te-input" type="text" inputmode="text" autocomplete="off" [attr.aria-label]="label() + ': −7, +3 oder 12'"
+      <input #entryInput class="te-input" type="text" inputmode="text" autocomplete="off" [attr.aria-label]="label() + ': −7, +3 oder 12'"
         placeholder="−7, +3 oder 12" [value]="entry()" (input)="entry.set($any($event.target).value)"
         (keydown.enter)="save()" (keydown.escape)="cancel()" />
       <span class="ui-energy__preview">

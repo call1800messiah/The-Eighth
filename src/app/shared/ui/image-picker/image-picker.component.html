@@ -2,6 +2,10 @@
   <app-icon name="plus" /> Neues Bild hochladen
 </button>
 
+@if (error(); as message) {
+  <p class="te-error" role="alert">{{ message }}</p>
+}
+
 <div class="ui-pick" [class.ui-pick--portrait]="portrait()">
   @for (image of tiles(); track image.id) {
     <button type="button" [attr.aria-label]="label(image)" [title]="label(image)"
@@ -12,5 +16,5 @@
 </div>
 
 @if (more()) {
-  <button type="button" class="te-btn te-btn--ghost ui-pick__more" (click)="loadMore()">Mehr laden</button>
+  <button type="button" class="te-btn te-btn--ghost ui-pick__more" [disabled]="loading()" (click)="loadMore()">Mehr laden</button>
 }

@@ -157,4 +157,72 @@ describe('UiInfoWidgetComponent', () => {
     await fixture.whenStable();
     expect(data.deleteInfo).toHaveBeenCalledWith('a');
   });
+
+  it('opens an entry from the keyboard, only when it may be changed', () => {
+    render([info('a', 'Groß')]);
+    const text = entries()[0].querySelector('.ui-entry__text') as HTMLElement;
+    expect(text.getAttribute('role')).toBe('button');
+    expect(text.tabIndex).toBe(0);
+    text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(el().querySelector('app-rich-text-editor')).not.toBeNull();
+
+    render([info('a', 'Groß')], { canEdit: () => false });
+    const locked = entries()[0].querySelector('.ui-entry__text') as HTMLElement;
+    expect(locked.hasAttribute('role')).toBeFalse();
+    expect(locked.hasAttribute('tabindex')).toBeFalse();
+  });
+
+  it('keeps Abbrechen and Löschen disabled while saving', async () => {
+    render([info('a', 'Groß')]);
+    let finish!: (value: { success: boolean }) => void;
+    data.storeInfo.and.returnValue(new Promise(resolve => finish = resolve));
+    (entries()[0].querySelector('.ui-entry__text') as HTMLElement).click();
+    fixture.detectChanges();
+    button('Speichern').click();
+    fixture.detectChanges();
+    expect(button('Abbrechen').disabled).toBeTrue();
+    expect(button('Löschen').disabled).toBeTrue();
+    finish({ success: true });
+    await fixture.whenStable();
+  });
+
+  it('cannot switch entries while a save runs, so the save closes its own entry', async () => {
+    render([info('a', 'Groß'), info('b', 'Narbe')]);
+    let finish!: (value: { success: boolean }) => void;
+    data.storeInfo.and.returnValue(new Promise(resolve => finish = resolve));
+    widget().edit(info('a', 'Groß'));
+    const saving = widget().save();
+    widget().cancel();
+    widget().edit(info('b', 'Narbe'));
+    fixture.detectChanges();
+    expect(entries()[0].querySelector('app-rich-text-editor')).not.toBeNull();
+    finish({ success: true });
+    await saving;
+    fixture.detectChanges();
+    expect(el().querySelector('app-rich-text-editor')).toBeNull();
+  });
+
+  it('deletes only once on a double confirming click', async () => {
+    render([info('a', 'Groß')]);
+    let finish!: (value: boolean) => void;
+    data.deleteInfo.and.returnValue(new Promise(resolve => finish = resolve));
+    widget().edit(info('a', 'Groß'));
+    void widget().remove();
+    void widget().remove();
+    void widget().remove();
+    finish(true);
+    await fixture.whenStable();
+    expect(data.deleteInfo).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets go of an entry that disappeared while it was open', () => {
+    render([info('a', 'Groß'), info('b', 'Narbe')]);
+    widget().edit(info('a', 'Groß'));
+    fixture.componentRef.setInput('infos', [info('b', 'Narbe')]);
+    fixture.detectChanges();
+    widget().edit(info('b', 'Narbe'));
+    fixture.detectChanges();
+    expect(entries()[0].querySelector('app-rich-text-editor')).not.toBeNull();
+  });
 });

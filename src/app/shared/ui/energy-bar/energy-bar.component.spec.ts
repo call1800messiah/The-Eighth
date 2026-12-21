@@ -43,6 +43,22 @@ describe('UiEnergyBarComponent', () => {
     expect(style('.ui-energy__under')!.width).toBe('25%');
   });
 
+  it('colours karma by its rules short code (kep)', () => {
+    fixture = TestBed.createComponent(UiEnergyBarComponent);
+    fixture.componentRef.setInput('attribute', { type: 'kep', current: 5, max: 10 });
+    fixture.componentRef.setInput('label', 'Karmaenergie');
+    fixture.detectChanges();
+    expect(el().querySelector('.ui-energy')!.classList).toContain('ui-energy--kap');
+  });
+
+  it('focuses the quick entry when it opens', async () => {
+    render(25, 32);
+    button('Lebensenergie ändern').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el().querySelector('input'));
+  });
+
   it('draws no overlay within the range', () => {
     render(10, 32);
     expect(el().querySelector('.ui-energy__over')).toBeNull();

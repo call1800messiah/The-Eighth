@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs/operators';
 
@@ -34,15 +34,20 @@ export class UiAccessPopoverComponent {
   readonly closed = output<boolean>();
 
   private readonly target = computed(() => [this.entityType(), this.ids(), this.owners()] as const);
-  protected readonly members = toSignal(
+  /** null when the access cannot be read: then nothing may be changed. */
+  private readonly read = toSignal(
     toObservable(this.target).pipe(switchMap(([type, ids, owners]) => this.access.watchMany(type, ids, owners))),
-    { initialValue: [] as MemberAccess[] },
+    { initialValue: [] as MemberAccess[] | null },
   );
-  /** What each row is set to; starts as what the players see now. */
-  protected readonly choices = linkedSignal<ReadonlyMap<string, Choice>>(
-    () => new Map(this.members().map(member => [member.user.id, initial(member)])),
-  );
+  protected readonly unreadable = computed(() => this.read() === null);
+  protected readonly members = computed(() => this.read() ?? []);
+  /**
+   * Only the rows that were clicked; every other row shows what the players
+   * see now, read live, so a fresh read of the access keeps the clicks.
+   */
+  protected readonly choices = signal<ReadonlyMap<string, Choice>>(new Map());
   protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
 
   choice(member: MemberAccess): Choice {
     return this.choices().get(member.user.id) ?? initial(member);
@@ -58,6 +63,9 @@ export class UiAccessPopoverComponent {
   }
 
   async apply(): Promise<void> {
+    if (this.unreadable()) {
+      return;
+    }
     const changed = this.members().filter(member => this.choice(member) !== initial(member));
     const grant = changed.filter(member => this.choice(member) === 'all').map(member => member.user.id);
     const revoke = changed.filter(member => this.choice(member) === 'none').map(member => member.user.id);
@@ -66,10 +74,17 @@ export class UiAccessPopoverComponent {
       return;
     }
     this.saving.set(true);
-    const ok = await this.access.changeMany(this.entityType(), this.ids(), grant, revoke);
-    this.saving.set(false);
+    this.error.set(null);
+    let ok = false;
+    try {
+      ok = await this.access.changeMany(this.entityType(), this.ids(), grant, revoke);
+    } finally {
+      this.saving.set(false);
+    }
     if (ok) {
       this.closed.emit(true);
+    } else {
+      this.error.set('Der Zugriff wurde nicht geändert. Du darfst ihn vermutlich nicht bei allen gewählten Bildern regeln.');
     }
   }
 

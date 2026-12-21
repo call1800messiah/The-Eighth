@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -48,6 +48,16 @@ export class UiInfoWidgetComponent {
 
   protected readonly visible = computed(() => this.infos().length > 0 || this.editing() === 'new');
 
+  constructor() {
+    // An entry deleted elsewhere while open would otherwise block every other.
+    effect(() => {
+      const editing = this.editing();
+      if (editing && editing !== 'new' && !this.infos().some(info => info.id === editing)) {
+        this.cancel();
+      }
+    });
+  }
+
   /** Opens an entry in the editor; one at a time, so typed text is never dropped. */
   edit(info: Info): void {
     if (this.editing() || !this.canEdit()(info)) {
@@ -64,13 +74,16 @@ export class UiInfoWidgetComponent {
   }
 
   cancel(): void {
+    if (this.saving()) {
+      return;
+    }
     this.editing.set(null);
     this.error.set(null);
   }
 
   async save(): Promise<void> {
     const editing = this.editing();
-    if (!editing) {
+    if (!editing || this.saving()) {
       return;
     }
     const isNew = editing === 'new';
@@ -81,6 +94,9 @@ export class UiInfoWidgetComponent {
     this.saving.set(true);
     const result = await this.data.storeInfo(info, this.collection(), this.parentId(), isNew ? undefined : editing);
     this.saving.set(false);
+    if (this.editing() !== editing) {
+      return;
+    }
     if (result.success) {
       this.cancel();
     } else {
@@ -90,18 +106,33 @@ export class UiInfoWidgetComponent {
 
   async remove(): Promise<void> {
     const editing = this.editing();
-    if (!editing || editing === 'new') {
+    if (!editing || editing === 'new' || this.saving()) {
       return;
     }
     if (!this.confirmDelete()) {
       this.confirmDelete.set(true);
       return;
     }
-    if (await this.data.deleteInfo(editing)) {
+    this.saving.set(true);
+    const deleted = await this.data.deleteInfo(editing);
+    this.saving.set(false);
+    if (this.editing() !== editing) {
+      return;
+    }
+    if (deleted) {
       this.cancel();
     } else {
       this.error.set('Der Eintrag wurde nicht gelöscht. Du darfst ihn vermutlich nicht bearbeiten.');
     }
+  }
+
+  /** Enter or Space on an entry opens it, as a click does. */
+  key(event: Event, info: Info): void {
+    if (!this.canEdit()(info)) {
+      return;
+    }
+    event.preventDefault();
+    this.edit(info);
   }
 
   private open(id: string, content: string): void {

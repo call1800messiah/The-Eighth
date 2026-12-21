@@ -29,6 +29,13 @@ const KINDS: Record<PickerRole, ImageKind[]> = {
   cover: ['location', 'scene', 'banner'],
 };
 
+/** The kind a new upload is stored as: a place's title image is a location, any other a scene. */
+const uploadKind = (props: ImagePickerProps): ImageKind =>
+  props.role === 'cover' ? (props.entityType === 'place' ? 'location' : 'scene') : props.role;
+
+const PICK_FAILED = 'Das Bild wurde nicht gesetzt.';
+const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
+
 /**
  * Chooses an entity's portrait, banner or title image, in the right panel
  * (opened through PopoverService): images tagged with the entity first, then
@@ -59,6 +66,8 @@ export class UiImagePickerComponent implements PopoverChild {
   private readonly others = signal<GalleryImage[]>([]);
   protected readonly more = signal(false);
   protected readonly busy = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
   protected readonly tiles = computed(() => {
     const seen = new Set(this.tagged().map(image => image.id));
     return [...this.tagged(), ...this.others().filter(image => !seen.has(image.id))];
@@ -73,9 +82,14 @@ export class UiImagePickerComponent implements PopoverChild {
       return;
     }
     this.busy.set(true);
+    this.error.set(null);
     try {
       await this.images.setDisplayImage(props.entityType, props.entityId, props.role, image.id);
       this.dismissPopover.emit(true);
+    } catch (error) {
+      // ImageService throws an Error with a message for the user (a hidden
+      // image already set); a database error is a plain object.
+      this.error.set(error instanceof Error ? error.message : PICK_FAILED);
     } finally {
       this.busy.set(false);
     }
@@ -83,12 +97,20 @@ export class UiImagePickerComponent implements PopoverChild {
 
   async loadMore(): Promise<void> {
     const props = this.current();
-    if (!props) {
+    if (!props || this.loading()) {
       return;
     }
-    const page = await this.gallery.search(this.filter(props, false), this.others().length, PICKER_PAGE);
-    this.others.update(others => [...others, ...page]);
-    this.more.set(page.length === PICKER_PAGE);
+    this.loading.set(true);
+    try {
+      const page = await this.gallery.search(this.filter(props, false), this.others().length, PICKER_PAGE);
+      this.others.update(others => [...others, ...page]);
+      this.more.set(page.length === PICKER_PAGE);
+    } catch (error) {
+      console.error('Loading more images failed', error);
+      this.error.set(LOAD_FAILED);
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   /** One form at a time in the panel: the picker closes, then the upload form opens. */
@@ -98,7 +120,7 @@ export class UiImagePickerComponent implements PopoverChild {
       return;
     }
     this.dismissPopover.emit(false);
-    this.entityImages.add(props.entityType, props.entityId, KINDS[props.role][0]);
+    this.entityImages.add(props.entityType, props.entityId, uploadKind(props));
   }
 
   private async load(): Promise<void> {
@@ -106,13 +128,22 @@ export class UiImagePickerComponent implements PopoverChild {
     if (!props) {
       return;
     }
-    const [tagged, others] = await Promise.all([
-      this.gallery.search(this.filter(props, true), 0, PICKER_PAGE, { displayFirst: true }),
-      this.gallery.search(this.filter(props, false), 0, PICKER_PAGE),
-    ]);
-    this.tagged.set(tagged);
-    this.others.set(others);
-    this.more.set(others.length === PICKER_PAGE);
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      const [tagged, others] = await Promise.all([
+        this.gallery.search(this.filter(props, true), 0, PICKER_PAGE, { displayFirst: true }),
+        this.gallery.search(this.filter(props, false), 0, PICKER_PAGE),
+      ]);
+      this.tagged.set(tagged);
+      this.others.set(others);
+      this.more.set(others.length === PICKER_PAGE);
+    } catch (error) {
+      console.error('Loading the images failed', error);
+      this.error.set(LOAD_FAILED);
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   private filter(props: ImagePickerProps, tagged: boolean): GalleryFilter {

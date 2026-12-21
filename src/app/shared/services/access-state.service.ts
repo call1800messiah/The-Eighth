@@ -29,7 +29,7 @@ export interface MemberAccess {
   total: number;
 }
 
-const NO_ACCESS: AccessState ={ state: 'none', names: [], sharedWith: [], ownerName: '' };
+const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [], ownerName: '' };
 
 /**
  * Who can see one item, for the access indicators (old and new). Owners and
@@ -53,7 +53,8 @@ export class AccessStateService {
    * of them they see, through a row or as their owner. GMs see everything and
    * agents are never shared with, so neither is listed.
    */
-  watchMany(entityType: string, ids: string[], owners: Record<string, string>): Observable<MemberAccess[]> {
+  /** Per player, how many of the items they see; null when the access cannot be read. */
+  watchMany(entityType: string, ids: string[], owners: Record<string, string>): Observable<MemberAccess[] | null> {
     return combineLatest([this.users(), this.changes()]).pipe(
       switchMap(([users]) => from(this.readMany(entityType, ids, owners, users))),
     );
@@ -112,18 +113,23 @@ export class AccessStateService {
     return merge(accessChanged$, formClosed$).pipe(startWith(null));
   }
 
-  private async readMany(entityType: string, ids: string[], owners: Record<string, string>, users: User[]): Promise<MemberAccess[]> {
+  private async readMany(entityType: string, ids: string[], owners: Record<string, string>, users: User[]): Promise<MemberAccess[] | null> {
     const { data, error } = await this.api.from('document_access' as any)
       .select('entity_id, user_id')
       .eq('entity_type', entityType)
       .in('entity_id', ids) as { data: any; error: any };
-    const rows: { entity_id: string; user_id: string }[] = error ? [] : (data ?? []);
+    if (error) {
+      // Unknown, not "nobody": counting it as no access would invite needless grants.
+      console.error('Reading access failed', error);
+      return null;
+    }
+    const rows = new Set(((data ?? []) as { entity_id: string; user_id: string }[])
+      .map(row => `${row.entity_id}|${row.user_id}`));
     return users
       .filter(user => !user.isGM)
       .map(user => ({
         user,
-        seen: ids.filter(id => owners[id] === user.id
-          || rows.some(row => row.entity_id === id && row.user_id === user.id)).length,
+        seen: ids.filter(id => owners[id] === user.id || rows.has(`${id}|${user.id}`)).length,
         total: ids.length,
       }))
       .sort((a, b) => a.user.name.localeCompare(b.user.name, 'de'));

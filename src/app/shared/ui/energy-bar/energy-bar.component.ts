@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 
 import { parseQuickEntry } from './quick-entry';
 import type { Attribute } from '../../models/attribute';
+
+/** Rules short codes whose colour token has another name. */
+const COLOUR_FOR: Record<string, string> = { kep: 'kap' };
 
 const percent = (value: number) => `${Math.round(Math.min(Math.max(value, 0), 1) * 1000) / 10}%`;
 
@@ -25,6 +28,9 @@ export class UiEnergyBarComponent {
   /** The new current value. */
   readonly valueChange = output<number>();
 
+  private readonly injector = inject(Injector);
+  private readonly entryInput = viewChild<ElementRef<HTMLInputElement>>('entryInput');
+  protected readonly colour = computed(() => COLOUR_FOR[this.attribute().type] ?? this.attribute().type);
   protected readonly entering = signal(false);
   protected readonly entry = signal('');
   protected readonly result = computed(() => parseQuickEntry(this.entry(), this.attribute().current));
@@ -49,6 +55,7 @@ export class UiEnergyBarComponent {
   openEntry(): void {
     this.entry.set('');
     this.entering.set(true);
+    afterNextRender(() => this.entryInput()?.nativeElement.focus(), { injector: this.injector });
   }
 
   save(): void {

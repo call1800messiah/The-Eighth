@@ -63,6 +63,16 @@ describe('UiEnergyStripComponent', () => {
     expect(events.remove).toEqual(['asp']);
   });
 
+  it('refuses a maximum below 1', async () => {
+    await render();
+    button('Energien bearbeiten').click();
+    fixture.detectChanges();
+    const max = el().querySelector<HTMLInputElement>('input[aria-label="Lebensenergie Maximum"]')!;
+    max.value = '0';
+    max.dispatchEvent(new Event('change'));
+    expect(events.change).toEqual([]);
+  });
+
   it('offers to add the energies the character does not have', async () => {
     await render();
     button('Energien bearbeiten').click();

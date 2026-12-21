@@ -64,6 +64,20 @@ SELECT test.denied(
 SELECT test.login(:gm);
 SELECT test.eq(pg_temp.seen('image', :own, :p2), FALSE, 'and their own image in the same call is unchanged');
 
+-- ── All or nothing, also for a revoke only, on an item without visible rows ─
+SELECT test.login(:gm);
+SELECT change_entities_access('image', ARRAY[:i1]::UUID[], ARRAY[:p2]::UUID[], '{}');
+SELECT test.login(:p1);
+SELECT change_entities_access('image', ARRAY[:own]::UUID[], ARRAY[:p2]::UUID[], '{}');
+SELECT test.denied(
+  format('SELECT change_entities_access(%L, ARRAY[%L, %L]::UUID[], %L, ARRAY[%L]::UUID[])', 'image', :own, :i1, '{}', :p2),
+  'a revoke on an item the player may not share is refused');
+SELECT test.login(:gm);
+SELECT test.eq(pg_temp.seen('image', :own, :p2), TRUE, 'and their own image in the same call keeps p2');
+SELECT test.eq(pg_temp.seen('image', :i1, :p2), TRUE, 'and the other image keeps p2');
+SELECT test.login(:p1);
+SELECT change_entities_access('image', ARRAY[:own]::UUID[], '{}', ARRAY[:p2]::UUID[]);
+
 -- ── Their own items alone work ────────────────────────────────────────────
 SELECT test.login(:p1);
 SELECT change_entities_access('image', ARRAY[:own]::UUID[], ARRAY[:p2]::UUID[], '{}');

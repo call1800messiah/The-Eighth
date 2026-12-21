@@ -8,7 +8,8 @@
 -- (a user in both lists ends revoked), applied through set_entity_access(),
 -- so display images follow and the access rules stay in one place.
 -- SECURITY INVOKER: the document_access policies decide, item by item; one
--- refused insert raises and rolls back the whole call. Returns the entity
+-- item the caller may not share (not GM or owner) raises and rolls back
+-- the whole call, also for a revoke only. Returns the entity
 -- types whose rows changed, to broadcast.
 --
 -- Additive. On an existing database apply it alone:
@@ -32,6 +33,15 @@ DECLARE
   v_changed TEXT[] := '{}';
 BEGIN
   FOR v_id IN SELECT DISTINCT unnest(COALESCE(p_entity_ids, '{}')) LOOP
+    -- The same check as the document_access write policies, up front: RLS
+    -- alone would let a revoke on an item the caller may not share pass as a
+    -- silent no-op (its rows are hidden from the delete) while the other
+    -- items change, and the call must be all or nothing.
+    IF NOT (is_gm() OR is_entity_owner(p_entity_type, v_id)) THEN
+      RAISE EXCEPTION 'not allowed to change the access of % %', p_entity_type, v_id
+        USING ERRCODE = '42501';
+    END IF;
+
     SELECT COALESCE(array_agg(u), '{}') INTO v_users
     FROM (
       SELECT user_id AS u FROM document_access
