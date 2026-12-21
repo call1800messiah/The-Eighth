@@ -222,4 +222,15 @@ describe('AppShellComponent', () => {
       expect(tab.classList).withContext(tab.textContent ?? '').toContain('te-tab');
     }
   });
+
+  it('marks an open form, so the panel can rise above a full-screen overlay', async () => {
+    await render();
+    tool('Würfe')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.shell')?.classList).not.toContain('shell--form-open');
+    panel.close();
+    panel.openPopover('Bild bearbeiten', PageComponent);
+    fixture.detectChanges();
+    expect(element.querySelector('.shell')?.classList).toContain('shell--form-open');
+  });
 });

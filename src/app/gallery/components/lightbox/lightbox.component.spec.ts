@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
+import { BodyLayerDirective } from '../../../shared/directives/body-layer.directive';
 import { LightboxComponent } from './lightbox.component';
 import type { TagTarget } from '../../../core/services/tag-target.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -201,5 +202,11 @@ describe('LightboxComponent', () => {
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     document.dispatchEvent(event);
     expect(event.defaultPrevented).toBeTrue();
+  });
+
+  it('covers the whole app, shell included (rendered at the body)', () => {
+    render(false);
+    // The move itself is BodyLayerDirective's spec; here: it is attached.
+    expect(fixture.debugElement.injector.get(BodyLayerDirective, null)).not.toBeNull();
   });
 });

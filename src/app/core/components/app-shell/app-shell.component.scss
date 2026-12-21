@@ -35,6 +35,14 @@
   min-height: 0;
 }
 
+// Full-screen overlays (lightbox, rule card) sit at the body at z 1000+,
+// above the shell. A form opened from one of them (Bild bearbeiten, Zugriff
+// regeln) must be visible, so the panel rises above them while it shows a
+// form; a tool stays under them.
+.shell--form-open .shell__panel {
+  z-index: 1100; // positioned already: glass pane (desktop) or fixed sheet
+}
+
 // Mounted while closed (the sounds keep playing), shown only when open.
 .shell:not(.shell--panel-open) .shell__panel {
   display: none;
@@ -440,6 +448,10 @@
     z-index: 7;
     display: block;
     background: tint(ground, 60%);
+  }
+
+  .shell--form-open .shell__scrim {
+    z-index: 1099;
   }
 
   .shell__panel,
