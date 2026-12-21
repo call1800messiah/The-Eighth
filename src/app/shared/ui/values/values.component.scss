@@ -1,0 +1,100 @@
+@import "../../../../scss/variables.scss";
+
+// Board "Person · Werte (Katun)" and the Held panel. One markup: groups
+// flow into as many columns as the container fits.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  container-type: inline-size;
+}
+
+.ui-values__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-values__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ui-values__hint {
+  color: var(--ink-muted);
+  font-size: .8125rem;
+}
+
+.ui-values__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.ui-values__minor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ui-values__plain {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.ui-value__caption {
+  color: var(--ink-muted);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+
+.ui-values__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.ui-values__columns {
+  columns: 16rem;
+  column-gap: var(--space-5);
+}
+
+.ui-values__group {
+  break-inside: avoid;
+  margin-bottom: var(--space-3);
+}
+
+.ui-values__group-title {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.ui-values__subhead {
+  margin-top: var(--space-3);
+}
+
+.ui-values__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-values__filter {
+  width: 12rem;
+  max-width: 100%;
+}
+
+h2 {
+  margin: 0;
+}

@@ -4,6 +4,13 @@
   display: inline-flex;
 }
 
+// Inline with a caption ("MR 6"): the code before the value.
+.te-value:has(.ui-value__caption):not(.ui-value--tile) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .ui-value--tile {
   display: flex;
   flex-direction: column;

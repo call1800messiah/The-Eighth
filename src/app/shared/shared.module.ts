@@ -40,6 +40,7 @@ import { UiStepperComponent } from './ui/stepper/stepper.component';
 import { UiRuleRowComponent } from './ui/rule-row/rule-row.component';
 import { UiRollModifierComponent } from './ui/roll-modifier/roll-modifier.component';
 import { UiLastRollComponent } from './ui/last-roll/last-roll.component';
+import { UiValuesComponent } from './ui/values/values.component';
 import { UiImagePickerComponent } from './ui/image-picker/image-picker.component';
 import { UiInfoAddComponent } from './ui/info-add/info-add.component';
 import { UiInfoWidgetComponent } from './ui/info-widget/info-widget.component';
@@ -121,6 +122,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     UiRuleRowComponent,
     UiRollModifierComponent,
     UiLastRollComponent,
+    UiValuesComponent,
     UiImagePickerComponent,
     UiInfoAddComponent,
     UiInfoWidgetComponent,
@@ -150,6 +152,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     UiRuleRowComponent,
     UiRollModifierComponent,
     UiLastRollComponent,
+    UiValuesComponent,
     UiImagePickerComponent,
     UiInfoAddComponent,
     UiInfoWidgetComponent,

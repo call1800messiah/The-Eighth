@@ -1,0 +1,104 @@
+@if (mainAttributes().length || rollableAttributes().length || plainAttributes().length) {
+  <section class="ui-values__section">
+    <header class="ui-values__head">
+      <h2 class="te-label">Eigenschaften</h2>
+      <span class="ui-values__hint">Wert antippen zum Würfeln</span>
+    </header>
+    @if (mainAttributes().length) {
+      <div class="ui-values__tiles">
+        @for (attribute of mainAttributes(); track attribute.code) {
+          <ui-value-button layout="tile" [caption]="attribute.code" [value]="attribute.value" [label]="attribute.name"
+            (roll)="rollAttribute(attribute)" />
+        }
+      </div>
+    }
+    <div class="ui-values__minor">
+      @for (attribute of rollableAttributes(); track attribute.code) {
+        <ui-value-button [caption]="attribute.code" [value]="attribute.value" [label]="attribute.name"
+          (roll)="rollAttribute(attribute)" />
+      }
+      @for (attribute of plainAttributes(); track attribute.code) {
+        <span class="ui-values__plain"><span class="ui-value__caption">{{ attribute.code }}</span> <b>{{ attribute.value }}</b></span>
+      }
+    </div>
+  </section>
+}
+
+<ng-template #rows let-list>
+  <ul class="ui-values__rows">
+    @for (row of list; track row.view.id) {
+      <li>
+        <ui-rule-row [rule]="row.view" [pinned]="pinned(row.view.id)"
+          (roll)="roll(row)" (pin)="pin(row, $event)" (info)="ruleInfo.emit(row.view.id)" />
+      </li>
+    }
+  </ul>
+</ng-template>
+
+@if (advantages().length || disadvantages().length) {
+  <div class="ui-values__pair">
+    @if (advantages().length) {
+      <section class="ui-values__section">
+        <h2 class="te-label">Vorteile · {{ advantages().length }}</h2>
+        <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: advantages() }" />
+      </section>
+    }
+    @if (disadvantages().length) {
+      <section class="ui-values__section">
+        <h2 class="te-label">Nachteile · {{ disadvantages().length }}</h2>
+        <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: disadvantages() }" />
+      </section>
+    }
+  </div>
+}
+
+@if (feats().length) {
+  <section class="ui-values__section">
+    <h2 class="te-label">Sonderfertigkeiten · {{ person().feats?.length }}</h2>
+    <div class="ui-values__columns">
+      @for (group of feats(); track group.category) {
+        <div class="ui-values__group">
+          <h3 class="ui-values__group-title">{{ group.category }}</h3>
+          <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: group.rows }" />
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (hasRules()) {
+  <section class="ui-values__section ui-values__talents">
+    <header class="ui-values__head">
+      <h2 class="te-label">Talente · {{ talentCount() }}</h2>
+      <input type="search" class="te-input ui-values__filter" placeholder="Filtern" aria-label="Talente filtern"
+        [value]="filter()" (input)="onFilter($event)">
+    </header>
+    <div class="ui-values__columns">
+      @if (pinnedRows().length) {
+        <div class="ui-values__group ui-values__pinned">
+          <h3 class="ui-values__group-title">Angeheftet</h3>
+          <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: pinnedRows() }" />
+        </div>
+      }
+      @for (group of talents(); track group.category) {
+        <div class="ui-values__group">
+          <h3 class="ui-values__group-title">{{ group.category }} · {{ group.rows.length }}</h3>
+          <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: group.rows }" />
+        </div>
+      }
+    </div>
+    @for (section of [{ title: 'Zauber', groups: spells() }, { title: 'Liturgien', groups: liturgies() }, { title: 'Zaubertricks', groups: cantrips() }]; track section.title) {
+      @if (section.groups.length) {
+        <h2 class="te-label ui-values__subhead">{{ section.title }}</h2>
+        <div class="ui-values__columns">
+          @for (group of section.groups; track group.category) {
+            <div class="ui-values__group">
+              <h3 class="ui-values__group-title">{{ group.category }} · {{ group.rows.length }}</h3>
+              <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: group.rows }" />
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+}
