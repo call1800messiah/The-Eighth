@@ -1,0 +1,78 @@
+import { TestBed } from '@angular/core/testing';
+import { Subject, firstValueFrom } from 'rxjs';
+import { take, toArray } from 'rxjs/operators';
+
+import { ENTITY_IMAGES_SHOWN, EntityImagesService } from './entity-images.service';
+import { GalleryService } from '../../core/services/gallery.service';
+import { PopoverService } from '../../core/services/popover.service';
+import { UploadImagesComponent } from '../components/upload-images/upload-images.component';
+
+describe('EntityImagesService', () => {
+  let gallery: jasmine.SpyObj<GalleryService>;
+  let changes$: Subject<void>;
+  let popover: { showPopover: jasmine.Spy };
+  let service: EntityImagesService;
+  const image = (id: string) => ({ id }) as any;
+
+  beforeEach(() => {
+    changes$ = new Subject();
+    gallery = jasmine.createSpyObj<GalleryService>('GalleryService', ['search', 'changes']);
+    gallery.changes.and.returnValue(changes$ as any);
+    gallery.search.and.resolveTo([]);
+    popover = { showPopover: jasmine.createSpy('showPopover') };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GalleryService, useValue: gallery },
+        { provide: PopoverService, useValue: popover },
+      ],
+    });
+    service = TestBed.inject(EntityImagesService);
+  });
+
+  it('searches exactly this entity, display images first, one more than it shows', async () => {
+    await firstValueFrom(service.watch('place', 'pl1'));
+    const [filter, offset, limit, options] = gallery.search.calls.mostRecent().args;
+    expect(filter.tags).toEqual([{ type: 'place', id: 'pl1' }]);
+    expect(filter.children).toBeFalse();
+    expect([offset, limit]).toEqual([0, ENTITY_IMAGES_SHOWN + 1]);
+    expect(options).toEqual({ displayFirst: true });
+  });
+
+  it('shows twelve and says when there are more', async () => {
+    gallery.search.and.resolveTo(Array.from({ length: 13 }, (_, i) => image(`i${i}`)));
+    const result = await firstValueFrom(service.watch('place', 'pl1'));
+    expect(result.images.length).toBe(12);
+    expect(result.more).toBeTrue();
+  });
+
+  it('searches again on a change', async () => {
+    const results = firstValueFrom(service.watch('place', 'pl1').pipe(take(2), toArray()));
+    await Promise.resolve();
+    gallery.search.and.resolveTo([image('new')]);
+    changes$.next();
+    expect((await results)[1].images.map(i => i.id)).toEqual(['new']);
+  });
+
+  it('shows nothing, and keeps watching, when a search fails', async () => {
+    gallery.search.and.rejectWith(new Error('network'));
+    const results = firstValueFrom(service.watch('place', 'pl1').pipe(take(2), toArray()));
+    await Promise.resolve();
+    gallery.search.and.resolveTo([image('a')]);
+    changes$.next();
+    const [failed, recovered] = await results;
+    expect(failed).toEqual({ images: [], more: false });
+    expect(recovered.images.length).toBe(1);
+  });
+
+  it('links to the gallery filtered on exactly this entity', () => {
+    const params = service.galleryParams('place', 'pl1');
+    expect(params['tag']).toBe('place:pl1');
+  });
+
+  it('adds images tagged with the entity, as the kind that fits it', () => {
+    service.add('place', 'pl1');
+    expect(popover.showPopover).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
+      kind: 'location', tags: [{ entityType: 'place', entityId: 'pl1' }],
+    });
+  });
+});

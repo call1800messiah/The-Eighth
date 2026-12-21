@@ -1,0 +1,68 @@
+import { Injectable, inject } from '@angular/core';
+import type { Params } from '@angular/router';
+import { Observable, from, of } from 'rxjs';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+
+import type { GalleryImage } from '../../core/models/gallery-image';
+import { ImageEntityType, ImageKind } from '../../core/models/image';
+import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams } from '../../core/models/gallery-filter';
+import { GalleryService } from '../../core/services/gallery.service';
+import { PopoverService } from '../../core/services/popover.service';
+import { UploadImagesComponent, UploadImagesProps } from '../components/upload-images/upload-images.component';
+
+/** How many images an entity's page shows; the gallery has the rest. */
+export const ENTITY_IMAGES_SHOWN = 12;
+
+/** The kind an image added on an entity's page gets. */
+const KIND_FOR: Partial<Record<ImageEntityType, ImageKind>> = {
+  person: 'scene',
+  place: 'location',
+  quest: 'scene',
+  enemy: 'portrait',
+  note: 'other',
+};
+
+export interface EntityImages {
+  images: GalleryImage[];
+  /** More images than shown. */
+  more: boolean;
+}
+
+/**
+ * The images of one entity for its page (the old image strip and the new
+ * image widget): display images first, then every image tagged with it.
+ */
+@Injectable({ providedIn: 'root' })
+export class EntityImagesService {
+  private gallery = inject(GalleryService);
+  private popover = inject(PopoverService);
+
+  watch(type: ImageEntityType, id: string): Observable<EntityImages> {
+    const filter = this.filter(type, id);
+    return this.gallery.changes().pipe(
+      startWith(null),
+      // The database puts the display images first, however old they are.
+      switchMap(() => from(this.gallery.search(filter, 0, ENTITY_IMAGES_SHOWN + 1, { displayFirst: true })).pipe(
+        map(found => ({ images: found.slice(0, ENTITY_IMAGES_SHOWN), more: found.length > ENTITY_IMAGES_SHOWN })),
+        // Per search: a failure shows nothing and the next change searches again.
+        catchError(() => of({ images: [], more: false })),
+      )),
+    );
+  }
+
+  /** The gallery showing the same images: this entity, not its sub-places or sub-quests. */
+  galleryParams(type: ImageEntityType, id: string): Params {
+    return galleryQueryParams(this.filter(type, id));
+  }
+
+  add(type: ImageEntityType, id: string): void {
+    this.popover.showPopover<UploadImagesProps>('Bilder hinzufügen', UploadImagesComponent, {
+      kind: KIND_FOR[type] ?? 'other',
+      tags: [{ entityType: type, entityId: id }],
+    });
+  }
+
+  private filter(type: ImageEntityType, id: string): GalleryFilter {
+    return { ...DEFAULT_FILTER, tags: [{ type, id }], children: false };
+  }
+}
