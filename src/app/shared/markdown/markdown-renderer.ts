@@ -1,7 +1,7 @@
 import { Marked, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
 
-import { SPOTIFY_LINK_MARKER, SPOTIFY_LINK_START, SpotifyKind } from './spotify-links';
+import { SPOTIFY_LINK_MARKER, SPOTIFY_LINK_START, SpotifyKind, splitSpotifyLabel } from './spotify-links';
 import { MENTION_LINK_START, MentionEntityType, mentionUrl, unescapeMentionLabel } from './mentions';
 
 /**
@@ -72,17 +72,26 @@ function renderMention(token: MentionToken): string {
 }
 
 
+/**
+ * docs/design/components/SpotifyChip: a playable chip for a connected GM, a
+ * quiet label for everyone else. Icons come from CSS (src/scss/ui/_spotify.scss),
+ * so the sanitizer allows no SVG.
+ */
 function renderSpotify(token: SpotifyToken): string {
-  const label = escapeHtml(token.label);
   const data = `data-spotify-kind="${token.kind}" data-spotify-id="${token.id}"`;
   if (!activeSpotify) {
-    return `<span class="spotify-link" ${data}>${label}</span>`;
+    return `<span class="spotify-link te-splabel" ${data}><span class="te-splabel__icon"></span>${escapeHtml(token.label)}</span>`;
   }
-  const play = `<button type="button" class="btn-text spotify-play" data-spotify-action="play">${label}</button>`;
-  const queue = token.kind === 'track'
-    ? '<button type="button" class="btn-icon small borderless spotify-queue" data-spotify-action="queue" title="Als Nächstes">+</button>'
-    : '';
-  return `<span class="spotify-link" ${data}>${play}${queue}</span>`;
+  const { title, subtitle } = splitSpotifyLabel(token.label);
+  const by = subtitle ? ` <span class="te-sp__by">${escapeHtml(subtitle)}</span>` : '';
+  const kind = token.kind === 'track' ? '' : ` <span class="te-sp__kind">${token.kind === 'album' ? 'Album' : 'Playlist'}</span>`;
+  const play = `<button type="button" class="te-sp" data-spotify-action="play" title="Abspielen">`
+    + `<span class="te-sp__play"></span><span class="te-sp__title">${escapeHtml(title)}</span>${by}${kind}</button>`;
+  if (token.kind !== 'track') {
+    return `<span class="spotify-link" ${data}>${play}</span>`;
+  }
+  const queue = '<button type="button" class="te-spq__next" data-spotify-action="queue" title="Als Nächstes"></button>';
+  return `<span class="spotify-link te-spq" ${data}>${play}${queue}</span>`;
 }
 
 

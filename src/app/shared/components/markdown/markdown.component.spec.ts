@@ -148,11 +148,13 @@ describe('MarkdownComponent', () => {
       const button = el.querySelector('[data-spotify-action="play"]') as HTMLElement;
       button.click();
       expect(button.classList).toContain('pending');
+      expect(button.getAttribute('aria-busy')).toBe('true');
       button.click();
       expect(spotify.play).toHaveBeenCalledTimes(1);
       release();
       await flush();
       expect(button.classList).not.toContain('pending');
+      expect(button.hasAttribute('aria-busy')).toBeFalse();
     });
   });
 });

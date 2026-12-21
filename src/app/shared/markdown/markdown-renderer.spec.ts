@@ -94,17 +94,30 @@ describe('renderMarkdown', () => {
       expect(chip.getAttribute('data-spotify-kind')).toBe('track');
       expect(chip.getAttribute('data-spotify-id')).toBe(SID);
       expect(chip.textContent).toBe('Song – Band');
+      expect(chip.classList).toContain('te-splabel');
+      expect(chip.querySelector('.te-splabel__icon')).not.toBeNull();
       expect(el.querySelector('a')).toBeNull();
       expect(el.querySelector('button')).toBeNull();
     });
 
     it('adds a play and, for tracks only, a queue button when enabled', () => {
       const el = dom(renderMarkdown(TRACK, undefined, { spotify: true }));
-      expect(el.querySelector('button[data-spotify-action="play"]').textContent).toBe('Song – Band');
-      expect(el.querySelector('button[data-spotify-action="queue"]').getAttribute('title')).toBe('Als Nächstes');
+      const play = el.querySelector('button[data-spotify-action="play"]');
+      expect(play.classList).toContain('te-sp');
+      expect(play.querySelector('.te-sp__play')).not.toBeNull();
+      expect(play.querySelector('.te-sp__title').textContent).toBe('Song');
+      expect(play.querySelector('.te-sp__by').textContent).toBe('Band');
+      expect(play.querySelector('.te-sp__kind')).toBeNull();
+      expect(el.querySelector('span.spotify-link').classList).toContain('te-spq');
+      const queue = el.querySelector('button[data-spotify-action="queue"]');
+      expect(queue.classList).toContain('te-spq__next');
+      expect(queue.getAttribute('title')).toBe('Als Nächstes');
       const album = dom(renderMarkdown(`[A](https://open.spotify.com/album/${SID})`, undefined, { spotify: true }));
-      expect(album.querySelector('button[data-spotify-action="play"]')).not.toBeNull();
+      expect(album.querySelector('button[data-spotify-action="play"] .te-sp__kind').textContent).toBe('Album');
+      expect(album.querySelector('.te-sp__by')).toBeNull();
       expect(album.querySelector('button[data-spotify-action="queue"]')).toBeNull();
+      const list = dom(renderMarkdown(`[Mix – Ich](https://open.spotify.com/playlist/${SID})`, undefined, { spotify: true }));
+      expect(list.querySelector('.te-sp__kind').textContent).toBe('Playlist');
     });
 
     it('does not turn other schemes into chips or hrefs', () => {

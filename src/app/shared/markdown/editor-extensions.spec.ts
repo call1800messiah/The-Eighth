@@ -195,6 +195,30 @@ describe('editor extensions (Markdown round-trip)', () => {
         expect(editor.getMarkdown()).toBe(canonical);
       });
 
+      it('keeps a chip in the redesigned markup (title, artist and kind in their own spans)', () => {
+        load('');
+        const redesigned = '<button type="button" class="te-sp" data-spotify-action="play" title="Abspielen">'
+          + '<span class="te-sp__play"></span><span class="te-sp__title">Song – Live</span> <span class="te-sp__by">Band</span></button>'
+          + '<button type="button" class="te-spq__next" data-spotify-action="queue" title="Als Nächstes"></button>';
+        editor.view.pasteHTML(chip(redesigned));
+        expect(spotifyNodes()[0].attrs).toEqual({ kind: 'track', id: TRACK, title: 'Song – Live', subtitle: 'Band' });
+        expect(editor.getMarkdown()).toBe(canonical);
+      });
+
+      it('keeps an album chip without taking its kind tag into the title', () => {
+        load('');
+        const album = '<button type="button" class="te-sp" data-spotify-action="play"><span class="te-sp__play"></span>'
+          + '<span class="te-sp__title">Platte</span> <span class="te-sp__kind">Album</span></button>';
+        editor.view.pasteHTML(chip(album, 'album'));
+        expect(spotifyNodes()[0].attrs).toEqual({ kind: 'album', id: TRACK, title: 'Platte', subtitle: '' });
+      });
+
+      it('marks the chip as the redesigned editor atom', () => {
+        load('');
+        editor.view.pasteHTML(chip('Song – Band'));
+        expect(editor.view.dom.querySelector('span.spotify-link')!.classList).toContain('te-spatom');
+      });
+
       it('falls back to text for an invalid chip', () => {
         load('');
         editor.view.pasteHTML(chip('Song', 'artist'));

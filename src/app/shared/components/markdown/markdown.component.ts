@@ -106,6 +106,7 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
     const ref = { kind: chip.getAttribute('data-spotify-kind') as SpotifyKind, id: chip.getAttribute('data-spotify-id') };
     const action = button.getAttribute('data-spotify-action');
     button.classList.add('pending');
+    button.setAttribute('aria-busy', 'true');
     try {
       await (action === 'queue' ? this.spotify.queue(ref) : this.spotify.play(ref));
     } catch (error) {
@@ -113,6 +114,7 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
       this.toast.show(spotifyErrorMessage(code), code === 'reconnect' ? { link: { label: 'Einstellungen', url: '/settings' } } : {});
     } finally {
       button.classList.remove('pending');
+      button.removeAttribute('aria-busy');
     }
   }
 }
