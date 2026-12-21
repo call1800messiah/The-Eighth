@@ -6,6 +6,17 @@ import { renderMarkdown } from '../../shared/markdown/markdown-renderer';
 import { AccessStateService } from '../../shared/services/access-state.service';
 import { EntityImagesService } from '../../shared/services/entity-images.service';
 import { UiAccessComponent } from '../../shared/ui/access/access.component';
+import { UiAccessPopoverComponent } from '../../shared/ui/access-popover/access-popover.component';
+import { UiEnergyStripComponent } from '../../shared/ui/energy-strip/energy-strip.component';
+import { UiImagePickerComponent } from '../../shared/ui/image-picker/image-picker.component';
+import { UiInfoAddComponent } from '../../shared/ui/info-add/info-add.component';
+import { UiInfoWidgetComponent } from '../../shared/ui/info-widget/info-widget.component';
+import { DataService } from '../../core/services/data.service';
+import { GalleryService } from '../../core/services/gallery.service';
+import { ImageService } from '../../core/services/image.service';
+import { InfoType } from '../../core/enums/info-type.enum';
+import type { Attribute } from '../../shared/models/attribute';
+import type { EnergyChange } from '../../shared/ui/energy-strip/energy-strip.component';
 import { UiAvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { UiImageGridComponent } from '../../shared/ui/image-grid/image-grid.component';
 import { UiImageWidgetComponent } from '../../shared/ui/image-widget/image-widget.component';
@@ -14,7 +25,7 @@ import { UiTimelineComponent } from '../../shared/ui/timeline/timeline.component
 import { UiTreeComponent } from '../../shared/ui/tree/tree.component';
 import type { GalleryImage } from '../../core/models/gallery-image';
 import {
-  SAMPLE_ACCESS, SAMPLE_BANNER, SAMPLE_IMAGES, SAMPLE_PLACES, SAMPLE_PORTRAIT, SAMPLE_PROVIDER_VALUES, SAMPLE_QUESTS,
+  SAMPLE_ACCESS, SAMPLE_BANNER, SAMPLE_ENERGIES, SAMPLE_IMAGES, SAMPLE_INFOS, SAMPLE_PLACES, SAMPLE_PORTRAIT, SAMPLE_PROVIDER_VALUES, SAMPLE_QUESTS,
   SAMPLE_TIMELINE,
 } from './ui-preview.samples';
 
@@ -28,12 +39,16 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
   selector: 'app-ui-preview',
   imports: [
     UiAccessComponent, UiAvatarComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
-    UiTimelineComponent, UiTreeComponent,
+    UiTimelineComponent, UiTreeComponent, UiAccessPopoverComponent, UiEnergyStripComponent, UiImagePickerComponent,
+    UiInfoAddComponent, UiInfoWidgetComponent,
   ],
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },
     { provide: EntityImagesService, useValue: SAMPLE_PROVIDER_VALUES.entityImages },
     { provide: AuthService, useValue: SAMPLE_PROVIDER_VALUES.auth },
+    { provide: DataService, useValue: SAMPLE_PROVIDER_VALUES.data },
+    { provide: GalleryService, useValue: SAMPLE_PROVIDER_VALUES.gallery },
+    { provide: ImageService, useValue: SAMPLE_PROVIDER_VALUES.images },
   ],
   templateUrl: './ui-preview.component.html',
   styleUrl: './ui-preview.component.scss',
@@ -50,6 +65,17 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   protected readonly access = SAMPLE_ACCESS;
   protected readonly portrait = SAMPLE_PORTRAIT;
   protected readonly banner = SAMPLE_BANNER;
+
+  protected readonly infos = SAMPLE_INFOS;
+  protected readonly infoTypes = InfoType;
+  protected readonly canEditInfo = () => true;
+  protected readonly categories = [
+    { type: InfoType.Background, label: 'Hintergrund' },
+    { type: InfoType.Goals, label: 'Ziele' },
+  ];
+  protected readonly energies = signal<Attribute[]>(SAMPLE_ENERGIES);
+  protected readonly popoverOpen = signal(true);
+  protected readonly picked = signal<string | null>(null);
 
   protected readonly textSize = signal<16 | 18>(18);
   protected readonly treeFilter = signal('');
@@ -80,6 +106,19 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   setTextSize(size: 16 | 18): void {
     this.textSize.set(size);
     document.documentElement.style.fontSize = size === 18 ? '' : `${size}px`;
+  }
+
+  /** The sample keeps what a page would save. */
+  changeEnergy(change: EnergyChange): void {
+    this.energies.update(all => all.map(a => a.type === change.type ? { ...a, ...change } : a));
+  }
+
+  removeEnergy(type: string): void {
+    this.energies.update(all => all.filter(a => a.type !== type));
+  }
+
+  addEnergy(type: string): void {
+    this.energies.update(all => [...all, { type, current: 10, max: 10 }]);
   }
 
   toggleSelected(image: GalleryImage): void {

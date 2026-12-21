@@ -5,6 +5,9 @@ import type { TreeNode } from '../../shared/ui/tree/tree-node';
 import type { TimelineEntry } from '../../shared/ui/timeline/timeline.component';
 import type { AccessState } from '../../shared/services/access-state.service';
 import type { AccessControlledItem } from '../../core/models/access-controlled-item';
+import { InfoType } from '../../core/enums/info-type.enum';
+import type { Info } from '../../shared/models/info';
+import type { Attribute } from '../../shared/models/attribute';
 
 // Sample data for /dev/ui only. Placeholder images are plain gradients.
 
@@ -92,11 +95,42 @@ const ACCESS_STATES: Record<string, AccessState> = {
 };
 
 /** Stand-ins for the services of the self-loading components. */
+const member = (id: string, name: string, seen: number) =>
+  ({ user: { id, name, isGM: false, viewBanner: true, viewName: true, viewTitle: true }, seen, total: 3 });
+
+export const SAMPLE_MEMBERS = [member('ana', 'Ana', 3), member('ben', 'Ben', 1), member('cleo', 'Cleo', 0)];
+
+const info = (id: string, type: InfoType, content: string): Info => ({
+  id, type, content, collection: 'people', owner: 'gm', access: [], created: new Date(), modified: new Date(),
+});
+
+export const SAMPLE_INFOS: Info[] = [
+  info('some', InfoType.Appearance, 'Groß, wettergegerbt, eine **Narbe** quer über dem Kinn.'),
+  info('none', InfoType.Appearance, 'Trägt immer den Siegelring der Familie.'),
+  info('all', InfoType.Character, 'Ruhig, bis jemand die Mannschaft beleidigt.'),
+];
+
+export const SAMPLE_ENERGIES: Attribute[] = [
+  { type: 'lep', current: 24, max: 32 },
+  { type: 'aup', current: 38, max: 32 },
+  { type: 'asp', current: -4, max: 20 },
+];
+
 export const SAMPLE_PROVIDER_VALUES = {
   accessState: {
-    watch: (item: AccessControlledItem) => of(ACCESS_STATES[item.id]),
+    watch: (item: AccessControlledItem) => of(ACCESS_STATES[item.id] ?? ACCESS_STATES['none']),
+    watchMany: () => of(SAMPLE_MEMBERS),
+    changeMany: () => Promise.resolve(true),
     edit: () => undefined,
   },
+  data: {
+    storeInfo: () => Promise.resolve({ success: true, id: 'sample' }),
+    deleteInfo: () => Promise.resolve(true),
+  },
+  gallery: {
+    search: (filter: { tags: unknown[] }) => Promise.resolve(filter.tags.length ? SAMPLE_IMAGES.slice(1, 2) : SAMPLE_IMAGES),
+  },
+  images: { setDisplayImage: () => Promise.resolve() },
   entityImages: {
     watch: (_type: string, id: string) => of(id === 'empty'
       ? { images: [], more: false }

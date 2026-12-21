@@ -187,6 +187,40 @@
       </div>
     </div>
 
+    <h2 class="te-label">Infos</h2>
+    <div class="widgets">
+      <div class="stack">
+        <ui-info-widget title="Erscheinungsbild" [infos]="infos.slice(0, 2)" collection="people" parentId="sample"
+          [type]="infoTypes.Appearance" [canAdd]="true" [canEdit]="canEditInfo" />
+        <ui-info-widget title="Charakter" [infos]="infos.slice(2)" collection="people" parentId="sample"
+          [type]="infoTypes.Character" [canAdd]="true" [canEdit]="canEditInfo" />
+      </div>
+      <ui-info-add [categories]="categories" />
+    </div>
+
+    <h2 class="te-label">Energien</h2>
+    <ui-energy-strip [attributes]="energies()" [canChange]="true" [canEdit]="true"
+      (change)="changeEnergy($event)" (remove)="removeEnergy($event)" (add)="addEnergy($event)" />
+    <div class="spacer"></div>
+    <div class="framed">
+      <ui-energy-strip [attributes]="energies()" layout="stack" [canChange]="true"
+        (change)="changeEnergy($event)" />
+    </div>
+
+    <h2 class="te-label">Zugriff für mehrere</h2>
+    <div class="framed">
+      @if (popoverOpen()) {
+        <ui-access-popover entityType="image" [ids]="['1', '2', '3']" [owners]="{}" (closed)="popoverOpen.set(false)" />
+      } @else {
+        <button type="button" class="te-btn te-btn--secondary" (click)="popoverOpen.set(true)">Zugriff regeln</button>
+      }
+    </div>
+
+    <h2 class="te-label">Bild wählen</h2>
+    <div class="framed">
+      <ui-image-picker [props]="{ entityType: 'person', entityId: 'sample', role: 'portrait', currentId: '2' }" />
+    </div>
+
     <h2 class="te-label">Spotify</h2>
     <div class="spotify" [innerHTML]="spotifyChips"></div>
     <div class="spotify" [innerHTML]="spotifyLabels"></div>
