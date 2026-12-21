@@ -1,0 +1,101 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Energy bar"
+:host {
+  display: block;
+}
+
+.ui-energy {
+  --energy-colour: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-energy--lep { --energy-colour: var(--energy-lep); }
+.ui-energy--aup { --energy-colour: var(--energy-aup); }
+.ui-energy--asp { --energy-colour: var(--energy-asp); }
+.ui-energy--kap { --energy-colour: var(--energy-kap); }
+.ui-energy--erp { --energy-colour: var(--energy-erp); }
+
+.ui-energy__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-energy__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ui-energy__value {
+  margin-right: 6px;
+  padding: var(--space-1) 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  white-space: nowrap;
+
+  b {
+    color: var(--ink);
+  }
+}
+
+button.ui-energy__value:hover {
+  background: var(--surface-hover);
+}
+
+.ui-energy__track {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: tint(ink, 8%);
+}
+
+.ui-energy__fill,
+.ui-energy__over,
+.ui-energy__under {
+  position: absolute;
+  top: 0;
+  height: 6px;
+}
+
+.ui-energy__fill {
+  left: 0;
+  background: var(--energy-colour);
+}
+
+.ui-energy__over {
+  right: 0;
+  background: var(--energy-over);
+  opacity: .75;
+}
+
+.ui-energy__under {
+  left: 0;
+  background: var(--energy-under);
+  opacity: .75;
+}
+
+.ui-energy__entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+
+  .te-input {
+    width: 8rem;
+  }
+}
+
+.ui-energy__preview {
+  min-width: 5rem;
+  color: var(--ink-soft);
+  font: var(--text-small);
+}

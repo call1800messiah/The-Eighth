@@ -22,6 +22,13 @@ export interface AccessState {
   ownerName: string;
 }
 
+/** How many of several items one player sees. */
+export interface MemberAccess {
+  user: User;
+  seen: number;
+  total: number;
+}
+
 const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [], ownerName: '' };
 
 /**
@@ -36,12 +43,53 @@ export class AccessStateService {
   private userService = inject(UserService);
 
   watch(item: AccessControlledItem): Observable<AccessState> {
+    return combineLatest([this.users(), this.changes()]).pipe(
+      switchMap(([users]) => from(this.read(item, users))),
+    );
+  }
+
+  /**
+   * For several items (the gallery's selection): for every player how many
+   * of them they see, through a row or as their owner. GMs see everything and
+   * agents are never shared with, so neither is listed.
+   */
+  /** Per player, how many of the items they see; null when the access cannot be read. */
+  watchMany(entityType: string, ids: string[], owners: Record<string, string>): Observable<MemberAccess[] | null> {
+    return combineLatest([this.users(), this.changes()]).pipe(
+      switchMap(([users]) => from(this.readMany(entityType, ids, owners, users))),
+    );
+  }
+
+  /** Grants and revokes on every item in one transaction (migration 038); false when refused. */
+  async changeMany(entityType: string, ids: string[], grant: string[], revoke: string[]): Promise<boolean> {
+    const { data, error } = await this.api.rpc('change_entities_access' as any, {
+      p_entity_type: entityType,
+      p_entity_ids: ids,
+      p_grant: grant,
+      p_revoke: revoke,
+    } as any) as { data: string[] | null; error: any };
+    if (error) {
+      console.error('Changing access failed', error);
+      return false;
+    }
+    // Other clients (also users who lost access) re-fetch.
+    for (const type of data ?? []) {
+      this.realtime.broadcastAccessChange(type);
+    }
+    return true;
+  }
+
+  private users(): Observable<User[]> {
     // Agents are never shared with: an item shared with every player counts as shared with all.
-    const users$ = this.userService.getUsers().pipe(
+    return this.userService.getUsers().pipe(
       map(users => users.filter(user => !user.isAssistant)),
       filter(users => users.length > 0),
       retry({ delay: 5000 }),
     );
+  }
+
+  /** Emits at once, then whenever access may have changed. */
+  private changes(): Observable<unknown> {
     // One shared watch for every indicator: a channel per list row overruns
     // the realtime server's channel limit per connection, and then access
     // broadcasts and other changes stop arriving. It only signals a change,
@@ -62,11 +110,29 @@ export class AccessStateService {
       pairwise(),
       filter(([before, now]) => before && !now),
     );
-    const trigger$ = merge(accessChanged$, formClosed$).pipe(startWith(null));
+    return merge(accessChanged$, formClosed$).pipe(startWith(null));
+  }
 
-    return combineLatest([users$, trigger$]).pipe(
-      switchMap(([users]) => from(this.read(item, users))),
-    );
+  private async readMany(entityType: string, ids: string[], owners: Record<string, string>, users: User[]): Promise<MemberAccess[] | null> {
+    const { data, error } = await this.api.from('document_access' as any)
+      .select('entity_id, user_id')
+      .eq('entity_type', entityType)
+      .in('entity_id', ids) as { data: any; error: any };
+    if (error) {
+      // Unknown, not "nobody": counting it as no access would invite needless grants.
+      console.error('Reading access failed', error);
+      return null;
+    }
+    const rows = new Set(((data ?? []) as { entity_id: string; user_id: string }[])
+      .map(row => `${row.entity_id}|${row.user_id}`));
+    return users
+      .filter(user => !user.isGM)
+      .map(user => ({
+        user,
+        seen: ids.filter(id => owners[id] === user.id || rows.has(`${id}|${user.id}`)).length,
+        total: ids.length,
+      }))
+      .sort((a, b) => a.user.name.localeCompare(b.user.name, 'de'));
   }
 
   edit(item: AccessControlledItem): void {

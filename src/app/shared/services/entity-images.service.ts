@@ -58,9 +58,10 @@ export class EntityImagesService {
     return galleryQueryParams(this.filter(type, id));
   }
 
-  add(type: ImageEntityType, id: string): void {
+  /** Upload images tagged with the entity, as `kind` or the kind that fits the entity. */
+  add(type: ImageEntityType, id: string, kind?: ImageKind): void {
     this.popover.showPopover<UploadImagesProps>('Bilder hinzufügen', UploadImagesComponent, {
-      kind: KIND_FOR[type] ?? 'other',
+      kind: kind ?? KIND_FOR[type] ?? 'other',
       tags: [{ entityType: type, entityId: id }],
     });
   }

@@ -101,3 +101,18 @@ p {
   margin-bottom: var(--space-3);
   line-height: 2.5;
 }
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+// A stand-in for the right panel's width.
+.framed {
+  max-width: var(--panel-width);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-md);
+  background: var(--surface-rail);
+}

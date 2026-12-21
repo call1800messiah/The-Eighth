@@ -1,0 +1,37 @@
+<div class="ui-energy ui-energy--{{ colour() }}">
+  <div class="ui-energy__top">
+    <span class="ui-energy__name">{{ label() }}</span>
+    @if (canChange()) {
+      <button type="button" class="ui-energy__value" [attr.aria-label]="label() + ' ändern'" (click)="openEntry()">
+        <b>{{ attribute().current }}</b> / {{ attribute().max }}
+      </button>
+      <button type="button" class="te-step" [attr.aria-label]="label() + ' −1'" (click)="step(-1)">−</button>
+      <button type="button" class="te-step" [attr.aria-label]="label() + ' +1'" (click)="step(1)">+</button>
+    } @else {
+      <span class="ui-energy__value"><b>{{ attribute().current }}</b> / {{ attribute().max }}</span>
+    }
+  </div>
+  <div class="ui-energy__track" role="presentation">
+    <span class="ui-energy__fill" [style.width]="fill()"></span>
+    @if (over(); as width) {
+      <span class="ui-energy__over" [style.width]="width"></span>
+    }
+    @if (under(); as width) {
+      <span class="ui-energy__under" [style.width]="width"></span>
+    }
+  </div>
+  @if (entering()) {
+    <div class="ui-energy__entry">
+      <input #entryInput class="te-input" type="text" inputmode="text" autocomplete="off" [attr.aria-label]="label() + ': −7, +3 oder 12'"
+        placeholder="−7, +3 oder 12" [value]="entry()" (input)="entry.set($any($event.target).value)"
+        (keydown.enter)="save()" (keydown.escape)="cancel()" />
+      <span class="ui-energy__preview">
+        @if (result() !== null) {
+          → {{ result() }} / {{ attribute().max }}
+        }
+      </span>
+      <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="cancel()">Abbrechen</button>
+      <button type="button" class="te-btn te-btn--primary te-btn--sm" [disabled]="result() === null" (click)="save()">Speichern</button>
+    </div>
+  }
+</div>

@@ -1,0 +1,52 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Image picker"
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ui-pick {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+
+  button {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px tint(ink, 12%);
+
+    &:hover {
+      box-shadow: 0 0 0 2px tint(accent, 70%);
+    }
+
+    &[aria-current='true'] {
+      box-shadow: 0 0 0 3px var(--accent);
+    }
+
+    > i {
+      position: absolute;
+      inset: 0;
+      background-position: center;
+      background-size: cover;
+    }
+  }
+}
+
+.ui-pick--portrait {
+  grid-template-columns: repeat(3, 1fr);
+
+  button {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+.ui-pick__more {
+  align-self: center;
+}

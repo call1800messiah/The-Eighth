@@ -1,0 +1,69 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Access popover"; fills the panel or its anchor box.
+.ui-axpop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ui-axpop__title {
+  margin: 0;
+  color: var(--ink);
+  font: 600 1.05rem/1.3 var(--font-sans);
+}
+
+.ui-axpop__quick,
+.ui-axpop__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-axpop__foot {
+  justify-content: flex-end;
+}
+
+.ui-axpop__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-axpop__row {
+  display: flex;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+
+  &:hover {
+    background: tint(ink, 4%);
+  }
+
+  &:has(input:disabled) {
+    background: none;
+  }
+}
+
+.ui-axpop__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.ui-axpop__count {
+  color: var(--ink-muted);
+  font-size: .8rem;
+}
+
+.ui-axpop__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}

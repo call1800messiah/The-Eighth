@@ -83,6 +83,13 @@ describe('EntityImagesService', () => {
     expect(params['tag']).toBe('place:pl1');
   });
 
+  it('adds images of a given kind, e.g. a portrait from the picker', () => {
+    service.add('person', 'p1', 'portrait');
+    expect(popover.showPopover).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
+      kind: 'portrait', tags: [{ entityType: 'person', entityId: 'p1' }],
+    });
+  });
+
   it('adds images tagged with the entity, as the kind that fits it', () => {
     service.add('place', 'pl1');
     expect(popover.showPopover).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {

@@ -1,0 +1,150 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { UiImagePickerComponent, PICKER_PAGE } from './image-picker.component';
+import { GalleryService } from '../../../core/services/gallery.service';
+import { ImageService } from '../../../core/services/image.service';
+import { EntityImagesService } from '../../services/entity-images.service';
+
+describe('UiImagePickerComponent', () => {
+  let fixture: ComponentFixture<UiImagePickerComponent>;
+  let gallery: { search: jasmine.Spy };
+  let images: { setDisplayImage: jasmine.Spy };
+  let entityImages: { add: jasmine.Spy };
+  let dismissed: number;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const image = (id: string) => ({ id, kind: 'portrait', altText: `Bild ${id}`, caption: '', thumbUrl: `https://example.test/${id}.webp` });
+
+  async function render(role: 'portrait' | 'banner' | 'cover', tagged: any[], others: any[], currentId?: string) {
+    gallery = { search: jasmine.createSpy('search').and.callFake((filter: any) => Promise.resolve(filter.tags.length ? tagged : others)) };
+    images = { setDisplayImage: jasmine.createSpy('setDisplayImage').and.resolveTo() };
+    entityImages = { add: jasmine.createSpy('add') };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GalleryService, useValue: gallery },
+        { provide: ImageService, useValue: images },
+        { provide: EntityImagesService, useValue: entityImages },
+      ],
+    });
+    fixture = TestBed.createComponent(UiImagePickerComponent);
+    dismissed = 0;
+    fixture.componentInstance.dismissPopover.subscribe(() => dismissed++);
+    fixture.componentInstance.props = { entityType: 'person', entityId: 'p1', role, currentId };
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+  }
+
+  // The searches are plain promises, which whenStable() does not wait for.
+  const settle = () => new Promise(resolve => setTimeout(resolve));
+
+  const tiles = () => Array.from(el().querySelectorAll<HTMLButtonElement>('.ui-pick button'));
+
+  it('shows the images tagged with the entity first, then all others of the kind, each once', async () => {
+    await render('portrait', [image('mine')], [image('a'), image('mine'), image('b')]);
+    expect(tiles().map(t => t.getAttribute('aria-label'))).toEqual(['Bild mine', 'Bild a', 'Bild b']);
+    const [taggedFilter, , , options] = gallery.search.calls.first().args;
+    expect(taggedFilter.tags).toEqual([{ type: 'person', id: 'p1' }]);
+    expect(taggedFilter.kinds).toEqual(['portrait']);
+    expect(options).toEqual({ displayFirst: true });
+    const [othersFilter, offset, limit] = gallery.search.calls.mostRecent().args;
+    expect(othersFilter.tags).toEqual([]);
+    expect([offset, limit]).toEqual([0, PICKER_PAGE]);
+  });
+
+  it('uses portrait tiles for portraits and wide tiles for title images', async () => {
+    await render('portrait', [], [image('a')]);
+    expect(el().querySelector('.ui-pick')!.classList).toContain('ui-pick--portrait');
+    await render('cover', [], [image('a')]);
+    expect(el().querySelector('.ui-pick')!.classList).not.toContain('ui-pick--portrait');
+    expect(gallery.search.calls.mostRecent().args[0].kinds).toEqual(['location', 'scene', 'banner']);
+  });
+
+  it('rings the current image', async () => {
+    await render('portrait', [image('mine')], [image('a')], 'mine');
+    expect(tiles()[0].getAttribute('aria-current')).toBe('true');
+    expect(tiles()[1].hasAttribute('aria-current')).toBeFalse();
+  });
+
+  it('sets the picked image and closes', async () => {
+    await render('portrait', [], [image('a')]);
+    tiles()[0].click();
+    await settle();
+    expect(images.setDisplayImage).toHaveBeenCalledWith('person', 'p1', 'portrait', 'a');
+    expect(dismissed).toBe(1);
+  });
+
+  it('says why a pick failed and stays open', async () => {
+    await render('portrait', [], [image('a')]);
+    images.setDisplayImage.and.rejectWith(new Error('Ein verborgenes Bild ist hier bereits gesetzt.'));
+    tiles()[0].click();
+    await settle();
+    fixture.detectChanges();
+    expect(el().querySelector('.te-error')!.textContent).toContain('Ein verborgenes Bild ist hier bereits gesetzt.');
+    expect(dismissed).toBe(0);
+  });
+
+  it('says so when a database error stops the pick', async () => {
+    await render('portrait', [], [image('a')]);
+    spyOn(console, 'error');
+    images.setDisplayImage.and.rejectWith({ code: '42501', message: 'permission denied' });
+    tiles()[0].click();
+    await settle();
+    fixture.detectChanges();
+    expect(el().querySelector('.te-error')!.textContent).toContain('Das Bild wurde nicht gesetzt.');
+  });
+
+  it('says so when the images cannot be loaded', async () => {
+    gallery = { search: jasmine.createSpy('search').and.rejectWith(new Error('network')) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GalleryService, useValue: gallery },
+        { provide: ImageService, useValue: { setDisplayImage: jasmine.createSpy() } },
+        { provide: EntityImagesService, useValue: { add: jasmine.createSpy() } },
+      ],
+    });
+    spyOn(console, 'error');
+    fixture = TestBed.createComponent(UiImagePickerComponent);
+    fixture.componentInstance.props = { entityType: 'person', entityId: 'p1', role: 'portrait' };
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+    expect(el().querySelector('.te-error')!.textContent).toContain('Die Bilder konnten nicht geladen werden.');
+  });
+
+  it('loads a page only once on a double click', async () => {
+    await render('portrait', [], Array.from({ length: PICKER_PAGE }, (_, i) => image(`i${i}`)));
+    gallery.search.calls.reset();
+    const more = el().querySelector('.ui-pick__more') as HTMLButtonElement;
+    more.click();
+    more.click();
+    await settle();
+    expect(gallery.search).toHaveBeenCalledTimes(1);
+  });
+
+  it('uploads a banner as a banner', async () => {
+    await render('banner', [], []);
+    (el().querySelector('.ui-pick__upload') as HTMLButtonElement).click();
+    expect(entityImages.add).toHaveBeenCalledWith('person', 'p1', 'banner');
+  });
+
+  it('loads more on request', async () => {
+    await render('portrait', [], Array.from({ length: PICKER_PAGE }, (_, i) => image(`i${i}`)));
+    (el().querySelector('.ui-pick__more') as HTMLButtonElement).click();
+    await settle();
+    expect(gallery.search.calls.mostRecent().args[1]).toBe(PICKER_PAGE);
+  });
+
+  it('offers no more when a page came back short', async () => {
+    await render('portrait', [], [image('a')]);
+    expect(el().querySelector('.ui-pick__more')).toBeNull();
+  });
+
+  it('uploads a new image tagged with the entity, after closing the picker', async () => {
+    await render('portrait', [], []);
+    (el().querySelector('.ui-pick__upload') as HTMLButtonElement).click();
+    expect(dismissed).toBe(1);
+    expect(entityImages.add).toHaveBeenCalledWith('person', 'p1', 'portrait');
+  });
+});

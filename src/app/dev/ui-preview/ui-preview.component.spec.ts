@@ -6,6 +6,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { UiPreviewComponent } from './ui-preview.component';
 import { MentionService } from '../../core/services/mention.service';
 import { SpotifyService } from '../../core/services/spotify/spotify.service';
+import { RulesService } from '../../rules/services/rules.service';
 
 describe('UiPreviewComponent', () => {
   let fixture: ComponentFixture<UiPreviewComponent>;
@@ -18,6 +19,11 @@ describe('UiPreviewComponent', () => {
         provideRouter([]),
         { provide: MentionService, useValue: { resolve: () => of(() => null) } },
         { provide: SpotifyService, useValue: { connected$: new BehaviorSubject(false) } },
+        { provide: RulesService, useValue: { getRulesConfig: () => Promise.resolve({ allowedAttributes: [
+          { shortCode: 'lep', name: 'Lebensenergie', displayStyle: 'bar', order: 10 },
+          { shortCode: 'aup', name: 'Ausdauer', displayStyle: 'bar', order: 11 },
+          { shortCode: 'asp', name: 'Astralenergie', displayStyle: 'bar', order: 12 },
+        ] }) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(UiPreviewComponent);
@@ -86,7 +92,7 @@ describe('UiPreviewComponent', () => {
   });
 
   for (const selector of ['ui-avatar .ui-avatar', 'ui-access button', 'ui-page-header .ui-hero', 'ui-tree .ui-tree__row',
-    'ui-timeline li', 'ui-image-grid .ui-tile', 'ui-image-widget .ui-thumbs a', '.te-sp', '.te-spq__next', '.te-splabel']) {
+    'ui-timeline li', 'ui-image-grid .ui-tile', 'ui-image-widget .ui-thumbs a', '.te-sp', '.te-spq__next', '.te-splabel', 'ui-info-widget .ui-entry', 'ui-info-add button', 'ui-access-popover li']) {
     it(`shows the sample ${selector}`, () => {
       expect(element.querySelector(selector)).withContext(selector).not.toBeNull();
     });
@@ -102,5 +108,12 @@ describe('UiPreviewComponent', () => {
     expect(document.documentElement.style.fontSize).toBe('16px');
     fixture.destroy();
     expect(document.documentElement.style.fontSize).toBe('');
+  });
+
+  it('shows the energy and image picker samples once they have loaded', async () => {
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('ui-energy-strip ui-energy-bar').length).toBeGreaterThan(0);
+    expect(element.querySelector('ui-image-picker .ui-pick button')).not.toBeNull();
   });
 });

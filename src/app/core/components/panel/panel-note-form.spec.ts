@@ -22,8 +22,8 @@ describe('PanelComponent with the note form', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ReactiveFormsModule, FontAwesomeModule],
-      declarations: [PanelComponent, EditNoteComponent, RichTextEditorComponent],
+      imports: [ReactiveFormsModule, FontAwesomeModule, RichTextEditorComponent],
+      declarations: [PanelComponent, EditNoteComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: AuthService, useValue: { user$: new BehaviorSubject<any>({ id: 'u1', isGM: false }) } },
