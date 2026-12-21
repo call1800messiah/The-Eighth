@@ -1,7 +1,7 @@
 @let row = rule();
 <div class="te-rule" [class.te-rule--plain]="row.kind === 'plain'">
   @if (row.kind === 'plain') {
-    <span class="te-rule__name">
+    <span class="te-rule__name" lang="de">
       {{ row.name }}
       @if (row.level) {
         <span class="te-rule__level">{{ row.level }}</span>
@@ -17,7 +17,7 @@
         <app-icon name="pin" />
       </button>
     }
-    <span class="te-rule__name">{{ row.name }}</span>
+    <span class="te-rule__name" lang="de">{{ row.name }}</span>
     <span class="te-rule__check">{{ row.check }}</span>
     @if (row.kind === 'check') {
       <ui-value-button [value]="row.value ?? 0" [label]="row.name" (roll)="roll.emit()" />

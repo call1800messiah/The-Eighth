@@ -66,4 +66,11 @@ describe('UiRuleRowComponent', () => {
     expect(button('Regel zu Kulturkunde')).not.toBeNull();
     expect(el().querySelector('.te-value')).toBeNull();
   });
+
+  it('breaks a long name inside its column instead of running into the check', () => {
+    render({ ...mechanik, name: 'Körperbeherrschung' });
+    const name = el().querySelector('.te-rule__name') as HTMLElement;
+    expect(getComputedStyle(name).overflowWrap).toBe('anywhere');
+    expect(getComputedStyle(name).hyphens).toBe('auto');
+  });
 });

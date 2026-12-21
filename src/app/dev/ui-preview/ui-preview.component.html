@@ -221,6 +221,16 @@
       <ui-image-picker [props]="{ entityType: 'person', entityId: 'sample', role: 'portrait', currentId: '2' }" />
     </div>
 
+    <h2 class="te-label">Werte</h2>
+    <div class="widgets">
+      <ui-values [person]="person" />
+      <div class="framed stack">
+        <ui-roll-modifier />
+        <ui-last-roll />
+        <ui-values [person]="person" />
+      </div>
+    </div>
+
     <h2 class="te-label">Spotify</h2>
     <div class="spotify" [innerHTML]="spotifyChips"></div>
     <div class="spotify" [innerHTML]="spotifyLabels"></div>

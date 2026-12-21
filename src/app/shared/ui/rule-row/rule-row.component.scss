@@ -22,6 +22,11 @@
 .te-rule__name {
   grid-column: 2;
   min-width: 0;
+  // "Körperbeherrschung" in a narrow panel: break inside the column (the
+  // span carries lang="de" for German hyphenation) instead of running into
+  // the check attributes.
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .te-rule--plain .te-rule__name {
