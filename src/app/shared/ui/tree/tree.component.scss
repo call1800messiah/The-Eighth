@@ -1,0 +1,158 @@
+@import "../../../../scss/variables.scss";
+
+// docs/design/components/bundle.css "Tree list"
+:host {
+  display: block;
+}
+
+.ui-tree__tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.ui-tree,
+.ui-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-tree {
+  columns: 1;
+
+  @include tablet-up {
+    columns: 2;
+    column-gap: 1.75rem;
+  }
+}
+
+.ui-tree__block {
+  margin-bottom: 0.875rem;
+  padding: var(--space-2) 0.625rem;
+  border: 1px solid tint(ink, 7%);
+  border-radius: var(--radius-lg);
+  background: tint(ink, 3%);
+  break-inside: avoid;
+
+  > .ui-tree__row .ui-tree__name {
+    font: 600 1.15rem var(--font-display);
+  }
+}
+
+.ui-tree ul {
+  margin-left: 1.2rem;
+  padding-left: 0.875rem;
+  border-left: 1px solid tint(ornament, 28%);
+}
+
+.ui-tree__row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 42px;
+  padding: 2px 6px;
+  border-radius: 7px;
+
+  &:hover {
+    background: tint(ink, 5%);
+  }
+}
+
+.ui-tree__row--current {
+  background: tint(accent, 10%);
+}
+
+.ui-tree__row--done {
+  opacity: .55;
+}
+
+.ui-tree__toggle {
+  display: inline-flex;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
+}
+
+.ui-tree__check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--line-control);
+  border-radius: 5px;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 14px;
+
+  &[aria-checked='true'] {
+    border-color: var(--teal);
+    background: var(--teal);
+  }
+}
+
+.ui-tree__thumb {
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: tint(ink, 4%);
+  box-shadow: 0 0 0 1px tint(ornament, 45%);
+  color: var(--ink-muted);
+
+  > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.ui-tree__name {
+  min-width: 0;
+  color: var(--ink);
+}
+
+.ui-tree__type {
+  color: var(--ink-muted);
+  font-size: .72rem;
+}
+
+.ui-tree__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-left: 0.625rem;
+  color: var(--ink-muted);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+
+.ui-tree__progress {
+  width: 70px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: tint(ink, 8%);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--type-quest);
+  }
+}
