@@ -1,21 +1,28 @@
 @import "../../../../scss/variables.scss";
 
-// docs/design/components/EnergyBar: one row on the person page, a stack in the panel.
+// docs/design/components/EnergyBar (bundle.css "te-tbars"): side by side
+// and wrapping, each bar at least 260 px (one row above the tabs on the
+// person page, fewer per row on narrow screens); stacked in the panel and on
+// cards.
 .ui-strip {
   position: relative;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
   padding-right: 2.25rem;
 
-  @include phone {
-    grid-auto-flow: row;
+  > ui-energy-bar {
+    flex: 1 1 260px;
   }
 }
 
-.ui-strip--stack {
-  grid-auto-flow: row;
+.te-tbars--stack {
+  flex-direction: column;
+  gap: 8px;
+
+  > ui-energy-bar {
+    flex: none;
+  }
 }
 
 .ui-strip__pencil {

@@ -1,25 +1,33 @@
-<div class="ui-energy ui-energy--{{ colour() }}">
-  <div class="ui-energy__top">
-    <span class="ui-energy__name">{{ label() }}</span>
+<div class="ui-energy">
+  <div class="te-tbar ui-energy--{{ colour() }}">
+    <ng-template #inside>
+      <span class="te-tbar__fill" [style.width]="fill()"></span>
+      @if (over(); as width) {
+        <span class="te-tbar__over" [style.width]="width"></span>
+      }
+      @if (under(); as width) {
+        <span class="te-tbar__under" [style.width]="width"></span>
+      }
+      <span class="te-tbar__label" aria-hidden="true">{{ short() }}</span>
+      <span class="te-tbar__value" aria-hidden="true">{{ attribute().current }} <small>/ {{ attribute().max }}</small></span>
+    </ng-template>
+
     @if (canChange()) {
-      <button type="button" class="ui-energy__value" [attr.aria-label]="label() + ' ändern'" (click)="openEntry()">
-        <b>{{ attribute().current }}</b> / {{ attribute().max }}
+      <button type="button" class="te-tbar__track" title="Antippen: Wert direkt eingeben"
+        [attr.aria-label]="label() + ' direkt eingeben, ' + attribute().current + ' von ' + attribute().max"
+        (click)="openEntry()">
+        <ng-container [ngTemplateOutlet]="inside" />
       </button>
-      <button type="button" class="te-step" [attr.aria-label]="label() + ' −1'" (click)="step(-1)">−</button>
-      <button type="button" class="te-step" [attr.aria-label]="label() + ' +1'" (click)="step(1)">+</button>
+      <button type="button" class="te-step" [attr.aria-label]="label() + ' senken'" (click)="step(-1)">−</button>
+      <button type="button" class="te-step" [attr.aria-label]="label() + ' erhöhen'" (click)="step(1)">+</button>
     } @else {
-      <span class="ui-energy__value"><b>{{ attribute().current }}</b> / {{ attribute().max }}</span>
+      <div class="te-tbar__track" role="meter" [attr.aria-label]="label()" aria-valuemin="0"
+        [attr.aria-valuenow]="attribute().current" [attr.aria-valuemax]="attribute().max">
+        <ng-container [ngTemplateOutlet]="inside" />
+      </div>
     }
   </div>
-  <div class="ui-energy__track" role="presentation">
-    <span class="ui-energy__fill" [style.width]="fill()"></span>
-    @if (over(); as width) {
-      <span class="ui-energy__over" [style.width]="width"></span>
-    }
-    @if (under(); as width) {
-      <span class="ui-energy__under" [style.width]="width"></span>
-    }
-  </div>
+
   @if (entering()) {
     <div class="ui-energy__entry">
       <input #entryInput class="te-input" type="text" inputmode="text" autocomplete="off" [attr.aria-label]="label() + ': −7, +3 oder 12'"

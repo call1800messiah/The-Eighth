@@ -1,4 +1,4 @@
-<div class="ui-strip" [class.ui-strip--stack]="layout() === 'stack'">
+<div class="ui-strip te-tbars" [class.te-tbars--stack]="layout() === 'stack'">
   @if (canEdit()) {
     <button type="button" class="te-icon ui-strip__pencil" aria-label="Energien bearbeiten" [attr.aria-pressed]="editing()"
       (click)="editing.set(!editing()); adding.set(false)">

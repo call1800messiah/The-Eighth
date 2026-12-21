@@ -21,26 +21,64 @@ describe('UiEnergyBarComponent', () => {
   const button = (label: string) => Array.from(el().querySelectorAll<HTMLButtonElement>('button'))
     .find(b => b.textContent!.trim() === label || b.getAttribute('aria-label') === label)!;
 
+  // docs/design/components/EnergyBar: one thick bar (te-tbar) everywhere,
+  // name and value inside it, − / + beside it.
+  it('shows the short code and current / max inside the bar', () => {
+    render(24, 32);
+    expect(el().querySelector('.te-tbar__track .te-tbar__label')!.textContent!.trim()).toBe('LeP');
+    const value = el().querySelector('.te-tbar__track .te-tbar__value')!;
+    expect(value.textContent!.replace(/s+/g, ' ').trim()).toBe('24 / 32');
+    expect(value.querySelector('small')!.textContent!.trim()).toBe('/ 32');
+  });
+
+  it('opens quick entry by tapping the bar', () => {
+    render(25, 32);
+    const track = el().querySelector<HTMLButtonElement>('button.te-tbar__track')!;
+    expect(track.getAttribute('aria-label')).toBe('Lebensenergie direkt eingeben, 25 von 32');
+    expect(track.title).toBe('Antippen: Wert direkt eingeben');
+    track.click();
+    fixture.detectChanges();
+    expect(el().querySelector('input')).not.toBeNull();
+  });
+
+  it('is a read-only meter without steppers for someone who may not change it', () => {
+    render(10, 32, false);
+    const track = el().querySelector('.te-tbar__track')!;
+    expect(track.tagName).not.toBe('BUTTON');
+    expect(track.getAttribute('role')).toBe('meter');
+    expect(track.getAttribute('aria-label')).toBe('Lebensenergie');
+    expect([track.getAttribute('aria-valuenow'), track.getAttribute('aria-valuemax')]).toEqual(['10', '32']);
+    expect(el().querySelector('.te-step')).toBeNull();
+  });
+
+  it('labels karma KaP', () => {
+    fixture = TestBed.createComponent(UiEnergyBarComponent);
+    fixture.componentRef.setInput('attribute', { type: 'kep', current: 5, max: 10 });
+    fixture.componentRef.setInput('label', 'Karmaenergie');
+    fixture.detectChanges();
+    expect(el().querySelector('.te-tbar__label')!.textContent!.trim()).toBe('KaP');
+  });
+
   it('fills the track by current over max, in the colour of its type', () => {
     render(24, 32);
-    expect(style('.ui-energy__fill')!.width).toBe('75%');
-    expect(el().querySelector('.ui-energy')!.classList).toContain('ui-energy--lep');
+    expect(style('.te-tbar__fill')!.width).toBe('75%');
+    expect(el().querySelector('.te-tbar')!.classList).toContain('ui-energy--lep');
     expect(el().textContent).toContain('24');
     expect(el().textContent).toContain('32');
   });
 
   it('shows the excess above max from the right, capped at the whole track', () => {
     render(40, 32);
-    expect(style('.ui-energy__fill')!.width).toBe('100%');
-    expect(style('.ui-energy__over')!.width).toBe('25%');
+    expect(style('.te-tbar__fill')!.width).toBe('100%');
+    expect(style('.te-tbar__over')!.width).toBe('25%');
     render(100, 32);
-    expect(style('.ui-energy__over')!.width).toBe('100%');
+    expect(style('.te-tbar__over')!.width).toBe('100%');
   });
 
   it('shows a value below zero from the left', () => {
     render(-8, 32);
-    expect(style('.ui-energy__fill')!.width).toBe('0%');
-    expect(style('.ui-energy__under')!.width).toBe('25%');
+    expect(style('.te-tbar__fill')!.width).toBe('0%');
+    expect(style('.te-tbar__under')!.width).toBe('25%');
   });
 
   it('colours karma by its rules short code (kep)', () => {
@@ -48,12 +86,12 @@ describe('UiEnergyBarComponent', () => {
     fixture.componentRef.setInput('attribute', { type: 'kep', current: 5, max: 10 });
     fixture.componentRef.setInput('label', 'Karmaenergie');
     fixture.detectChanges();
-    expect(el().querySelector('.ui-energy')!.classList).toContain('ui-energy--kap');
+    expect(el().querySelector('.te-tbar')!.classList).toContain('ui-energy--kap');
   });
 
   it('focuses the quick entry when it opens', async () => {
     render(25, 32);
-    button('Lebensenergie ändern').click();
+    button('Lebensenergie direkt eingeben, 25 von 32').click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(document.activeElement).toBe(el().querySelector('input'));
@@ -61,14 +99,14 @@ describe('UiEnergyBarComponent', () => {
 
   it('draws no overlay within the range', () => {
     render(10, 32);
-    expect(el().querySelector('.ui-energy__over')).toBeNull();
-    expect(el().querySelector('.ui-energy__under')).toBeNull();
+    expect(el().querySelector('.te-tbar__over')).toBeNull();
+    expect(el().querySelector('.te-tbar__under')).toBeNull();
   });
 
   it('changes by one with − and +', () => {
     render(10, 32);
-    button('Lebensenergie −1').click();
-    button('Lebensenergie +1').click();
+    button('Lebensenergie senken').click();
+    button('Lebensenergie erhöhen').click();
     expect(values).toEqual([9, 11]);
   });
 
@@ -79,7 +117,7 @@ describe('UiEnergyBarComponent', () => {
 
   it('takes a quick entry with a preview and saves it on Enter', () => {
     render(25, 32);
-    button('Lebensenergie ändern').click();
+    button('Lebensenergie direkt eingeben, 25 von 32').click();
     fixture.detectChanges();
     const input = el().querySelector('input') as HTMLInputElement;
     input.value = '-7';
@@ -94,7 +132,7 @@ describe('UiEnergyBarComponent', () => {
 
   it('cancels a quick entry on Escape', () => {
     render(25, 32);
-    button('Lebensenergie ändern').click();
+    button('Lebensenergie direkt eingeben, 25 von 32').click();
     fixture.detectChanges();
     const input = el().querySelector('input') as HTMLInputElement;
     input.value = '+3';
@@ -107,7 +145,7 @@ describe('UiEnergyBarComponent', () => {
 
   it('cannot save a bad quick entry', () => {
     render(25, 32);
-    button('Lebensenergie ändern').click();
+    button('Lebensenergie direkt eingeben, 25 von 32').click();
     fixture.detectChanges();
     const input = el().querySelector('input') as HTMLInputElement;
     input.value = '--3';

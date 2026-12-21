@@ -41,13 +41,13 @@ describe('UiEnergyStripComponent', () => {
 
   it('shows a bar per energy the character has, in the rules order, and nothing else', async () => {
     await render();
-    const labels = Array.from(el().querySelectorAll('ui-energy-bar .ui-energy__name')).map(n => n.textContent!.trim());
-    expect(labels).toEqual(['Lebensenergie', 'Astralenergie']);
+    const labels = Array.from(el().querySelectorAll('ui-energy-bar .te-tbar__label')).map(n => n.textContent!.trim());
+    expect(labels).toEqual(['LeP', 'AsP']);
   });
 
   it('reports a changed value from a bar', async () => {
     await render();
-    button('Lebensenergie −1').click();
+    button('Lebensenergie senken').click();
     expect(events.change).toEqual([{ type: 'lep', current: 23 }]);
   });
 
@@ -88,5 +88,19 @@ describe('UiEnergyStripComponent', () => {
   it('has no edit mode for someone who may not edit the bars', async () => {
     await render(false);
     expect(button('Energien bearbeiten')).toBeUndefined();
+  });
+
+  // docs/design/components/EnergyBar: te-tbars side by side, wrapping, each
+  // bar at least 260 px; te-tbars--stack in the panel and on cards.
+  it('lays the bars out side by side, wrapping, or stacked', async () => {
+    await render();
+    const strip = el().querySelector('.ui-strip') as HTMLElement;
+    expect(strip.classList).toContain('te-tbars');
+    expect(getComputedStyle(strip).flexWrap).toBe('wrap');
+    expect(getComputedStyle(el().querySelector('ui-energy-bar')!).flexBasis).toBe('260px');
+    fixture.componentRef.setInput('layout', 'stack');
+    fixture.detectChanges();
+    expect(strip.classList).toContain('te-tbars--stack');
+    expect(getComputedStyle(strip).flexDirection).toBe('column');
   });
 });
