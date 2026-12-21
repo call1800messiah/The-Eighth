@@ -71,7 +71,7 @@
     {
       "name": "CharacterCard",
       "group": "Dashboard",
-      "summary": "A character on the Übersicht: portrait, name, profession and title, the energies as thick bars (te-tbar) with − / +."
+      "summary": "A character on the Übersicht: portrait, name, profession and title, the energies as thick bars (te-tbar (EnergyBar)) with − / +."
     },
     {
       "name": "CombatantCard",
@@ -86,7 +86,7 @@
     {
       "name": "EnergyBar",
       "group": "Character",
-      "summary": "An attribute with the bar display style: name, current / max, steppers and a thin track."
+      "summary": "Every energy (LeP, AuP, AsP, KaP, ErP) is shown as the same thick bar, te-tbar, wherever it appears: person page, character panel, combat cards, character card…"
     },
     {
       "name": "FormField",

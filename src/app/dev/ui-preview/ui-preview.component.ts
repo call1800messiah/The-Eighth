@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { AuthService } from '../../core/services/auth.service';
+import { NavigationService } from '../../core/services/navigation.service';
 import { renderMarkdown } from '../../shared/markdown/markdown-renderer';
 import { AccessStateService } from '../../shared/services/access-state.service';
 import { EntityImagesService } from '../../shared/services/entity-images.service';
@@ -68,6 +69,12 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
 export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   private readonly partial = viewChild.required<ElementRef<HTMLInputElement>>('partial');
   private readonly sanitizer = inject(DomSanitizer);
+
+  constructor() {
+    // /dev/ui has no entry in the page labels; without this the title line
+    // keeps the previous page's.
+    inject(NavigationService).setPageLabel('Bausteine');
+  }
 
   protected readonly images = SAMPLE_IMAGES;
   protected readonly places = SAMPLE_PLACES;

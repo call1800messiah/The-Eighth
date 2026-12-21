@@ -1,15 +1,34 @@
 @import "../../../../scss/variables.scss";
 
-// docs/design/components/bundle.css "Energy bar"
+// docs/design/components/EnergyBar and bundle.css "te-tbar": every energy is
+// the same thick bar, name and current / max inside, − / + beside it.
 :host {
   display: block;
+  min-width: 0;
 }
 
 .ui-energy {
-  --energy-colour: var(--ink-muted);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.te-tbar {
+  --energy-colour: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  .te-step {
+    width: 30px;
+    height: 30px;
+
+    // Fingers need more room than a pointer.
+    @media (pointer: coarse) {
+      width: 36px;
+      height: 36px;
+    }
+  }
 }
 
 .ui-energy--lep { --energy-colour: var(--energy-lep); }
@@ -18,68 +37,70 @@
 .ui-energy--kap { --energy-colour: var(--energy-kap); }
 .ui-energy--erp { --energy-colour: var(--energy-erp); }
 
-.ui-energy__top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ui-energy__name {
+.te-tbar__track {
+  position: relative;
+  display: block;
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 600;
-}
-
-.ui-energy__value {
-  margin-right: 6px;
-  padding: var(--space-1) 6px;
+  height: 30px;
+  padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  white-space: nowrap;
-
-  b {
-    color: var(--ink);
-  }
+  background: tint(ink, 7%);
+  color: var(--ink);
+  text-align: left;
 }
 
-button.ui-energy__value:hover {
-  background: var(--surface-hover);
-}
-
-.ui-energy__track {
-  position: relative;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: tint(ink, 8%);
-}
-
-.ui-energy__fill,
-.ui-energy__over,
-.ui-energy__under {
+.te-tbar__fill,
+.te-tbar__over,
+.te-tbar__under {
   position: absolute;
   top: 0;
-  height: 6px;
+  bottom: 0;
 }
 
-.ui-energy__fill {
+.te-tbar__fill {
   left: 0;
   background: var(--energy-colour);
 }
 
-.ui-energy__over {
+.te-tbar__over {
   right: 0;
   background: var(--energy-over);
   opacity: .75;
 }
 
-.ui-energy__under {
+.te-tbar__under {
   left: 0;
   background: var(--energy-under);
   opacity: .75;
+}
+
+.te-tbar__label,
+.te-tbar__value {
+  position: absolute;
+  top: 0;
+  color: var(--ink);
+  font: var(--text-small);
+  font-weight: 600;
+  line-height: 30px;
+  text-shadow: 0 1px 2px tint(ground, 75%);
+  white-space: nowrap;
+}
+
+.te-tbar__label {
+  left: 10px;
+}
+
+.te-tbar__value {
+  right: 10px;
+
+  small {
+    color: var(--ink-soft);
+    font-size: inherit;
+    font-weight: 500;
+  }
 }
 
 .ui-energy__entry {
@@ -87,7 +108,6 @@ button.ui-energy__value:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-1);
 
   .te-input {
     width: 8rem;

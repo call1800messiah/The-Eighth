@@ -132,14 +132,14 @@ textarea, [contenteditable="true"] {
 .te-rule__check { font-size: .8125rem; letter-spacing: .03em; color: var(--ink-muted, #93a0a2); }
 
 /* ---------- Energy bar ---------- */
-.te-energy { display: flex; flex-direction: column; gap: var(--space-1, .25rem); }
-.te-energy__top { display: flex; align-items: center; gap: 6px; }
-.te-energy__name { flex: 1; font-weight: 600; }
-.te-energy__value { margin-right: 6px; padding: 4px 6px; border: 0; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--ink-soft, #c9cfcc); font: inherit; }
-.te-energy__value:hover { background: var(--surface-hover, #1d262b); }
-.te-energy__value b { color: var(--ink, #e9e4d4); }
-.te-energy__track { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
-.te-energy__fill, .te-energy__over, .te-energy__under { position: absolute; top: 0; height: 6px; }
+.te-tbar__over, .te-tbar__under { position: absolute; top: 0; bottom: 0; opacity: .75; }
+.te-tbar__over { right: 0; background: var(--energy-over, #e0795a); }
+.te-tbar__under { left: 0; background: var(--energy-under, #8e9aa0); }
+.te-tbar__track { cursor: pointer; }
+.te-tbars { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.te-tbars > .te-tbar { flex: 1 1 260px; }
+.te-tbars--stack { flex-direction: column; gap: 8px; }
+.te-tbars--stack > .te-tbar { flex: none; }
 .te-energy__fill { left: 0; }
 .te-energy__over { right: 0; background: var(--energy-over, #e0795a); opacity: .75; }
 .te-energy__under { left: 0; background: var(--energy-under, #8e9aa0); opacity: .75; }

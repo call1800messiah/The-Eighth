@@ -190,9 +190,10 @@ export const SAMPLE_DICE = {
   },
   skillCheck: (first: number, second: number, third: number, skill: number, modifier: number) => {
     const dice: [number, number, number] = [d20(), d20(), d20()];
-    const over = [first, second, third].reduce((sum, value, i) => sum + Math.max(0, dice[i] - value), 0);
-    const left = Math.min(skill, skill + modifier - over);
-    const result = left >= 0 ? Math.max(1, left) : left;
+    // The real edition 4 validation (stored sign: positive is harder), so the
+    // preview rolls exactly as the app does, negative talent values included.
+    const result = DiceRollerService.prototype.validateSkillCheck.call(null,
+      { attributes: [first, second, third], rolls: dice, skillPoints: skill, modifier: -modifier });
     const special = DiceRollerService.specialResult(dice);
     return { dice, result, special, success: special === 1 || (special === 0 && result > 0), saved: Promise.resolve(true) };
   },
