@@ -1,0 +1,38 @@
+<section class="ui-axpop" aria-labelledby="ui-axpop-title">
+  <h2 class="ui-axpop__title" id="ui-axpop-title">Zugriff regeln</h2>
+  <div class="ui-axpop__quick">
+    <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="setAll('all')">Allen geben</button>
+    <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="setAll('none')">Niemandem</button>
+  </div>
+  <ul class="ui-axpop__list">
+    <li>
+      <label class="ui-axpop__row te-check">
+        <input type="checkbox" checked disabled>
+        <span class="ui-axpop__name">Spielleitung</span>
+        <span class="ui-axpop__count">sieht alles</span>
+      </label>
+    </li>
+    @for (member of members(); track member.user.id) {
+      <li>
+        <label class="ui-axpop__row te-check">
+          <input type="checkbox" [checked]="choice(member) === 'all'" [indeterminate]="choice(member) === 'mixed'"
+            [attr.aria-checked]="choice(member) === 'mixed' ? 'mixed' : null" (change)="cycle(member)">
+          <ui-avatar [name]="member.user.name" />
+          <span class="ui-axpop__name">{{ member.user.name }}</span>
+          <span class="ui-axpop__count">
+            @switch (choice(member)) {
+              @case ('mixed') { {{ member.seen }} von {{ member.total }} }
+              @case ('all') { alle }
+              @default { keins }
+            }
+          </span>
+        </label>
+      </li>
+    }
+  </ul>
+  <p class="ui-axpop__hint">Wer ein Bild hochgeladen hat, behält den Zugriff darauf. Claude bekommt, was seine Rolle erlaubt, nicht über Freigaben.</p>
+  <div class="ui-axpop__foot">
+    <button type="button" class="te-btn te-btn--secondary" (click)="cancel()">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--primary" [disabled]="saving()" (click)="apply()">Übernehmen</button>
+  </div>
+</section>

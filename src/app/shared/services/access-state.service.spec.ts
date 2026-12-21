@@ -1,7 +1,7 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject, defer, of, throwError } from 'rxjs';
 
-import { AccessStateService, AccessState } from './access-state.service';
+import { AccessStateService, AccessState, MemberAccess } from './access-state.service';
 import { ApiService } from '../../core/services/api.service';
 import { PopoverService } from '../../core/services/popover.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
@@ -126,6 +126,58 @@ describe('AccessStateService', () => {
     expect(failed).toBeFalse();
     expect(state?.state).toBe('none');
   }));
+
+  describe('several items', () => {
+    const ids = ['i1', 'i2', 'i3'];
+    const owners = { i1: 'player-a', i2: 'gm-1', i3: 'gm-1' };
+
+    function members(): MemberAccess[] | undefined {
+      let result: MemberAccess[] | undefined;
+      service.watchMany('image', ids, owners).subscribe(m => result = m);
+      tick();
+      return result;
+    }
+
+    it('counts for every player how many of the items they see, by rows and ownership', fakeAsync(() => {
+      rows([{ entity_id: 'i2', user_id: 'player-a' }, { entity_id: 'i3', user_id: 'player-b' }]);
+      const result = members()!;
+      expect(result.map(m => [m.user.name, m.seen, m.total])).toEqual([
+        ['Alice', 2, 3],
+        ['Bob', 1, 3],
+        ['Owner', 0, 3],
+      ]);
+    }));
+
+    it('leaves out GMs and agents', fakeAsync(() => {
+      expect(members()!.map(m => m.user.id)).not.toContain('gm-1');
+      expect(members()!.map(m => m.user.id)).not.toContain('claude');
+    }));
+
+    it('reads the access rows of all items in one query', fakeAsync(() => {
+      members();
+      const query = api.from.calls.mostRecent().returnValue;
+      expect(query.eq).toHaveBeenCalledWith('entity_type', 'image');
+      expect(query.in).toHaveBeenCalledWith('entity_id', ids);
+    }));
+
+    it('changes them in one call and broadcasts each changed type', async () => {
+      (api as any).rpc = jasmine.createSpy('rpc').and.resolveTo({ data: ['image', 'person'], error: null });
+      const ok = await service.changeMany('image', ids, ['player-b'], ['player-a']);
+      expect(ok).toBeTrue();
+      expect((api as any).rpc).toHaveBeenCalledWith('change_entities_access', {
+        p_entity_type: 'image', p_entity_ids: ids, p_grant: ['player-b'], p_revoke: ['player-a'],
+      });
+      expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('image');
+      expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('person');
+    });
+
+    it('reports a refused change', async () => {
+      (api as any).rpc = jasmine.createSpy('rpc').and.resolveTo({ data: null, error: { message: 'denied' } });
+      spyOn(console, 'error');
+      expect(await service.changeMany('image', ids, ['player-b'], [])).toBeFalse();
+      expect(realtime.broadcastAccessChange).not.toHaveBeenCalled();
+    });
+  });
 
   it('opens the access form for the item', () => {
     service.edit(item);

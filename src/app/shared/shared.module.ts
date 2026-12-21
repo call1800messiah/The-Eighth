@@ -32,6 +32,7 @@ import { TopBarFilterComponent } from './components/top-bar-filter/top-bar-filte
 import { ContainerComponent } from './components/container/container.component';
 import { IconComponent } from './icon/icon.component';
 import { UiAccessComponent } from './ui/access/access.component';
+import { UiAccessPopoverComponent } from './ui/access-popover/access-popover.component';
 import { UiAvatarComponent } from './ui/avatar/avatar.component';
 import { UiPageHeaderComponent } from './ui/page-header/page-header.component';
 import { UiTreeComponent } from './ui/tree/tree.component';
@@ -104,6 +105,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
   ],
   imports: [
     MarkdownComponent,
+    UiAccessPopoverComponent,
     UiImageWidgetComponent,
     UiImageGridComponent,
     UiTimelineComponent,
@@ -121,6 +123,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     NgOptimizedImage,
   ],
   exports: [
+    UiAccessPopoverComponent,
     UiImageGridComponent,
     UiImageWidgetComponent,
     UiTimelineComponent,
