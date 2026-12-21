@@ -1,6 +1,6 @@
 # Redesign step 3c: values components
 
-Part of the UI redesign milestone (#106–#124). Step 3 builds the shared building blocks before the pages (steps 4–9), in three PRs: 3a display components, 3b editing components, **3c values** (this document). Branch `redesign-3c-values`, PR into `redesign`.
+Issue #110 (part 3 of 3), milestone "UI redesign" (#106–#124). Step 3 builds the shared building blocks before the pages (steps 4–9), in three PRs: 3a display components, 3b editing components, **3c values** (this document). Branch `redesign-3c-values`, PR into `redesign`.
 
 ## Intent
 
