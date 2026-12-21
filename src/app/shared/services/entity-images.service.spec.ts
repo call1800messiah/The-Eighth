@@ -1,5 +1,5 @@
-import { TestBed } from '@angular/core/testing';
-import { Subject, firstValueFrom } from 'rxjs';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Subject, defer, firstValueFrom, throwError } from 'rxjs';
 import { take, toArray } from 'rxjs/operators';
 
 import { ENTITY_IMAGES_SHOWN, EntityImagesService } from './entity-images.service';
@@ -63,6 +63,20 @@ describe('EntityImagesService', () => {
     expect(failed).toEqual({ images: [], more: false });
     expect(recovered.images.length).toBe(1);
   });
+
+  it('keeps watching after the change watch fails once', fakeAsync(() => {
+    let calls = 0;
+    gallery.changes.and.callFake(() => defer(() => ++calls === 1 ? throwError(() => new Error('network')) : changes$) as any);
+    const results: { images: any[] }[] = [];
+    let failed = false;
+    service.watch('place', 'pl1').subscribe({ next: r => results.push(r), error: () => failed = true });
+    tick(5000);
+    gallery.search.and.resolveTo([image('later')]);
+    changes$.next();
+    tick();
+    expect(failed).toBeFalse();
+    expect(results.at(-1)!.images.map(i => i.id)).toEqual(['later']);
+  }));
 
   it('links to the gallery filtered on exactly this entity', () => {
     const params = service.galleryParams('place', 'pl1');

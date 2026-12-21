@@ -40,6 +40,20 @@ describe('UiImageWidgetComponent', () => {
     expect(links[0].getAttribute('aria-label')).toBe('Bild a');
   });
 
+  it('watches once when type and id change together', () => {
+    render({}, [image('a')]);
+    service.watch.calls.reset();
+    fixture.componentRef.setInput('entityType', 'quest');
+    fixture.componentRef.setInput('entityId', 'q1');
+    fixture.detectChanges();
+    expect(service.watch.calls.allArgs()).toEqual([['quest', 'q1']]);
+  });
+
+  it('quotes the thumbnail URL', () => {
+    render({}, [{ ...image('a'), thumbUrl: 'https://example.test/a (1).webp' }]);
+    expect((el().querySelector('.ui-thumbs i') as HTMLElement).style.backgroundImage).toBe('url("https://example.test/a (1).webp")');
+  });
+
   it('says "In der Galerie" when all are shown and "Alle in der Galerie" when there are more', () => {
     render({}, [image('a')]);
     expect(el().querySelector('.ui-iw__link')!.textContent!.trim()).toBe('In der Galerie');

@@ -48,3 +48,28 @@ export function filterTree(nodes: TreeNode[], filter: string): TreeNode[] {
 export function treeIds(nodes: TreeNode[]): string[] {
   return nodes.flatMap(node => [node.id, ...treeIds(node.children)]);
 }
+
+/** The nodes on the way to each hit (not the hits), for opening a filtered tree. */
+export function filterPathIds(shown: TreeNode[], filter: string): string[] {
+  const query = fold(filter.trim());
+  if (!query) {
+    return [];
+  }
+  return shown.flatMap(node => fold(node.name).includes(query) || !node.children.length
+    ? []
+    : [node.id, ...filterPathIds(node.children, filter)]);
+}
+
+/** The ids above a node, top first; empty when it is not in the trees. */
+export function ancestorIds(nodes: TreeNode[], id: string, path: string[] = []): string[] {
+  for (const node of nodes) {
+    if (node.id === id) {
+      return path;
+    }
+    const found = ancestorIds(node.children, id, [...path, node.id]);
+    if (found.length) {
+      return found;
+    }
+  }
+  return [];
+}

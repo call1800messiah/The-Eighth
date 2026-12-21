@@ -21,6 +21,7 @@ describe('AccessIndicatorComponent', () => {
   let mockApi: any;
   let mockPopoverVisible$: BehaviorSubject<boolean>;
   let queryBuilder: any;
+  let viewer$: BehaviorSubject<any>;
 
   const gmUser: User = { id: 'gm-1', name: 'GM', isGM: true, viewBanner: true, viewName: true, viewTitle: true };
   const ownerUser: User = { id: 'owner-1', name: 'Owner', isGM: false, viewBanner: true, viewName: true, viewTitle: true };
@@ -43,6 +44,7 @@ describe('AccessIndicatorComponent', () => {
   }
 
   beforeEach(async () => {
+    viewer$ = new BehaviorSubject<any>({ id: 'owner-1', name: 'Owner', isGM: true });
     mockPopoverVisible$ = new BehaviorSubject<boolean>(false);
     queryBuilder = createMockQueryBuilder({ data: [], error: null });
 
@@ -58,6 +60,7 @@ describe('AccessIndicatorComponent', () => {
           provide: AuthService,
           useValue: {
             user: { id: 'owner-1', name: 'Owner', isGM: true, email: 'owner@test.com' },
+            user$: viewer$,
           },
         },
         {
@@ -130,6 +133,16 @@ describe('AccessIndicatorComponent', () => {
 
     expect(subscriptions).toBe(2);
   }));
+
+  it('shows the button once the GM role arrives, even though it arrives late', () => {
+    component.item = { ...item, owner: 'someone-else' };
+    viewer$.next({ id: 'gm-1', name: 'GM', isGM: false });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    viewer$.next({ id: 'gm-1', name: 'GM', isGM: true });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button')).not.toBeNull();
+  });
 
     it('should create', () => {
     expect(component).toBeTruthy();

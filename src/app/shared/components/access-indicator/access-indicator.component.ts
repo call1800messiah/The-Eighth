@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { distinctUntilChanged, switchMap } from 'rxjs/operators';
 
@@ -20,6 +20,7 @@ import { AccessStateService } from '../../services/access-state.service';
 export class AccessIndicatorComponent implements OnInit, OnDestroy, OnChanges {
   private auth = inject(AuthService);
   private accessStateService = inject(AccessStateService);
+  private cdr = inject(ChangeDetectorRef);
 
   @Input() item: AccessControlledItem;
   accessState = 'none';
@@ -29,14 +30,20 @@ export class AccessIndicatorComponent implements OnInit, OnDestroy, OnChanges {
   private subscription: Subscription;
 
   constructor() {
-    this.user = this.auth.user;
-    this.subscription = this.items$.pipe(
-      distinctUntilChanged((a, b) => a.id === b.id),
+    // Not a snapshot: the GM role arrives after the user (late isGM).
+    this.subscription = this.auth.user$.subscribe(user => {
+      this.user = user;
+      this.cdr.markForCheck();
+    });
+    this.subscription.add(this.items$.pipe(
+      // A new object for the same item needs no new watch; a new owner does.
+      distinctUntilChanged((a, b) => a.id === b.id && a.owner === b.owner && a.collection === b.collection),
       switchMap(item => this.accessStateService.watch(item)),
     ).subscribe(({ state, names }) => {
       this.accessState = state;
       this.usersWithAccess = names;
-    });
+      this.cdr.markForCheck();
+    }));
   }
 
   ngOnInit(): void {

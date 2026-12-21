@@ -33,6 +33,17 @@ describe('UiImageGridComponent', () => {
     expect(tiles()[1].style.flex).toBe('1.5 1 300px');
   });
 
+  it('quotes the thumbnail URL, so parentheses or spaces do not break it', () => {
+    render({ images: [image('a', 300, 200, { thumbUrl: 'https://example.test/a (1).webp' })] });
+    const background = (tiles()[0].querySelector('i') as HTMLElement).style.backgroundImage;
+    expect(background).toBe('url("https://example.test/a (1).webp")');
+  });
+
+  it('requests nothing for an image without a thumbnail', () => {
+    render({ images: [image('a', 300, 200, { thumbUrl: '' })] });
+    expect((tiles()[0].querySelector('i') as HTMLElement).style.backgroundImage).toBe('');
+  });
+
   it('labels each tile and opens it', () => {
     render({ images: [image('a', 300, 200)] });
     let opened: GalleryImage | undefined;

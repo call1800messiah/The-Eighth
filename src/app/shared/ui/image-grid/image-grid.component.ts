@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { IconComponent } from '../../icon/icon.component';
+import { cssUrl } from '../../utils/css-url';
 import { imageLabel } from '../../utils/image-label';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 
@@ -33,6 +34,7 @@ export class UiImageGridComponent {
   readonly toggle = output<GalleryImage>();
 
   protected readonly label = imageLabel;
+  protected readonly cssUrl = cssUrl;
 
   flex(image: GalleryImage): string {
     const ratio = image.width && image.height ? image.width / image.height : FALLBACK_RATIO;

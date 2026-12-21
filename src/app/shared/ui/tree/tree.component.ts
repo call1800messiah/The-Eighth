@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { IconComponent } from '../../icon/icon.component';
-import { TreeNode, filterTree, sortTree, treeIds } from './tree-node';
+import { TreeNode, ancestorIds, filterPathIds, filterTree, sortTree, treeIds } from './tree-node';
 
 /**
  * Places and quests, nested to any depth: alphabetical, top-level blocks in
@@ -24,17 +24,22 @@ export class UiTreeComponent {
   readonly filter = input('');
   readonly toggleDone = output<TreeNode>();
 
-  private readonly opened = signal<ReadonlySet<string> | null>(null);
-
   protected readonly sorted = computed(() => sortTree(this.nodes()));
   protected readonly shown = computed(() => filterTree(this.sorted(), this.filter()));
-  /** With a filter every hit's path is open; otherwise the user's choice, top level by default. */
-  private readonly openIds = computed<ReadonlySet<string>>(() => {
-    if (this.filter().trim()) {
-      return new Set(treeIds(this.shown()));
-    }
-    return this.opened() ?? new Set(this.sorted().map(node => node.id));
-  });
+  private readonly filtering = computed(() => !!this.filter().trim());
+
+  /** The user's choice without a filter; by default the top level and the path to the current entry. */
+  private readonly opened = signal<ReadonlySet<string> | null>(null);
+  private readonly defaultOpen = computed<ReadonlySet<string>>(() => new Set([
+    ...this.sorted().map(node => node.id),
+    ...(this.currentId() ? ancestorIds(this.sorted(), this.currentId()!) : []),
+  ]));
+  /** While filtering: the path to each hit, set again whenever the filter changes; the user's choice stays untouched. */
+  private readonly filterOpen = linkedSignal<ReadonlySet<string>>(
+    () => new Set(filterPathIds(this.shown(), this.filter())),
+  );
+  private readonly openIds = computed<ReadonlySet<string>>(() =>
+    this.filtering() ? this.filterOpen() : (this.opened() ?? this.defaultOpen()));
 
   isOpen(node: TreeNode): boolean {
     return this.openIds().has(node.id);
@@ -47,15 +52,23 @@ export class UiTreeComponent {
     } else {
       next.add(node.id);
     }
-    this.opened.set(next);
+    this.setOpen(next);
   }
 
   openAll(): void {
-    this.opened.set(new Set(treeIds(this.sorted())));
+    this.setOpen(new Set(treeIds(this.filtering() ? this.shown() : this.sorted())));
   }
 
   closeAll(): void {
-    this.opened.set(new Set());
+    this.setOpen(new Set());
+  }
+
+  private setOpen(ids: ReadonlySet<string>): void {
+    if (this.filtering()) {
+      this.filterOpen.set(ids);
+    } else {
+      this.opened.set(ids);
+    }
   }
 
   percent(progress: { done: number; total: number }): number {

@@ -30,13 +30,30 @@ describe('UiAccessComponent', () => {
   });
 
   const button = () => fixture.nativeElement.querySelector('button') as HTMLButtonElement | null;
-  const show = (state: AccessState) => { state$.next(state); fixture.detectChanges(); };
+  const show = (state: Omit<AccessState, 'ownerName'> & { ownerName?: string }) => {
+    state$.next({ ownerName: '', ...state });
+    fixture.detectChanges();
+  };
 
   it('shows a lock for an item only its creator and the GM see', () => {
-    show({ state: 'none', names: ['GM'], sharedWith: [] });
+    user$.next({ id: 'owner-1', isGM: false });
+    show({ state: 'none', names: ['GM', 'Owner'], sharedWith: [], ownerName: 'Owner' });
     expect(button()!.classList).toContain('ui-access--none');
     expect(button()!.getAttribute('aria-label')).toBe('Nur du und die Spielleitung');
     expect(button()!.dataset['icon']).toBe('lock');
+  });
+
+  it('names the creator when the GM looks at someone else\'s item', () => {
+    show({ state: 'none', names: ['Ana', 'GM'], sharedWith: [], ownerName: 'Ana' });
+    expect(button()!.getAttribute('aria-label')).toBe('Nur Ana und die Spielleitung');
+  });
+
+  it('does not query anything for a viewer who cannot change the access', () => {
+    access.watch.calls.reset();
+    user$.next({ id: 'player-a', isGM: false });
+    fixture.componentRef.setInput('item', { ...item, id: 'doc-3' });
+    fixture.detectChanges();
+    expect(access.watch).not.toHaveBeenCalled();
   });
 
   it('names everyone it is shared with', () => {
@@ -67,6 +84,20 @@ describe('UiAccessComponent', () => {
     user$.next({ id: 'player-a', isGM: false });
     show({ state: 'some', names: [], sharedWith: [] });
     expect(button()).toBeNull();
+  });
+
+  it('does not watch again for a new object of the same item', () => {
+    fixture.componentRef.setInput('item', { ...item });
+    fixture.detectChanges();
+    expect(access.watch).toHaveBeenCalledTimes(1);
+  });
+
+  it('watches again when the item or its owner changes', () => {
+    fixture.componentRef.setInput('item', { ...item, owner: 'owner-2' });
+    fixture.detectChanges();
+    fixture.componentRef.setInput('item', { ...item, id: 'doc-2', owner: 'owner-2' });
+    fixture.detectChanges();
+    expect(access.watch).toHaveBeenCalledTimes(3);
   });
 
   it('shows the owner their indicator', () => {

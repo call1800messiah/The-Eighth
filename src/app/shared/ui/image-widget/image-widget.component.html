@@ -3,7 +3,7 @@
     <div class="ui-thumbs ui-thumbs--strip">
       @for (image of result().images; track image.id) {
         <a routerLink="/gallery" [queryParams]="openParams(image)" [attr.aria-label]="label(image)" [title]="label(image)">
-          <i [style.background-image]="'url(' + image.thumbUrl + ')'"></i>
+          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
         </a>
       }
     </div>
@@ -22,7 +22,7 @@
     <div class="ui-thumbs">
       @for (image of result().images; track image.id) {
         <a routerLink="/gallery" [queryParams]="openParams(image)" [attr.aria-label]="label(image)" [title]="label(image)">
-          <i [style.background-image]="'url(' + image.thumbUrl + ')'"></i>
+          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
         </a>
       }
     </div>

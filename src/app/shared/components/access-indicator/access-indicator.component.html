@@ -1,4 +1,4 @@
-@if (user.isGM || user.id === item.owner) {
+@if (user?.isGM || (user && user.id === item?.owner)) {
   <button
     type="button"
     class="btn-icon access-indicator"

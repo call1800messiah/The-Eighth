@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { combineLatest } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
 import { IconComponent } from '../../icon/icon.component';
 import { EntityImagesService } from '../../services/entity-images.service';
+import { cssUrl } from '../../utils/css-url';
 import { imageLabel } from '../../utils/image-label';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import type { ImageEntityType } from '../../../core/models/image';
@@ -32,14 +32,17 @@ export class UiImageWidgetComponent {
   /** Decided by the page: who may attach images here. */
   readonly canAdd = input(false);
 
+  // One value, so a new type and a new id never arrive as a stale pair.
+  private readonly entity = computed(() => [this.entityType(), this.entityId()] as const);
   protected readonly result = toSignal(
-    combineLatest([toObservable(this.entityType), toObservable(this.entityId)]).pipe(
+    toObservable(this.entity).pipe(
       switchMap(([type, id]) => this.entityImages.watch(type, id)),
     ),
     { initialValue: { images: [] as GalleryImage[], more: false } },
   );
   protected readonly galleryParams = computed(() => this.entityImages.galleryParams(this.entityType(), this.entityId()));
   protected readonly label = imageLabel;
+  protected readonly cssUrl = cssUrl;
 
   openParams(image: GalleryImage) {
     return { ...this.galleryParams(), open: image.id };

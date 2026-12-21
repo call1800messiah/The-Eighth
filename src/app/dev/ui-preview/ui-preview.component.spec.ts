@@ -92,6 +92,10 @@ describe('UiPreviewComponent', () => {
     });
   }
 
+  it('centres the text of the Spotify label in its pill', () => {
+    expect(getComputedStyle(element.querySelector('.te-splabel')!).lineHeight).toBe('30px');
+  });
+
   it('switches the text size for the page and resets it when leaving', () => {
     const chip = Array.from(element.querySelectorAll<HTMLButtonElement>('.te-chip')).find(b => b.textContent!.trim() === '16 px')!;
     chip.click();

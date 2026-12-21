@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs/operators';
+import { EMPTY } from 'rxjs';
+import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
-import { AccessStateService } from '../../services/access-state.service';
+import { AccessState, AccessStateService } from '../../services/access-state.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { IconComponent } from '../../icon/icon.component';
 import type { IconName } from '../../icon/icons';
 import type { AccessControlledItem } from '../../../core/models/access-controlled-item';
 
+const sameItem = (a: AccessControlledItem, b: AccessControlledItem) =>
+  a.id === b.id && a.owner === b.owner && a.collection === b.collection;
+
 /**
  * Who can see one item (an info entry, a note), by icon and colour; opens the
- * access form. Shown to the item's creator and the GM, who may change it.
- * docs/design/components/AccessIndicator.
+ * access form. Shown to the item's creator and the GM, who may change it;
+ * for anyone else it queries nothing. docs/design/components/AccessIndicator.
  */
 @Component({
   selector: 'ui-access',
@@ -33,13 +37,21 @@ export class UiAccessComponent {
 
   readonly item = input.required<AccessControlledItem>();
 
-  protected readonly access = toSignal(
-    toObservable(this.item).pipe(switchMap(item => this.accessState.watch(item))),
-  );
   protected readonly canEdit = computed(() => {
     const user = this.user();
     return !!user && (user.isGM || user.id === this.item().owner);
   });
+  // A list re-built from a realtime re-fetch passes new objects for the same
+  // item; only a different item (or owner) needs a new watch.
+  // One value, so a new item and a new viewer never arrive as a stale pair.
+  private readonly target = computed(() => ({ item: this.item(), canEdit: this.canEdit() }));
+  protected readonly access = toSignal<AccessState | undefined>(
+    toObservable(this.target).pipe(
+      distinctUntilChanged((a, b) => a.canEdit === b.canEdit && sameItem(a.item, b.item)),
+      switchMap(({ item, canEdit }) => canEdit ? this.accessState.watch(item) : EMPTY),
+      map(state => state as AccessState | undefined),
+    ),
+  );
   protected readonly icon = computed<IconName>(() => {
     const state = this.access()?.state;
     return state === 'all' ? 'eye' : state === 'some' ? 'users' : 'lock';
@@ -52,7 +64,10 @@ export class UiAccessComponent {
     if (access?.state === 'some') {
       return `Sichtbar für: ${access.sharedWith.join(', ')}`;
     }
-    return 'Nur du und die Spielleitung';
+    const mine = this.user()?.id === this.item().owner;
+    return mine || !access?.ownerName
+      ? 'Nur du und die Spielleitung'
+      : `Nur ${access.ownerName} und die Spielleitung`;
   });
 
   edit(event: MouseEvent): void {

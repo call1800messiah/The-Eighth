@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { Params } from '@angular/router';
 import { Observable, from, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { catchError, map, retry, startWith, switchMap } from 'rxjs/operators';
 
 import type { GalleryImage } from '../../core/models/gallery-image';
 import { ImageEntityType, ImageKind } from '../../core/models/image';
@@ -40,6 +40,9 @@ export class EntityImagesService {
   watch(type: ImageEntityType, id: string): Observable<EntityImages> {
     const filter = this.filter(type, id);
     return this.gallery.changes().pipe(
+      // The change watch errors when a refetch fails; subscribe again, or one
+      // network blip would stop every image strip and widget for good.
+      retry({ delay: 5000 }),
       startWith(null),
       // The database puts the display images first, however old they are.
       switchMap(() => from(this.gallery.search(filter, 0, ENTITY_IMAGES_SHOWN + 1, { displayFirst: true })).pipe(

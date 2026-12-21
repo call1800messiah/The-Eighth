@@ -2,7 +2,7 @@
   @for (image of images(); track image.id) {
     <button type="button" class="ui-tile" [style.flex]="flex(image)" [attr.aria-label]="label(image)"
       [attr.aria-pressed]="selectable() ? selected().has(image.id) : null" (click)="click(image)">
-      <i [style.background-image]="'url(' + image.thumbUrl + ')'"
+      <i [style.background-image]="cssUrl(image.thumbUrl)"
         [style.aspect-ratio]="image.width && image.height ? image.width + ' / ' + image.height : '3 / 2'"></i>
       <span class="ui-tile__cap">{{ label(image) }}</span>
       @if (selectable()) {

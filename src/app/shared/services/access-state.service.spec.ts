@@ -1,5 +1,5 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, defer, of, throwError } from 'rxjs';
 
 import { AccessStateService, AccessState } from './access-state.service';
 import { ApiService } from '../../core/services/api.service';
@@ -53,12 +53,12 @@ describe('AccessStateService', () => {
   }
 
   it('is none when only the GM and the owner see it', fakeAsync(() => {
-    expect(latest()).toEqual({ state: 'none', names: ['GM', 'Owner'], sharedWith: [] });
+    expect(latest()).toEqual({ state: 'none', names: ['GM', 'Owner'], sharedWith: [], ownerName: 'Owner' });
   }));
 
   it('is some when some players were given access', fakeAsync(() => {
     rows([{ user_id: 'player-a' }]);
-    expect(latest()).toEqual({ state: 'some', names: ['Alice', 'GM', 'Owner'], sharedWith: ['Alice'] });
+    expect(latest()).toEqual({ state: 'some', names: ['Alice', 'GM', 'Owner'], sharedWith: ['Alice'], ownerName: 'Owner' });
   }));
 
   it('is all when every player was given access (agents do not count)', fakeAsync(() => {
@@ -69,7 +69,7 @@ describe('AccessStateService', () => {
 
   it('is none when the access cannot be read', fakeAsync(() => {
     rows([], { message: 'nope' });
-    expect(latest()).toEqual({ state: 'none', names: [], sharedWith: [] });
+    expect(latest()).toEqual({ state: 'none', names: [], sharedWith: [], ownerName: '' });
   }));
 
   it('reads the access rows of the item by its entity type', fakeAsync(() => {
@@ -86,10 +86,22 @@ describe('AccessStateService', () => {
     service.watch({ ...item, id: 'doc-2' }).subscribe();
     tick();
     expect(realtime.watch.calls.allArgs().every(args => args[2] === 'access-indicators')).toBeTrue();
+    realtime.emitRows('access-indicators', [{}]); // the watch's own first read
     rows([{ user_id: 'player-a' }]);
     realtime.emitRows('access-indicators', [{}]);
     tick();
     expect(state?.state).toBe('some');
+  }));
+
+  it('reads once when it appears, not again for the watch\'s own first read', fakeAsync(() => {
+    service.watch(item).subscribe();
+    realtime.emitRows('access-indicators', [{}]);
+    tick();
+    expect(api.from).toHaveBeenCalledTimes(1);
+  }));
+
+  it('names the creator', fakeAsync(() => {
+    expect(latest()?.ownerName).toBe('Owner');
   }));
 
   it('reads again when an access form closes', fakeAsync(() => {
@@ -101,6 +113,18 @@ describe('AccessStateService', () => {
     popoverVisible$.next(false);
     tick();
     expect(state?.state).toBe('some');
+  }));
+
+  it('keeps working after the user list fails once', fakeAsync(() => {
+    let calls = 0;
+    const users = TestBed.inject(UserService) as any;
+    users.getUsers = () => defer(() => ++calls === 1 ? throwError(() => new Error('network')) : of([gm, owner, alice, bob]));
+    let state: AccessState | undefined;
+    let failed = false;
+    service.watch(item).subscribe({ next: s => state = s, error: () => failed = true });
+    tick(5000);
+    expect(failed).toBeFalse();
+    expect(state?.state).toBe('none');
   }));
 
   it('opens the access form for the item', () => {

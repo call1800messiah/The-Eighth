@@ -68,6 +68,34 @@ describe('UiTreeComponent', () => {
     expect(names()).toEqual(['Armada der Meere', 'Die Flotte', 'Werft']);
   });
 
+  it('lets the chevrons fold a filtered tree', () => {
+    fixture.componentInstance.filter.set('werft');
+    fixture.detectChanges();
+    button('Die Flotte zuklappen').click();
+    fixture.detectChanges();
+    expect(names()).toEqual(['Armada der Meere', 'Die Flotte']);
+    button('Alle zuklappen').click();
+    fixture.detectChanges();
+    expect(names()).toEqual(['Armada der Meere']);
+  });
+
+  it('opens only the path to a hit, not everything beneath it', () => {
+    fixture.componentInstance.filter.set('flotte');
+    fixture.detectChanges();
+    expect(names()).toEqual(['Armada der Meere', 'Die Flotte']);
+  });
+
+  it('keeps the earlier expansion when the filter is cleared', () => {
+    button('Die Flotte aufklappen').click();
+    fixture.detectChanges();
+    fixture.componentInstance.filter.set('bern');
+    fixture.detectChanges();
+    button('Alle zuklappen').click();
+    fixture.componentInstance.filter.set('');
+    fixture.detectChanges();
+    expect(names()).toEqual(['Armada der Meere', 'Der Hafen', 'Die Flotte', 'Werft', 'Bernstein']);
+  });
+
   it('keeps the chevron space on leaves, so names line up', () => {
     expect(el().querySelectorAll('.ui-tree__toggle').length).toBe(el().querySelectorAll('.ui-tree__row').length);
   });
@@ -81,6 +109,13 @@ describe('UiTreeComponent', () => {
   it('shows progress only when given', () => {
     expect(el().querySelectorAll('.ui-tree__progress').length).toBe(1);
     expect(el().textContent).toContain('3 von 4');
+  });
+
+  it('opens the path to the current entry, however deep', () => {
+    fixture.componentInstance.current.set('a11');
+    fixture.detectChanges();
+    expect(names()).toContain('Werft');
+    expect(el().querySelector('.ui-tree__row--current')!.textContent).toContain('Werft');
   });
 
   it('marks the current entry', () => {

@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, combineLatest, from, merge, of } from 'rxjs';
-import { filter, map, pairwise, retry, startWith, switchMap } from 'rxjs/operators';
+import { filter, map, pairwise, retry, skip, startWith, switchMap } from 'rxjs/operators';
 
 import { ApiService } from '../../core/services/api.service';
 import { PopoverService } from '../../core/services/popover.service';
@@ -18,9 +18,11 @@ export interface AccessState {
   names: string[];
   /** The players it was shared with explicitly, sorted. */
   sharedWith: string[];
+  /** The creator's name (empty when unknown). */
+  ownerName: string;
 }
 
-const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [] };
+const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [], ownerName: '' };
 
 /**
  * Who can see one item, for the access indicators (old and new). Owners and
@@ -38,6 +40,7 @@ export class AccessStateService {
     const users$ = this.userService.getUsers().pipe(
       map(users => users.filter(user => !user.isAssistant)),
       filter(users => users.length > 0),
+      retry({ delay: 5000 }),
     );
     // One shared watch for every indicator: a channel per list row overruns
     // the realtime server's channel limit per connection, and then access
@@ -48,7 +51,12 @@ export class AccessStateService {
       'document_access',
       query => query.select('entity_id').limit(1),
       'access-indicators',
-    ).pipe(retry({ delay: 5000 }));
+    ).pipe(
+      retry({ delay: 5000 }),
+      // Its first emission is the read it starts with (or the cached one); the
+      // indicator reads on its own at once (startWith below), so skip it.
+      skip(1),
+    );
     // The access form just closed: it may have changed this item.
     const formClosed$ = this.popover.isPopoverVisible$.pipe(
       pairwise(),
@@ -90,6 +98,6 @@ export class AccessStateService {
     const state = players.length > 0 && players.every(user => explicit.includes(user.id))
       ? 'all'
       : sharedWith.length > 0 ? 'some' : 'none';
-    return { state, names, sharedWith };
+    return { state, names, sharedWith, ownerName: nameOf(item.owner) };
   }
 }

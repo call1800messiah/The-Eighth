@@ -86,9 +86,9 @@ export const SAMPLE_ACCESS: Record<'none' | 'some' | 'all', AccessControlledItem
 };
 
 const ACCESS_STATES: Record<string, AccessState> = {
-  none: { state: 'none', names: ['Spielleitung'], sharedWith: [] },
-  some: { state: 'some', names: ['Ana', 'Ben', 'Spielleitung'], sharedWith: ['Ana', 'Ben'] },
-  all: { state: 'all', names: [], sharedWith: ['Ana', 'Ben', 'Cleo'] },
+  none: { state: 'none', names: ['Spielleitung'], sharedWith: [], ownerName: 'Spielleitung' },
+  some: { state: 'some', names: ['Ana', 'Ben', 'Spielleitung'], sharedWith: ['Ana', 'Ben'], ownerName: 'Spielleitung' },
+  all: { state: 'all', names: [], sharedWith: ['Ana', 'Ben', 'Cleo'], ownerName: 'Spielleitung' },
 };
 
 /** Stand-ins for the services of the self-loading components. */
