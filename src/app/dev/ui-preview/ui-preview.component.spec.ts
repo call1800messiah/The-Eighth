@@ -8,6 +8,7 @@ import { MentionService } from '../../core/services/mention.service';
 import { SpotifyService } from '../../core/services/spotify/spotify.service';
 import { RulesService } from '../../rules/services/rules.service';
 import { NavigationService } from '../../core/services/navigation.service';
+import { SAMPLE_DICE } from './ui-preview.samples';
 
 describe('UiPreviewComponent', () => {
   let fixture: ComponentFixture<UiPreviewComponent>;
@@ -141,5 +142,14 @@ describe('UiPreviewComponent', () => {
 
   it('names the page in the shell title line', () => {
     expect(TestBed.inject(NavigationService).pageLabel$.value).toBe('Bausteine');
+  });
+
+  // Reported: the stand-in dice failed this check, which DSA 4 passes.
+  it('rolls the samples by the real edition 4 rules, also for a talent value of 0', () => {
+    spyOn(Math, 'random').and.returnValues(0.1, 0.05, 0.35);
+    const check = SAMPLE_DICE.skillCheck(15, 15, 13, 0, -2);
+    expect(check.dice).toEqual([2, 1, 7]);
+    expect(check.result).toBe(1);
+    expect(check.success).toBeTrue();
   });
 });

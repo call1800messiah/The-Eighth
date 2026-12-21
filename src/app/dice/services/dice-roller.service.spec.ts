@@ -165,6 +165,11 @@ describe('DiceRollerService', () => {
       expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: -5 })).toBe(1);
     });
 
+    it('passes Etikette 0 with -2 against 15/15/13 on 2, 1, 7 (reported from /dev/ui)', () => {
+      // House rule -2 (harder) is stored as +2 for edition 4.
+      expect(service.validateSkillCheck({ attributes: [15, 15, 13], rolls: [2, 1, 7], skillPoints: 0, modifier: 2 })).toBe(1);
+    });
+
     it('still fails a check on a negative talent value when a die is too high', () => {
       expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [13, 10, 10], skillPoints: -2, modifier: 0 })).toBeLessThan(0);
     });
