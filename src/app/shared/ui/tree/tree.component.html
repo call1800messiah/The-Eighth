@@ -1,0 +1,60 @@
+<div class="ui-tree__tools">
+  <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="openAll()">Alle aufklappen</button>
+  <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="closeAll()">Alle zuklappen</button>
+</div>
+
+<ng-template #row let-node>
+  <div class="ui-tree__row" [class.ui-tree__row--done]="node.done" [class.ui-tree__row--current]="node.id === currentId()">
+    @if (node.children.length) {
+      <button type="button" class="ui-tree__toggle"
+        [attr.aria-label]="node.name + (isOpen(node) ? ' zuklappen' : ' aufklappen')" [attr.aria-expanded]="isOpen(node)"
+        (click)="toggle(node)">
+        <app-icon [name]="isOpen(node) ? 'chevron-down' : 'chevron-right'" />
+      </button>
+    } @else {
+      <span class="ui-tree__toggle" aria-hidden="true"></span>
+    }
+    @if (checks()) {
+      <button type="button" class="ui-tree__check" role="checkbox" [attr.aria-checked]="!!node.done"
+        [attr.aria-label]="node.name + ' erledigt'" (click)="toggleDone.emit(node)">
+        @if (node.done) {
+          <app-icon name="check" />
+        }
+      </button>
+    }
+    @if (node.thumbUrl || node.icon) {
+      <span class="ui-tree__thumb">
+        @if (node.thumbUrl) {
+          <img [src]="node.thumbUrl" alt="" loading="lazy" />
+        } @else {
+          <app-icon [name]="node.icon" />
+        }
+      </span>
+    }
+    <a class="ui-tree__name" [routerLink]="node.link">{{ node.name }}</a>
+    @if (node.type) {
+      <span class="ui-tree__type">{{ node.type }}</span>
+    }
+    @if (node.progress || node.meta) {
+      <span class="ui-tree__meta">
+        @if (node.progress; as progress) {
+          <span class="ui-tree__progress" aria-hidden="true"><span [style.width.%]="percent(progress)"></span></span>
+        }
+        {{ node.meta }}
+      </span>
+    }
+  </div>
+  @if (node.children.length && isOpen(node)) {
+    <ul>
+      @for (child of node.children; track child.id) {
+        <li><ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: child }" /></li>
+      }
+    </ul>
+  }
+</ng-template>
+
+<ul class="ui-tree">
+  @for (node of shown(); track node.id) {
+    <li class="ui-tree__block"><ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: node }" /></li>
+  }
+</ul>

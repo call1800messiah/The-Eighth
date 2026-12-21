@@ -25,7 +25,6 @@ import { SpotifyKind } from '../../markdown/spotify-links';
   // The HTML is inserted at runtime, so encapsulated styles would not reach it.
   // Every rule in the stylesheet is scoped to app-markdown instead.
   encapsulation: ViewEncapsulation.None,
-  standalone: false,
 })
 export class MarkdownComponent implements OnChanges, OnDestroy {
   private mentions = inject(MentionService);
@@ -107,6 +106,7 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
     const ref = { kind: chip.getAttribute('data-spotify-kind') as SpotifyKind, id: chip.getAttribute('data-spotify-id') };
     const action = button.getAttribute('data-spotify-action');
     button.classList.add('pending');
+    button.setAttribute('aria-busy', 'true');
     try {
       await (action === 'queue' ? this.spotify.queue(ref) : this.spotify.play(ref));
     } catch (error) {
@@ -114,6 +114,7 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
       this.toast.show(spotifyErrorMessage(code), code === 'reconnect' ? { link: { label: 'Einstellungen', url: '/settings' } } : {});
     } finally {
       button.classList.remove('pending');
+      button.removeAttribute('aria-busy');
     }
   }
 }

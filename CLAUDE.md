@@ -289,7 +289,8 @@ Junction tables replace Firestore's `Record<id, value>` maps (`person_skills`, `
 - **Dashboard Pattern**: most features use the shared `DashboardComponent` as a layout wrapper
 - **App shell** (`core/components/app-shell/`): one template for every screen size, rearranged by its SCSS — rail · main · panel · tool strip on desktop; top bar with the tools and side sheets on tablets; top bar, tabs (Übersicht, Kampf, Personen, Held, Mehr) and bottom sheets on phones. Logged-out visitors and `/auth*` get no frame. Old pages get a title line (`setPageLabel`) at the top of the main pane until they bring their own header. The main pane is its own stacking context, so page overlays stay under the shell's sheets; a full-screen overlay that must cover the shell too (lightbox, rule card) uses `hostDirectives: [BodyLayerDirective]` (moves its host to `<body>`), and the panel rises above it while it shows a form. The shell, the panel and `AppComponent` stay `ChangeDetectionStrategy.Eager`: an OnPush ancestor would stop change detection for the old pages inside
 - **Popover-based editing** (old pages): edit forms opened via `PopoverService.showPopover(title, component, props)` render in the right panel (a sheet on tablets and phones); the form emits `dismissPopover` to close it. Redesigned pages edit in place instead (a pencil per section turns it into fields); the right panel is for lookups and tools, not editing
-- **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks, TagPicker, UploadImages, ImageStrip
+- **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks, TagPicker, UploadImages, ImageStrip (old pages; each goes when its last page is converted)
+- **Redesign components** (`src/app/shared/ui/<name>/`, standalone, OnPush, signal inputs, selector `ui-<name>`, class `Ui<Name>Component`, exported by SharedModule): `ui-avatar`, `ui-access`, `ui-page-header`, `ui-tree` (+ `sortTree`/`filterTree` in `tree-node.ts`), `ui-timeline`, `ui-image-grid`, `ui-image-widget`. Presentational except `ui-access` and `ui-image-widget`, which load through `AccessStateService` and `EntityImagesService` (`shared/services/`), shared with the old access indicator and image strip. Each has a sample on `/dev/ui` (with a 16/18 px text size switch). The Spotify chip is rendered by the Markdown renderer in the design's markup; its icons are CSS masks in `src/scss/ui/_spotify.scss`, because the sanitizer allows no SVG. `MarkdownComponent` is standalone, so standalone components can use it
 
 ### Dependency Injection
 All services use `providedIn: 'root'`.
@@ -355,7 +356,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1417 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1510 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

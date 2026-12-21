@@ -17,7 +17,8 @@ describe('InfoBoxComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       // The real Markdown component, so clicks on links in a text behave as in the app.
-      declarations: [InfoBoxComponent, MarkdownComponent],
+      declarations: [InfoBoxComponent],
+      imports: [MarkdownComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: Router, useValue: { navigateByUrl: jasmine.createSpy('navigateByUrl') } },

@@ -1,0 +1,103 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable, combineLatest, from, merge, of } from 'rxjs';
+import { filter, map, pairwise, retry, skip, startWith, switchMap } from 'rxjs/operators';
+
+import { ApiService } from '../../core/services/api.service';
+import { PopoverService } from '../../core/services/popover.service';
+import { RealtimeService } from '../../core/services/supabase-realtime.service';
+import { UserService } from '../../core/services/user.service';
+import { EditAccessComponent } from '../components/edit-access/edit-access.component';
+import { getEntityType } from '../utils/entity-type';
+import type { AccessControlledItem } from '../../core/models/access-controlled-item';
+import type { User } from '../../core/models/user';
+
+export interface AccessState {
+  /** none: creator and GM only; some: some players; all: every player. */
+  state: 'none' | 'some' | 'all';
+  /** Everyone who sees it (GMs and the owner included), sorted. */
+  names: string[];
+  /** The players it was shared with explicitly, sorted. */
+  sharedWith: string[];
+  /** The creator's name (empty when unknown). */
+  ownerName: string;
+}
+
+const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [], ownerName: '' };
+
+/**
+ * Who can see one item, for the access indicators (old and new). Owners and
+ * GMs see it through RLS; players through `document_access` rows.
+ */
+@Injectable({ providedIn: 'root' })
+export class AccessStateService {
+  private api = inject(ApiService);
+  private popover = inject(PopoverService);
+  private realtime = inject(RealtimeService);
+  private userService = inject(UserService);
+
+  watch(item: AccessControlledItem): Observable<AccessState> {
+    // Agents are never shared with: an item shared with every player counts as shared with all.
+    const users$ = this.userService.getUsers().pipe(
+      map(users => users.filter(user => !user.isAssistant)),
+      filter(users => users.length > 0),
+      retry({ delay: 5000 }),
+    );
+    // One shared watch for every indicator: a channel per list row overruns
+    // the realtime server's channel limit per connection, and then access
+    // broadcasts and other changes stop arriving. It only signals a change,
+    // so it reads one row. A failed fetch would end it for every indicator at
+    // once, so it subscribes again.
+    const accessChanged$ = this.realtime.watch<any>(
+      'document_access',
+      query => query.select('entity_id').limit(1),
+      'access-indicators',
+    ).pipe(
+      retry({ delay: 5000 }),
+      // Its first emission is the read it starts with (or the cached one); the
+      // indicator reads on its own at once (startWith below), so skip it.
+      skip(1),
+    );
+    // The access form just closed: it may have changed this item.
+    const formClosed$ = this.popover.isPopoverVisible$.pipe(
+      pairwise(),
+      filter(([before, now]) => before && !now),
+    );
+    const trigger$ = merge(accessChanged$, formClosed$).pipe(startWith(null));
+
+    return combineLatest([users$, trigger$]).pipe(
+      switchMap(([users]) => from(this.read(item, users))),
+    );
+  }
+
+  edit(item: AccessControlledItem): void {
+    this.popover.showPopover('Zugriff regeln', EditAccessComponent, {
+      collection: item.collection,
+      documentId: item.id,
+      ownerId: item.owner,
+    });
+  }
+
+  private async read(item: AccessControlledItem, users: User[]): Promise<AccessState> {
+    const { data, error } = await this.api.from('document_access' as any)
+      .select('user_id')
+      .eq('entity_type', getEntityType(item.collection))
+      .eq('entity_id', item.id) as { data: any; error: any };
+    if (error) {
+      return NO_ACCESS;
+    }
+
+    const explicit: string[] = (data || []).map((row: any) => row.user_id);
+    const players = users.filter(user => !user.isGM && user.id !== item.owner);
+    const nameOf = (id: string) => users.find(user => user.id === id)?.name ?? '';
+
+    const seeing = new Set(explicit);
+    users.filter(user => user.isGM || user.id === item.owner).forEach(user => seeing.add(user.id));
+    const names = [...seeing].map(nameOf).filter(Boolean).sort();
+    const sharedWith = players.filter(user => explicit.includes(user.id)).map(user => user.name).sort();
+
+    const state = players.length > 0 && players.every(user => explicit.includes(user.id))
+      ? 'all'
+      : sharedWith.length > 0 ? 'some' : 'none';
+    return { state, names, sharedWith, ownerName: nameOf(item.owner) };
+  }
+}

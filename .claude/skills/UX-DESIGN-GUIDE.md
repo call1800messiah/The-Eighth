@@ -35,6 +35,10 @@ Where this guide and the design README disagree, the issue of the step you are w
 
 The frame is `AppShellComponent` (one template, arranged per breakpoint): nav rail, main pane, right panel, tool strip on desktop; top bar and sheets below 1100 px; tabs on phones. A page renders inside the main pane and must not add its own frame, nav or tool buttons. Lookups and tools open in the right panel through `PanelService`; old edit forms still open there through `PopoverService`. Icons are `<app-icon name="…">` (Lucide, `shared/icon/icons.ts`; add an icon by copying its SVG children there).
 
+## Building blocks
+
+Pages are assembled from the shared redesign components in `src/app/shared/ui/` (`ui-avatar`, `ui-access`, `ui-page-header`, `ui-tree`, `ui-timeline`, `ui-image-grid`, `ui-image-widget`; more follow in steps 3b and 3c). Use them before building anything page-specific; if one is missing a variant, extend it rather than copy it. `/dev/ui` shows each with sample data.
+
 ## Tokens, not values
 
 - **Tokens** are generated into `src/scss/tokens/` by `npm run tokens` from `docs/design/tokens.json`; never edit them by hand. A partial-strength colour is `tint(accent, 16%)` (`src/scss/ui/_mix.scss`, a `color-mix()` on the token), never an rgba literal.

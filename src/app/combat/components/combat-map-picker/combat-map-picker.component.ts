@@ -7,8 +7,7 @@ import { GalleryService, GALLERY_PAGE } from '../../../core/services/gallery.ser
 import { TagTarget, TagTargetService } from '../../../core/services/tag-target.service';
 import { DEFAULT_FILTER, GalleryFilter } from '../../../core/models/gallery-filter';
 import type { GalleryImage } from '../../../core/models/gallery-image';
-import { KIND_LABEL_SINGULAR } from '../../../core/models/image';
-import { markdownToPlainText } from '../../../shared/markdown/mentions';
+import { imageLabel } from '../../../shared/utils/image-label';
 
 export interface CombatMapPickerProps {
   currentImageId: string | null;
@@ -156,7 +155,7 @@ export class CombatMapPickerComponent implements OnInit {
 
 
   label(image: GalleryImage): string {
-    return image.altText || markdownToPlainText(image.caption) || KIND_LABEL_SINGULAR[image.kind];
+    return imageLabel(image);
   }
 
 

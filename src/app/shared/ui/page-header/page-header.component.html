@@ -1,0 +1,44 @@
+<ng-template #crumbsTpl>
+  @if (crumbs().length) {
+    <nav class="ui-crumbs" aria-label="Pfad">
+      @for (crumb of crumbs(); track crumb.link; let last = $last) {
+        <a [routerLink]="crumb.link">{{ crumb.label }}</a>
+        @if (!last) {
+          <span class="ui-crumbs__sep" aria-hidden="true">›</span>
+        }
+      }
+    </nav>
+  }
+</ng-template>
+
+<ng-template #nameRow>
+  <h1 class="ui-header__title">{{ title() }}</h1>
+  @if (kind(); as kind) {
+    <span class="ui-kind ui-kind--{{ kind.variant }}">{{ kind.label }}</span>
+  }
+  <div class="ui-header__actions"><ng-content select="[actions]" /></div>
+</ng-template>
+
+@if (imageUrl(); as url) {
+  <div class="ui-hero">
+    <img [src]="url" alt="" />
+    <div class="ui-hero__cap">
+      <div class="ui-hero__text">
+        <ng-container [ngTemplateOutlet]="crumbsTpl" />
+        <div class="ui-header__row"><ng-container [ngTemplateOutlet]="nameRow" /></div>
+      </div>
+    </div>
+  </div>
+} @else {
+  <ng-container [ngTemplateOutlet]="crumbsTpl" />
+  <div class="ui-header__row"><ng-container [ngTemplateOutlet]="nameRow" /></div>
+}
+
+@if (facts().length) {
+  <dl class="ui-facts">
+    @for (fact of facts(); track fact.label) {
+      <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+    }
+  </dl>
+}
+<ng-content select="[facts]" />

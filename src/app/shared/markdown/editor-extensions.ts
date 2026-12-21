@@ -102,6 +102,12 @@ export const SpotifyLinkNode = Node.create<SpotifyLinkOptions>({
 
   addAttributes() {
     const label = (element: HTMLElement) => {
+      // A pasted chip in the redesigned markup: title and artist in their own spans, a kind tag to leave out.
+      const title = element.querySelector('.te-sp__title');
+      if (title) {
+        const by = element.querySelector('.te-sp__by');
+        return spotifyLabel({ title: (title.textContent ?? '').trim(), subtitle: (by?.textContent ?? '').trim() });
+      }
       const play = element.querySelector('.spotify-play');
       if (play) {
         return (play.textContent ?? '').trim();
@@ -145,7 +151,7 @@ export const SpotifyLinkNode = Node.create<SpotifyLinkOptions>({
 
   renderHTML({ node, HTMLAttributes }) {
     return ['span', mergeAttributes(HTMLAttributes, {
-      class: 'spotify-link',
+      class: 'spotify-link te-spatom',
       'data-spotify-kind': node.attrs['kind'],
       'data-spotify-id': node.attrs['id'],
     }), spotifyLabel(node.attrs as SpotifyMeta)];

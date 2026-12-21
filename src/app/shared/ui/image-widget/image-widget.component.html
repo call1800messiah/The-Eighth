@@ -1,0 +1,39 @@
+@if (layout() === 'strip') {
+  @if (result().images.length) {
+    <div class="ui-thumbs ui-thumbs--strip">
+      @for (image of result().images; track image.id) {
+        <a routerLink="/gallery" [queryParams]="openParams(image)" [attr.aria-label]="label(image)" [title]="label(image)">
+          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+        </a>
+      }
+    </div>
+  }
+} @else if (result().images.length) {
+  <section class="ui-iw">
+    <header class="ui-iw__head">
+      <h2 class="te-label">Bilder</h2>
+      <a class="ui-iw__link" routerLink="/gallery" [queryParams]="galleryParams()">
+        {{ result().more ? 'Alle in der Galerie' : 'In der Galerie' }}
+      </a>
+      @if (canAdd()) {
+        <button type="button" class="te-icon" aria-label="Bild hinzufügen" (click)="add()"><app-icon name="plus" /></button>
+      }
+    </header>
+    <div class="ui-thumbs">
+      @for (image of result().images; track image.id) {
+        <a routerLink="/gallery" [queryParams]="openParams(image)" [attr.aria-label]="label(image)" [title]="label(image)">
+          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+        </a>
+      }
+    </div>
+  </section>
+} @else if (canAdd()) {
+  <section class="ui-iw">
+    <header class="ui-iw__head">
+      <h2 class="te-label">Bilder</h2>
+      <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="add()">
+        <app-icon name="plus" /> Bild hinzufügen
+      </button>
+    </header>
+  </section>
+}

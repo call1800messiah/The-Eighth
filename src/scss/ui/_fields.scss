@@ -13,6 +13,9 @@
 .te-select,
 .te-textarea {
   box-sizing: border-box;
+  // Fills its field; without a width, the default size (20 characters)
+  // keeps a narrow grid column or panel from shrinking below it.
+  width: 100%;
   min-height: 40px;
   padding: 0 .625rem;
   border: 1px solid var(--line-control);
@@ -106,7 +109,10 @@
   }
 
   input {
-    flex: 1;
+    // A text input keeps its default width (size 20) as its minimum otherwise,
+    // which pushes the field out of a narrow column.
+    flex: 1 1 80px;
+    width: 80px;
     min-width: 80px;
     min-height: 28px;
     padding: 0 var(--space-1);

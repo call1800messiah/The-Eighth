@@ -70,12 +70,6 @@
     font-weight: bold;
   }
 
-  .spotify-link {
-    &.ProseMirror-selectednode {
-      outline: 2px solid var(--color-primary);
-    }
-  }
-
   .suggestion {
     background-color: rgba(var(--color-primary-rgb), 0.2);
   }
