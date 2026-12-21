@@ -14,6 +14,7 @@ import { TAG_TYPE_LABELS, TagTarget, tagKey, tagRoute } from '../../../core/serv
 import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
 import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
 import { EditImageMetaComponent, EditImageMetaProps } from '../edit-image-meta/edit-image-meta.component';
+import { BodyLayerDirective } from '../../../shared/directives/body-layer.directive';
 
 /** The display roles an entity of each type has. */
 export const DISPLAY_ROLES: Partial<Record<ImageEntityType, DisplayRole[]>> = {
@@ -42,6 +43,8 @@ export interface TagRow {
   templateUrl: './lightbox.component.html',
   styleUrls: ['./lightbox.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
+  // Full screen, over the shell too.
+  hostDirectives: [BodyLayerDirective],
   standalone: false,
 })
 export class LightboxComponent implements OnChanges {
@@ -115,6 +118,8 @@ export class LightboxComponent implements OnChanges {
       return;
     }
     if (event.key === 'Escape') {
+      // Handled: the panel behind the lightbox stays as it is.
+      event.preventDefault();
       this.closed.emit();
     } else if (event.key === 'ArrowLeft') {
       this.step(-1);

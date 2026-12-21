@@ -1,0 +1,104 @@
+import { Injectable, Type, computed, inject, signal } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, map, pairwise, skip } from 'rxjs/operators';
+
+import { AuthService } from './auth.service';
+import { gmUserId } from '../../auth/models/auth-user';
+import { EditNoteComponent } from '../../notes/components/edit-note/edit-note.component';
+
+export type ToolId = 'held' | 'dice' | 'rolls' | 'sounds' | 'notes';
+
+export type PanelContent =
+  | { kind: 'tool'; tool: ToolId; title: string }
+  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown };
+
+const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
+  held: 'Held',
+  dice: 'Würfeln',
+  rolls: 'Würfe',
+  sounds: 'Sounds',
+};
+
+/**
+ * The right panel of the app shell: one tool or one popover form at a time.
+ * It stays open while navigating; PopoverService opens its forms here.
+ */
+@Injectable({ providedIn: 'root' })
+export class PanelService {
+  private readonly state = signal<PanelContent | null>(null);
+
+  readonly content = this.state.asReadonly();
+  /** Whether a form is open, updated at once (PopoverService.isPopoverVisible$). */
+  readonly formOpen$ = new BehaviorSubject<boolean>(false);
+  readonly isOpen = computed(() => this.state() !== null);
+  readonly activeTool = computed(() => {
+    const content = this.state();
+    return content?.kind === 'tool' ? content.tool : null;
+  });
+
+  constructor() {
+    const user$ = inject(AuthService).user$;
+    // Signing out or in as someone else: nothing of the previous user stays.
+    user$.pipe(
+      map(user => user?.id ?? null),
+      distinctUntilChanged(),
+      skip(1),
+      takeUntilDestroyed(),
+    ).subscribe(() => this.close());
+    // An open form holds a snapshot made for the previous GM (or player).
+    user$.pipe(
+      map(gmUserId),
+      distinctUntilChanged(),
+      pairwise(),
+      takeUntilDestroyed(),
+    ).subscribe(([previousGm]) => {
+      if (previousGm && this.state()?.kind === 'popover') {
+        this.close();
+      }
+    });
+  }
+
+  /**
+   * Shows a tool; the tool that is already shown closes the panel. Refused
+   * (false) while a form is open, so its unsaved input is not lost.
+   */
+  openTool(tool: ToolId): boolean {
+    if (this.state()?.kind === 'popover') {
+      return false;
+    }
+    if (tool === 'notes') {
+      // The personal scratchpad is the ordinary note form; a new note has no
+      // access rows, so only its author (and GMs) see it.
+      return this.openPopover('Neue Notiz', EditNoteComponent);
+    }
+    if (this.activeTool() === tool) {
+      this.close();
+    } else {
+      this.setState({ kind: 'tool', tool, title: TOOL_TITLES[tool] });
+    }
+    return true;
+  }
+
+  /** Shows a form; refused while another form is open. */
+  openPopover(title: string, component: Type<unknown>, props: unknown = {}): boolean {
+    if (this.state()?.kind === 'popover') {
+      console.error('Can\'t open multiple popovers at once.');
+      return false;
+    }
+    this.setState({ kind: 'popover', title, component, props });
+    return true;
+  }
+
+  close(): void {
+    this.setState(null);
+  }
+
+  private setState(content: PanelContent | null): void {
+    this.state.set(content);
+    const formOpen = content?.kind === 'popover';
+    if (this.formOpen$.value !== formOpen) {
+      this.formOpen$.next(formOpen);
+    }
+  }
+}

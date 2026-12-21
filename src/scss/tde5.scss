@@ -44,8 +44,6 @@ body.tde5 {
   --headline-large: 22px;
 
   // ===== SIZES =====
-  --header-height: 50px;
-  --footer-height: 50px;
   --container-horizontal-padding: 15px;
   --item-padding: 15px;
   --item-image-size: 80px;
@@ -83,12 +81,6 @@ body.tde5 {
 
   .btn-icon {
     --button-icon-border-radius: 50%;
-  }
-
-  .page-header {
-    --page-header-background: var(--color-primary);
-    --page-header-box-shadow: none;
-    --page-header-color: var(--color-dark);
   }
 
 

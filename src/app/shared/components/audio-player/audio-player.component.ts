@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { faStop } from '@fortawesome/free-solid-svg-icons';
 
 @Component({
@@ -8,7 +8,7 @@ import { faStop } from '@fortawesome/free-solid-svg-icons';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class AudioPlayerComponent implements OnInit {
+export class AudioPlayerComponent implements OnInit, OnDestroy {
   @Input() fileUrl: string;
   @Input() name: string;
   @Input() private icon: any;
@@ -27,6 +27,12 @@ export class AudioPlayerComponent implements OnInit {
       this.audio.currentTime = 0;
       this.isPlaying = false;
     });
+  }
+
+
+  ngOnDestroy(): void {
+    // A detached Audio would play on with no control left to stop it.
+    this.audio?.pause();
   }
 
 

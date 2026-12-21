@@ -1,0 +1,48 @@
+@if (panel.content(); as content) {
+  <header class="panel__head">
+    <h2 class="te-section">{{ content.title }}</h2>
+    <button type="button" class="te-icon" aria-label="Schließen" (click)="close()">
+      <app-icon name="x" />
+    </button>
+  </header>
+
+  <div class="panel__body">
+    @if (content.kind === 'tool') {
+      @switch (content.tool) {
+        @case ('held') {
+          <app-person-selector (personSelected)="selectHeld($event)" />
+          @if (heldPerson(); as person) {
+            @if (person.xp > 0 || person.xpSpent != null) {
+              <dl class="panel__xp">
+                @if (person.xp > 0) {
+                  <dt class="te-label">AP</dt>
+                  <dd>{{ person.xp }}</dd>
+                }
+                @if (person.xpSpent != null) {
+                  <dt class="te-label">AP benutzt</dt>
+                  <dd>{{ person.xpSpent }}</dd>
+                }
+              </dl>
+            }
+          }
+          <app-stats [person$]="heldPerson$" />
+        }
+        @case ('dice') {
+          <app-quick-dice [type]="6" [amount]="10" />
+          <app-quick-dice [type]="20" [amount]="3" />
+          <app-hit-location-die />
+        }
+        @case ('rolls') {
+          <app-recent-rolls />
+        }
+      }
+    }
+    <ng-container #formHost />
+  </div>
+}
+
+@if (soundsMounted()) {
+  <div class="panel__body panel__sounds" [hidden]="panel.activeTool() !== 'sounds'">
+    <app-audio-player-list />
+  </div>
+}

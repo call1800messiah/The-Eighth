@@ -12,18 +12,15 @@ $bp-desktop: 68.75em;
   @media (min-width: $bp-tablet) and (max-width: #{$bp-desktop - 0.01em}) { @content; }
 }
 
+/// Tablet and phone: everything below the desktop edge.
+@mixin tablet-down {
+  @media (max-width: #{$bp-desktop - 0.01em}) { @content; }
+}
+
 @mixin tablet-up {
   @media (min-width: $bp-tablet) { @content; }
 }
 
 @mixin desktop {
   @media (min-width: $bp-desktop) { @content; }
-}
-
-// Old frame only: the docked edit popover (app.component, popover) keeps the
-// old 1450 px edge until the redesigned shell replaces it. Below it the
-// popover covers the page; docking it next to the open sidebar from 1100 px
-// left the page about 360–540 px wide. Not for new code.
-@mixin legacy-wide {
-  @media (min-width: 90.625em) { @content; }
 }

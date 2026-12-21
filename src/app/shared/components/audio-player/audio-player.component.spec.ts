@@ -24,4 +24,10 @@ describe('AudioPlayerComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('stops playing when it is removed (e.g. on sign-out)', () => {
+    const pause = spyOn(HTMLMediaElement.prototype, 'pause');
+    fixture.destroy();
+    expect(pause).toHaveBeenCalled();
+  });
 });

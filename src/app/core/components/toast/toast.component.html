@@ -1,12 +1,12 @@
 <div class="toasts" role="status" aria-live="polite">
   @for (toast of toasts$ | async; track toast.id) {
     <div class="toast">
-      <span class="toast-message">{{ toast.message }}</span>
+      <span class="toast-message te-small">{{ toast.message }}</span>
       @if (toast.link) {
-        <a class="btn-text" [routerLink]="toast.link.url" (click)="toastService.dismiss(toast.id)">{{ toast.link.label }}</a>
+        <a class="toast-link" [routerLink]="toast.link.url" (click)="toastService.dismiss(toast.id)">{{ toast.link.label }}</a>
       }
-      <button type="button" class="btn-icon small borderless" title="Schließen" (click)="toastService.dismiss(toast.id)">
-        <fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon>
+      <button type="button" class="te-icon" aria-label="Schließen" (click)="toastService.dismiss(toast.id)">
+        <app-icon name="x" />
       </button>
     </div>
   }

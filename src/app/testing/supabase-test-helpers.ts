@@ -294,23 +294,17 @@ export function createComponentTestProviders() {
     {
       provide: NavigationService,
       useValue: {
-        navVisible$: new BehaviorSubject(true),
         pageLabel$: new BehaviorSubject(''),
         showBackButton$: new BehaviorSubject(false),
-        getNavigation: () => [],
         navigateBack: jasmine.createSpy('navigateBack'),
         navigateTo: jasmine.createSpy('navigateTo'),
-        setNavigationVisible: jasmine.createSpy('setNavigationVisible'),
         setPageLabel: jasmine.createSpy('setPageLabel'),
-        toggleNavigation: jasmine.createSpy('toggleNavigation'),
       },
     },
     {
       provide: PopoverService,
       useValue: {
         isPopoverVisible$: new BehaviorSubject(false),
-        popoverTitle$: new BehaviorSubject(''),
-        popoverComponent$: new Subject(),
         dismissPopover: jasmine.createSpy('dismissPopover'),
         showPopover: jasmine.createSpy('showPopover'),
       },

@@ -1,0 +1,35 @@
+@import "../../../../scss/variables.scss";
+
+// One ornamented glass pane, centred; no nav or tools (the shell is bare).
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+}
+
+.login__pane {
+  @include glass-pane;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(26rem, 100%);
+  padding: 46px var(--space-6) var(--space-6);
+}
+
+.login__title {
+  margin: 0 0 var(--space-2);
+  color: var(--accent);
+  font: var(--text-page);
+  text-align: center;
+}
+
+.te-error {
+  margin-bottom: calc(var(--space-2) * -1);
+}
+
+.login__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  text-align: center;
+}

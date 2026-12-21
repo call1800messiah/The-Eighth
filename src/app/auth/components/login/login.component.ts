@@ -1,35 +1,36 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
 import { AuthService } from '../../../core/services/auth.service';
-import { NavigationService } from '../../../core/services/navigation.service';
 
-
+const ERRORS = {
+  invalid: 'E-Mail oder Passwort stimmen nicht.',
+  failed: 'Anmelden hat nicht geklappt. Versuch es gleich noch einmal.',
+};
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
   private auth = inject(AuthService);
-  private nav = inject(NavigationService);
+
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
 
   loginForm = new UntypedFormGroup({
-    email: new UntypedFormControl(''),
-    password: new UntypedFormControl(''),
+    email: new UntypedFormControl('', Validators.required),
+    password: new UntypedFormControl('', Validators.required),
   });
 
-  ngOnInit(): void {
-    this.nav.setPageLabel('Login');
-  }
-
-  login() {
-    this.auth.login(
-      this.loginForm.value.email,
-      this.loginForm.value.password,
-    );
+  async login(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    const result = await this.auth.login(this.loginForm.value.email, this.loginForm.value.password);
+    this.busy.set(false);
+    this.error.set(result === 'ok' ? null : ERRORS[result]);
   }
 }

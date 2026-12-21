@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import { ToastService } from '../../services/toast.service';
 
@@ -13,5 +12,4 @@ import { ToastService } from '../../services/toast.service';
 export class ToastComponent {
   readonly toastService = inject(ToastService);
   readonly toasts$ = this.toastService.toasts$;
-  readonly faXmark = faXmark;
 }

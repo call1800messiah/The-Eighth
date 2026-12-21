@@ -1,0 +1,236 @@
+import { Component, NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, RouterModule, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+
+import { AppShellComponent } from './app-shell.component';
+import { AuthService } from '../../services/auth.service';
+import { LiveSessionService, LiveSession } from '../../services/live-session.service';
+import { NavigationService } from '../../services/navigation.service';
+import { PanelService } from '../../services/panel.service';
+import { CampaignService } from '../../../overview/services/campaign.service';
+import { ToastService } from '../../services/toast.service';
+
+@Component({ template: '', standalone: false })
+class PageComponent {}
+
+describe('AppShellComponent', () => {
+  let fixture: ComponentFixture<AppShellComponent>;
+  let element: HTMLElement;
+  let loggedIn$: BehaviorSubject<boolean>;
+  let user$: BehaviorSubject<any>;
+  let live: ReturnType<typeof signal<LiveSession | null>>;
+  let pageLabel$: BehaviorSubject<string>;
+  let showBack$: BehaviorSubject<boolean>;
+  let panel: PanelService;
+  let router: Router;
+
+  let toast: { show: jasmine.Spy };
+  let campaignCalls = 0;
+
+  async function render(options: { loggedIn?: boolean; isGM?: boolean; url?: string; campaignFails?: boolean } = {}) {
+    toast = { show: jasmine.createSpy('show') };
+    campaignCalls = 0;
+    loggedIn$ = new BehaviorSubject(options.loggedIn ?? true);
+    user$ = new BehaviorSubject<any>(options.loggedIn === false ? null : { id: 'u1', name: 'Gordon', isGM: !!options.isGM });
+    live = signal<LiveSession | null>(null);
+    pageLabel$ = new BehaviorSubject('Personen');
+    showBack$ = new BehaviorSubject(false);
+    await TestBed.configureTestingModule({
+      declarations: [AppShellComponent, PageComponent],
+      imports: [RouterModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        provideRouter([{ path: '**', component: PageComponent }]),
+        { provide: AuthService, useValue: { user$, isLoggedIn: () => loggedIn$ } },
+        { provide: LiveSessionService, useValue: { live } },
+        { provide: NavigationService, useValue: { pageLabel$, showBackButton$: showBack$, navigateBack: jasmine.createSpy('navigateBack') } },
+        { provide: CampaignService, useValue: { getCampaignInfo: jasmine.createSpy('getCampaignInfo').and.callFake(() => campaignCalls++ === 0 && options.campaignFails ? throwError(() => new Error('network')) : of({ name: 'Das Achte' })) } },
+        { provide: ToastService, useValue: toast },
+      ],
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    await router.navigateByUrl(options.url ?? '/people');
+    panel = TestBed.inject(PanelService);
+    fixture = TestBed.createComponent(AppShellComponent);
+    element = fixture.nativeElement;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const text = () => element.textContent ?? '';
+  const tool = (label: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('.shell__tools button'))
+    .find(button => button.textContent?.trim() === label);
+
+  it('shows the player groups and no GM entries', async () => {
+    await render();
+    const groups = Array.from(element.querySelectorAll('.shell__rail .te-label')).map(label => label.textContent?.trim());
+    expect(groups).toEqual(['Spieltisch', 'Welt', 'Werkzeuge']);
+    expect(text()).not.toContain('Gegner');
+    expect(text()).not.toContain('Einstellungen');
+  });
+
+  it('shows Spielleitung and Einstellungen to GMs', async () => {
+    await render({ isGM: true });
+    expect(text()).toContain('Entwürfe');
+    expect(text()).toContain('Einstellungen');
+  });
+
+  it('shows the campaign name and the user', async () => {
+    await render();
+    expect(element.querySelector('.shell__rail')?.textContent).toContain('Das Achte');
+    expect(element.querySelector('.shell__account')?.textContent).toContain('Gordon');
+  });
+
+  it('offers Held, Würfeln, Würfe and Notizen, but no Suche', async () => {
+    await render();
+    for (const label of ['Held', 'Würfeln', 'Würfe', 'Notizen']) {
+      expect(tool(label)).withContext(label).toBeTruthy();
+    }
+    expect(tool('Suche')).toBeUndefined();
+  });
+
+  it('opens a tool and marks its button', async () => {
+    await render();
+    tool('Würfeln')!.click();
+    fixture.detectChanges();
+    expect(panel.activeTool()).toBe('dice');
+    expect(tool('Würfeln')!.getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelector('app-panel')).not.toBeNull();
+  });
+
+  it('keeps the panel open while navigating', async () => {
+    await render();
+    tool('Würfe')!.click();
+    await router.navigateByUrl('/places');
+    fixture.detectChanges();
+    expect(panel.activeTool()).toBe('rolls');
+    expect(element.querySelector('app-panel')).not.toBeNull();
+  });
+
+  it('keeps an open form while navigating', async () => {
+    await render();
+    panel.openPopover('Notiz bearbeiten', PageComponent, { id: 'n1' });
+    await router.navigateByUrl('/places');
+    fixture.detectChanges();
+    expect(panel.content()?.title).toBe('Notiz bearbeiten');
+  });
+
+  it('shows no frame to a logged-out visitor', async () => {
+    await render({ loggedIn: false, url: '/auth' });
+    expect(element.querySelector('.shell')?.classList).toContain('shell--bare');
+    expect(element.querySelector('.shell__rail')).toBeNull();
+    expect(element.querySelector('.shell__tools')).toBeNull();
+    expect(element.querySelector('.shell__tabs')).toBeNull();
+  });
+
+  it('shows no frame while logging out', async () => {
+    await render({ url: '/auth/logout' });
+    expect(element.querySelector('.shell')?.classList).toContain('shell--bare');
+    expect(element.querySelector('.shell__rail')).toBeNull();
+  });
+
+  it('shows the Live chip linking to the running session', async () => {
+    await render({ isGM: true });
+    live.set({ flowId: 'f1', title: 'Tag 6' });
+    fixture.detectChanges();
+    const chip = element.querySelector<HTMLAnchorElement>('.shell__live')!;
+    expect(chip.textContent).toContain('Live · Tag 6');
+    expect(chip.getAttribute('href')).toBe('/flow/f1');
+  });
+
+  it('hides the Live chip on the running session itself', async () => {
+    await render({ isGM: true, url: '/flow/f1' });
+    live.set({ flowId: 'f1', title: 'Tag 6' });
+    fixture.detectChanges();
+    expect(element.querySelector('.shell__live')).toBeNull();
+  });
+
+  it('shows the page title, with a back button only when there is a way back', async () => {
+    await render();
+    expect(element.querySelector('.shell__title')?.textContent).toContain('Personen');
+    expect(element.querySelector('.shell__title button')).toBeNull();
+    showBack$.next(true);
+    fixture.detectChanges();
+    expect(element.querySelector('.shell__title button[aria-label="Zurück"]')).not.toBeNull();
+  });
+
+  it('opens the nav as a sheet from the menu button', async () => {
+    await render();
+    (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(element.querySelector('.shell')?.classList).toContain('shell--nav-open');
+  });
+
+  it('has phone tabs for Übersicht, Kampf, Personen, Held and Mehr', async () => {
+    await render();
+    const tabs = Array.from(element.querySelectorAll('.shell__tabs a, .shell__tabs button')).map(tab => tab.textContent?.trim());
+    expect(tabs).toEqual(['Übersicht', 'Kampf', 'Personen', 'Held', 'Mehr']);
+  });
+
+  it('keeps working when the campaign cannot be read', async () => {
+    await render({ campaignFails: true });
+    expect(() => fixture.detectChanges()).not.toThrow();
+    expect(element.querySelector('.shell__rail')).not.toBeNull();
+  });
+
+  it('isolates the page, so its overlays stay under the sheets', async () => {
+    await render();
+    expect(getComputedStyle(element.querySelector('.shell__main')!).isolation).toBe('isolate');
+  });
+
+  it('says why a tool does not open while a form is open', async () => {
+    await render();
+    panel.openPopover('Notiz bearbeiten', PageComponent);
+    tool('Würfeln')!.click();
+    expect(panel.content()?.title).toBe('Notiz bearbeiten');
+    expect(toast.show).toHaveBeenCalledWith('Erst das Formular speichern oder abbrechen.');
+  });
+
+  it('keeps the panel component while it is closed (the sounds keep playing)', async () => {
+    await render();
+    expect(element.querySelector('app-panel')).not.toBeNull();
+  });
+
+  it('reads the campaign again at the next sign-in after a failed fetch', async () => {
+    await render({ campaignFails: true });
+    loggedIn$.next(false);
+    loggedIn$.next(true);
+    fixture.detectChanges();
+    expect(element.querySelector('.shell__campaign')?.textContent).toContain('Das Achte');
+  });
+
+  it('closes a tool, but not a form, on a tap outside the sheet', async () => {
+    await render();
+    tool('Würfe')!.click();
+    (element.querySelector('.shell__scrim') as HTMLElement).click();
+    expect(panel.content()).toBeNull();
+    panel.openPopover('Notiz bearbeiten', PageComponent);
+    (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();
+    (element.querySelector('.shell__scrim') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(panel.content()?.title).toBe('Notiz bearbeiten');
+    expect(element.querySelector('.shell')?.classList).not.toContain('shell--nav-open');
+  });
+
+  it('builds the phone tabs from the shared te-tab control', async () => {
+    await render();
+    const tabs = Array.from(element.querySelectorAll('.shell__tabs a, .shell__tabs button'));
+    expect(tabs.length).toBe(5);
+    for (const tab of tabs) {
+      expect(tab.classList).withContext(tab.textContent ?? '').toContain('te-tab');
+    }
+  });
+
+  it('marks an open form, so the panel can rise above a full-screen overlay', async () => {
+    await render();
+    tool('Würfe')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.shell')?.classList).not.toContain('shell--form-open');
+    panel.close();
+    panel.openPopover('Bild bearbeiten', PageComponent);
+    fixture.detectChanges();
+    expect(element.querySelector('.shell')?.classList).toContain('shell--form-open');
+  });
+});

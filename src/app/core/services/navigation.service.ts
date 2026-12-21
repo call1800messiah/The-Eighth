@@ -1,25 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { Event, NavigationEnd, Router } from '@angular/router';
-import {
-  faChartBar,
-  faCompass,
-  faDharmachakra,
-  faFistRaised,
-  faGear,
-  faImages,
-  faRobot,
-  faMeteor,
-  faNoteSticky,
-  faScaleBalanced,
-  faShoppingBag,
-  faSkull,
-  faStream,
-  faTrophy,
-  faUsers,
-} from '@fortawesome/free-solid-svg-icons';
+import { Event, NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
-import { NavEntry } from '../models/nav-entry';
+import { navGroups } from '../models/nav-groups';
+
+/** Page title and back link for the shell's title line (old pages). */
+const PAGE_LABELS = new Map<string, string>([
+  ...navGroups(true).flatMap(group => group.entries).map(entry => [entry.link, entry.label] as [string, string]),
+  ['/settings', 'Einstellungen'],
+]);
 
 
 
@@ -29,118 +18,27 @@ import { NavEntry } from '../models/nav-entry';
 export class NavigationService {
   private router = inject(Router);
 
-  public navVisible$: BehaviorSubject<boolean>;
-  public pageLabel$: BehaviorSubject<string>;
-  public showBackButton$: BehaviorSubject<boolean>;
-  private showNav = false;
-  private activeNavigation: NavEntry;
-  private currentBackLink: string;
-  private navigation: NavEntry[] = [
-    {
-      label: 'Übersicht',
-      icon: faDharmachakra,
-      link: '/overview'
-    },
-    {
-      label: 'Kampf',
-      icon: faFistRaised,
-      link: '/combat'
-    },
-    {
-      label: 'Gegner',
-      icon: faSkull,
-      link: '/enemies',
-      gmOnly: true,
-    },
-    {
-      label: 'Sessions',
-      icon: faStream,
-      link: '/flow'
-    },
-    {
-      label: 'Orte',
-      icon: faCompass,
-      link: '/places'
-    },
-    {
-      label: 'Personen',
-      icon: faUsers,
-      link: '/people'
-    },
-    {
-      label: 'Projekte',
-      icon: faChartBar,
-      link: '/projects'
-    },
-    {
-      label: 'Achievements',
-      icon: faTrophy,
-      link: '/achievements'
-    },
-    {
-      label: 'Abenteuer',
-      icon: faMeteor,
-      link: '/quests'
-    },
-    {
-      label: 'Inventar',
-      icon: faShoppingBag,
-      link: '/inventory'
-    },
-    {
-      label: 'Notizen',
-      icon: faNoteSticky,
-      link: '/notes'
-    },
-    {
-      label: 'Bilder',
-      icon: faImages,
-      link: '/gallery'
-    },
-    {
-      label: 'Regeln',
-      icon: faScaleBalanced,
-      link: '/rules'
-    },
-    {
-      icon: faRobot,
-      label: 'Claude',
-      link: '/drafts',
-      gmOnly: true,
-    },
-    {
-      label: 'Einstellungen',
-      icon: faGear,
-      link: '/settings',
-      gmOnly: true,
-    },
-  ];
+  public pageLabel$ = new BehaviorSubject<string>(PAGE_LABELS.get('/overview')!);
+  public showBackButton$ = new BehaviorSubject<boolean>(false);
+  private currentBackLink = '';
 
   constructor() {
-    this.navVisible$ = new BehaviorSubject(this.showNav);
-    this.activeNavigation = this.navigation[0];
-    this.pageLabel$ = new BehaviorSubject(this.activeNavigation.label);
-    this.showBackButton$ = new BehaviorSubject<boolean>(false);
     this.router.events.subscribe((event: Event) => {
+      // A new page starts without a way back; a detail page sets its own
+      // through setPageLabel() once it knows what it shows.
+      if (event instanceof NavigationStart) {
+        this.currentBackLink = '';
+        this.showBackButton$.next(false);
+      }
       if (event instanceof NavigationEnd) {
-        if (!this.currentBackLink) {
-          this.showBackButton$.next(false);
-        }
         // Ignore the query: mention links open `/notes?note=<id>`.
         const path = event.urlAfterRedirects.split(/[?#]/)[0];
-        const active = this.navigation.find((page) => page.link === path);
-        if (active) {
-          this.activeNavigation = active;
-          this.pageLabel$.next(this.activeNavigation.label);
+        const label = PAGE_LABELS.get(path);
+        if (label) {
+          this.pageLabel$.next(label);
         }
       }
     });
-  }
-
-
-
-  getNavigation(): NavEntry[] {
-    return this.navigation;
   }
 
 
@@ -156,12 +54,6 @@ export class NavigationService {
   }
 
 
-  setNavigationVisible(visible: boolean): void {
-    this.showNav = visible;
-    this.navVisible$.next(this.showNav);
-  }
-
-
   setPageLabel(title: string, backLink?: string): void {
     this.pageLabel$.next(title);
     if (backLink) {
@@ -170,11 +62,5 @@ export class NavigationService {
     } else {
       this.currentBackLink = '';
     }
-  }
-
-
-  toggleNavigation(): void {
-    this.showNav = !this.showNav;
-    this.navVisible$.next(this.showNav);
   }
 }

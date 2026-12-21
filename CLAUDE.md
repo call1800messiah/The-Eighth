@@ -150,9 +150,9 @@ The site is public, behind Nginx Proxy Manager on the same Docker host, which te
 - **Known tenants**: `tde5` (The Dark Eye 5e), `the-eighth` (custom system)
 
 ### Module Organization
-- **CoreModule**: Singleton services (Api, Auth, Data, Config, Mention, Navigation, Popover, Realtime, Storage, Toast, User, Util), the Supabase client provider, app-wide layout (Header, Footer, Sidebar, Toast)
+- **CoreModule**: Singleton services (Api, Auth, Data, Config, Mention, Navigation, Popover, Realtime, Storage, Toast, User, Util), the Supabase client provider, app-wide layout (`AppShellComponent`, `PanelComponent`, Toast)
 - **SharedModule**: Reusable components, directives, pipes
-- **Feature Modules**: Lazy-loaded via routing (achievements, auth, combat (incl. the battle map), dice, drafts, enemies (GM-only, nav entry "Gegner"), flow, gallery (nav entry "Bilder"), inventory, notes, overview, people, places, projects, quests, rules, settings (GM-only nav entry "Einstellungen", Spotify connection))
+- **Feature Modules**: Lazy-loaded via routing (achievements, auth, combat (incl. the battle map), dice, drafts (nav entry "Entwürfe"), enemies (GM-only, nav entry "Gegner"), flow, gallery (nav entry "Galerie"), inventory, notes, overview, people, places, projects, quests, rules, settings (GM only, "Einstellungen" in the rail's account block, Spotify connection))
 - **StoryBeatsModule**: not routed; FlowModule imports it for the `StoryBeatBarComponent` on the flow view. GM-only spotlight tracker (see below)
 
 ### Supabase Client
@@ -171,7 +171,10 @@ Created once in `src/app/core/providers/supabase.provider.ts` and injected via t
 - **ToastService** (`toast.service.ts`, shown by `core/components/toast/`): short messages (optionally with a link) that go away on their own, for things the user did not open a dialog for; the Spotify buttons use it for what went wrong.
 - **ImageService** / **DisplayImageService**: every uploaded image is an `images` row (migration 034), shown on entities through `image_links` (see *Images* below). `ImageService` uploads (row first at `images/<id>/<kind>-<nanoid>.<ext>`, then the file), links and tags (also many images at once), sets display images through `set_display_image()` and deletes. `GalleryService` searches images through `search_images()` and signals changes, for the gallery and the image strips. `DisplayImageService.watch(type)` reads every portrait, banner, cover and icon of one entity type from the `entity_display_images` view in one query; people, places, achievements and enemies combine their watch with it
 - **MentionService**: What the rich-text editor can mention (id + name of people, places, quests and notes, fetched lean and RLS-scoped), how each mention should look to the viewer (`resolve()`), and backlinks (`getBacklinks()`). See *Rich Text* below
-- **NavigationService**, **PopoverService**, **UtilService**: unchanged from before the migration
+- **PanelService** (`panel.service.ts`): what the shell's right panel shows, as signals: one tool (Held, Würfeln, Würfe, Sounds; Notizen opens the new-note form) or one edit form. Same tool again closes it; navigating does not; everything closes on sign-out or a change of user, an open form also when the GM changes. A form is never discarded by accident: tool clicks are refused while it is open (with a toast), and Escape and a tap outside a sheet close only tools and the nav sheet; a form closes through its own buttons or the panel's ×. **PopoverService** keeps `showPopover()` / `dismissPopover()` for its callers and opens their forms in the panel
+- **LiveSessionService**: the running story-beat session (GM only, RLS), for the shell's Live chip and the dot beside Sessions
+- **NavigationService**: page title and back link for the shell's title line (`setPageLabel(title, backLink?)`); the nav rail's groups are `navGroups(isGM)` in `core/models/nav-groups.ts`
+- **UtilService**: unchanged from before the migration
 
 #### Feature Services
 - **PeopleService**: Deserializes people + places + rules, resolves relationships and rule references, and writes capabilities to their junction tables
@@ -284,8 +287,9 @@ Junction tables replace Firestore's `Record<id, value>` maps (`person_skills`, `
 
 ### Component Patterns
 - **Dashboard Pattern**: most features use the shared `DashboardComponent` as a layout wrapper
-- **Popover-based editing** (old pages): edit forms loaded dynamically via PopoverService with props passed via resolver. Redesigned pages edit in place instead (a pencil per section turns it into fields); the right panel is for lookups and tools, not editing
-- **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, Popover, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks, TagPicker, UploadImages, ImageStrip
+- **App shell** (`core/components/app-shell/`): one template for every screen size, rearranged by its SCSS — rail · main · panel · tool strip on desktop; top bar with the tools and side sheets on tablets; top bar, tabs (Übersicht, Kampf, Personen, Held, Mehr) and bottom sheets on phones. Logged-out visitors and `/auth*` get no frame. Old pages get a title line (`setPageLabel`) at the top of the main pane until they bring their own header. The main pane is its own stacking context, so page overlays stay under the shell's sheets; a full-screen overlay that must cover the shell too (lightbox, rule card) uses `hostDirectives: [BodyLayerDirective]` (moves its host to `<body>`), and the panel rises above it while it shows a form. The shell, the panel and `AppComponent` stay `ChangeDetectionStrategy.Eager`: an OnPush ancestor would stop change detection for the old pages inside
+- **Popover-based editing** (old pages): edit forms opened via `PopoverService.showPopover(title, component, props)` render in the right panel (a sheet on tablets and phones); the form emits `dismissPopover` to close it. Redesigned pages edit in place instead (a pencil per section turns it into fields); the right panel is for lookups and tools, not editing
+- **Shared Components** (`src/app/shared/components/`): EditImage, DeleteImage, EditInfo, EditAttribute, EditAccess, EditTags, Avatar, Bar, InfoBox, Timeline, ProgressBar, ContextMenu, TopBarFilter, Container, RichTextEditor, Markdown, Backlinks, TagPicker, UploadImages, ImageStrip
 
 ### Dependency Injection
 All services use `providedIn: 'root'`.
@@ -333,7 +337,7 @@ Where the new styles live (`src/scss/`):
 - `tokens/`: generated by `npm run tokens` (`scripts/generate-tokens.ts`), never edited by hand. `_shared.scss` holds every token on `:root`; `themes/_<tenant>.scss` overrides only the tokens marked "Theme:" on `body.<tenant>`, and the generator refuses a theme that changes anything else
 - `base/`: the void background, `glass-pane` mixin (ornament per theme via `--ornament-*-url`, set in `_ornaments.scss`; SVGs in `src/assets/ornaments/`), type classes `te-title` … `te-label` (prefixed because `.title`, `.page`, `.small`, `.label` are taken), the cursor rule and the `:focus-visible` ring
 - `ui/`: the `te-*` buttons, fields, checkbox, switch and token field, plus `tint(<token>, <percent>)` for partial-strength colours (in `_mix.scss`, available wherever `variables.scss` is imported; without that import Sass emits `tint()` as invalid CSS without an error)
-- `_breakpoints.scss` (imported by `variables.scss`): `@include phone`, `tablet`, `tablet-up`, `desktop` (em, 700 / 1100 px). `legacy-wide` (1450 px) exists only for the old frame's docked popover; not for new code
+- `_breakpoints.scss` (imported by `variables.scss`): `@include phone`, `tablet`, `tablet-up`, `tablet-down`, `desktop` (em, 700 / 1100 px)
 - The root font is 18 px (`--base-default`); old styles were converted from the old 10 px rem to px, so they keep their size. New code uses rem
 - Fonts: Inter and Spectral, self-hosted from `@fontsource` (listed in `angular.json` `styles`); no Google Fonts
 - `/dev/ui` (development builds only; `dev-routes.prod.ts` replaces the route file in production) shows every control and type style
@@ -351,7 +355,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1344 passing as of 2026-12-20). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1417 passing as of 2026-12-21). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

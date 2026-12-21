@@ -31,6 +31,10 @@ Where this guide and the design README disagree, the issue of the step you are w
 
 **No CSS frameworks or utility-class libraries**: no Tailwind, Bootstrap, UnoCSS, Angular Material styles or anything like them, not even for one page or a prototype. Styling is semantic classes (the `te-*` set and component classes) in our own SCSS, fed by the design tokens. If something seems to need a framework, ask first.
 
+## The shell
+
+The frame is `AppShellComponent` (one template, arranged per breakpoint): nav rail, main pane, right panel, tool strip on desktop; top bar and sheets below 1100 px; tabs on phones. A page renders inside the main pane and must not add its own frame, nav or tool buttons. Lookups and tools open in the right panel through `PanelService`; old edit forms still open there through `PopoverService`. Icons are `<app-icon name="…">` (Lucide, `shared/icon/icons.ts`; add an icon by copying its SVG children there).
+
 ## Tokens, not values
 
 - **Tokens** are generated into `src/scss/tokens/` by `npm run tokens` from `docs/design/tokens.json`; never edit them by hand. A partial-strength colour is `tint(accent, 16%)` (`src/scss/ui/_mix.scss`, a `color-mix()` on the token), never an rgba literal.
@@ -63,6 +67,7 @@ One set of button kinds; pick by what the action weighs, not where it sits. Full
 | Chip | `te-chip` + `aria-pressed` | filters and toggles in a group |
 | Toggle | `te-toggle` + `aria-pressed` | an icon that switches (pin a talent) |
 | Tool | `te-tool` + `aria-pressed` | the tool strip only |
+| Tab | `te-tab` (+ `te-tab--active` / `aria-current` / `aria-pressed`) | the phone tab bar only |
 
 - A real `<button type="button">` or `<a href>`, never a clickable `div` or `span`.
 - Pencil means edit, plus means add, × means remove, (i) means show the rule. Nothing else.

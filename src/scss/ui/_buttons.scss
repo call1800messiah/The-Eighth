@@ -236,3 +236,30 @@
     }
   }
 }
+
+// Phone tab bar entry: icon over a short label; accent when it is the
+// current page (.te-tab--active / aria-current) or its tool is open.
+.te-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: 600 .7rem/1 var(--font-sans);
+  text-decoration: none;
+
+  app-icon {
+    font-size: 22px;
+  }
+
+  &.te-tab--active,
+  &[aria-current='page'],
+  &[aria-pressed='true'] {
+    color: var(--accent);
+  }
+}

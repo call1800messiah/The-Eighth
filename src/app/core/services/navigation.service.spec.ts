@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 
 import { NavigationService } from './navigation.service';
@@ -23,5 +23,14 @@ describe('NavigationService', () => {
   it('labels the page by its path, ignoring the query', () => {
     events.next(new NavigationEnd(1, '/notes?note=abc', '/notes?note=abc'));
     expect(service.pageLabel$.value).toBe('Notizen');
+  });
+
+  it('forgets the back link when the user navigates elsewhere', () => {
+    service.setPageLabel('Katun', '/people');
+    expect(service.showBackButton$.value).toBeTrue();
+    events.next(new NavigationStart(2, '/places'));
+    events.next(new NavigationEnd(2, '/places', '/places'));
+    expect(service.showBackButton$.value).toBeFalse();
+    expect(service.pageLabel$.value).toBe('Orte');
   });
 });

@@ -1,17 +1,20 @@
-<div class="wrapper">
-  <form [formGroup]="loginForm" (ngSubmit)="login()">
-    <div class="form-group">
-      <input type="email" id="email" formControlName="email" required>
-      <label for="email">E-Mail</label>
-    </div>
+<div class="login">
+  <form class="login__pane" [formGroup]="loginForm" (ngSubmit)="login()">
+    <h1 class="login__title">Anmelden</h1>
 
-    <div class="form-group">
-      <input type="password" id="password" formControlName="password" required>
-      <label for="password">Passwort</label>
-    </div>
+    <label class="te-field">E-Mail
+      <input class="te-input" type="email" formControlName="email" autocomplete="username" required>
+    </label>
 
-    <button type="submit" class="btn" [disabled]="!loginForm.valid">
-      Login
-    </button>
+    <label class="te-field">Passwort
+      <input class="te-input" type="password" formControlName="password" autocomplete="current-password" required>
+    </label>
+
+    @if (error(); as message) {
+      <p class="te-error" role="alert">{{ message }}</p>
+    }
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="loginForm.invalid || busy()">Anmelden</button>
+
+    <p class="login__hint te-small">Passwort vergessen? Die Spielleitung setzt dir ein neues.</p>
   </form>
 </div>
