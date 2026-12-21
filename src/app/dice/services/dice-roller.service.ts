@@ -296,8 +296,11 @@ export class DiceRollerService {
       }
     }
 
-    if (netSkill > roll.skillPoints) {
-      netSkill = roll.skillPoints;
+    // No more TaP* left than the TaW, but a success always keeps at least 1:
+    // capping at a negative TaW would turn a passed check into a failure.
+    const cap = Math.max(roll.skillPoints, 1);
+    if (netSkill > cap) {
+      netSkill = cap;
     }
     if (netSkill === 0) {
       netSkill = 1;

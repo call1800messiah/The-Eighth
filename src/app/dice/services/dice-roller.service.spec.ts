@@ -155,6 +155,20 @@ describe('DiceRollerService', () => {
   });
 
   describe('validateSkillCheck()', () => {
+    // A negative TaW: a passed check still succeeds with 1 TaP*, a failed
+    // one stays negative. The cap at the TaW must not turn a pass into -2.
+    it('passes a check on a negative talent value with 1 point', () => {
+      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: 0 })).toBe(1);
+    });
+
+    it('caps an eased check on a negative talent value at 1, not at the talent value', () => {
+      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: -5 })).toBe(1);
+    });
+
+    it('still fails a check on a negative talent value when a die is too high', () => {
+      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [13, 10, 10], skillPoints: -2, modifier: 0 })).toBeLessThan(0);
+    });
+
     it('should return positive skill points when all rolls pass', () => {
       const result = service.validateSkillCheck({
         attributes: [14, 14, 14],
