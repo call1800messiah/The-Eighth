@@ -58,6 +58,12 @@ export class DiceRollerService {
 
 
 
+  /** The rules' edition (4 or 5); null until the rules have loaded. */
+  get edition(): number | null {
+    return this.rules?.edition ?? null;
+  }
+
+
   rollAttributeCheck(attribute: number, modifier: number = 0, name?: string): number {
     return this.attributeCheck(attribute, modifier, name).result;
   }
@@ -71,7 +77,7 @@ export class DiceRollerService {
       created_at: new Date().toISOString(),
       modifier,
       name,
-      owner_id: this.user.id,
+      owner_id: this.auth.user.id,
       roll: result,
       type: RollType.Attribute,
     });
@@ -199,7 +205,7 @@ export class DiceRollerService {
       isPrivate: false,
       modifier,
       name,
-      owner: this.user.id,
+      owner: this.auth.user.id,
       rolls: rollResults,
       skillPoints: skill,
       type: this.rules.edition === 5 ? RollType.Skill5 : RollType.Skill,
@@ -210,7 +216,7 @@ export class DiceRollerService {
       created_at: new Date().toISOString(),
       modifier,
       name,
-      owner_id: this.user.id,
+      owner_id: this.auth.user.id,
       rolls: rollResults,
       skill_points: skill,
       type: roll.type,

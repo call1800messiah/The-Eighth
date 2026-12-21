@@ -10,12 +10,16 @@
 --   psql -1 -v ON_ERROR_STOP=1 -f 039_pinned_rules.sql
 -- ============================================================================
 
+-- A surrogate key: realtime sends a DELETE's primary key to every
+-- subscriber without checking RLS, so the key must not say who pinned what
+-- on which character.
 CREATE TABLE pinned_rules (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    UUID NOT NULL DEFAULT auth.uid() REFERENCES users(id) ON DELETE CASCADE,
   person_id  UUID NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   rule_id    UUID NOT NULL REFERENCES rules(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, person_id, rule_id)
+  UNIQUE (user_id, person_id, rule_id)
 );
 
 COMMENT ON TABLE pinned_rules IS

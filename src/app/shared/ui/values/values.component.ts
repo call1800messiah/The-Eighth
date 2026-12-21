@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
-import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { from, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 
 import { RulesService } from '../../../rules/services/rules.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -60,17 +60,33 @@ export class UiValuesComponent {
   readonly ruleInfo = output<string>();
 
   protected readonly filter = signal('');
-  /** Pins clicked here, shown at once until the write settles or the person changes. */
+  /**
+   * Pins clicked here, shown at once; each is dropped once the stored pins
+   * agree with it (or the write failed, or the person changed), so the view
+   * then follows pins changed elsewhere.
+   */
   private readonly pending = signal<ReadonlyMap<string, boolean>>(new Map());
+  /** Rules with a write on its way: one at a time each. */
+  private readonly writing = new Set<string>();
 
   private readonly definitions = toSignal(
-    from(inject(RulesService).getRulesConfig()).pipe(map(rules => rules?.allowedAttributes ?? [])),
+    from(inject(RulesService).getRulesConfig()).pipe(
+      map(rules => rules?.allowedAttributes ?? []),
+      catchError(error => {
+        console.error('Loading the attribute definitions failed', error);
+        return of([] as AllowedAttribute[]);
+      }),
+    ),
     { initialValue: [] as AllowedAttribute[] },
   );
   private readonly stored = toSignal(
     toObservable(computed(() => this.person().id)).pipe(
       distinctUntilChanged(),
-      switchMap(id => this.pinsService.watch(id)),
+      // No pins of the previous person while the next one's load.
+      switchMap(id => this.pinsService.watch(id).pipe(
+        startWith(new Set<string>() as ReadonlySet<string>),
+        catchError(() => of(new Set<string>() as ReadonlySet<string>)),
+      )),
     ),
     { initialValue: new Set<string>() as ReadonlySet<string> },
   );
@@ -81,8 +97,19 @@ export class UiValuesComponent {
       const id = this.person().id;
       if (last !== undefined && last !== id) {
         this.pending.set(new Map());
+        this.writing.clear();
       }
       last = id;
+    });
+    effect(() => {
+      const stored = this.stored();
+      const pending = untracked(this.pending);
+      const settled = [...pending].filter(([id, value]) => !this.writing.has(id) && stored.has(id) === value);
+      if (settled.length) {
+        const next = new Map(pending);
+        settled.forEach(([id]) => next.delete(id));
+        this.pending.set(next);
+      }
     });
   }
 
@@ -145,18 +172,27 @@ export class UiValuesComponent {
 
   async pin(row: Row, pinned: boolean): Promise<void> {
     const id = row.view.id;
+    if (this.writing.has(id)) {
+      return;
+    }
+    const personId = this.person().id;
+    this.writing.add(id);
     this.pending.update(map => new Map(map).set(id, pinned));
-    const ok = await this.pinsService.toggle(this.person().id, id, pinned);
-    this.pending.update(map => {
-      const next = new Map(map);
-      next.delete(id);
-      return next;
-    });
+    const ok = await this.pinsService.toggle(personId, id, pinned);
+    this.writing.delete(id);
+    if (this.person().id !== personId) {
+      return;
+    }
+    if (!ok || this.stored().has(id) === pinned) {
+      // Failed: back to what is stored. Agreed already: follow the stored pins.
+      this.pending.update(map => {
+        const next = new Map(map);
+        next.delete(id);
+        return next;
+      });
+    }
     if (!ok) {
       this.toast.show(PIN_FAILED);
-    } else if (this.stored().has(id) !== pinned) {
-      // Keep the new state until the watch catches up.
-      this.pending.update(map => new Map(map).set(id, pinned));
     }
   }
 

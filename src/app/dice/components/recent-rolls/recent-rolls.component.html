@@ -15,7 +15,8 @@
           <div>
             hat eine {{roll.name ? roll.name : 'Attribut'}}-Probe
             @if (roll.modifier !== 0) {
-              <span>(@if (roll.modifier > 0) {<span>+</span>}{{roll.modifier}})</span>
+              <!-- Stored as an Erschwernis; shown in the house rule, + is easier. -->
+              <span>(@if (roll.modifier < 0) {<span>+</span>}{{-roll.modifier}})</span>
             }
             gewürfelt:<br>
             @switch (roll.roll) {
@@ -87,7 +88,8 @@
           <div>
             hat eine {{roll.name ? roll.name : 'Talent'}}-Probe
             @if (roll.modifier !== 0) {
-              <span>(@if (roll.modifier > 0) {<span>+</span>}{{roll.modifier}})</span>
+              <!-- Stored as an Erschwernis; shown in the house rule, + is easier. -->
+              <span>(@if (roll.modifier < 0) {<span>+</span>}{{-roll.modifier}})</span>
             }
             gewürfelt:<br>
             @let netSkill = validateSkillCheck(roll);

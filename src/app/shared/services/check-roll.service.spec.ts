@@ -3,18 +3,18 @@ import { BehaviorSubject } from 'rxjs';
 
 import { CheckRollService } from './check-roll.service';
 import { DiceRollerService } from '../../dice/services/dice-roller.service';
-import { RulesService } from '../../rules/services/rules.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 
 describe('CheckRollService', () => {
   let service: CheckRollService;
-  let dice: { attributeCheck: jasmine.Spy; skillCheck: jasmine.Spy };
+  let dice: { attributeCheck: jasmine.Spy; skillCheck: jasmine.Spy; edition: number | null };
   let toast: { show: jasmine.Spy };
   let user$: BehaviorSubject<{ id: string } | null>;
 
-  async function setup(edition: number) {
+  async function setup(edition: number | null) {
     dice = {
+      edition,
       attributeCheck: jasmine.createSpy('attributeCheck').and.returnValue({ dice: [10], result: 2 }),
       skillCheck: jasmine.createSpy('skillCheck').and.returnValue({ dice: [4, 12, 9], result: 14 }),
     };
@@ -26,7 +26,6 @@ describe('CheckRollService', () => {
         { provide: DiceRollerService, useValue: dice },
         { provide: ToastService, useValue: toast },
         { provide: AuthService, useValue: { user$ } },
-        { provide: RulesService, useValue: { getRulesConfig: () => Promise.resolve({ edition }) } },
       ],
     });
     service = TestBed.inject(CheckRollService);
@@ -114,5 +113,32 @@ describe('CheckRollService', () => {
     user$.next({ id: 'u2' });
     expect(service.modifier()).toBe(0);
     expect(service.lastRoll()).toBeNull();
+  });
+
+  it('rolls by the edition the dice service rolls by, read at roll time', async () => {
+    await setup(4);
+    dice.edition = 5;
+    service.setModifier(3);
+    service.rollSkill('Mechanik', [15, 15, 15], 12);
+    expect(dice.skillCheck).toHaveBeenCalledWith(15, 15, 15, 12, 3, 'Mechanik');
+  });
+
+  it('does not roll before the rules have loaded, and keeps the modifier', async () => {
+    await setup(null);
+    service.setModifier(3);
+    expect(service.rollSkill('Mechanik', [15, 15, 15], 12)).toBeNull();
+    expect(dice.skillCheck).not.toHaveBeenCalled();
+    expect(service.modifier()).toBe(3);
+    expect(toast.show).toHaveBeenCalledWith('Würfeln hat nicht geklappt.');
+  });
+
+  it('reads an attribute 1 and 20 as the roll history does', async () => {
+    await setup(4);
+    dice.attributeCheck.and.returnValue({ dice: [1], result: -3 });
+    expect(service.rollAttribute('Mut', 2)!.success).toBeTrue();
+    expect(toast.show).toHaveBeenCalledWith('Mut · 1 · Meisterlich');
+    dice.attributeCheck.and.returnValue({ dice: [20], result: 1 });
+    expect(service.rollAttribute('Mut', 18)!.success).toBeFalse();
+    expect(toast.show).toHaveBeenCalledWith('Mut · 20 · Patzer');
   });
 });

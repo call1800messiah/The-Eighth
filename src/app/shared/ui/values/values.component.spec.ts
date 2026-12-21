@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, NEVER, throwError } from 'rxjs';
 
 import { UiValuesComponent } from './values.component';
 import { RulesService } from '../../../rules/services/rules.service';
@@ -139,5 +139,54 @@ describe('UiValuesComponent', () => {
     fixture.componentInstance.ruleInfo.subscribe(id => shown = id);
     button('Regel zu Gebildet')!.click();
     expect(shown).toBe('a1');
+  });
+
+  const pinButton = (name: string) => el().querySelector<HTMLButtonElement>(
+    `.ui-values__group:not(.ui-values__pinned) button[aria-label="${name} anheften"]`)!;
+
+  it('follows the stored pins once a write has settled', async () => {
+    pinButton('Körperbeherrschung').click();
+    await settle();
+    pins$.next(new Set(['s1', 's2']));
+    fixture.detectChanges();
+    expect(groupNames('Angeheftet')).toEqual(['Mechanik', 'Körperbeherrschung']);
+    // Unpinned elsewhere (another tab, the panel): this view follows.
+    pins$.next(new Set(['s1']));
+    fixture.detectChanges();
+    expect(groupNames('Angeheftet')).toEqual(['Mechanik']);
+  });
+
+  it('sends one write per rule at a time', () => {
+    pins.toggle.and.returnValue(new Promise(() => undefined));
+    pinButton('Körperbeherrschung').click();
+    fixture.detectChanges();
+    pinButton('Körperbeherrschung').click();
+    expect(pins.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no pins of the previous person while the next one loads', () => {
+    pins.watch.and.returnValue(NEVER);
+    fixture.componentRef.setInput('person', { ...person, id: 'other' });
+    fixture.detectChanges();
+    expect(groupNames('Angeheftet')).toBeNull();
+  });
+
+  it('still shows the values when the pins or the rules cannot be read', async () => {
+    spyOn(console, 'error');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RulesService, useValue: { getRulesConfig: () => Promise.reject(new Error('offline')) } },
+        { provide: PinnedRulesService, useValue: { watch: () => throwError(() => new Error('offline')), toggle: pins.toggle } },
+        { provide: CheckRollService, useValue: rolls },
+        { provide: ToastService, useValue: toast },
+      ],
+    });
+    fixture = TestBed.createComponent(UiValuesComponent);
+    fixture.componentRef.setInput('person', person);
+    fixture.detectChanges();
+    await settle();
+    expect(() => fixture.detectChanges()).not.toThrow();
+    expect(groupNames('Wissenstalente')).toEqual(['Mechanik']);
   });
 });

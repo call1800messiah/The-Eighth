@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { PinnedRulesService } from './pinned-rules.service';
 import { ApiService } from '../../core/services/api.service';
@@ -37,11 +37,24 @@ describe('PinnedRulesService', () => {
     expect(query.eq).toHaveBeenCalledWith('person_id', 'p1');
   });
 
-  it('pins by inserting the person and the rule', async () => {
+  it('pins by inserting the person and the rule, a pin already there counting as done', async () => {
     expect(await service.toggle('p1', 'r1', true)).toBeTrue();
     const builder = api.from.calls.mostRecent().returnValue;
     expect(api.from).toHaveBeenCalledWith('pinned_rules');
-    expect(builder.insert).toHaveBeenCalledWith({ person_id: 'p1', rule_id: 'r1' });
+    expect(builder.upsert).toHaveBeenCalledWith(
+      { person_id: 'p1', rule_id: 'r1' },
+      { onConflict: 'user_id,person_id,rule_id', ignoreDuplicates: true },
+    );
+  });
+
+  it('reads no pins, rather than failing, when they cannot be read', () => {
+    spyOn(console, 'error');
+    realtime.watch.and.returnValue(throwError(() => new Error('relation "pinned_rules" does not exist')));
+    let pins: ReadonlySet<string> | undefined;
+    let failed = false;
+    service.watch('p1').subscribe({ next: set => pins = set, error: () => failed = true });
+    expect(failed).toBeFalse();
+    expect(pins!.size).toBe(0);
   });
 
   it('unpins by deleting that row', async () => {

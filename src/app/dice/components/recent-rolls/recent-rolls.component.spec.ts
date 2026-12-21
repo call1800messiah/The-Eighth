@@ -33,6 +33,8 @@ describe('RecentRollsComponent', () => {
 
     const dice = TestBed.inject(DiceRollerService);
     spyOn(dice, 'getRecentRolls').and.returnValue(of(rolls));
+    // The shared mock has no check validation; talent rows need it.
+    Object.assign(dice, { validateSkillCheck: () => 5, validateSkill5Check: () => 5 });
     fixture = TestBed.createComponent(RecentRollsComponent);
     component = fixture.componentInstance;
     component.amount = 5;
@@ -68,5 +70,24 @@ describe('RecentRollsComponent', () => {
       modifier: 1, targetCombatantId: null, damageStatus: null, damageApplied: null,
     }]);
     expect(fixture.nativeElement.textContent).toContain('Dreizack: 9 TP (1W6+7)');
+  });
+
+  // The house rule: +N is easier. Attribute and edition 4 talent rolls store
+  // the old convention (positive = harder), so the history shows them negated.
+  it('shows an attribute modifier as an Erleichterung', async () => {
+    await setup([{ ...base, id: 'r1', type: RollType.Attribute, name: 'Mut', attribute: 12, modifier: -3, roll: 10 }]);
+    expect(fixture.nativeElement.textContent).toContain('Mut-Probe (+3)');
+  });
+
+  it('shows an edition 4 talent modifier as an Erleichterung', async () => {
+    await setup([{ ...base, id: 'r1', type: RollType.Skill, name: 'Mechanik', attributes: [15, 15, 15],
+      rolls: [4, 12, 9], skillPoints: 23, modifier: 2 }]);
+    expect(fixture.nativeElement.textContent).toContain('Mechanik-Probe (-2)');
+  });
+
+  it('shows an edition 5 talent modifier as stored', async () => {
+    await setup([{ ...base, id: 'r1', type: RollType.Skill5, name: 'Mechanik', attributes: [15, 15, 15],
+      rolls: [4, 12, 9], skillPoints: 12, modifier: 3 }]);
+    expect(fixture.nativeElement.textContent).toContain('Mechanik-Probe (+3)');
   });
 });

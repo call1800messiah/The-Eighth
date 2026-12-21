@@ -68,6 +68,20 @@ describe('DiceRollerService', () => {
       expect(service.rollSkillCheck(12, 13, 14, 6, 0, 'Mechanik')).toBe(check.result);
     });
 
+    it('stores value checks under the user signed in at call time', async () => {
+      await Promise.resolve();
+      mockAuth.user = { ...mockAuth.user, id: 'late-user' };
+      service.attributeCheck(12, 0, 'Mut');
+      service.skillCheck(12, 12, 12, 5, 0, 'Mechanik');
+      const owners = mockData.store.calls.all().map(call => (call.args[0] as any).owner_id);
+      expect(owners).toEqual(['late-user', 'late-user']);
+    });
+
+    it('tells its edition once the rules have loaded', async () => {
+      await Promise.resolve();
+      expect(service.edition).toBe(5);
+    });
+
     it('attributeCheck returns its die and attribute - (die + modifier)', () => {
       spyOn(Math, 'random').and.returnValue(0.48);
       const check = service.attributeCheck(12, 2, 'Mut');

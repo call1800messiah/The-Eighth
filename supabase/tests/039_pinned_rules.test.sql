@@ -32,6 +32,18 @@ SELECT test.denied(
   format('INSERT INTO pinned_rules (person_id, rule_id) VALUES (%L, %L)', :hidden, :rule),
   'a player cannot pin on a person hidden from them');
 
+SELECT test.eq(
+  (SELECT count(*) FROM pg_indexes WHERE tablename = 'pinned_rules'
+     AND indexdef LIKE 'CREATE UNIQUE INDEX%(user_id, person_id, rule_id)'),
+  1::BIGINT, 'a user pins a rule on a character once');
+-- Realtime sends a DELETE's primary key to every subscriber unchecked: the
+-- key must not say who pinned what on which character.
+SELECT test.eq(
+  (SELECT array_agg(a.attname::TEXT) FROM pg_index i
+     JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+   WHERE i.indrelid = 'pinned_rules'::regclass AND i.indisprimary),
+  ARRAY['id'], 'the primary key is a surrogate id');
+
 -- ── Pins are private ──────────────────────────────────────────────────────
 SELECT test.login(:p2);
 SELECT test.eq((SELECT count(*) FROM pinned_rules), 0::BIGINT, 'another player sees no pin');
