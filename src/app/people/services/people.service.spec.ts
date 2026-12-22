@@ -197,6 +197,16 @@ describe('PeopleService', () => {
       })]);
     });
 
+    it('resolves holders when the rules arrive after the people', () => {
+      rules$.next([]);
+      let name: string | undefined;
+      service.getPeople().subscribe(people => name = people[0]?.skills?.[0]?.name);
+      emitPeople([basePerson({ person_skills: [{ rule_id: 'skill1', value: 8 }] })]);
+      expect(name).toBeUndefined();
+      rules$.next(mockRulesList);
+      expect(name).toBe('Climbing');
+    });
+
     it('should resolve skills with attribute mappings', (done) => {
       service.getPeople().subscribe(people => {
         if (people.length === 0) return;

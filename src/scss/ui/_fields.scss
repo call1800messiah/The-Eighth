@@ -207,3 +207,7 @@
   border-top: 1px solid tint(ink, 8%);
   color: var(--ink-soft);
 }
+
+.te-select:hover:not(:disabled), .te-switch:hover:not(:disabled) {
+  border-color: var(--ornament);
+}

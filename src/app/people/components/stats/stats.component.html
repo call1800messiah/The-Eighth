@@ -87,8 +87,6 @@
     }
   }
   <ui-values [person]="person" [compact]="mode === 'held'" [editable]="edit && mode === 'values' && !capability"
+    [selectedRule]="panel.rule()?.personId === person.id ? panel.rule()?.ruleId : null"
     (ruleInfo)="showRule($event)" (editRule)="editRule($event)" />
-  @if (rule$ | async; as rule) {
-    <app-rule-card [rule]="rule" (ruleClicked)="rule$ = null" />
-  }
 }

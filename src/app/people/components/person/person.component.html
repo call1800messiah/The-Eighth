@@ -5,11 +5,18 @@
   @let name = visibleName(user, person);
   <app-draft-banner entityType="person" [entity]="person" />
   <header>
-    @if (person.image) {
-      <a [href]="person.image" target="_blank"><img class="portrait" [src]="person.image" [alt]="name" /></a>
-    } @else {
-      <div class="portrait initials">{{ name.slice(0, 2).toUpperCase() }}</div>
-    }
+    <div class="picture">
+      @if (person.image && person.imageId) {
+        <button type="button" class="portrait" (click)="openImage(person.imageId)" [attr.aria-label]="'Porträt von ' + name + ' öffnen'">
+          <img [src]="person.image" [alt]="name" />
+        </button>
+      } @else {
+        <div class="portrait initials">{{ name.slice(0, 2).toUpperCase() }}</div>
+      }
+      @if (owner) {
+        <button type="button" class="te-icon" aria-label="Porträt wählen" (click)="pick('portrait')"><app-icon name="pencil" /></button>
+      }
+    </div>
     <div>
       <div class="row">
         <a class="te-small" routerLink="/people">Personen</a>
@@ -17,7 +24,6 @@
           <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="editing = true">
             <app-icon name="pencil" /> Stammdaten
           </button>
-          <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="pick('portrait')">Porträt</button>
           <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="pick('banner')">Banner</button>
           <ui-access [item]="person" />
         }
@@ -82,12 +88,17 @@
   @if (stats) { <app-stats [person]="person" mode="energy" /> }
   <nav aria-label="Person">
     @for (label of stats ? ['Informationen', 'Werte', 'Kampf', 'Bilder'] : ['Informationen', 'Bilder']; track label) {
-      <button type="button" class="te-chip" [attr.aria-pressed]="tab === label" (click)="tab = label">{{ label }}</button>
+      <button type="button" class="person-tab" [attr.aria-pressed]="tab === label" (click)="tab = label">{{ label }}</button>
     }
   </nav>
+  @let photos = (tab === 'Bilder' || openId) ? (photos$ | async) : null;
+  @if (openId && photos && imageIndex(photos) >= 0) {
+    <app-lightbox [images]="photos" [index]="imageIndex(photos)" [targets]="targets$ | async"
+      (indexChange)="openId = photos[$event].id" (closed)="openId = null" />
+  }
   @if (tab === 'Bilder') {
     <button type="button" class="te-add" (click)="images.add('person', person.id)">Bilder hinzufügen</button>
-    <ui-image-grid [images]="(photos$ | async) ?? []" [showHidden]="!!user?.isGM" (open)="openImage($event.id)" />
+    <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" (open)="openImage($event.id)" />
   } @else if (stats && tab !== 'Informationen') {
     <app-stats [person]="person" [mode]="tab === 'Werte' ? 'values' : 'combat'" />
   } @else {

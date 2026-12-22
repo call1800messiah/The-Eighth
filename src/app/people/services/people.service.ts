@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, combineLatest, Observable, withLatestFrom } from 'rxjs';
+import { BehaviorSubject, combineLatest, combineLatestWith, Observable, withLatestFrom } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 
 import type { Advantage, Cantrip, Disadvantage, Feat, Liturgy, Person, Relative, Skill } from '../models';
@@ -282,7 +282,9 @@ export class PeopleService {
             return all;
           }, {}) as Record<string, Place>),
         )),
-        withLatestFrom(this.rules.getDynamicRules()),
+        // A direct rule link may load people first. Resolve holders again when
+        // the rules arrive, and refresh character rows after editing a rule.
+        combineLatestWith(this.rules.getDynamicRules()),
         map(this.deserializePeople.bind(this)),
         map(PeopleService.resolveAllRelatives),
         map((people: Person[]) => people.sort(UtilService.orderByName)),

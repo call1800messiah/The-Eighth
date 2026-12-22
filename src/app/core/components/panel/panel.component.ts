@@ -7,7 +7,7 @@ import { PanelService } from '../../services/panel.service';
 import type { PopoverChild } from '../../../shared/models';
 
 /**
- * The right panel: the open tool, or an edit form that PopoverService opened.
+ * The right panel: a rule, the open tool, or an edit form that PopoverService opened.
  * On tablets and phones the shell shows it as a sheet.
  */
 @Component({
@@ -51,10 +51,10 @@ export class PanelComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    // Escape closes a tool. A form keeps its input: it closes through its
+    // Escape closes a rule or tool. A form keeps its input: it closes through its
     // own buttons or the ×. Something above the panel (an editor suggestion,
     // the lightbox) may have handled the key already.
-    if (this.panel.content()?.kind !== 'tool' || event.defaultPrevented) {
+    if (this.panel.content()?.kind === 'popover' || event.defaultPrevented) {
       return;
     }
     this.close();

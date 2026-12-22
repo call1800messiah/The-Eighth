@@ -1,70 +1,53 @@
-@import '../../../../scss/variables.scss';
+@import "../../../../scss/variables";
 
-.rule-card-wrapper {
-  background-color: rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(5px);
-  bottom: 0;
-  left: 0;
-  padding: var(--item-padding);
-  position: fixed;
-  right: 0;
-  top: 0;
-  z-index: 110;
+:host {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font: var(--text-body);
 }
 
-.rule-card {
-  background-color: var(--body-background);
-  max-height: calc(100dvh - var(--item-padding));
-  max-width: 600px;
-  overflow-y: auto;
-  width: 100%;
-}
-
-.heading {
+header, .character, .empty, .holder {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+header { gap: var(--space-1); margin-bottom: var(--space-4); }
+header > div { flex: 1; min-width: 0; }
+header .te-icon { flex-shrink: 0; }
+h2, h3, dd { margin: 0; }
+.te-label, .te-small, dt { color: var(--ink-muted); }
+h3 { margin: var(--space-5) 0 var(--space-2); }
+
+.character, .empty {
   justify-content: space-between;
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-md);
 }
 
-.top-right {
-  display: flex;
-  gap: 5px;
-}
+.character { background: var(--glass-item); }
+.empty { border-style: dashed; }
 
-.attribute {
-  &:first-child:before {
-    content: '(';
-  }
-
-  &:after {
-    content: '|';
-  }
-
-  &:not(:has(+ .attribute)):after {
-    content: ')';
-  }
-}
-
-.meta {
+dl {
   display: grid;
-  gap: 3px;
-  grid-template-columns: minmax(160px, 1fr) 4fr;
-  margin: 0;
-
-  dd {
-    margin: 0;
-
-    &:last-child {
-      margin-bottom: var(--item-padding);
-    }
-  }
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+  margin: var(--space-4) 0;
+  hyphens: auto;
 }
 
-.rules {
-  white-space: pre-line;
-}
+.holder {
+  min-height: var(--touch-min);
+  border-top: 1px solid var(--line);
+  padding-block: var(--space-2);
+  color: inherit;
+  text-decoration: none;
 
-@include tablet-up {
-  .rule-card-wrapper {
-    left: clamp(370px, 25%, 550px);
-  }
+  &:hover { background: var(--surface-hover); }
+  ui-avatar { flex-shrink: 0; }
+  strong { margin-left: auto; text-align: right; }
 }

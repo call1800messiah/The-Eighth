@@ -15,7 +15,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: var(--teal-deep);
-  box-shadow: 0 0 0 1px var(--ornament);
+  box-shadow: 0 0 0 1px tint(ink, 10%);
   color: var(--ink);
   font: 600 .62rem/1 var(--font-sans);
 
@@ -31,4 +31,10 @@
   width: 52px;
   height: 52px;
   font-size: .9rem;
+}
+
+:host-context(a:hover) .ui-avatar,
+:host-context(button:hover) .ui-avatar {
+  box-shadow: 0 0 0 2px var(--accent);
+  filter: brightness(1.08);
 }

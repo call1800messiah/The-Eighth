@@ -74,3 +74,9 @@
     .te-icon--info { grid-area: 1 / 4 / 3; }
   }
 }
+
+.te-rule--selected {
+  background: tint(accent, 8%);
+  box-shadow: -2px 0 var(--accent);
+  .te-icon--info { background: var(--accent); color: var(--ground); }
+}

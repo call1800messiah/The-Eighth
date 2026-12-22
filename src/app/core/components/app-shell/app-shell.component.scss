@@ -35,7 +35,7 @@
   min-height: 0;
 }
 
-// Full-screen overlays (lightbox, rule card) sit at the body at z 1000+,
+// Full-screen overlays (e.g. the lightbox) sit at the body at z 1000+,
 // above the shell. A form opened from one of them (Bild bearbeiten, Zugriff
 // regeln) must be visible, so the panel rises above them while it shows a
 // form; a tool stays under them.

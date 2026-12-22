@@ -1,3 +1,4 @@
+import { TagTargetService } from '../../../core/services/tag-target.service';
 import { EntityImagesService } from '../../../shared/services/entity-images.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
@@ -27,7 +28,8 @@ describe('PersonComponent', () => {
       declarations: [PersonComponent],
       providers: [
         ...createComponentTestProviders(),
-        { provide: EntityImagesService, useValue: { watchAll: () => of([]), add: jasmine.createSpy() } },
+        { provide: TagTargetService, useValue: { getTargetMap: () => of(new Map()) } },
+        { provide: EntityImagesService, useValue: { watchAll: () => of([{ id: 'scene' }, { id: 'portrait' }]), add: jasmine.createSpy() } },
         { provide: PeopleService, useValue: { getPersonById: () => of(currentPerson), getPeople: () => of([currentPerson]) } },
         { provide: AchievementService, useValue: achievementService },
       ],
@@ -58,6 +60,20 @@ describe('PersonComponent', () => {
     fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     expect(root.querySelector('app-stats')).toBeNull();
+  });
+
+  it('opens the actual portrait in the lightbox and keeps the selected tab', () => {
+    component.person = { ...component.person, image: '/portrait.png', imageId: 'portrait' };
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button.portrait').click();
+    fixture.detectChanges();
+    const box = fixture.nativeElement.querySelector('app-lightbox');
+    expect(box.index).toBe(1);
+    box.dispatchEvent(new Event('closed'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-lightbox')).toBeNull();
+    expect(component.tab).toBe('Informationen');
   });
 
   it('uses the full image grid on Bilder', () => {

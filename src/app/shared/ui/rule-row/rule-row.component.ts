@@ -30,6 +30,7 @@ export interface RuleRowView {
 })
 export class UiRuleRowComponent {
   readonly rule = input.required<RuleRowView>();
+  readonly selected = input(false);
   readonly pinned = input(false);
   readonly canPin = input(true);
   readonly roll = output<void>();

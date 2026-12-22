@@ -29,11 +29,15 @@ const codes = (rule: Pick<ValuedRule, 'attributeOne' | 'attributeTwo' | 'attribu
     ? [rule.attributeOne, rule.attributeTwo, rule.attributeThree]
     : null;
 
+export function attributeCheck(rule: Pick<ValuedRule, 'attributeOne' | 'attributeTwo' | 'attributeThree'>): string {
+  return codes(rule)?.map(code => code.toUpperCase()).join('|') ?? '';
+}
+
 /** Check row with three attributes, technique row with a BE, else plain with the value as level. */
 export function toRuleRow(rule: ValuedRule): RuleRowView {
-  const check = codes(rule);
+  const check = attributeCheck(rule);
   if (check) {
-    return { id: rule.id, name: rule.name, kind: 'check', check: check.map(c => c.toUpperCase()).join('|'), value: rule.value ?? 0 };
+    return { id: rule.id, name: rule.name, kind: 'check', check, value: rule.value ?? 0 };
   }
   if (rule.encumbrance) {
     return { id: rule.id, name: rule.name, kind: 'technique', check: rule.encumbrance, value: rule.value ?? 0 };

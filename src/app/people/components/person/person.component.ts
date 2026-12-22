@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, ViewChildren, QueryList, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { map, Observable, of, Subscription, switchMap } from 'rxjs';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
@@ -11,6 +11,7 @@ import { InfoType } from '../../../core/enums/info-type.enum';
 import { ConfigService } from '../../../core/services/config.service';
 import { PeopleService } from '../../services/people.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { TagTargetService } from '../../../core/services/tag-target.service';
 import { EntityImagesService } from '../../../shared/services/entity-images.service';
 import { UiImagePickerComponent } from '../../../shared/ui/image-picker/image-picker.component';
 import { UiInfoWidgetComponent } from '../../../shared/ui/info-widget/info-widget.component';
@@ -30,7 +31,9 @@ export class PersonComponent implements OnInit, OnDestroy {
   readonly people = inject(PeopleService);
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
+  private readonly tags = inject(TagTargetService);
+  targets$: ReturnType<TagTargetService['getTargetMap']>;
+  openId: string | null = null;
   readonly images = inject(EntityImagesService);
   readonly relativeTypes = PeopleService.relativeTypes;
   readonly categories = Object.entries(ConfigService.infoTypes).map(([key, label]) => ({ type: Number(key), label }));
@@ -51,6 +54,7 @@ export class PersonComponent implements OnInit, OnDestroy {
     const ids = this.entityId ? of(this.entityId) : this.route.paramMap.pipe(map(params => params.get('id')));
     this.personSub = ids.pipe(switchMap(id => {
       this.person = null;
+      this.openId = null;
       this.tab = 'Informationen';
       this.editing = false;
       return this.people.getPersonById(id);
@@ -81,7 +85,12 @@ export class PersonComponent implements OnInit, OnDestroy {
     });
   }
 
-  openImage(open: string): void {
-    this.router.navigate(['/gallery'], { queryParams: { ...this.images.galleryParams('person', this.person.id), open } });
+  openImage(id: string): void {
+    this.targets$ ??= this.tags.getTargetMap();
+    this.openId = id;
+  }
+
+  imageIndex(images: { id: string }[]): number {
+    return images.findIndex(image => image.id === this.openId);
   }
 }

@@ -1,73 +1,59 @@
-<div class="rule-card-wrapper" (click)="ruleClicked.emit(rule)">
-  <div class="rule-card box">
-    <div class="heading">
-      {{rule.name}}
-
-      <div class="top-right">
-        @if (rule.type === 'skill' || rule.type === 'spell' || rule.type === 'liturgy') {
-          <span>
-            <span class="te-attribute-check">
-              @if (rule.attributeOne) {
-                <span class="attribute">{{rule.attributeOne}}</span>
-              }
-              @if (rule.attributeTwo) {
-                <span class="attribute">{{rule.attributeTwo}}</span>
-              }
-              @if (rule.attributeThree) {
-                <span class="attribute">{{rule.attributeThree}}</span>
-              }
-            </span>
-            @if (rule.type==='spell' && rule.modifier) {
-              <span>+ {{rule.modifier}}</span>
-            }
-          </span>
-        }
-        <fa-icon [fixedWidth]="true" [icon]="ruleTypes[rule.type].icon"></fa-icon>
-      </div>
-    </div>
-
-    <dl class="meta">
-      @if (rule.type === 'liturgy' && rule.level) {
-        <dt>Stufe</dt><dd>{{rule.level}}</dd>
-      }
-      @if ((rule.type === 'spell' || rule.type === 'cantrip' || rule.type === 'liturgy') && rule.range) {
-        <dt>Reichweite</dt><dd>{{rule.range}}</dd>
-      }
-      @if ((rule.type === 'spell' || rule.type === 'cantrip' || rule.type === 'liturgy') && rule.target) {
-        <dt>Ziel</dt><dd>{{rule.target}}</dd>
-      }
-      @if ((rule.type === 'spell' || rule.type === 'liturgy') && rule.castingTime) {
-        <dt>Dauer</dt><dd>{{rule.castingTime}}</dd>
-      }
-      @if ((rule.type === 'spell' || rule.type === 'cantrip' || rule.type === 'liturgy') && rule.duration) {
-        <dt>Wirkungsdauer</dt><dd>{{rule.duration}}</dd>
-      }
-      @if ((rule.type === 'liturgy' || rule.type ==='spell') && rule.cost) {
-        <dt>Kosten</dt><dd>{{rule.cost}}</dd>
-      }
-      @if (rule.type === 'feat' && rule.usage) {
-        <dt>Art</dt><dd>{{usageTypes[rule.usage]}}</dd>
-      }
-      @if (rule.type === 'feat' && rule.combatTechniques) {
-        <dt>Kampftechniken</dt><dd>{{rule.combatTechniques}}</dd>
-      }
-      @if ((rule.type === 'skill' || rule.type === 'spell' || rule.type === 'cantrip' || rule.type === 'liturgy') && rule.category) {
-        <dt>Kategorie</dt><dd>{{rule.category}}</dd>
-      }
-      @if (rule.type === 'skill' && rule.encumbrance) {
-        <dt>Behinderung</dt><dd>{{rule.encumbrance}}</dd>
-      }
-      @if (rule.type === 'skill' && rule.alternatives) {
-        <dt>Ausweichen</dt><dd>{{rule.alternatives}}</dd>
-      }
-      @if (rule.type === 'skill' && rule.specializations) {
-        <dt>Spezialisierungen</dt><dd>{{rule.specializations}}</dd>
-      }
-      @if (rule.type === 'skill' && rule.applications) {
-        <dt>Anwendungsgebiete</dt><dd>{{rule.applications}}</dd>
-      }
-    </dl>
-
-    <app-markdown class="rules" [text]="rule.rules"></app-markdown>
+@let info = detail();
+<header>
+  <div>
+    <div class="te-label">{{ info?.heading || 'Regel' }}</div>
+    <h2 class="te-section">{{ info?.rule?.name || 'Regel nicht verfügbar' }}</h2>
   </div>
-</div>
+  @if (info) {
+    <button type="button" class="te-icon" aria-label="Regel bearbeiten" (click)="edit(info.rule)">
+      <app-icon name="pencil" />
+    </button>
+    @if (personId()) {
+      <a class="te-icon" aria-label="In Regeln öffnen" routerLink="/rules" [queryParams]="{ rule: ruleId() }"
+        target="_blank" rel="noopener"><app-icon name="external-link" /></a>
+    }
+  }
+  <button type="button" class="te-icon" aria-label="Schließen" (click)="closed.emit()"><app-icon name="x" /></button>
+</header>
+@if (info) {
+  @if (current(); as holder) {
+    <div class="character">
+      <div>{{ holder.name }}<div class="te-small">{{ holder.label }}</div></div>
+      @if (holder.value != null) {
+        @if (holder.check; as values) {
+          <ui-value-button [label]="info.rule.name" [value]="holder.value"
+            (roll)="rolls.rollSkill(info.rule.name, values, holder.value)" />
+        } @else {
+          <strong>{{ holder.value }}</strong>
+        }
+      }
+    </div>
+  }
+  <dl lang="de">
+    @if (info.check) {
+      <dt>Probe</dt><dd class="te-attribute-check">{{ info.check }}</dd>
+    }
+    @for (field of info.fields; track field[0]) {
+      <dt>{{ field[0] }}</dt><dd>{{ field[1] }}</dd>
+    }
+  </dl>
+  @if (info.text) {
+    <h3 class="te-label">Regel</h3>
+    <app-markdown [text]="info.text" />
+  } @else {
+    <div class="empty te-small">
+      Noch kein Regeltext.
+      <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="edit(info.rule)">
+        <app-icon name="pencil" /> Ergänzen
+      </button>
+    </div>
+  }
+  <h3 class="te-label">Bei · {{ holders().length }}</h3>
+  @for (holder of holders(); track holder.id) {
+    <a class="holder" [routerLink]="['/people', holder.id]" (click)="leavePanel()">
+      <ui-avatar aria-hidden="true" [name]="holder.name" [imageUrl]="holder.image" />
+      {{ holder.name }}
+      <strong>{{ holder.summary }}</strong>
+    </a>
+  }
+}

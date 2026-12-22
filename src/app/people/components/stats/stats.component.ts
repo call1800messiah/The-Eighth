@@ -8,7 +8,7 @@ import { EnemySchemaService } from '../../../core/services/enemy-schema.service'
 import { ToastService } from '../../../core/services/toast.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import type { AllowedAttribute } from '../../../rules/models/allowed-attribute';
-import type { AddableRule } from '../../../rules';
+import { PanelService } from '../../../core/services/panel.service';
 import { CombatService } from '../../../combat/services/combat.service';
 import { checkResult, CheckKind } from '../../../combat/attack-rolls';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
@@ -47,7 +47,7 @@ export class StatsComponent implements OnInit, OnChanges {
   @Input() person: Person;
   @Input() mode: 'combat' | 'held' | 'values' | 'energy' = 'combat';
   schema$: Observable<EnemySchema | null>;
-  rule$: Observable<AddableRule>;
+  readonly panel = inject(PanelService);
   attacks: Attack[] = [];
   otherStats: Person['combatStats'];
   definitions: AllowedAttribute[] = [];
@@ -123,7 +123,9 @@ export class StatsComponent implements OnInit, OnChanges {
   }
 
   showRule(id: string): void {
-    this.rule$ = this.rules.getDynamicRules().pipe(map(rules => rules.find(rule => rule.id === id)));
+    if (!this.panel.openRule(id, this.person.id, this.mode === 'held')) {
+      this.toast.show('Erst das Formular speichern oder abbrechen.');
+    }
   }
 
   editRule(id: string): void {

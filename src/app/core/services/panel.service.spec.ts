@@ -82,6 +82,16 @@ describe('PanelService', () => {
     expect(content?.kind === 'popover' && content.component).toBe(EditNoteComponent);
   });
 
+  it('drops the rule and its Held return path when the user signs out during editing', () => {
+    panel.openTool('held');
+    panel.openRule('r', 'p', true);
+    panel.openPopover('Bearbeiten', DummyComponent, {}, panel.rule());
+    expect(panel.keepHeld()).toBeTrue();
+    user$.next(null);
+    expect(panel.content()).toBeNull();
+    expect(panel.keepHeld()).toBeFalsy();
+  });
+
   it('closes everything when the user signs out', () => {
     panel.openTool('rolls');
     user$.next(null);

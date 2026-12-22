@@ -56,6 +56,7 @@ export class UiValuesComponent {
   private readonly pinsService = inject(PinnedRulesService);
   private readonly toast = inject(ToastService);
 
+  readonly selectedRule = input<string | null>(null);
   readonly compact = input(false);
   readonly editable = input(false);
   readonly editRule = output<string>();

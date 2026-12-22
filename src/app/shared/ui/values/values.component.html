@@ -28,7 +28,7 @@
   <ul class="ui-values__rows">
     @for (row of list; track row.view.id) {
       <li>
-        <ui-rule-row [rule]="row.view" [pinned]="pinned(row.view.id)"
+        <ui-rule-row [rule]="row.view" [selected]="selectedRule() === row.view.id" [pinned]="pinned(row.view.id)"
           (roll)="roll(row)" (pin)="pin(row, $event)" (info)="ruleInfo.emit(row.view.id)" />
         @if (editable()) {
           <button type="button" class="te-icon" (click)="editRule.emit(row.view.id)"

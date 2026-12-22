@@ -121,3 +121,8 @@
   color: var(--ink-soft);
   font: var(--text-small);
 }
+
+button.te-tbar__track:hover {
+  outline: 1px solid tint(accent, 70%);
+  .te-tbar__fill { filter: brightness(1.15); }
+}
