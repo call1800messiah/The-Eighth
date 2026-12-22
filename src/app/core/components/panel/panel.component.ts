@@ -2,11 +2,9 @@ import {
   ChangeDetectionStrategy, Component, ComponentRef, HostListener, OnDestroy, ViewContainerRef,
   computed, effect, inject, signal, viewChild,
 } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
 
 import { PanelService } from '../../services/panel.service';
 import type { PopoverChild } from '../../../shared/models';
-import type { Person } from '../../../people/models/person';
 
 /**
  * The right panel: the open tool, or an edit form that PopoverService opened.
@@ -24,10 +22,6 @@ export class PanelComponent implements OnDestroy {
 
   private readonly formHost = viewChild('formHost', { read: ViewContainerRef });
   private form: ComponentRef<unknown> | null = null;
-
-  /** Held: the character chosen in the panel (the old sidebar's state). */
-  protected readonly heldPerson = signal<Person | null>(null);
-  protected readonly heldPerson$ = toObservable(this.heldPerson);
 
   constructor() {
     effect(() => {
@@ -68,10 +62,6 @@ export class PanelComponent implements OnDestroy {
 
   close(): void {
     this.panel.close();
-  }
-
-  selectHeld(person: Person): void {
-    this.heldPerson.set(person);
   }
 
   ngOnDestroy(): void {

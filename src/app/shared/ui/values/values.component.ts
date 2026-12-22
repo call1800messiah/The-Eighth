@@ -1,3 +1,4 @@
+import { IconComponent } from '../../icon/icon.component';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -45,7 +46,7 @@ const MISSING = (name: string) => `Für ${name} fehlen Eigenschaften.`;
  */
 @Component({
   selector: 'ui-values',
-  imports: [NgTemplateOutlet, UiRuleRowComponent, UiValueButtonComponent],
+  imports: [IconComponent, NgTemplateOutlet, UiRuleRowComponent, UiValueButtonComponent],
   templateUrl: './values.component.html',
   styleUrl: './values.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +56,9 @@ export class UiValuesComponent {
   private readonly pinsService = inject(PinnedRulesService);
   private readonly toast = inject(ToastService);
 
+  readonly compact = input(false);
+  readonly editable = input(false);
+  readonly editRule = output<string>();
   readonly person = input.required<Person>();
   /** The rule whose card the page should show. */
   readonly ruleInfo = output<string>();

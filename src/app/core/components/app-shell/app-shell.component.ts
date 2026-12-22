@@ -72,6 +72,7 @@ export class AppShellComponent {
     return !!live && this.url().split(/[?#]/)[0] !== `/flow/${live.flowId}`;
   });
 
+  protected readonly personDetail = computed(() => /^\/people\/[^/?#]+/.test(this.url()));
   protected readonly pageLabel = toSignal(this.navigation.pageLabel$, { initialValue: '' });
   protected readonly showBack = toSignal(this.navigation.showBackButton$, { initialValue: false });
 

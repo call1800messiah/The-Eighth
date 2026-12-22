@@ -1,21 +1,6 @@
-.achievements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--item-padding);
-}
-
+.achievements { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .achievement {
-  display: block;
-  font-size: 25px;
-  height: var(--item-image-size);
-  line-height: var(--item-image-size);
-  text-align: center;
-  width: var(--item-image-size);
-
-  img {
-    display: block;
-    height: 100%;
-    object-fit: cover;
-    width: 100%;
-  }
+  display: grid; place-items: center; width: var(--touch-min); aspect-ratio: 1;
+  border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); overflow: hidden;
 }
+img { width: 100%; height: 100%; object-fit: cover; }

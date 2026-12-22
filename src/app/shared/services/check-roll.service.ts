@@ -56,6 +56,12 @@ export class CheckRollService {
     });
   }
 
+  /** Weapon and initiative rolls share the panel result with attribute checks. */
+  showResult(result: CheckResult): void {
+    this.lastRollState.set(result);
+    this.toast.show(result.text);
+  }
+
   setModifier(value: number): void {
     this.modifierState.set(value);
   }
@@ -97,8 +103,7 @@ export class CheckRollService {
     const result: CheckResult = { name, modifier, dice: check.dice, success: check.success, title, outcome, text };
     // The dice were rolled: the modifier is used up even if saving fails.
     this.modifierState.set(0);
-    this.lastRollState.set(result);
-    this.toast.show(text);
+    this.showResult(result);
     check.saved.then(saved => {
       if (!saved) {
         this.toast.show(NOT_SAVED);

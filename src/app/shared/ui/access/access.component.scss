@@ -32,3 +32,7 @@
   background: tint(teal, 16%);
   color: var(--teal);
 }
+
+@include phone {
+  .ui-access { width: var(--touch-min); height: var(--touch-min); }
+}

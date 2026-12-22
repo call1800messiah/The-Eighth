@@ -36,11 +36,10 @@ describe('PanelComponent', () => {
     expect(element.querySelector('app-recent-rolls')).not.toBeNull();
   });
 
-  it('shows the Held tool with the person selector and stats', () => {
+  it('shows the Held tool with the character picker', () => {
     panel.openTool('held');
     fixture.detectChanges();
     expect(element.querySelector('app-person-selector')).not.toBeNull();
-    expect(element.querySelector('app-stats')).not.toBeNull();
   });
 
   it('shows the dice tools', () => {

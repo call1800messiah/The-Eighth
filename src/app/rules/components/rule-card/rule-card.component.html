@@ -6,15 +6,17 @@
       <div class="top-right">
         @if (rule.type === 'skill' || rule.type === 'spell' || rule.type === 'liturgy') {
           <span>
-            @if (rule.attributeOne) {
-              <span class="attribute">{{rule.attributeOne}}</span>
-            }
-            @if (rule.attributeTwo) {
-              <span class="attribute">{{rule.attributeTwo}}</span>
-            }
-            @if (rule.attributeThree) {
-              <span class="attribute">{{rule.attributeThree}}</span>
-            }
+            <span class="te-attribute-check">
+              @if (rule.attributeOne) {
+                <span class="attribute">{{rule.attributeOne}}</span>
+              }
+              @if (rule.attributeTwo) {
+                <span class="attribute">{{rule.attributeTwo}}</span>
+              }
+              @if (rule.attributeThree) {
+                <span class="attribute">{{rule.attributeThree}}</span>
+              }
+            </span>
             @if (rule.type==='spell' && rule.modifier) {
               <span>+ {{rule.modifier}}</span>
             }

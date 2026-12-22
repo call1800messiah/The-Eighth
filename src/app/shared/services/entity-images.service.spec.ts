@@ -38,6 +38,15 @@ describe('EntityImagesService', () => {
     expect(options).toEqual({ displayFirst: true });
   });
 
+  it('loads all pages for the Bilder tab, keeping the display image first', async () => {
+    const first = Array.from({ length: 200 }, (_, index) => image(String(index)));
+    gallery.search.and.returnValues(Promise.resolve(first), Promise.resolve([image('last')]));
+    const all = await firstValueFrom(service.watchAll('person', 'p1'));
+    expect(all.length).toBe(201);
+    expect(all[200].id).toBe('last');
+    expect(gallery.search.calls.mostRecent().args.slice(1)).toEqual([200, 200, { displayFirst: true }]);
+  });
+
   it('shows twelve and says when there are more', async () => {
     gallery.search.and.resolveTo(Array.from({ length: 13 }, (_, i) => image(`i${i}`)));
     const result = await firstValueFrom(service.watch('place', 'pl1'));

@@ -18,7 +18,7 @@
       </button>
     }
     <span class="te-rule__name" lang="de">{{ row.name }}</span>
-    <span class="te-rule__check">{{ row.check }}</span>
+    <span class="te-rule__check" [class.te-attribute-check]="row.kind === 'check'">{{ row.check }}</span>
     @if (row.kind === 'check') {
       <ui-value-button [value]="row.value ?? 0" [label]="row.name" (roll)="roll.emit()" />
     } @else {

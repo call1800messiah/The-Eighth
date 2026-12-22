@@ -1,5 +1,3 @@
-@import '../../../../scss/mixins.scss';
-
 .category {
   border-bottom: var(--border-line-width) dotted var(--color-primary);
   font-size: var(--item-title-font-size);
@@ -23,10 +21,6 @@
 }
 
 .details {
-  @include text-label;
-  font-weight: normal;
-  height: var(--item-title-line-height);
-  line-height: var(--item-title-line-height);
   position: absolute;
   right: 0;
   text-align: right;

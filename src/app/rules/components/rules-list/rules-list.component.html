@@ -16,8 +16,8 @@
             <li class="rule" (click)="editRule(rule)">
               {{rule.name}}
               @if (rule.type === 'skill' || rule.type === 'spell') {
-                <div class="details">
-                  {{rule.attributeOne}} | {{rule.attributeTwo}} | {{rule.attributeThree}}
+                <div class="details te-attribute-check">
+                  {{rule.attributeOne}}|{{rule.attributeTwo}}|{{rule.attributeThree}}
                 </div>
               }
             </li>

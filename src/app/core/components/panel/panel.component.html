@@ -10,22 +10,7 @@
     @if (content.kind === 'tool') {
       @switch (content.tool) {
         @case ('held') {
-          <app-person-selector (personSelected)="selectHeld($event)" />
-          @if (heldPerson(); as person) {
-            @if (person.xp > 0 || person.xpSpent != null) {
-              <dl class="panel__xp">
-                @if (person.xp > 0) {
-                  <dt class="te-label">AP</dt>
-                  <dd>{{ person.xp }}</dd>
-                }
-                @if (person.xpSpent != null) {
-                  <dt class="te-label">AP benutzt</dt>
-                  <dd>{{ person.xpSpent }}</dd>
-                }
-              </dl>
-            }
-          }
-          <app-stats [person$]="heldPerson$" />
+          <app-person-selector />
         }
         @case ('dice') {
           <app-quick-dice [type]="6" [amount]="10" />

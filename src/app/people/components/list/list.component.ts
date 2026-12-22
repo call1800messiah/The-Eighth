@@ -1,30 +1,46 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { BehaviorSubject, combineLatest, from, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { faList, faPlus, faSkullCrossbones } from '@fortawesome/free-solid-svg-icons';
-
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { BehaviorSubject, combineLatest, Observable, map } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { LiveSessionService } from '../../../core/services/live-session.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { FlowService } from '../../../flow/services/flow.service';
+import { canSee, visibleName } from '../../person-access';
 import { isDead, type Person } from '../../models/person';
-import { PopoverService } from '../../../core/services/popover.service';
-import { EditPersonComponent } from '../edit-person/edit-person.component';
 import { PeopleService } from '../../services/people.service';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
-
-
 
 @Component({
   selector: 'app-list',
   templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss'],
+  styleUrl: './list.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  standalone: false,
 })
-export class ListComponent implements OnInit {
+export class ListComponent {
+  readonly auth = inject(AuthService);
+  readonly live = inject(LiveSessionService).live;
+  private flow = inject(FlowService);
+  private toast = inject(ToastService);
   private peopleService = inject(PeopleService);
-  private popover = inject(PopoverService);
+  readonly canSee = canSee;
+  readonly visibleName = visibleName;
+  readonly isDead = isDead;
+  creating = false;
+  readonly tags$ = this.peopleService.getPeople().pipe(map(people => {
+    const counts = new Map<string, number>();
+    for (const person of people) {
+      for (const tag of person.tags ?? []) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a)).slice(0, 3);
+  }));
 
-  faList = faList;
-  faPlus = faPlus;
-  faSkullCrossbones = faSkullCrossbones;
+  async addToFlow(flowId: string, personId: string): Promise<void> {
+    const saved = await this.flow.addItem(flowId, { type: 'person', personId });
+    this.toast.show(saved ? 'Zum Ablauf hinzugefügt.' : 'Hinzufügen ist fehlgeschlagen.');
+  }
+
   filteredPeople$: Observable<Person[]>;
   filterText: BehaviorSubject<string>;
   initialFilterText: string;
@@ -42,24 +58,15 @@ export class ListComponent implements OnInit {
       this.peopleService.getPeople(),
       this.filterText,
       this.showDead$,
+      this.auth.user$,
     ]).pipe(
-      map(this.filterPeopleByText.bind(this)),
+      map(([people, text, dead, user]) => this.filterPeopleByText([people, text, dead], user)),
     );
   }
-
-  ngOnInit(): void {
-  }
-
-
 
   onFilterChanged(text: string) {
     localStorage.setItem('people-filter', text);
     this.filterText.next(text);
-  }
-
-
-  showAddDialog() {
-    this.popover.showPopover('Neue Person', EditPersonComponent);
   }
 
 
@@ -76,11 +83,15 @@ export class ListComponent implements OnInit {
   }
 
 
-  private filterPeopleByText(data: [Person[], string, boolean]): Person[] {
+  private filterPeopleByText(data: [Person[], string, boolean], user = this.auth.user): Person[] {
     const [people, text, showDead] = data;
     const query = parseFilterQuery(text);
     return people.filter((person) => (
-      matchesFilterQuery(query, [person.name, person.title, person.race, person.culture, ...(person.tags ?? [])])
+      matchesFilterQuery(query, [
+        visibleName(user, person), canSee(user, person, 'viewTitle') ? person.title : '',
+        canSee(user, person, 'viewLocation') ? person.location?.name : '',
+        person.profession, person.race, person.culture, ...(person.tags ?? []),
+      ])
       && (!isDead(person) || showDead)
     ));
   }

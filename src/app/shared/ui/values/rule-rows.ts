@@ -33,7 +33,7 @@ const codes = (rule: Pick<ValuedRule, 'attributeOne' | 'attributeTwo' | 'attribu
 export function toRuleRow(rule: ValuedRule): RuleRowView {
   const check = codes(rule);
   if (check) {
-    return { id: rule.id, name: rule.name, kind: 'check', check: check.map(c => c.toUpperCase()).join('/'), value: rule.value ?? 0 };
+    return { id: rule.id, name: rule.name, kind: 'check', check: check.map(c => c.toUpperCase()).join('|'), value: rule.value ?? 0 };
   }
   if (rule.encumbrance) {
     return { id: rule.id, name: rule.name, kind: 'technique', check: rule.encumbrance, value: rule.value ?? 0 };

@@ -1,3 +1,4 @@
+import { EntityImagesService } from '../../../shared/services/entity-images.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
@@ -5,8 +6,6 @@ import { of } from 'rxjs';
 import { PersonComponent } from './person.component';
 import { PeopleService } from '../../services/people.service';
 import { AchievementService } from '../../../achievements/services/achievement.service';
-import { PopoverService } from '../../../core/services/popover.service';
-import { UploadImagesComponent } from '../../../shared/components/upload-images/upload-images.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('PersonComponent', () => {
@@ -28,6 +27,7 @@ describe('PersonComponent', () => {
       declarations: [PersonComponent],
       providers: [
         ...createComponentTestProviders(),
+        { provide: EntityImagesService, useValue: { watchAll: () => of([]), add: jasmine.createSpy() } },
         { provide: PeopleService, useValue: { getPersonById: () => of(currentPerson), getPeople: () => of([currentPerson]) } },
         { provide: AchievementService, useValue: achievementService },
       ],
@@ -44,13 +44,29 @@ describe('PersonComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows the images of the person in a strip', () => {
-    const strip = fixture.nativeElement.querySelector('app-image-strip');
-    expect(strip).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('app-tab-panel#scenes')).toBeNull();
+  it('hides energies and combat until the role arrives, and hides them again on revocation', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const user = component.auth.user;
+    expect(root.querySelector('app-stats')).toBeNull();
+    expect(root.querySelector('nav').textContent).not.toContain('Kampf');
+    user.isGM = true;
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(root.querySelector('app-stats')).not.toBeNull();
+    expect(root.querySelector('nav').textContent).toContain('Kampf');
+    user.isGM = false;
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(root.querySelector('app-stats')).toBeNull();
   });
 
-  describe('Achievements tab', () => {
+  it('uses the full image grid on Bilder', () => {
+    fixture.nativeElement.querySelector('nav button:last-child').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-image-grid')).not.toBeNull();
+  });
+
+  describe('Achievement medals', () => {
     const achievement = { id: 'a1', name: 'Drachentöter', icon: null, people: [] };
 
     function reload(next: any) {
@@ -65,31 +81,26 @@ describe('PersonComponent', () => {
       achievementService.getAchievementsForPerson.and.returnValue(of([achievement] as any));
       reload({ ...person, pc: false });
       expect(achievementService.getAchievementsForPerson).not.toHaveBeenCalled();
-      expect(fixture.nativeElement.querySelector('app-tab-panel#achievements')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-person-achievements')).toBeNull();
     });
 
     it('is hidden for a player character without achievements', () => {
       reload({ ...person, pc: true });
       expect(achievementService.getAchievementsForPerson).toHaveBeenCalledWith('p1');
-      expect(fixture.nativeElement.querySelector('app-tab-panel#achievements')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-person-achievements')).toBeNull();
     });
 
     it('is shown for a player character with achievements', () => {
       achievementService.getAchievementsForPerson.and.returnValue(of([achievement] as any));
       reload({ ...person, pc: true });
-      expect(fixture.nativeElement.querySelector('app-tab-panel#achievements')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-person-achievements')).not.toBeNull();
     });
   });
 
   it('offers "Bilder hinzufügen" to users who do not own the person: scenes tagged with them', () => {
-    const entry = component.menu.actions.find(action => action.label === 'Bilder hinzufügen');
-    expect(entry).toBeDefined();
-    expect(entry.restricted).toBeFalsy();
-
-    entry.action();
-
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith(
-      'Bilder hinzufügen', UploadImagesComponent, { kind: 'scene', tags: [{ entityType: 'person', entityId: 'p1' }] },
-    );
+    fixture.nativeElement.querySelector('nav button:last-child').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.te-add').click();
+    expect(component.images.add).toHaveBeenCalledWith('person', 'p1');
   });
 });

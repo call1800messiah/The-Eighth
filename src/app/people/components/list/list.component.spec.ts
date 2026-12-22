@@ -1,3 +1,8 @@
+import { firstValueFrom, of } from 'rxjs';
+import type { Person } from '../../models/person';
+import { PeopleService } from '../../services/people.service';
+import { LiveSessionService } from '../../../core/services/live-session.service';
+import { FlowService } from '../../../flow/services/flow.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
@@ -11,13 +16,29 @@ describe('ListComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: LiveSessionService, useValue: { live: () => null } },
+        { provide: FlowService, useValue: {} },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ListComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('offers the three most frequent tags in descending order', async () => {
+    const people = [
+      { tags: ['Adel', 'Handel', 'Magie', 'Nequaner'] },
+      { tags: ['Handel', 'Magie', 'Nequaner'] },
+      { tags: ['Magie', 'Nequaner'] },
+      { tags: ['Nequaner'] },
+    ] as Person[];
+    spyOn(TestBed.inject(PeopleService), 'getPeople').and.returnValue(of(people));
+    const list = TestBed.createComponent(ListComponent).componentInstance;
+    expect(await firstValueFrom(list.tags$)).toEqual(['Nequaner', 'Magie', 'Handel']);
   });
 
   it('should create', () => {
@@ -31,7 +52,11 @@ describe('ListComponent dead filter', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: LiveSessionService, useValue: { live: () => null } },
+        { provide: FlowService, useValue: {} },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     component = TestBed.createComponent(ListComponent).componentInstance;
@@ -54,7 +79,11 @@ describe('ListComponent text filter', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: LiveSessionService, useValue: { live: () => null } },
+        { provide: FlowService, useValue: {} },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     const component = TestBed.createComponent(ListComponent).componentInstance;

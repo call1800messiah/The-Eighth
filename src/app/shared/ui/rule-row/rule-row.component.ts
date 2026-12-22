@@ -13,7 +13,7 @@ export interface RuleRowView {
   id: string;
   name: string;
   kind: 'check' | 'technique' | 'plain';
-  /** "MU/KL/FF", or "BE-2" for a combat technique. */
+  /** "MU|KL|FF", or "BE-2" for a combat technique. */
   check?: string;
   value?: number | string;
   level?: string;

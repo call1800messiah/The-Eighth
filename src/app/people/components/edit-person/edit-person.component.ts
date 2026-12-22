@@ -23,7 +23,13 @@ export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
   private peopleService = inject(PeopleService);
   private placeService = inject(PlaceService);
 
-  @Input() props: Person;
+  @Input() props: Partial<Person> = {};
+  tags: string[] = [];
+  tagWarning = '';
+  private savedId?: string;
+  saving = false;
+  error = '';
+
   @Output() dismissPopover = new EventEmitter<boolean>();
   personForm = new UntypedFormGroup({
     birth: new UntypedFormControl(null),
@@ -62,6 +68,7 @@ export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
   ngOnInit(): void {
     if (this.props.id) {
       const person = this.props as Person;
+      this.tags = [...(person.tags ?? [])];
       this.personForm.patchValue(person);
       if (person.location && person.location.id) {
         this.personForm.patchValue({ location: person.location.id });
@@ -76,7 +83,20 @@ export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
   }
 
 
-  save() {
+  addTag(input: HTMLInputElement): void {
+    const tag = input.value.trim();
+    const similar = this.tags.find(existing => existing.localeCompare(tag, 'de', { sensitivity: 'base' }) === 0);
+    if (similar) {
+      this.tagWarning = 'Schon vorhanden: ' + similar;
+      return;
+    }
+    if (tag) this.tags = [...this.tags, tag];
+    input.value = '';
+    this.tagWarning = '';
+  }
+
+  async save(tagInput?: HTMLInputElement) {
+    if (tagInput?.value.trim()) this.addTag(tagInput);
     if (this.personForm.invalid) {
       this.personForm.markAllAsTouched();
       return;
@@ -95,8 +115,22 @@ export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
     } else {
       person.owner = this.userID;
     }
-    this.peopleService.store(person, this.props.id).then(() => {
-      this.dismissPopover.emit(true);
-    });
+    if (this.saving) return;
+    this.saving = true;
+    const result = await this.peopleService.store(person, this.props.id ?? this.savedId);
+    if (!result?.success) {
+      this.saving = false;
+      this.error = 'Speichern ist fehlgeschlagen.';
+      return;
+    }
+    this.savedId = result.id ?? this.props.id;
+    const previous = this.props.tags ?? [];
+    if ((previous.length || this.tags.length) && !await this.peopleService.storeTags(this.savedId, previous, this.tags)) {
+      this.saving = false;
+      this.error = 'Stammdaten gespeichert. Merkmale konnten nicht gespeichert werden.';
+      return;
+    }
+    this.saving = false;
+    this.dismissPopover.emit(true);
   }
 }

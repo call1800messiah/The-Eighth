@@ -1,15 +1,38 @@
 @if (loaded && attacksSchema) {
-  <form (ngSubmit)="save()">
+  <form [formGroup]="form" (ngSubmit)="save()">
     <p class="hint">Endwerte je Waffe, wie auf dem Heldenbogen.</p>
-    <app-stat-fields [schema]="attacksSchema" [form]="form" [ruleChoices]="{}" idPrefix="attack-stat"></app-stat-fields>
+    <div formArrayName="attacks">
+      @for (attack of attacks.controls; track attack; let i = $index) {
+        <div class="attack" [formGroupName]="i">
+          @for (field of attacksSchema.fields[0].fields; track field.key) {
+            <label>{{ field.label }}
+              @if (field.type === 'enum') {
+                <select class="te-select" [formControlName]="field.key">
+                  <option value="">–</option>
+                  @for (value of field.values; track value) { <option [value]="value">{{ value }}</option> }
+                </select>
+              } @else if (field.type === 'number') {
+                <input class="te-input" type="number" [formControlName]="field.key" />
+              } @else {
+                <input class="te-input" [formControlName]="field.key" />
+              }
+            </label>
+          }
+          <button type="button" class="te-icon" aria-label="Angriff entfernen" (click)="attacks.removeAt(i)"><app-icon name="x" /></button>
+        </div>
+        @if (attack.invalid) { <p class="te-error" role="alert">TP als Würfelausdruck eingeben, z. B. 1W6+4.</p> }
+      }
+    </div>
+    <button type="button" class="te-add" (click)="add()">+ Angriff hinzufügen</button>
     @if (errors.length) {
-      <ul class="errors">
+      <ul class="te-error" role="alert">
         @for (error of errors; track $index) {
           <li>{{error.label}} {{error.message}}</li>
         }
       </ul>
     }
-    <button type="submit" class="btn" [disabled]="form.invalid || saving">
+    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="form.invalid || saving">
       Speichern
     </button>
   </form>

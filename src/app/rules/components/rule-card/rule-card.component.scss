@@ -31,8 +31,6 @@
 }
 
 .attribute {
-  text-transform: uppercase;
-
   &:first-child:before {
     content: '(';
   }
@@ -41,7 +39,7 @@
     content: '|';
   }
 
-  &:last-child:after {
+  &:not(:has(+ .attribute)):after {
     content: ')';
   }
 }

@@ -16,13 +16,14 @@ describe('UiRuleRowComponent', () => {
     fixture.detectChanges();
   }
 
-  const mechanik: RuleRowView = { id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL/KL/FF', value: 23 };
+  const mechanik: RuleRowView = { id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL|KL|FF', value: 23 };
 
   it('shows a check row: pin, name, check, value button, info', () => {
     render(mechanik);
     expect(el().querySelector('.te-rule__name')!.textContent).toContain('Mechanik');
-    expect(el().querySelector('.te-rule__check')!.textContent).toBe('KL/KL/FF');
+    expect(el().querySelector('.te-rule__check')!.textContent).toBe('KL|KL|FF');
     expect(button('Mechanik würfeln, Wert 23')).not.toBeNull();
+    expect(getComputedStyle(el().querySelector('.te-rule__check')!).fontFamily).toContain('monospace');
     expect(button('Mechanik anheften')!.getAttribute('aria-pressed')).toBe('false');
     expect(button('Regel zu Mechanik')).not.toBeNull();
   });
@@ -53,6 +54,7 @@ describe('UiRuleRowComponent', () => {
   it('shows a combat technique with its BE and a value that does not roll', () => {
     render({ id: 'r2', name: 'Dolche', kind: 'technique', check: 'BE-1', value: 2 });
     expect(el().querySelector('.te-rule__check')!.textContent).toBe('BE-1');
+    expect(getComputedStyle(el().querySelector('.te-rule__check')!).fontFamily).not.toContain('monospace');
     expect(el().querySelector('.ui-rule__value')!.textContent!.trim()).toBe('2');
     expect(el().querySelector('.te-value')).toBeNull();
     expect(button('Dolche anheften')).toBeNull();
@@ -65,6 +67,34 @@ describe('UiRuleRowComponent', () => {
     expect(el().querySelector('.te-rule__detail')!.textContent).toContain('· Nequarianer');
     expect(button('Regel zu Kulturkunde')).not.toBeNull();
     expect(el().querySelector('.te-value')).toBeNull();
+  });
+
+  it('keeps the pin, roll and info targets separate and finger-sized on phones', () => {
+    render({ ...mechanik, name: 'Körperbeherrschung' });
+    // Media queries follow the viewport, so a narrow parent alone would test desktop styles.
+    const frame = document.createElement('iframe');
+    frame.width = '390';
+    document.body.append(frame);
+    try {
+      const doc = frame.contentDocument!;
+      const style = doc.createElement('style');
+      style.textContent = Array.from(document.styleSheets)
+        .filter(sheet => !sheet.href || new URL(sheet.href).origin === location.origin)
+        .flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText)).join('\n');
+      doc.head.append(style);
+      const row = el().cloneNode(true) as HTMLElement;
+      doc.body.append(row);
+      const buttons = Array.from(row.querySelectorAll('button'), button => button.getBoundingClientRect());
+      expect(buttons.length).toBe(3);
+      for (const [index, rect] of buttons.entries()) {
+        expect(rect.width).toBeGreaterThanOrEqual(40);
+        expect(rect.height).toBeGreaterThanOrEqual(40);
+        if (index) expect(rect.left).toBeGreaterThanOrEqual(buttons[index - 1].right);
+      }
+      expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    } finally {
+      frame.remove();
+    }
   });
 
   it('breaks a long name inside its column instead of running into the check', () => {

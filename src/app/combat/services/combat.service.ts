@@ -176,9 +176,10 @@ export class CombatService {
 
 
   async setInitiative(combatantId: string, initiative: number, active: boolean) {
-    await this.api.from('combatants' as any)
+    const { error } = await this.api.from('combatants' as any)
       .update({ active, initiative })
       .eq('id', combatantId);
+    return !error;
   }
 
 

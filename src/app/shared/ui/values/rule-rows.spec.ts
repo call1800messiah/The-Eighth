@@ -5,7 +5,7 @@ describe('rule rows', () => {
 
   it('makes a talent with three check attributes a check row', () => {
     expect(toRuleRow({ id: 'r1', name: 'Mechanik', value: 23, attributeOne: 'KL', attributeTwo: 'KL', attributeThree: 'FF' }))
-      .toEqual({ id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL/KL/FF', value: 23 });
+      .toEqual({ id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL|KL|FF', value: 23 });
   });
 
   it('makes a combat technique a technique row with its BE', () => {
