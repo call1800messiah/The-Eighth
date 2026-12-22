@@ -23,7 +23,7 @@ interface Tool {
 /**
  * The app frame: nav rail · main pane · right panel · tool strip. One
  * template for every screen size; app-shell.component.scss moves the parts
- * (top bar and tabs on tablets and phones, the panel as a sheet).
+ * (desktop rail from 1100px, docked panel from 1400px).
  */
 @Component({
   selector: 'app-shell',
@@ -106,7 +106,7 @@ export class AppShellComponent {
     this.navOpen.update(open => !open);
   }
 
-  /** Tablet and phone: a tap outside a sheet closes the nav and tools. */
+  /** A tap outside an overlay closes the nav, tools or rule details. */
   closeSheets(): void {
     this.navOpen.set(false);
     // A form closes only through its own buttons or the ×: its input stays.

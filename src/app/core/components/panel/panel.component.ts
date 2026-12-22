@@ -8,7 +8,7 @@ import type { PopoverChild } from '../../../shared/models';
 
 /**
  * The right panel: a rule, the open tool, or an edit form that PopoverService opened.
- * On tablets and phones the shell shows it as a sheet.
+ * The shell overlays it below the docking breakpoint.
  */
 @Component({
   selector: 'app-panel',

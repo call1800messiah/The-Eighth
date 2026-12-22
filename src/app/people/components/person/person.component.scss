@@ -1,6 +1,6 @@
 @import "../../../../scss/variables";
 
-:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; overflow-wrap: anywhere; }
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; overflow-wrap: anywhere; container: person / inline-size; }
 :host > * { min-width: 0; }
 header { display: grid; grid-template-columns: min(30%, 200px) minmax(0, 1fr); gap: var(--space-5); }
 .portrait {
@@ -61,6 +61,8 @@ section a { display: block; }
     min-height: var(--touch-min);
     min-width: var(--touch-min);
   }
+}
+@container person (max-width: 640px) {
   .person-tab { padding-inline: var(--space-2); font: var(--text-small); }
   .picture .te-icon { bottom: var(--space-2); right: var(--space-2); }
   header { grid-template-columns: minmax(0, 1fr); }

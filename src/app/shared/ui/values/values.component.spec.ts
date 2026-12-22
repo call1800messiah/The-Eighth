@@ -95,6 +95,15 @@ describe('UiValuesComponent', () => {
   const names = (section: string) => Array.from(el().querySelectorAll(`.ui-values__${section} .te-rule__name`),
     node => node.textContent!.trim());
 
+  it('sizes skill, spell and pinned columns from the available width on the same screen', () => {
+    const lists = el().querySelectorAll('.ui-values__skills, .ui-values__spells, .ui-values__pinned .ui-values__columns');
+    expect(lists.length).toBe(3);
+    for (const [width, count] of [['340px', '1'], ['740px', '2'], ['1040px', '2'], ['1200px', 'auto']]) {
+      el().style.width = width;
+      lists.forEach(list => expect(getComputedStyle(list).columnCount).withContext(width).toBe(count));
+    }
+  });
+
   it('lists skills and spells alphabetically across categories in Werte and Held', () => {
     fixture.componentRef.setInput('person', { ...person, spells: [
       { ...person.spells![0], id: 'z2', name: 'Zorn', category: 'Angriff' },

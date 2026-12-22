@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { withViewport } from '../../../testing/viewport';
 
 import { RuleRowView, UiRuleRowComponent } from './rule-row.component';
 
@@ -68,24 +69,6 @@ describe('UiRuleRowComponent', () => {
     expect(button('Regel zu Kulturkunde')).not.toBeNull();
     expect(el().querySelector('.te-value')).toBeNull();
   });
-
-  function withViewport(width: number, check: (doc: Document) => void) {
-    // Media queries follow the viewport, so a narrow parent alone would test desktop styles.
-    const frame = document.createElement('iframe');
-    frame.width = String(width);
-    document.body.append(frame);
-    try {
-      const doc = frame.contentDocument!;
-      const style = doc.createElement('style');
-      style.textContent = Array.from(document.styleSheets)
-        .filter(sheet => !sheet.href || new URL(sheet.href).origin === location.origin)
-        .flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText)).join('\n');
-      doc.head.append(style);
-      check(doc);
-    } finally {
-      frame.remove();
-    }
-  }
 
   for (const width of [390, 900, 1280]) {
     it(`aligns skill names and value centres with and without checks at ${width}px`, () => {
