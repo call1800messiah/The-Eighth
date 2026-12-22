@@ -69,11 +69,10 @@ describe('UiRuleRowComponent', () => {
     expect(el().querySelector('.te-value')).toBeNull();
   });
 
-  it('keeps the pin, roll and info targets separate and finger-sized on phones', () => {
-    render({ ...mechanik, name: 'Körperbeherrschung' });
+  function withViewport(width: number, check: (doc: Document) => void) {
     // Media queries follow the viewport, so a narrow parent alone would test desktop styles.
     const frame = document.createElement('iframe');
-    frame.width = '390';
+    frame.width = String(width);
     document.body.append(frame);
     try {
       const doc = frame.contentDocument!;
@@ -82,6 +81,36 @@ describe('UiRuleRowComponent', () => {
         .filter(sheet => !sheet.href || new URL(sheet.href).origin === location.origin)
         .flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText)).join('\n');
       doc.head.append(style);
+      check(doc);
+    } finally {
+      frame.remove();
+    }
+  }
+
+  for (const width of [390, 900, 1280]) {
+    it(`aligns skill names and value centres with and without checks at ${width}px`, () => {
+      render(mechanik);
+      withViewport(width, doc => {
+        const check = el().cloneNode(true) as HTMLElement;
+        doc.body.append(check);
+        const name = check.querySelector('.te-rule__name')!.getBoundingClientRect();
+        const button = check.querySelector('.te-value')!.getBoundingClientRect();
+        for (const kind of ['technique', 'value']) {
+          fixture.componentRef.setInput('rule', { id: 's', name: 'Talent', kind, value: 9, check: kind === 'technique' ? 'BE-1' : '' });
+          fixture.detectChanges();
+          const row = el().cloneNode(true) as HTMLElement;
+          doc.body.append(row);
+          const value = row.querySelector('.ui-rule__value')!.getBoundingClientRect();
+          expect(row.querySelector('.te-rule__name')!.getBoundingClientRect().left).toBe(name.left);
+          expect(value.left + value.width / 2).toBeCloseTo(button.left + button.width / 2, 1);
+        }
+      });
+    });
+  }
+
+  it('keeps the pin, roll and info targets separate and finger-sized on phones', () => {
+    render({ ...mechanik, name: 'Körperbeherrschung' });
+    withViewport(390, doc => {
       const row = el().cloneNode(true) as HTMLElement;
       doc.body.append(row);
       const buttons = Array.from(row.querySelectorAll('button'), button => button.getBoundingClientRect());
@@ -92,9 +121,7 @@ describe('UiRuleRowComponent', () => {
         if (index) expect(rect.left).toBeGreaterThanOrEqual(buttons[index - 1].right);
       }
       expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
-    } finally {
-      frame.remove();
-    }
+    });
   });
 
   it('breaks a long name inside its column instead of running into the check', () => {

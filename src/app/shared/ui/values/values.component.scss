@@ -59,6 +59,14 @@
   column-gap: var(--space-5);
 }
 
+@include tablet {
+  .ui-values__skills,
+  .ui-values__spells,
+  .ui-values__pinned .ui-values__columns {
+    column-count: 2;
+  }
+}
+
 .ui-values__group {
   break-inside: avoid;
   margin-bottom: var(--space-3);
@@ -89,5 +97,5 @@ h2 {
   margin: 0;
 }
 
-.ui-values__rows li { display: flex; align-items: center; }
+.ui-values__rows li { display: flex; align-items: center; break-inside: avoid; }
 ui-rule-row { flex: 1; min-width: 0; }

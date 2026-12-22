@@ -114,8 +114,9 @@
           @for (group of person.relatives | keyvalue; track group.key) {
             <h3 class="te-small">{{ relativeTypes[group.key] }}</h3>
             @for (relative of group.value; track $index) {
-              @if (relative.id) { <a [routerLink]="['/people', relative.id]">{{ relative.name }}</a> }
-              @else { {{ relative.name }} }
+              @let relativeName = visibleName(user, relative);
+              @if (relative.id) { <a [routerLink]="['/people', relative.id]">{{ relativeName }}</a> }
+              @else { {{ relativeName }} }
             }
           }
         </section>

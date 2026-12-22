@@ -353,6 +353,7 @@ describe('PeopleService', () => {
         if (people.length === 0) return;
         const alice = people.find(p => p.id === 'per1');
         expect(alice.relatives['partners'][0].name).toBe('Bob');
+        expect(alice.relatives['partners'][0].owner).toBe('u2');
         done();
       });
 
@@ -361,7 +362,7 @@ describe('PeopleService', () => {
           id: 'per1', name: 'Alice',
           person_relationships: [{ related_person_id: 'per2', relationship_type: 'partners' }],
         }),
-        basePerson({ id: 'per2', name: 'Bob', person_relationships: [] }),
+        basePerson({ id: 'per2', owner_id: 'u2', name: 'Bob', person_relationships: [] }),
       ]);
     });
 

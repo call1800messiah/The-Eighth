@@ -52,6 +52,8 @@
   }
 }
 
+ui-value-button { justify-self: center; }
+
 .ui-rule__value {
   font-weight: 600;
   text-align: center;
@@ -64,7 +66,7 @@
 
   // The check goes below the name so it never competes with the action buttons.
   .te-rule:not(.te-rule--plain) {
-    grid-template-columns: auto minmax(0, 1fr) auto var(--touch-min);
+    grid-template-columns: var(--touch-min) minmax(0, 1fr) var(--touch-min) var(--touch-min);
     gap: 0 var(--space-1);
 
     .te-rule__name { grid-area: 1 / 2; }

@@ -92,15 +92,33 @@ describe('UiValuesComponent', () => {
     expect(rolls.rollSkill).toHaveBeenCalledWith('Körperbeherrschung', [12, 15, 15], 12);
   });
 
-  it('shows pinned rules in Angeheftet and in their own group, counted once', () => {
+  const names = (section: string) => Array.from(el().querySelectorAll(`.ui-values__${section} .te-rule__name`),
+    node => node.textContent!.trim());
+
+  it('lists skills and spells alphabetically across categories in Werte and Held', () => {
+    fixture.componentRef.setInput('person', { ...person, spells: [
+      { ...person.spells![0], id: 'z2', name: 'Zorn', category: 'Angriff' },
+      ...person.spells!,
+    ] });
+    for (const compact of [false, true]) {
+      fixture.componentRef.setInput('compact', compact);
+      fixture.detectChanges();
+      expect(names('skills')).toEqual(['Dolche', 'Körperbeherrschung', 'Mechanik']);
+      expect(names('spells')).toEqual(['Balsam', 'Zorn']);
+      expect(el().textContent).not.toContain('Wissenstalente');
+      expect(el().textContent).not.toContain('Heilung');
+    }
+  });
+
+  it('shows pinned rules in Angeheftet and in the alphabetical list, counted once', () => {
     expect(groupNames('Angeheftet')).toEqual(['Mechanik']);
-    expect(groupNames('Wissenstalente')).toEqual(['Mechanik']);
+    expect(names('skills')).toContain('Mechanik');
     expect(el().querySelector('.ui-values__talents .te-label')!.textContent).toContain('Talente · 3');
   });
 
   it('pins at once and undoes it with a toast when the write fails', async () => {
     pins.toggle.and.resolveTo(false);
-    const pin = el().querySelector<HTMLButtonElement>('.ui-values__group:not(.ui-values__pinned) button[aria-label="Körperbeherrschung anheften"]')!;
+    const pin = el().querySelector<HTMLButtonElement>('.ui-values__skills button[aria-label="Körperbeherrschung anheften"]')!;
     pin.click();
     fixture.detectChanges();
     expect(groupNames('Angeheftet')).toEqual(['Mechanik', 'Körperbeherrschung']);
@@ -116,10 +134,25 @@ describe('UiValuesComponent', () => {
     filter.value = 'korper';
     filter.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(groupNames('Körperliche Talente')).toEqual(['Körperbeherrschung']);
-    expect(groupNames('Wissenstalente')).toBeNull();
+    expect(names('skills')).toEqual(['Körperbeherrschung']);
     expect(groupNames('Angeheftet')).toBeNull();
-    expect(groupNames('Heilung')).toBeNull();
+    expect(names('spells')).toEqual([]);
+  });
+
+  it('keeps skills without checks in the value column in both Werte and Held', () => {
+    fixture.componentRef.setInput('person', { ...person, skills: [
+      { id: 's4', name: 'Sprache: Aureliani', value: 0 },
+      { id: 's5', name: 'Schrift: Kusliker Zeichen', value: 7 },
+      { id: 's6', name: 'Andere Fertigkeit', value: 12 },
+    ] });
+    for (const compact of [false, true]) {
+      fixture.componentRef.setInput('compact', compact);
+      fixture.detectChanges();
+      const skills = el().querySelector('.ui-values__skills')!;
+      expect(Array.from(skills.querySelectorAll('.ui-rule__value'), v => v.textContent)).toEqual(['12', '7', '0']);
+      expect(skills.querySelector('.te-value, .te-toggle, .te-rule__level')).toBeNull();
+      expect(skills.querySelectorAll('.te-icon--info').length).toBe(3);
+    }
   });
 
   it('shows a combat technique with its BE, not rollable', () => {
@@ -142,7 +175,7 @@ describe('UiValuesComponent', () => {
   });
 
   const pinButton = (name: string) => el().querySelector<HTMLButtonElement>(
-    `.ui-values__group:not(.ui-values__pinned) button[aria-label="${name} anheften"]`)!;
+    `.ui-values__skills button[aria-label="${name} anheften"]`)!;
 
   it('follows the stored pins once a write has settled', async () => {
     pinButton('Körperbeherrschung').click();
@@ -187,7 +220,7 @@ describe('UiValuesComponent', () => {
     fixture.detectChanges();
     await settle();
     expect(() => fixture.detectChanges()).not.toThrow();
-    expect(groupNames('Wissenstalente')).toEqual(['Mechanik']);
+    expect(names('skills')).toContain('Mechanik');
   });
 
   it('keeps a write on the next person guarded when the one on the previous person ends', async () => {

@@ -64,6 +64,10 @@ export class ListComponent {
     );
   }
 
+  toggleTag(tag: string): void {
+    this.onFilterChanged(this.filterText.value === tag ? '' : tag);
+  }
+
   onFilterChanged(text: string) {
     localStorage.setItem('people-filter', text);
     this.filterText.next(text);

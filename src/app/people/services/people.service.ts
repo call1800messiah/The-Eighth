@@ -63,6 +63,7 @@ export class PeopleService {
           const p = people.find(r => r.id === relative.id);
           if (p) {
             relative.name = p.name;
+            relative.owner = p.owner;
           } else {
             delete relative.id;
           }
@@ -431,7 +432,7 @@ export class PeopleService {
           if (!relMap[pr.relationship_type]) {
             relMap[pr.relationship_type] = [];
           }
-          relMap[pr.relationship_type].push({ id: pr.related_person_id, name: pr.related_person_id });
+          relMap[pr.relationship_type].push({ id: pr.related_person_id, name: 'Unbekannt' });
         });
         person.relatives = relMap;
       }

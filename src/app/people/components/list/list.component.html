@@ -3,7 +3,7 @@
     [value]="filterText.value" (input)="onFilterChanged($any($event.target).value)" />
   @for (tag of tags$ | async; track tag) {
     <button type="button" class="te-chip" [attr.aria-pressed]="filterText.value === tag"
-      (click)="onFilterChanged(filterText.value === tag ? '' : tag)">{{ tag }}</button>
+      (click)="toggleTag(tag)">{{ tag }}</button>
   }
   <label class="te-check"><input type="checkbox" [checked]="showDead" (change)="toggleShowDead()" /> Tote zeigen</label>
   <button type="button" class="te-chip" [attr.aria-pressed]="showAsList" (click)="toggleDisplayStyle()">Liste</button>
@@ -13,22 +13,49 @@
 <div class="people" [class.compact]="showAsList">
   @for (person of filteredPeople$ | async; track person.id) {
     @let name = visibleName(auth.user, person);
+    @let age = person.birth ? (person.birth | estimatedAge) : person.birthLegacy;
     <article>
       <a [routerLink]="[person.id]">
-        <ui-avatar [name]="name" [imageUrl]="person.imageThumb || person.image" [size]="showAsList ? 'sm' : 'lg'" />
-        <div>
+        <div class="portraits">
+          <ui-avatar [name]="name" [imageUrl]="person.imageThumb || person.image" [size]="showAsList ? 'sm' : 'lg'" />
+          @if (!showAsList && person.banner && canSee(auth.user, person, 'viewBanner')) {
+            <img class="banner" [src]="person.banner" alt="Banner" loading="lazy" />
+          }
+        </div>
+        <div class="details">
           <strong>{{ name }}</strong>
-          @if (person.status === 'draft') { · Entwurf }
-          @if (isDead(person)) { · Verstorben }
-          @if (person.pc) { · Spielercharakter }
-          @if (canSee(auth.user, person, 'viewTitle')) { <div>{{ person.title }}</div> }
-          <div>{{ person.profession }}</div>
-          @if (canSee(auth.user, person, 'viewLocation')) { <div>{{ person.location?.name }}</div> }
+          @if (showAsList) {
+            @if (person.status === 'draft') { · Entwurf }
+            @if (isDead(person)) { · Verstorben }
+            @if (person.pc) { · Spielercharakter }
+          }
+          @if (person.title && canSee(auth.user, person, 'viewTitle')) { <div>{{ person.title }}</div> }
+          @if (showAsList) {
+            <div>{{ person.profession }}</div>
+          } @else {
+            @if (person.race) { <div>{{ person.race }}</div> }
+            @if (age) { <div>{{ age }}</div> }
+          }
+          @if (person.location?.name && canSee(auth.user, person, 'viewLocation')) { <div>{{ person.location.name }}</div> }
           @if (showAsList) { {{ person.tags?.join(' · ') }} }
         </div>
+        @if (!showAsList && isDead(person)) {
+          <app-icon class="deceased" name="skull" role="img" aria-label="Verstorben" title="Verstorben" />
+        }
       </a>
       <footer>
-        {{ person.race }} {{ person.birth ? (person.birth | estimatedAge) : person.birthLegacy }}
+        @if (showAsList) {
+          {{ person.race }} {{ age }}
+        } @else if (person.tags?.length) {
+          <ul class="tags">
+            @for (tag of person.tags; track tag) {
+              <li>
+                <button type="button" class="te-chip" [attr.aria-pressed]="filterText.value === tag"
+                  (click)="toggleTag(tag)">{{ tag }}</button>
+              </li>
+            }
+          </ul>
+        }
         <ui-access [item]="person" />
         @if (live(); as session) {
           <button type="button" class="te-btn te-btn--secondary te-btn--sm"

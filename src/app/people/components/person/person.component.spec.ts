@@ -76,6 +76,33 @@ describe('PersonComponent', () => {
     expect(component.tab).toBe('Informationen');
   });
 
+  it('checks name access separately for each relative as permissions change', () => {
+    const user = component.auth.user;
+    user.isGM = false;
+    user.viewName = false;
+    component.person = { ...component.person, owner: user.id, relatives: { siblings: [
+      { id: 'a', name: 'Alma Beispiel', owner: 'other' },
+      { id: 'b', name: 'Berta Muster', owner: user.id },
+      { name: 'Clara Test' },
+    ] } };
+    const names = () => {
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.widgets section').textContent;
+    };
+    expect(names()).toContain('Alma');
+    expect(names()).not.toContain('Beispiel');
+    expect(names()).toContain('Berta Muster');
+    expect(names()).not.toContain('Clara Test');
+    user.viewName = true;
+    expect(names()).toContain('Alma Beispiel');
+    expect(names()).toContain('Clara Test');
+    user.viewName = false;
+    expect(names()).not.toContain('Beispiel');
+    user.isGM = true;
+    expect(names()).toContain('Alma Beispiel');
+  });
+
   it('uses the full image grid on Bilder', () => {
     fixture.nativeElement.querySelector('nav button:last-child').click();
     fixture.detectChanges();
