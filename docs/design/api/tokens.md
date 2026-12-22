@@ -153,7 +153,6 @@ font-family: var(--font-display);   /* the family alone */
 | --- | --- | --- |
 | `display` | `--font-display` | `"Spectral", Georgia, serif` |
 | `sans` | `--font-sans` | `"Inter", system-ui, sans-serif` |
-| `mono` | `--font-mono` | `ui-monospace, Consolas, monospace` |
 
 ## Spacing
 
