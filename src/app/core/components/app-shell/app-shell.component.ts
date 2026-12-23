@@ -110,7 +110,7 @@ export class AppShellComponent {
   closeSheets(): void {
     this.navOpen.set(false);
     // A form closes only through its own buttons or the ×: its input stays.
-    if (this.panel.activeTool() || this.panel.content()?.kind === 'rule') {
+    if (this.panel.activeTool() || this.panel.content()?.kind === 'rule' || this.panel.canDismissForm()) {
       this.panel.close();
     }
   }

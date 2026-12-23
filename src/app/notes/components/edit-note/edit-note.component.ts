@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, ChangeDetectionStrategy, SimpleChanges, inject } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
@@ -20,13 +20,14 @@ export interface EditNoteProps extends Partial<Note> {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class EditNoteComponent implements OnDestroy, OnInit, PopoverChild {
+export class EditNoteComponent implements OnChanges, OnDestroy, OnInit, PopoverChild {
   private auth = inject(AuthService);
   private dataService = inject(DataService);
   private noteService = inject(NotesService);
 
   @Input() props: EditNoteProps;
   @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() dirtyChange = new EventEmitter<boolean>();
   deleteDisabled = true;
   noteForm = new UntypedFormGroup({
     category: new UntypedFormControl(''),
@@ -35,8 +36,12 @@ export class EditNoteComponent implements OnDestroy, OnInit, PopoverChild {
   });
   userID: string;
   private subscription = new Subscription();
+  private initialFormValue: { category: string; content: string; title: string } = {
+    category: '', content: '', title: '',
+  };
 
   constructor() {
+    this.subscription.add(this.noteForm.valueChanges.subscribe(() => this.emitDirtyState()));
     this.subscription.add(
       this.auth.user$.subscribe((user) => {
         this.userID = user.id;
@@ -48,10 +53,31 @@ export class EditNoteComponent implements OnDestroy, OnInit, PopoverChild {
     this.subscription.unsubscribe();
   }
 
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['props']) this.syncNoteFields();
+  }
+
   ngOnInit() {
-    if (this.props.id) {
-      this.noteForm.patchValue(this.props);
-    }
+    this.syncNoteFields();
+  }
+
+  private syncNoteFields() {
+    const values = {
+      category: this.props?.category ?? '',
+      content: this.props?.content ?? '',
+      title: this.props?.title ?? '',
+    };
+    this.noteForm.reset(values, { emitEvent: false });
+    this.initialFormValue = values;
+    this.dirtyChange.emit(false);
+  }
+
+  private emitDirtyState() {
+    const current = this.noteForm.getRawValue();
+    const dirty = current.category !== this.initialFormValue.category
+      || current.content !== this.initialFormValue.content
+      || current.title !== this.initialFormValue.title;
+    this.dirtyChange.emit(dirty);
   }
 
 

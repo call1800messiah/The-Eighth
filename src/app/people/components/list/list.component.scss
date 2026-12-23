@@ -4,7 +4,7 @@
 .filters, footer, .compact article { flex-wrap: wrap; }
 .filters { margin-bottom: var(--space-4); }
 input[type=search] { flex: 1 1 16rem; min-width: 0; }
-.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--space-3); }
 .compact { grid-template-columns: 1fr; }
 article {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: var(--space-2); padding: var(--space-3);

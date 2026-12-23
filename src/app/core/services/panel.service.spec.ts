@@ -4,7 +4,6 @@ import { BehaviorSubject } from 'rxjs';
 
 import { PanelService } from './panel.service';
 import { AuthService } from './auth.service';
-import { EditNoteComponent } from '../../notes/components/edit-note/edit-note.component';
 
 @Component({ selector: 'app-dummy', template: '' })
 class DummyComponent {}
@@ -74,12 +73,13 @@ describe('PanelService', () => {
     expect(panel.activeTool()).toBe('rolls');
   });
 
-  it('opens the note form for the notes tool', () => {
+  it('opens notes as an active tool and lets its button close the panel', () => {
     panel.openTool('notes');
     const content = panel.content();
     expect(content?.kind).toBe('popover');
-    expect(content?.title).toBe('Neue Notiz');
-    expect(content?.kind === 'popover' && content.component).toBe(EditNoteComponent);
+    expect(panel.activeTool()).toBe('notes');
+    expect(panel.openTool('notes')).toBeTrue();
+    expect(panel.content()).toBeNull();
   });
 
   it('drops the rule and its Held return path when the user signs out during editing', () => {

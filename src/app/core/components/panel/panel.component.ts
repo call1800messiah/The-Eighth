@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, ComponentRef, HostListener, OnDestroy, ViewContainerRef,
   computed, effect, inject, signal, viewChild,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
 
 import { PanelService } from '../../services/panel.service';
 import type { PopoverChild } from '../../../shared/models';
@@ -22,6 +23,7 @@ export class PanelComponent implements OnDestroy {
 
   private readonly formHost = viewChild('formHost', { read: ViewContainerRef });
   private form: ComponentRef<unknown> | null = null;
+  private formDirtySubscription = new Subscription();
 
   constructor() {
     effect(() => {
@@ -39,8 +41,10 @@ export class PanelComponent implements OnDestroy {
       this.clearForm();
       this.form = host.createComponent(content.component);
       const child = this.form.instance as PopoverChild;
-      child.props = content.props;
+      this.form.setInput('props', content.props);
       child.dismissPopover.subscribe(() => this.panel.close());
+      this.formDirtySubscription = child.dirtyChange?.subscribe(dirty => this.panel.setFormDirty(dirty))
+        ?? new Subscription();
       this.form.changeDetectorRef.detectChanges();
     });
   }
@@ -51,10 +55,9 @@ export class PanelComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    // Escape closes a rule or tool. A form keeps its input: it closes through its
-    // own buttons or the ×. Something above the panel (an editor suggestion,
-    // the lightbox) may have handled the key already.
-    if (this.panel.content()?.kind === 'popover' || event.defaultPrevented) {
+    // Pristine note forms close like tools; changed forms keep their input.
+    // Something above the panel may already have handled Escape.
+    if ((this.panel.content()?.kind === 'popover' && !this.panel.canDismissForm()) || event.defaultPrevented) {
       return;
     }
     this.close();
@@ -69,6 +72,8 @@ export class PanelComponent implements OnDestroy {
   }
 
   private clearForm(): void {
+    this.formDirtySubscription.unsubscribe();
+    this.formDirtySubscription = new Subscription();
     this.form?.destroy();
     this.form = null;
   }
