@@ -49,6 +49,7 @@ nav { gap: var(--space-1); border-bottom: 1px solid tint(ornament, 30%); }
   &[aria-pressed=true] { color: var(--ink); font-weight: 600; }
   &[aria-pressed=true]::after { background: var(--accent); }
 }
+.infos:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .widgets { columns: 2 19rem; column-gap: var(--space-3); }
 ui-info-widget, section { display: block; break-inside: avoid; margin-bottom: var(--space-3); }
 ui-info-widget:empty { display: none; }

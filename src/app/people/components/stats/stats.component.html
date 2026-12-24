@@ -31,7 +31,7 @@
         @for (item of values; track item.code) {
           <div>
             @if (item.code === 'ini') {
-              <ui-value-button label="Initiative" [value]="'INI ' + item.value + '+1W6'" (roll)="roll('initiative', undefined, item.value)" />
+              <ui-value-button label="Initiative" [value]="'INI ' + initiativeDice(item.value)" (roll)="roll('initiative', undefined, initiativeDice(item.value))" />
             } @else {
               <span class="te-label">{{ item.code }}</span> {{ item.value }}
             }
@@ -61,6 +61,12 @@
     <div class="row"><h2 class="te-label">Angriffe</h2>
       TP <ui-stepper label="TP" [signed]="true" [value]="damageBonus" (valueChange)="damageBonus = $event" />
     </div>
+    @if (pending; as check) {
+      <div class="row">
+        <span>{{ check.name }}: {{ check.result.label }}, noch nicht bestätigt</span>
+        <button type="button" class="te-btn te-btn--secondary te-btn--sm confirm" [disabled]="confirming" (click)="confirm()">Bestätigen</button>
+      </div>
+    }
     @for (attack of attacks; track attack.id) {
       <div class="row">
         <strong>{{ attack.name }} {{ attack.kind }}</strong>

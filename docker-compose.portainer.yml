@@ -74,6 +74,12 @@
 #        docker exec -i supabase-db psql -U postgres -d postgres -1 \
 #          -v ON_ERROR_STOP=1 < supabase/migrations/039_pinned_rules.sql
 #
+# Updating an EXISTING install to migration 040 (users.view_stats, additive):
+#   Apply only 040, before or after recreating the stack (without it the app
+#   treats shared character stats as hidden):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/040_view_stats.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #

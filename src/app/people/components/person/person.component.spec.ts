@@ -29,7 +29,7 @@ describe('PersonComponent', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: TagTargetService, useValue: { getTargetMap: () => of(new Map()) } },
-        { provide: EntityImagesService, useValue: { watchAll: () => of([{ id: 'scene' }, { id: 'portrait' }]), add: jasmine.createSpy() } },
+        { provide: EntityImagesService, useValue: { watchAll: () => of({ images: [{ id: 'scene' }, { id: 'portrait' }], failed: false }), add: jasmine.createSpy() } },
         { provide: PeopleService, useValue: { getPersonById: () => of(currentPerson), getPeople: () => of([currentPerson]) } },
         { provide: AchievementService, useValue: achievementService },
       ],
@@ -101,6 +101,56 @@ describe('PersonComponent', () => {
     expect(names()).not.toContain('Beispiel');
     user.isGM = true;
     expect(names()).toContain('Alma Beispiel');
+  });
+
+  it('keeps opened tabs, and with them unsaved input, when the tab changes', () => {
+    component.auth.user.isGM = true;
+    const root: HTMLElement = fixture.nativeElement;
+    const open = (label: string) => {
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      Array.from(root.querySelectorAll<HTMLButtonElement>('nav button')).find(b => b.textContent.trim() === label).click();
+      fixture.detectChanges();
+    };
+    const widget = root.querySelector<HTMLElement>('ui-info-widget');
+    open('Werte');
+    const stats = () => Array.from(root.querySelectorAll<HTMLElement>('app-stats')).find(el => el.getAttribute('mode') === 'values');
+    const values = stats();
+    expect(values.parentElement.hidden).toBeFalse();
+    expect(widget.offsetParent).toBeNull();
+    for (const label of ['Kampf', 'Bilder', 'Informationen']) open(label);
+    expect(root.querySelector('ui-info-widget')).toBe(widget);
+    expect(root.querySelector<HTMLElement>('.infos').hidden).toBeFalse();
+    expect(stats()).toBe(values);
+    expect(values.parentElement.hidden).toBeTrue();
+  });
+
+  it('says when a person does not exist or is not shared, but not while loading', () => {
+    const people = TestBed.inject(PeopleService) as any;
+    const load = (all: any[]) => {
+      people.getPersonById = () => of(undefined);
+      people.getPeople = () => of(all);
+      component.ngOnDestroy();
+      component.ngOnInit();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.textContent;
+    };
+    expect(load([])).not.toContain('Person nicht gefunden');
+    expect(load([person])).toContain('Person nicht gefunden');
+    expect(fixture.nativeElement.querySelector('a[routerLink="/people"]')).not.toBeNull();
+  });
+
+  it('says when the images could not be loaded and tries again', () => {
+    const watchAll = spyOn(component.images, 'watchAll').and.returnValue(of({ images: [], failed: true }));
+    component.loadPhotos('p1');
+    fixture.nativeElement.querySelector('nav button:last-child').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('nicht geladen');
+    watchAll.and.returnValue(of({ images: [], failed: false }));
+    fixture.nativeElement.querySelector('.retry').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-image-grid')).not.toBeNull();
   });
 
   it('uses the full image grid on Bilder', () => {

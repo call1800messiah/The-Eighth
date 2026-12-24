@@ -1,3 +1,8 @@
+@if (missing) {
+  <a class="te-small" routerLink="/people">Personen</a>
+  <h1 class="te-page">Person nicht gefunden</h1>
+  <p>Sie wurde gelöscht oder ist nicht für dich freigegeben.</p>
+}
 @for (person of this.person ? [this.person] : []; track person.id) {
   @let user = auth.user;
   @let owner = canSee(user, person);
@@ -88,20 +93,31 @@
   @if (stats) { <app-stats [person]="person" mode="energy" /> }
   <nav aria-label="Person">
     @for (label of stats ? ['Informationen', 'Werte', 'Kampf', 'Bilder'] : ['Informationen', 'Bilder']; track label) {
-      <button type="button" class="person-tab" [attr.aria-pressed]="tab === label" (click)="tab = label">{{ label }}</button>
+      <button type="button" class="person-tab" [attr.aria-pressed]="tab === label" (click)="selectTab(label)">{{ label }}</button>
     }
   </nav>
-  @let photos = (tab === 'Bilder' || openId) ? (photos$ | async) : null;
+  @let loaded = (tab === 'Bilder' || openId) ? (photos$ | async) : null;
+  @let photos = loaded?.images;
   @if (openId && photos && imageIndex(photos) >= 0) {
     <app-lightbox [images]="photos" [index]="imageIndex(photos)" [targets]="targets$ | async"
       (indexChange)="openId = photos[$event].id" (closed)="openId = null" />
   }
   @if (tab === 'Bilder') {
     <button type="button" class="te-add" (click)="images.add('person', person.id)">Bilder hinzufügen</button>
-    <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" (open)="openImage($event.id)" />
-  } @else if (stats && tab !== 'Informationen') {
-    <app-stats [person]="person" [mode]="tab === 'Werte' ? 'values' : 'combat'" />
-  } @else {
+    @if (loaded?.failed) {
+      <p class="te-error" role="alert">Die Bilder konnten nicht geladen werden.</p>
+      <button type="button" class="te-btn te-btn--secondary retry" (click)="loadPhotos(person.id)">Erneut versuchen</button>
+    } @else {
+      <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" (open)="openImage($event.id)" />
+    }
+  }
+  @if (stats && opened.has('Werte')) {
+    <div [hidden]="tab !== 'Werte'"><app-stats [person]="person" mode="values" /></div>
+  }
+  @if (stats && opened.has('Kampf')) {
+    <div [hidden]="tab !== 'Kampf'"><app-stats [person]="person" mode="combat" /></div>
+  }
+  <div class="infos" [hidden]="tab === 'Bilder' || (stats && tab !== 'Informationen')">
     @let infos = infos$ | async;
     <div class="widgets">
       @for (category of categories; track category.type) {
@@ -124,5 +140,5 @@
     </div>
     <ui-info-add [categories]="categories" (pick)="addInfo($event)" />
     <app-backlinks entityType="person" [entityId]="person.id" />
-  }
+  </div>
 }

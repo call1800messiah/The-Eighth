@@ -96,13 +96,80 @@ describe('StatsComponent', () => {
     const combat = TestBed.inject(CombatService);
     combat.getCombatants = () => of([{ id: 'fighter', active: true, person: component.person } as any]);
     combat.setInitiative = jasmine.createSpy().and.resolveTo(true);
-    TestBed.inject(DiceRollerService).rollDice = () => [4];
+    const dice = TestBed.inject(DiceRollerService);
+    dice.rollInitiative = jasmine.createSpy().and.resolveTo({ id: 'r', total: 14 });
     auth.user = { id: 'user-3', viewStats: true };
-    await component.roll('initiative', undefined, 10);
+    await component.roll('initiative', undefined, '10+1W6');
     expect(combat.setInitiative).not.toHaveBeenCalled();
     auth.user = { id: 'user-2' };
-    await component.roll('initiative', undefined, 10);
+    await component.roll('initiative', undefined, '10+1W6');
+    expect(dice.rollInitiative).toHaveBeenCalledWith('fighter', '10+1W6');
     expect(combat.setInitiative).toHaveBeenCalledWith('fighter', 14, true);
+  });
+
+  it('rolls the initiative of an NPC from its stat block', async () => {
+    TestBed.inject(CombatService).getCombatants = () => of([]);
+    const dice = TestBed.inject(DiceRollerService);
+    dice.rollInitiative = jasmine.createSpy().and.resolveTo({ id: 'r', total: 20 });
+    component.person = { id: 'p1', name: 'Uul', owner: 'user-2', combatStats: { ini: '16+1W6' } } as any;
+    component.ngOnChanges();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('ui-value-button');
+    expect(button.value).toBe('INI 16+1W6');
+    button.dispatchEvent(new Event('roll'));
+    await fixture.whenStable();
+    expect(dice.rollInitiative).toHaveBeenCalledWith(null, '16+1W6');
+  });
+
+  describe('a critical or fumble', () => {
+    let dice: DiceRollerService;
+    let checks: CheckRollService;
+    const attack = { id: 'a', name: 'Speer', at: 11 };
+    const button = () => {
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.confirm') as HTMLButtonElement | null;
+    };
+
+    function setup(roll: number, rules = DEFAULT_COMBAT_ROLL_RULES) {
+      TestBed.inject(CombatService).getCombatants = () => of([]);
+      TestBed.inject(EnemySchemaService).getCombatRollRules = async () => rules;
+      dice = TestBed.inject(DiceRollerService);
+      dice.rollCheck = jasmine.createSpy().and.resolveTo({ id: 'check', roll });
+      dice.rollConfirmation = jasmine.createSpy().and.resolveTo(5);
+      checks = TestBed.inject(CheckRollService);
+      component.person = { id: 'p1', name: 'Uul', owner: 'user-2', combatStats: { attacks: [attack] } } as any;
+      component.ngOnChanges();
+    }
+
+    it('offers the confirmation roll and reports it', async () => {
+      setup(20);
+      await component.roll('attack', attack);
+      expect(checks.lastRoll()?.outcome).toBe('Patzer, noch nicht bestätigt');
+      button()!.click();
+      await fixture.whenStable();
+      expect(dice.rollConfirmation).toHaveBeenCalledOnceWith('check');
+      expect(checks.lastRoll()?.outcome).toBe('Patzer nicht bestätigt');
+      expect(button()).toBeNull();
+    });
+
+    it('can be confirmed again when saving fails', async () => {
+      setup(1);
+      dice.rollConfirmation = jasmine.createSpy().and.rejectWith(new Error('network'));
+      await component.roll('attack', attack);
+      button()!.click();
+      await fixture.whenStable();
+      expect(button()?.disabled).toBeFalse();
+    });
+
+    it('is final when the rules ask for no confirmation', async () => {
+      const { fumble } = DEFAULT_COMBAT_ROLL_RULES;
+      setup(20, { ...DEFAULT_COMBAT_ROLL_RULES, fumble: { ...fumble, confirm: false } });
+      await component.roll('attack', attack);
+      expect(checks.lastRoll()?.outcome).toBe('Patzer');
+      expect(button()).toBeNull();
+    });
   });
 
   describe('attacks', () => {

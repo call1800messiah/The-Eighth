@@ -10,9 +10,8 @@ import { RulesService } from '../../../rules/services/rules.service';
 import type { AllowedAttribute } from '../../../rules/models/allowed-attribute';
 import { PanelService } from '../../../core/services/panel.service';
 import { CombatService } from '../../../combat/services/combat.service';
-import { checkResult, CheckKind } from '../../../combat/attack-rolls';
+import { checkResult, confirmResult, CheckKind, CheckResult, CombatRollRules } from '../../../combat/attack-rolls';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
-import { Die } from '../../../dice/enums/die.enum';
 import { CheckRollService, formatModifier } from '../../../shared/services/check-roll.service';
 import type { EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { combatValues } from '../../combat-values';
@@ -25,6 +24,15 @@ interface Attack {
   pa?: number;
   tp?: string;
   notes?: string;
+}
+
+/** A critical or fumble whose confirmation roll is still open. */
+interface PendingCheck {
+  rollId: string;
+  name: string;
+  modifier: number;
+  result: CheckResult;
+  rules: CombatRollRules;
 }
 
 @Component({
@@ -58,6 +66,8 @@ export class StatsComponent implements OnInit, OnChanges {
   editingAttributes = false;
   capability: EditCapabilityProps;
   damageBonus = 0;
+  pending: PendingCheck | null = null;
+  confirming = false;
   error = '';
 
   ngOnInit(): void {
@@ -79,7 +89,7 @@ export class StatsComponent implements OnInit, OnChanges {
   }
 
   private refresh(): void {
-    this.values = combatValues(this.person.attributes ?? [], this.edition);
+    this.values = combatValues(this.person.attributes ?? [], this.edition, this.person.combatStats);
     const { attacks, ...rest } = this.person.combatStats ?? {};
     this.otherStats = Object.keys(rest).length ? rest : null;
     this.attacks = Array.isArray(attacks) ? attacks : [];
@@ -139,7 +149,11 @@ export class StatsComponent implements OnInit, OnChanges {
     }
   }
 
-  async roll(kind: CheckKind | 'damage' | 'initiative', attack?: Attack, base?: number): Promise<void> {
+  initiativeDice(value: number | string): string {
+    return typeof value === 'number' ? `${value}+1W6` : value;
+  }
+
+  async roll(kind: CheckKind | 'damage' | 'initiative', attack?: Attack, initiative?: string): Promise<void> {
     const person = this.person;
     const name = attack?.name || 'Waffe';
     const bonus = this.damageBonus;
@@ -147,11 +161,10 @@ export class StatsComponent implements OnInit, OnChanges {
       const fighters = await firstValueFrom(this.combat.getCombatants());
       const fighter = fighters.find(f => f.person?.id === person.id);
       if (kind === 'initiative') {
-        const die = this.dice.rollDice(1, Die.D6)[0];
-        const total = die + base;
+        const { total } = await this.dice.rollInitiative(fighter?.id ?? null, initiative);
         const saved = fighter && this.isOwnerOrCan('editStats')
           && await this.combat.setInitiative(fighter.id, total, fighter.active);
-        this.result('Initiative', die, String(total) + (saved ? ' · im Kampf' : ' · nicht eingetragen'));
+        this.result('Initiative', total, saved ? 'im Kampf' : 'nicht eingetragen');
       } else if (kind === 'damage') {
         const { total } = await this.dice.rollWeaponDamage(fighter?.id ?? null, name, attack.tp, bonus);
         this.damageBonus = 0;
@@ -161,14 +174,37 @@ export class StatsComponent implements OnInit, OnChanges {
         const modifier = this.checks.modifier();
         this.checks.setModifier(0);
         const value = kind === 'attack' ? attack.at : attack.pa;
-        const { roll } = await this.dice.rollCheck(kind, fighter?.id ?? null, name, value, -modifier);
+        this.pending = null;
+        const { id, roll } = await this.dice.rollCheck(kind, fighter?.id ?? null, name, value, -modifier);
         const result = checkResult(kind, roll, value, -modifier, rules);
-        this.result((kind === 'attack' ? 'AT ' : 'PA ') + name, roll,
-          result.label ?? (result.success ? 'Gelungen' : 'Misslungen'), result.success, modifier);
+        const title = (kind === 'attack' ? 'AT ' : 'PA ') + name;
+        const rule = result.special === 'critical' ? rules.critical : rules.fumble;
+        const open = !!result.special && !!rule.confirm;
+        this.pending = open ? { rollId: id, name: title, modifier, result, rules } : null;
+        const outcome = result.label ?? (result.success ? 'Gelungen' : 'Misslungen');
+        this.result(title, roll, open ? outcome + ', noch nicht bestätigt' : outcome, result.success, modifier);
       }
     } catch (error) {
       console.error('Character roll failed', error);
       this.toast.show('Würfeln ist fehlgeschlagen.');
+    }
+  }
+
+  /** The second d20 that decides whether a critical or fumble counts. */
+  async confirm(): Promise<void> {
+    const pending = this.pending;
+    if (!pending || this.confirming) return;
+    this.confirming = true;
+    try {
+      const roll = await this.dice.rollConfirmation(pending.rollId);
+      if (this.pending === pending) this.pending = null;
+      const { label } = confirmResult(pending.result, roll, pending.rules);
+      this.result(pending.name, roll, label, pending.result.success, pending.modifier);
+    } catch (error) {
+      console.error('Confirmation roll failed', error);
+      this.toast.show('Würfeln ist fehlgeschlagen.');
+    } finally {
+      this.confirming = false;
     }
   }
 

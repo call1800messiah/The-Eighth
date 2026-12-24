@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, ViewChildren, QueryList, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { map, Observable, of, Subscription, switchMap } from 'rxjs';
+import { combineLatest, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import type { Person } from '../../models';
@@ -46,7 +46,11 @@ export class PersonComponent implements OnInit, OnDestroy {
   infos$: Observable<Map<InfoType, Info[]>>;
   photos$: ReturnType<EntityImagesService['watchAll']>;
   person: Person;
+  /** The people have loaded and this one is not among them. */
+  missing = false;
   tab = 'Informationen';
+  /** Tabs opened once stay in the page, hidden, so an open form keeps its input. */
+  readonly opened = new Set<string>();
   editing = false;
   private personSub: Subscription;
 
@@ -56,12 +60,15 @@ export class PersonComponent implements OnInit, OnDestroy {
       this.person = null;
       this.openId = null;
       this.tab = 'Informationen';
+      this.opened.clear();
+      this.missing = false;
       this.editing = false;
-      return this.people.getPersonById(id);
-    })).subscribe(person => {
+      return combineLatest([this.people.getPersonById(id), this.people.getPeople()]);
+    })).subscribe(([person, people]) => {
+      this.missing = !person && people.length > 0;
       if (person && person.id !== this.person?.id) {
         this.infos$ = this.data.getInfos(person.id, PeopleService.collection);
-        this.photos$ = this.images.watchAll('person', person.id);
+        this.loadPhotos(person.id);
       }
       if (person?.id !== this.person?.id || person?.pc !== this.person?.pc) {
         this.achievements$ = person?.pc ? this.achievementService.getAchievementsForPerson(person.id) : null;
@@ -72,6 +79,15 @@ export class PersonComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.personSub.unsubscribe();
+  }
+
+  selectTab(tab: string): void {
+    this.tab = tab;
+    this.opened.add(tab);
+  }
+
+  loadPhotos(id: string): void {
+    this.photos$ = this.images.watchAll('person', id);
   }
 
   addInfo(type: InfoType): void {

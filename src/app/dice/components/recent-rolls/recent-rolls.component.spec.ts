@@ -72,6 +72,11 @@ describe('RecentRollsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Dreizack: 9 TP (1W6+7)');
   });
 
+  it('shows an initiative roll with its total', async () => {
+    await setup([{ ...base, id: 'r3', type: RollType.Dice, name: 'Initiative', expression: '16+1W6', total: 20 }]);
+    expect(fixture.nativeElement.textContent).toContain('Initiative: 20 (16+1W6)');
+  });
+
   // The house rule: +N is easier. Attribute and edition 4 talent rolls store
   // the old convention (positive = harder), so the history shows them negated.
   it('shows an attribute modifier as an Erleichterung', async () => {
