@@ -32,3 +32,12 @@
   background: tint(teal, 16%);
   color: var(--teal);
 }
+
+@include phone {
+  .ui-access { width: var(--touch-min); height: var(--touch-min); }
+}
+
+.ui-access:hover {
+  box-shadow: 0 0 0 2px currentColor;
+  filter: brightness(1.2);
+}

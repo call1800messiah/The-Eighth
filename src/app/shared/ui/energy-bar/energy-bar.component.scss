@@ -14,6 +14,8 @@
 }
 
 .te-tbar {
+  --bar-height: 30px;
+  @include phone { --bar-height: var(--touch-min); }
   --energy-colour: var(--ink-muted);
   display: flex;
   align-items: center;
@@ -42,7 +44,7 @@
   display: block;
   flex: 1 1 auto;
   min-width: 0;
-  height: 30px;
+  height: var(--bar-height);
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -84,7 +86,7 @@
   color: var(--ink);
   font: var(--text-small);
   font-weight: 600;
-  line-height: 30px;
+  line-height: var(--bar-height);
   text-shadow: 0 1px 2px tint(ground, 75%);
   white-space: nowrap;
 }
@@ -118,4 +120,9 @@
   min-width: 5rem;
   color: var(--ink-soft);
   font: var(--text-small);
+}
+
+button.te-tbar__track:hover {
+  outline: 1px solid tint(accent, 70%);
+  .te-tbar__fill { filter: brightness(1.15); }
 }

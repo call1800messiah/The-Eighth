@@ -11,7 +11,7 @@ import type { Person } from '../../models';
 describe('PersonSelectorComponent', () => {
   const people = [
     { id: 'p1', name: 'Alrik', owner: 'user-1' },
-    { id: 'p2', name: 'Boronian', owner: 'user-2' },
+    { id: 'p2', name: 'Boronian Sohn', owner: 'user-2' },
     { id: 'p3', name: 'Cyriane', owner: 'gm-1' },
   ] as Person[];
 
@@ -39,6 +39,9 @@ describe('PersonSelectorComponent', () => {
   it('should create', async () => {
     await setup({ id: 'user-1', isGM: false });
     expect(component).toBeTruthy();
+    for (const selector of ['app-stats', 'ui-roll-modifier', 'ui-last-roll']) {
+      expect(fixture.nativeElement.querySelector(selector)).not.toBeNull();
+    }
   });
 
   it('lists only their own characters for a player', async () => {
@@ -60,5 +63,21 @@ describe('PersonSelectorComponent', () => {
     user$.next({ id: 'gm-1', isGM: true });
     const listed = await firstValueFrom(component.people$);
     expect(listed.map(p => p.id)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('only keeps shared choices while viewStats is granted, without revealing surnames', async () => {
+    await setup({ id: 'user-1' });
+    user$.next({ id: 'user-1', viewStats: true });
+    expect(component.groups[1].options.map(p => p.id)).toEqual(['p2', 'p3']);
+    expect(component.groups[1].options[0].name).toBe('Boronian');
+    spyOn(Storage.prototype, 'setItem');
+    component.select('p2');
+    expect(component.hero.id).toBe('p2');
+    user$.next({ id: 'user-1', viewStats: false });
+    expect(component.groups.length).toBe(1);
+    expect(component.selected).toBe('p1');
+    expect(component.hero.id).toBe('p1');
+    user$.next(null);
+    expect(component.hero).toBeNull();
   });
 });

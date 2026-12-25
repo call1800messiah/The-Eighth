@@ -9,7 +9,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px 28px;
-  padding-right: 2.25rem;
+  &:has(.ui-strip__pencil) { padding-right: var(--touch-min); }
 
   > ui-energy-bar {
     flex: 1 1 260px;
@@ -40,6 +40,7 @@
 
 .ui-strip__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 
@@ -49,7 +50,7 @@
 }
 
 .ui-strip__name {
-  min-width: 8rem;
+  flex: 1 1 8rem;
   font-weight: 600;
 }
 

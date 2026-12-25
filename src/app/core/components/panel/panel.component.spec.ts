@@ -36,11 +36,31 @@ describe('PanelComponent', () => {
     expect(element.querySelector('app-recent-rolls')).not.toBeNull();
   });
 
-  it('shows the Held tool with the person selector and stats', () => {
+  it('shows the Held tool with the character picker', () => {
     panel.openTool('held');
     fixture.detectChanges();
     expect(element.querySelector('app-person-selector')).not.toBeNull();
-    expect(element.querySelector('app-stats')).not.toBeNull();
+  });
+
+  it('keeps Held mounted behind rule details and returns to it on Escape', () => {
+    panel.openTool('held');
+    fixture.detectChanges();
+    const hero = element.querySelector('app-person-selector');
+    expect(panel.openRule('r', 'p', true)).toBeTrue();
+    fixture.detectChanges();
+    expect(hero.parentElement.hidden).toBeTrue();
+    expect(element.querySelector('app-rule-card')).toBeTruthy();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(element.querySelector('app-person-selector')).toBe(hero);
+    expect(hero.parentElement.hidden).toBeFalse();
+    expect(panel.activeTool()).toBe('held');
+  });
+
+  it('protects unsaved changes when a rule is requested', () => {
+    panel.openPopover('Bearbeiten', FormComponent);
+    expect(panel.openRule('r', 'p', false)).toBeFalse();
+    expect(panel.content()?.kind).toBe('popover');
   });
 
   it('shows the dice tools', () => {

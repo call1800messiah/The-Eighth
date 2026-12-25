@@ -197,6 +197,16 @@ describe('PeopleService', () => {
       })]);
     });
 
+    it('resolves holders when the rules arrive after the people', () => {
+      rules$.next([]);
+      let name: string | undefined;
+      service.getPeople().subscribe(people => name = people[0]?.skills?.[0]?.name);
+      emitPeople([basePerson({ person_skills: [{ rule_id: 'skill1', value: 8 }] })]);
+      expect(name).toBeUndefined();
+      rules$.next(mockRulesList);
+      expect(name).toBe('Climbing');
+    });
+
     it('should resolve skills with attribute mappings', (done) => {
       service.getPeople().subscribe(people => {
         if (people.length === 0) return;
@@ -343,6 +353,7 @@ describe('PeopleService', () => {
         if (people.length === 0) return;
         const alice = people.find(p => p.id === 'per1');
         expect(alice.relatives['partners'][0].name).toBe('Bob');
+        expect(alice.relatives['partners'][0].owner).toBe('u2');
         done();
       });
 
@@ -351,7 +362,7 @@ describe('PeopleService', () => {
           id: 'per1', name: 'Alice',
           person_relationships: [{ related_person_id: 'per2', relationship_type: 'partners' }],
         }),
-        basePerson({ id: 'per2', name: 'Bob', person_relationships: [] }),
+        basePerson({ id: 'per2', owner_id: 'u2', name: 'Bob', person_relationships: [] }),
       ]);
     });
 

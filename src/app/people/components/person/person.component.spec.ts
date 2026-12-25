@@ -1,3 +1,5 @@
+import { TagTargetService } from '../../../core/services/tag-target.service';
+import { EntityImagesService } from '../../../shared/services/entity-images.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
@@ -5,8 +7,6 @@ import { of } from 'rxjs';
 import { PersonComponent } from './person.component';
 import { PeopleService } from '../../services/people.service';
 import { AchievementService } from '../../../achievements/services/achievement.service';
-import { PopoverService } from '../../../core/services/popover.service';
-import { UploadImagesComponent } from '../../../shared/components/upload-images/upload-images.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('PersonComponent', () => {
@@ -28,6 +28,8 @@ describe('PersonComponent', () => {
       declarations: [PersonComponent],
       providers: [
         ...createComponentTestProviders(),
+        { provide: TagTargetService, useValue: { getTargetMap: () => of(new Map()) } },
+        { provide: EntityImagesService, useValue: { watchAll: () => of({ images: [{ id: 'scene' }, { id: 'portrait' }], failed: false }), add: jasmine.createSpy() } },
         { provide: PeopleService, useValue: { getPersonById: () => of(currentPerson), getPeople: () => of([currentPerson]) } },
         { provide: AchievementService, useValue: achievementService },
       ],
@@ -44,13 +46,120 @@ describe('PersonComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows the images of the person in a strip', () => {
-    const strip = fixture.nativeElement.querySelector('app-image-strip');
-    expect(strip).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('app-tab-panel#scenes')).toBeNull();
+  it('hides energies and combat until the role arrives, and hides them again on revocation', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const user = component.auth.user;
+    expect(root.querySelector('app-stats')).toBeNull();
+    expect(root.querySelector('nav').textContent).not.toContain('Kampf');
+    user.isGM = true;
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(root.querySelector('app-stats')).not.toBeNull();
+    expect(root.querySelector('nav').textContent).toContain('Kampf');
+    user.isGM = false;
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(root.querySelector('app-stats')).toBeNull();
   });
 
-  describe('Achievements tab', () => {
+  it('opens the actual portrait in the lightbox and keeps the selected tab', () => {
+    component.person = { ...component.person, image: '/portrait.png', imageId: 'portrait' };
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button.portrait').click();
+    fixture.detectChanges();
+    const box = fixture.nativeElement.querySelector('app-lightbox');
+    expect(box.index).toBe(1);
+    box.dispatchEvent(new Event('closed'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-lightbox')).toBeNull();
+    expect(component.tab).toBe('Informationen');
+  });
+
+  it('checks name access separately for each relative as permissions change', () => {
+    const user = component.auth.user;
+    user.isGM = false;
+    user.viewName = false;
+    component.person = { ...component.person, owner: user.id, relatives: { siblings: [
+      { id: 'a', name: 'Alma Beispiel', owner: 'other' },
+      { id: 'b', name: 'Berta Muster', owner: user.id },
+      { name: 'Clara Test' },
+    ] } };
+    const names = () => {
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.widgets section').textContent;
+    };
+    expect(names()).toContain('Alma');
+    expect(names()).not.toContain('Beispiel');
+    expect(names()).toContain('Berta Muster');
+    expect(names()).not.toContain('Clara Test');
+    user.viewName = true;
+    expect(names()).toContain('Alma Beispiel');
+    expect(names()).toContain('Clara Test');
+    user.viewName = false;
+    expect(names()).not.toContain('Beispiel');
+    user.isGM = true;
+    expect(names()).toContain('Alma Beispiel');
+  });
+
+  it('keeps opened tabs, and with them unsaved input, when the tab changes', () => {
+    component.auth.user.isGM = true;
+    const root: HTMLElement = fixture.nativeElement;
+    const open = (label: string) => {
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      Array.from(root.querySelectorAll<HTMLButtonElement>('nav button')).find(b => b.textContent.trim() === label).click();
+      fixture.detectChanges();
+    };
+    const widget = root.querySelector<HTMLElement>('ui-info-widget');
+    open('Werte');
+    const stats = () => Array.from(root.querySelectorAll<HTMLElement>('app-stats')).find(el => el.getAttribute('mode') === 'values');
+    const values = stats();
+    expect(values.parentElement.hidden).toBeFalse();
+    expect(widget.offsetParent).toBeNull();
+    for (const label of ['Kampf', 'Bilder', 'Informationen']) open(label);
+    expect(root.querySelector('ui-info-widget')).toBe(widget);
+    expect(root.querySelector<HTMLElement>('.infos').hidden).toBeFalse();
+    expect(stats()).toBe(values);
+    expect(values.parentElement.hidden).toBeTrue();
+  });
+
+  it('says when a person does not exist or is not shared, but not while loading', () => {
+    const people = TestBed.inject(PeopleService) as any;
+    const load = (all: any[]) => {
+      people.getPersonById = () => of(undefined);
+      people.getPeople = () => of(all);
+      component.ngOnDestroy();
+      component.ngOnInit();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.textContent;
+    };
+    expect(load([])).not.toContain('Person nicht gefunden');
+    expect(load([person])).toContain('Person nicht gefunden');
+    expect(fixture.nativeElement.querySelector('a[routerLink="/people"]')).not.toBeNull();
+  });
+
+  it('says when the images could not be loaded and tries again', () => {
+    const watchAll = spyOn(component.images, 'watchAll').and.returnValue(of({ images: [], failed: true }));
+    component.loadPhotos('p1');
+    fixture.nativeElement.querySelector('nav button:last-child').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('nicht geladen');
+    watchAll.and.returnValue(of({ images: [], failed: false }));
+    fixture.nativeElement.querySelector('.retry').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-image-grid')).not.toBeNull();
+  });
+
+  it('uses the full image grid on Bilder', () => {
+    fixture.nativeElement.querySelector('nav button:last-child').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-image-grid')).not.toBeNull();
+  });
+
+  describe('Achievement medals', () => {
     const achievement = { id: 'a1', name: 'Drachentöter', icon: null, people: [] };
 
     function reload(next: any) {
@@ -65,31 +174,26 @@ describe('PersonComponent', () => {
       achievementService.getAchievementsForPerson.and.returnValue(of([achievement] as any));
       reload({ ...person, pc: false });
       expect(achievementService.getAchievementsForPerson).not.toHaveBeenCalled();
-      expect(fixture.nativeElement.querySelector('app-tab-panel#achievements')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-person-achievements')).toBeNull();
     });
 
     it('is hidden for a player character without achievements', () => {
       reload({ ...person, pc: true });
       expect(achievementService.getAchievementsForPerson).toHaveBeenCalledWith('p1');
-      expect(fixture.nativeElement.querySelector('app-tab-panel#achievements')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-person-achievements')).toBeNull();
     });
 
     it('is shown for a player character with achievements', () => {
       achievementService.getAchievementsForPerson.and.returnValue(of([achievement] as any));
       reload({ ...person, pc: true });
-      expect(fixture.nativeElement.querySelector('app-tab-panel#achievements')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-person-achievements')).not.toBeNull();
     });
   });
 
   it('offers "Bilder hinzufügen" to users who do not own the person: scenes tagged with them', () => {
-    const entry = component.menu.actions.find(action => action.label === 'Bilder hinzufügen');
-    expect(entry).toBeDefined();
-    expect(entry.restricted).toBeFalsy();
-
-    entry.action();
-
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith(
-      'Bilder hinzufügen', UploadImagesComponent, { kind: 'scene', tags: [{ entityType: 'person', entityId: 'p1' }] },
-    );
+    fixture.nativeElement.querySelector('nav button:last-child').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.te-add').click();
+    expect(component.images.add).toHaveBeenCalledWith('person', 'p1');
   });
 });

@@ -1,3 +1,5 @@
+@import "../../../../scss/variables";
+
 // The panel's frame (glass pane or sheet) comes from the shell; this file
 // lays out its head and the scrolling body.
 :host {
@@ -25,18 +27,14 @@
   padding: 0 var(--space-4) var(--space-5);
 }
 
-.panel__xp {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-1) var(--space-3);
-  margin: var(--space-3) 0;
-
-  dt {
-    align-self: center;
-    color: var(--ink-muted);
-  }
-
-  dd {
-    margin: 0;
+@include phone {
+  :host:has(app-rule-card)::before {
+    content: "";
+    width: 40px;
+    height: 4px;
+    flex-shrink: 0;
+    border-radius: var(--radius-pill);
+    margin: 0 auto var(--space-3);
+    background: tint(ink, 30%);
   }
 }

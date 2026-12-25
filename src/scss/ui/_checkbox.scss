@@ -69,3 +69,7 @@
     cursor: not-allowed;
   }
 }
+
+@include phone {
+  .te-check { min-height: var(--touch-min); }
+}

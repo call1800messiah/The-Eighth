@@ -59,6 +59,7 @@ import { BarAttributesComponent } from './components/bar-attributes/bar-attribut
 import { TabsComponent } from './components/tabs/tabs.component';
 import { TabPanelComponent } from './components/tabs/tab-panel.component';
 import { RichTextEditorComponent } from './components/rich-text-editor/rich-text-editor.component';
+import { LightboxComponent } from '../gallery/components/lightbox/lightbox.component';
 import { MarkdownComponent } from './components/markdown/markdown.component';
 import { StatFieldsComponent } from './components/stat-fields/stat-fields.component';
 import { StatBlockComponent } from './components/stat-block/stat-block.component';
@@ -72,6 +73,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
 
 @NgModule({
   declarations: [
+    LightboxComponent,
     ImageFallbackDirective,
     AudioPlayerComponent,
     AudioPlayerListComponent,
@@ -195,6 +197,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     FormsModule,
     InfoBoxComponent,
     LoadingTriggerComponent,
+    LightboxComponent,
     MarkdownComponent,
     StatBlockComponent,
     StatFieldsComponent,

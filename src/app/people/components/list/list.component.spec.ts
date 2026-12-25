@@ -1,8 +1,20 @@
+import { firstValueFrom, of } from 'rxjs';
+import type { Person } from '../../models/person';
+import { PeopleService } from '../../services/people.service';
+import { LiveSessionService } from '../../../core/services/live-session.service';
+import { FlowService } from '../../../flow/services/flow.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, Pipe } from '@angular/core';
 
 import { ListComponent } from './list.component';
+import { UiAvatarComponent } from '../../../shared/ui/avatar/avatar.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
+
+@Pipe({ name: 'estimatedAge' })
+class TestAgePipe {
+  transform(): string { return 'ca. 30 Jahre'; }
+}
 
 describe('ListComponent', () => {
   let component: ListComponent;
@@ -10,8 +22,13 @@ describe('ListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      imports: [TestAgePipe, UiAvatarComponent, IconComponent],
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: LiveSessionService, useValue: { live: () => null } },
+        { provide: FlowService, useValue: {} },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -20,8 +37,89 @@ describe('ListComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('offers the three most frequent tags in descending order', async () => {
+    const people = [
+      { tags: ['Adel', 'Handel', 'Magie', 'Nequaner'] },
+      { tags: ['Handel', 'Magie', 'Nequaner'] },
+      { tags: ['Magie', 'Nequaner'] },
+      { tags: ['Nequaner'] },
+    ] as Person[];
+    spyOn(TestBed.inject(PeopleService), 'getPeople').and.returnValue(of(people));
+    const list = TestBed.createComponent(ListComponent).componentInstance;
+    expect(await firstValueFrom(list.tags$)).toEqual(['Nequaner', 'Magie', 'Handel']);
+  });
+
+  it('keeps the name alone, orders card details and puts all tags in the footer', () => {
+    component.showAsList = false;
+    component.filteredPeople$ = of([{
+      id: 'a', owner: component.auth.user.id, name: 'Alrik', pc: true, deathLegacy: 'gestern',
+      title: 'Ritter', profession: 'Krieger', race: 'Mensch', birth: { day: 1, precision: 'day' },
+      location: { name: 'Gareth' }, tags: ['Adel', 'Handel'],
+    } as Person]);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const card: HTMLElement = fixture.nativeElement.querySelector('article');
+    expect(card.querySelector('.details').textContent.trim()).toBe('AlrikRitterMenschca. 30 JahreGareth');
+    expect(card.querySelector('app-icon[name="skull"]')?.getAttribute('aria-label')).toBe('Verstorben');
+    const portrait = card.querySelector('ui-avatar').getBoundingClientRect();
+    const link = card.querySelector('a').getBoundingClientRect();
+    expect(portrait.top).toBe(link.top);
+    expect(portrait.left).toBe(link.left);
+    const skull = card.querySelector('.deceased').getBoundingClientRect();
+    expect(skull.top).toBe(link.top);
+    expect(skull.right).toBeCloseTo(link.right, 1);
+    expect(Array.from(card.querySelectorAll('footer button'), tag => tag.textContent)).toEqual(['Adel', 'Handel']);
+  });
+
+  it('shows a square banner below the portrait only while banner access is granted', async () => {
+    const user = component.auth.user;
+    user.isGM = false;
+    component.showAsList = false;
+    const artwork = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"/>');
+    component.filteredPeople$ = of([
+      { id: 'a', owner: 'other', name: 'Alrik', banner: artwork },
+      { id: 'b', owner: 'other', name: 'Berta' },
+    ] as Person[]);
+    const root: HTMLElement = fixture.nativeElement;
+    const render = (allowed: boolean) => {
+      user.viewBanner = allowed;
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return root.querySelectorAll<HTMLImageElement>('.banner');
+    };
+    expect(render(false).length).toBe(0);
+    const banners = render(true);
+    expect(banners.length).toBe(1);
+    banners[0].loading = 'eager';
+    await banners[0].decode();
+    const portrait = root.querySelector('ui-avatar').getBoundingClientRect();
+    const banner = banners[0].getBoundingClientRect();
+    expect(banner.top).toBeGreaterThan(portrait.bottom);
+    expect(banner.left).toBe(portrait.left);
+    expect(banner.width).toBe(portrait.width);
+    expect(banner.height).toBe(portrait.height);
+    expect(getComputedStyle(banners[0]).borderWidth).toBe('0px');
+    expect(render(false).length).toBe(0);
+    component.showAsList = true;
+    expect(render(true).length).toBe(0);
+  });
+
+  it('uses the card tags to set and clear the people filter', () => {
+    spyOn(Storage.prototype, 'setItem');
+    component.showAsList = false;
+    component.filterText.next('');
+    component.filteredPeople$ = of([{ id: 'a', name: 'Alrik', tags: ['Hoher Adel'] } as Person]);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.deceased')).toBeNull();
+    const tag = root.querySelector<HTMLButtonElement>('.tags button');
+    tag.click();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLInputElement>('input[type=search]').value).toBe('Hoher Adel');
+    expect(tag.getAttribute('aria-pressed')).toBe('true');
+    tag.click();
+    expect(component.filterText.value).toBe('');
   });
 });
 
@@ -30,8 +128,13 @@ describe('ListComponent dead filter', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      imports: [TestAgePipe],
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: LiveSessionService, useValue: { live: () => null } },
+        { provide: FlowService, useValue: {} },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     component = TestBed.createComponent(ListComponent).componentInstance;
@@ -53,8 +156,13 @@ describe('ListComponent text filter', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      imports: [TestAgePipe],
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: LiveSessionService, useValue: { live: () => null } },
+        { provide: FlowService, useValue: {} },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     const component = TestBed.createComponent(ListComponent).componentInstance;

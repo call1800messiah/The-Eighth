@@ -2,15 +2,14 @@ import {
   ChangeDetectionStrategy, Component, ComponentRef, HostListener, OnDestroy, ViewContainerRef,
   computed, effect, inject, signal, viewChild,
 } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 
 import { PanelService } from '../../services/panel.service';
 import type { PopoverChild } from '../../../shared/models';
-import type { Person } from '../../../people/models/person';
 
 /**
- * The right panel: the open tool, or an edit form that PopoverService opened.
- * On tablets and phones the shell shows it as a sheet.
+ * The right panel: a rule, the open tool, or an edit form that PopoverService opened.
+ * The shell overlays it below the docking breakpoint.
  */
 @Component({
   selector: 'app-panel',
@@ -24,10 +23,7 @@ export class PanelComponent implements OnDestroy {
 
   private readonly formHost = viewChild('formHost', { read: ViewContainerRef });
   private form: ComponentRef<unknown> | null = null;
-
-  /** Held: the character chosen in the panel (the old sidebar's state). */
-  protected readonly heldPerson = signal<Person | null>(null);
-  protected readonly heldPerson$ = toObservable(this.heldPerson);
+  private formDirtySubscription = new Subscription();
 
   constructor() {
     effect(() => {
@@ -45,8 +41,10 @@ export class PanelComponent implements OnDestroy {
       this.clearForm();
       this.form = host.createComponent(content.component);
       const child = this.form.instance as PopoverChild;
-      child.props = content.props;
+      this.form.setInput('props', content.props);
       child.dismissPopover.subscribe(() => this.panel.close());
+      this.formDirtySubscription = child.dirtyChange?.subscribe(dirty => this.panel.setFormDirty(dirty))
+        ?? new Subscription();
       this.form.changeDetectorRef.detectChanges();
     });
   }
@@ -57,10 +55,9 @@ export class PanelComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    // Escape closes a tool. A form keeps its input: it closes through its
-    // own buttons or the ×. Something above the panel (an editor suggestion,
-    // the lightbox) may have handled the key already.
-    if (this.panel.content()?.kind !== 'tool' || event.defaultPrevented) {
+    // Pristine note forms close like tools; changed forms keep their input.
+    // Something above the panel may already have handled Escape.
+    if ((this.panel.content()?.kind === 'popover' && !this.panel.canDismissForm()) || event.defaultPrevented) {
       return;
     }
     this.close();
@@ -70,15 +67,13 @@ export class PanelComponent implements OnDestroy {
     this.panel.close();
   }
 
-  selectHeld(person: Person): void {
-    this.heldPerson.set(person);
-  }
-
   ngOnDestroy(): void {
     this.clearForm();
   }
 
   private clearForm(): void {
+    this.formDirtySubscription.unsubscribe();
+    this.formDirtySubscription = new Subscription();
     this.form?.destroy();
     this.form = null;
   }

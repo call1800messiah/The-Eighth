@@ -1,21 +1,23 @@
-.achievements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--item-padding);
-}
+@import "../../../../scss/variables";
 
+.achievements { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .achievement {
-  display: block;
-  font-size: 25px;
-  height: var(--item-image-size);
-  line-height: var(--item-image-size);
-  text-align: center;
-  width: var(--item-image-size);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--accent);
+  background: tint(ornament, 12%);
+  overflow: hidden;
+  font-size: 1.125rem;
 
-  img {
-    display: block;
-    height: 100%;
-    object-fit: cover;
-    width: 100%;
+  &:hover {
+    box-shadow: 0 0 0 2px var(--accent);
+    filter: brightness(1.1);
+    transform: translateY(-1px);
   }
+
+  @include phone { width: var(--touch-min); }
 }
+img { width: 100%; height: 100%; object-fit: cover; }

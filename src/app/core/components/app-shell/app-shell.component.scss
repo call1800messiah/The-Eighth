@@ -1,7 +1,7 @@
 @import "../../../../scss/variables.scss";
 
 // One template for every screen size; this file moves its parts.
-// Desktop: rail · main · panel · tools as glass panes with ornament.
+// Desktop: rail · main · tools. The panel overlays main until it can dock.
 // Tablet: top bar with the tools, the rail and the panel as side sheets.
 // Phone: top bar, tabs at the bottom, the drawer and the panel as bottom sheets.
 // The panes cannot scroll themselves (their ornament reaches outside the
@@ -35,7 +35,7 @@
   min-height: 0;
 }
 
-// Full-screen overlays (lightbox, rule card) sit at the body at z 1000+,
+// Full-screen overlays (e.g. the lightbox) sit at the body at z 1000+,
 // above the shell. A form opened from one of them (Bild bearbeiten, Zugriff
 // regeln) must be visible, so the panel rises above them while it shows a
 // form; a tool stays under them.
@@ -194,6 +194,20 @@
 
 .shell__scrim {
   display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: tint(ground, 60%);
+}
+
+@include panel-overlay {
+  .shell--panel-open .shell__scrim {
+    display: block;
+  }
+
+  .shell--form-open:not(.shell--notes-open) .shell__scrim {
+    z-index: 1099;
+  }
 }
 
 // ---------- Logged out and auth pages: no frame ----------
@@ -215,11 +229,6 @@
     grid-template-rows: minmax(0, 1fr);
     column-gap: var(--space-5);
     padding: 34px var(--space-4) 26px;
-  }
-
-  .shell--panel-open:not(.shell--bare) {
-    grid-template-areas: 'rail main panel tools';
-    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width) var(--toolstrip-width);
   }
 
   .shell__drawer {
@@ -244,7 +253,6 @@
   }
 
   .shell__panel {
-    grid-area: panel;
     padding-top: 46px;
   }
 
@@ -254,6 +262,29 @@
     border-left: 1px solid var(--glass-edge);
     border-right: 1px solid var(--glass-edge);
     background: var(--glass);
+  }
+
+  @include panel-overlay {
+    .shell__panel {
+      grid-area: main;
+      justify-self: end;
+      width: var(--panel-width);
+      background: var(--surface-rail);
+      z-index: 8;
+    }
+
+    .shell__tools { z-index: 1101; }
+  }
+}
+
+@include panel-docked {
+  .shell--panel-open:not(.shell--bare) {
+    grid-template-areas: 'rail main panel tools';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width) var(--toolstrip-width);
+  }
+
+  .shell__panel {
+    grid-area: panel;
   }
 }
 
@@ -307,6 +338,7 @@
     inset: 56px 0 0 auto;
     z-index: 8;
     width: min(430px, 100vw);
+    padding-top: var(--space-4);
     border-left: 1px solid tint(ornament, 45%);
     background: var(--surface-rail);
   }
@@ -441,17 +473,8 @@
     text-overflow: ellipsis;
   }
 
-  .shell--panel-open .shell__scrim,
   .shell--nav-open .shell__scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 7;
     display: block;
-    background: tint(ground, 60%);
-  }
-
-  .shell--form-open .shell__scrim {
-    z-index: 1099;
   }
 
   .shell__panel,

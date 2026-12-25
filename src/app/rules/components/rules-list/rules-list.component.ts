@@ -1,4 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { attributeCheck } from '../../../shared/ui/values/rule-rows';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
@@ -20,6 +22,14 @@ import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filt
 export class RulesListComponent {
   private popover = inject(PopoverService);
   private rulesService = inject(RulesService);
+
+  private readonly router = inject(Router);
+  readonly selected$ = inject(ActivatedRoute).queryParamMap.pipe(map(params => params.get('rule')));
+  readonly attributeCheck = attributeCheck;
+
+  closeRule(): void {
+    this.router.navigate(['/rules'], { replaceUrl: true });
+  }
 
   faPlus = faPlus;
   filteredRules$: Observable<Record<string,AddableRule[]>>;

@@ -1,244 +1,112 @@
-import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, ViewChildren, QueryList, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { faBars } from '@fortawesome/free-solid-svg-icons';
-import { from, Observable, of, Subscription } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
-
-import type { AuthUser } from '../../../auth/models/auth-user';
+import { combineLatest, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import type { Person } from '../../models';
-import type {
-  EditAccessProps,
-  EditAttributeProps,
-  EditImageProps,
-  EditInfoProps,
-  Info,
-  Menu,
-} from '../../../shared';
-import { EditPersonComponent } from '../edit-person/edit-person.component';
+import type { Info } from '../../../shared';
 import { PopoverService } from '../../../core/services/popover.service';
-import { NavigationService } from '../../../core/services/navigation.service';
 import { DataService } from '../../../core/services/data.service';
-import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
 import { InfoType } from '../../../core/enums/info-type.enum';
-import { EditInfoComponent } from '../../../shared/components/edit-info/edit-info.component';
-import { EditAttributeComponent } from '../../../shared/components/edit-attribute/edit-attribute.component';
 import { ConfigService } from '../../../core/services/config.service';
 import { PeopleService } from '../../services/people.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
-import { EditTagsComponent } from '../../../shared/components/edit-tags/edit-tags.component';
-import type { EditTagsProps } from '../../../shared/models/edit-tags-props';
-import { EditCapabilityComponent } from '../edit-capability/edit-capability.component';
-import { UploadImagesComponent, UploadImagesProps } from '../../../shared/components/upload-images/upload-images.component';
-
-
+import { TagTargetService } from '../../../core/services/tag-target.service';
+import { EntityImagesService } from '../../../shared/services/entity-images.service';
+import { UiImagePickerComponent } from '../../../shared/ui/image-picker/image-picker.component';
+import { UiInfoWidgetComponent } from '../../../shared/ui/info-widget/info-widget.component';
+import { canSee, visibleName } from '../../person-access';
 
 @Component({
   selector: 'app-person',
   templateUrl: './person.component.html',
-  styleUrls: ['./person.component.scss'],
+  styleUrl: './person.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  standalone: false,
 })
 export class PersonComponent implements OnInit, OnDestroy {
   private achievementService = inject(AchievementService);
-  private auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private data = inject(DataService);
-  private navigation = inject(NavigationService);
-  private peopleService = inject(PeopleService);
+  readonly people = inject(PeopleService);
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
-
-  @Input() entityId?: string; // Optional input for embedded usage
+  private readonly tags = inject(TagTargetService);
+  targets$: ReturnType<TagTargetService['getTargetMap']>;
+  openId: string | null = null;
+  readonly images = inject(EntityImagesService);
+  readonly relativeTypes = PeopleService.relativeTypes;
+  readonly categories = Object.entries(ConfigService.infoTypes).map(([key, label]) => ({ type: Number(key), label }));
+  readonly canSee = canSee;
+  readonly visibleName = visibleName;
+  readonly canEditInfo = (info: Info) => !!this.auth.user && (this.auth.user.isGM || this.auth.user.id === info.owner);
+  @ViewChildren(UiInfoWidgetComponent) widgets: QueryList<UiInfoWidgetComponent>;
+  @Input() entityId?: string;
   achievements$: Observable<Achievement[]> | null = null;
-  faBars = faBars;
   infos$: Observable<Map<InfoType, Info[]>>;
-  menu: Menu = {
-    actions: [
-      {
-        label: 'Bild ändern',
-        action: this.editImage.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Daten ändern',
-        action: this.editPerson.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Neues Attribut',
-        action: this.addAttribute.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Neue Fähigkeit',
-        action: this.addCapability.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Banner ändern',
-        action: this.editBanner.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Tags ändern',
-        action: this.editTags.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Zugriff regeln',
-        action: this.editAccess.bind(this),
-        restricted: true,
-      },
-      {
-        label: 'Bilder hinzufügen',
-        action: this.addImages.bind(this),
-      },
-      {
-        label: 'Neue Info',
-        action: this.addDetail.bind(this)
-      }
-    ],
-  };
-  menuOpen = false;
+  photos$: ReturnType<EntityImagesService['watchAll']>;
   person: Person;
-  person$: Observable<Person>;
-  relativeTypes = PeopleService.relativeTypes;
-  user: AuthUser;
+  /** The people have loaded and this one is not among them. */
+  missing = false;
+  tab = 'Informationen';
+  /** Tabs opened once stay in the page, hidden, so an open form keeps its input. */
+  readonly opened = new Set<string>();
+  editing = false;
   private personSub: Subscription;
 
-  constructor() {
-    this.user = this.auth.user;
-  }
-
   ngOnInit(): void {
-    // Support both routed and embedded usage
-    const idSource$ = this.entityId
-      ? of(this.entityId)
-      : this.route.paramMap.pipe(switchMap(params => of(params.get('id'))));
-
-    this.personSub = idSource$.pipe(
-      switchMap(id => {
-        return this.person$ = this.peopleService.getPersonById(id);
-      }),
-    ).subscribe((person) => {
-      if (person) {
-        this.person = person;
-        // Only set page label when used in routed context
-        if (!this.entityId) {
-          this.navigation.setPageLabel(this.isOwnerOrCan('viewName') ? person.name : person.name.split(' ')[0], '/people');
-        }
-        this.infos$ = this.data.getInfos(this.person.id, PeopleService.collection);
-        this.achievements$ = person.pc
-          ? this.achievementService.getAchievementsForPerson(this.person.id)
-          : null;
+    const ids = this.entityId ? of(this.entityId) : this.route.paramMap.pipe(map(params => params.get('id')));
+    this.personSub = ids.pipe(switchMap(id => {
+      this.person = null;
+      this.openId = null;
+      this.tab = 'Informationen';
+      this.opened.clear();
+      this.missing = false;
+      this.editing = false;
+      return combineLatest([this.people.getPersonById(id), this.people.getPeople()]);
+    })).subscribe(([person, people]) => {
+      this.missing = !person && people.length > 0;
+      if (person && person.id !== this.person?.id) {
+        this.infos$ = this.data.getInfos(person.id, PeopleService.collection);
+        this.loadPhotos(person.id);
       }
+      if (person?.id !== this.person?.id || person?.pc !== this.person?.pc) {
+        this.achievements$ = person?.pc ? this.achievementService.getAchievementsForPerson(person.id) : null;
+      }
+      this.person = person;
     });
   }
 
-  ngOnDestroy() {
+  ngOnDestroy(): void {
     this.personSub.unsubscribe();
   }
 
+  selectTab(tab: string): void {
+    this.tab = tab;
+    this.opened.add(tab);
+  }
 
+  loadPhotos(id: string): void {
+    this.photos$ = this.images.watchAll('person', id);
+  }
 
-  editDetail(info: Info) {
-    this.popover.showPopover<EditInfoProps>('Info editieren', EditInfoComponent, {
-      collection: PeopleService.collection,
-      info,
-      parentId: this.person.id,
+  addInfo(type: InfoType): void {
+    this.widgets.find(widget => widget.type() === type)?.add();
+  }
+
+  pick(role: 'portrait' | 'banner'): void {
+    this.popover.showPopover(role === 'portrait' ? 'Porträt wählen' : 'Banner wählen', UiImagePickerComponent, {
+      entityType: 'person', entityId: this.person.id, role,
+      currentId: role === 'portrait' ? this.person.imageId : this.person.bannerId,
     });
   }
 
-
-  hasRelatives(): boolean {
-    return Object.keys(this.person.relatives).length > 0;
+  openImage(id: string): void {
+    this.targets$ ??= this.tags.getTargetMap();
+    this.openId = id;
   }
 
-
-  isOwnerOrCan(access: string): boolean {
-    return this.user && (this.user.isGM || this.user[access] || this.user.id === this.person.owner);
-  }
-
-
-  toggleMenu(e) {
-    e.preventDefault();
-    this.menuOpen = !this.menuOpen;
-  }
-
-
-  private addAttribute() {
-    this.popover.showPopover<EditAttributeProps>('Neuer Wert', EditAttributeComponent, {
-      personId: this.person.id,
-      filterAttributes$: from([this.person.attributes ? this.person.attributes.map((att) => att.type) : []]),
-    });
-  }
-
-
-  private addCapability() {
-    this.popover.showPopover('Fähigkeit hinzufügen', EditCapabilityComponent, { person: this.person });
-  }
-
-
-  private addDetail() {
-    this.popover.showPopover<EditInfoProps>('Neue Info', EditInfoComponent, {
-      collection: PeopleService.collection,
-      parentId: this.person.id
-    });
-  }
-
-
-  /** Images added here are scenes tagged with the person; the gallery shows them. */
-  private addImages() {
-    this.popover.showPopover<UploadImagesProps>('Bilder hinzufügen', UploadImagesComponent, {
-      kind: 'scene',
-      tags: [{ entityType: 'person', entityId: this.person.id }],
-    });
-  }
-
-
-  private editAccess() {
-    this.popover.showPopover<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
-      collection: PeopleService.collection,
-      documentId: this.person.id,
-    });
-  }
-
-
-  private editBanner() {
-    this.popover.showPopover<EditImageProps>('Banner ändern', EditImageComponent, {
-      target: { entityType: 'person', entityId: this.person.id, role: 'banner', kind: 'banner' },
-      cropperSettings: ConfigService.imageSettings.banner,
-      imageUrl: this.person.banner ?? undefined,
-      imageId: this.person.bannerId,
-    });
-  }
-
-
-  private editImage() {
-    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
-      target: { entityType: 'person', entityId: this.person.id, role: 'portrait', kind: 'portrait' },
-      cropperSettings: ConfigService.imageSettings.person,
-      imageUrl: this.person.image ?? undefined,
-      imageId: this.person.imageId,
-    });
-  }
-
-
-  private editPerson() {
-    this.popover.showPopover(this.person.name, EditPersonComponent, this.person);
-  }
-
-
-  private editTags() {
-    const personId = this.person.id;
-    const previous = this.person.tags || [];
-    const props: EditTagsProps = {
-      tags: previous,
-      save: (tags) => this.peopleService.storeTags(personId, previous, tags),
-    };
-    this.popover.showPopover('Tags editieren', EditTagsComponent, props);
+  imageIndex(images: { id: string }[]): number {
+    return images.findIndex(image => image.id === this.openId);
   }
 }

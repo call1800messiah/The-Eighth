@@ -440,6 +440,18 @@ describe('DiceRollerService', () => {
       }));
     });
 
+    it('rollInitiative stores a dice roll named Initiative, which reads back as one', async () => {
+      spyOn(Math, 'random').and.returnValue(0); // 1W6 -> 1
+      expect(await service.rollInitiative('c1', '16+1W6')).toEqual({ id: 'roll-1', total: 17 });
+      const row = builder.insert.calls.mostRecent().args[0];
+      expect(row).toEqual(jasmine.objectContaining({
+        type: 'dice', combatant_id: 'c1', name: 'Initiative', dice_type: '16+1W6', dice_rolls: [17],
+      }));
+      expect(DiceRollerService.transformRoll(row)).toEqual(jasmine.objectContaining({
+        name: 'Initiative', expression: '16+1W6', total: 17,
+      }) as any);
+    });
+
     it('rollWeaponDamage rejects an unparsable expression', async () => {
       await expectAsync(service.rollWeaponDamage('c1', 'X', 'foo', 0)).toBeRejected();
       expect(builder.insert).not.toHaveBeenCalled();
