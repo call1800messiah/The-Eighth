@@ -18,7 +18,7 @@ export function isOwn(user: User | null, combatant: Combatant): boolean {
   return !!user && !!combatant.person && combatant.person.owner === user.id;
 }
 
-/** Rolls for the combatant, changes its energies: the GM and its owner. */
+/** Rolls for the combatant, changes its energies, initiative and states: the GM and its owner. */
 export function canPlay(user: User | null, combatant: Combatant): boolean {
   return !!user?.isGM || isOwn(user, combatant);
 }

@@ -233,7 +233,7 @@ The combat page switches between cards and map ("Karten | Karte", remembered in 
 
 Design in `docs/superpowers/specs/2026-12-28-redesign-combat-design.md`. The combat components are standalone and OnPush.
 
-- What a viewer sees of a combatant (name, numbers or rough state, who may roll) is decided in `combat/combatant-view.ts` for cards, order list, map and panel alike; use it for anything new. Everything a fight changes is edited on the card (`app-combatant`). Clicking the name opens `CombatantPanelComponent` through `PanelService.openView()`: a component in the panel that is no form, so it closes like a tool, and a form opened from it returns to it. It gets only the id and reads live data. "Hinzufügen" and "In den Kampf" on an enemy's page open `AddCombatantsComponent`.
+- What a viewer sees of a combatant (name, numbers or rough state, who may roll) is decided in `combat/combatant-view.ts` for cards, order list, map and panel alike; use it for anything new. Everything a fight changes is edited on the card (`app-combatant`): players change energies, initiative and states of their own characters (`canPlay`), the rest is for GMs. Clicking the name opens `CombatantPanelComponent` through `PanelService.openView()`: a component in the panel that is no form, so it closes like a tool, and a form opened from it returns to it. It gets only the id and reads live data. "Hinzufügen" and "In den Kampf" on an enemy's page open `AddCombatantsComponent`.
 - Turns (migration 041) are on `combat_sessions` (`round`, `active_combatant_id`, `turn_history`) and `combatants.has_acted`, and change only through `next_turn()`, `previous_turn()` (up to 20 steps) and `restart_turns()`, GM only. The order is initiative, then id; who is `active = false` comes last and is skipped; who joins mid-round acts from the next round. `byTurnOrder` in `CombatService` must stay the same order as in the database.
 - Players on phones and tablets get their own character with its attacks first, then the order list.
 - Single-campaign assumption: one running fight (`combat_sessions.is_active`), created on first use; multi-campaign support must scope it by campaign.
@@ -392,7 +392,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1784 passing as of 2026-12-28). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1785 passing as of 2026-12-29). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

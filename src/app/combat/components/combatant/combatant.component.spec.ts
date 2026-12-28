@@ -89,6 +89,34 @@ describe('CombatantComponent', () => {
     expect(query('form.edit')).toBeNull();
   });
 
+  it('lets players change initiative and states of their own character only', async () => {
+    const states = [{ name: 'Liegend', modifiers: [] }];
+    fixture.componentRef.setInput('allStates', [...states, { name: 'Betäubt', modifiers: [] }]);
+    render({ states, person: { id: 'x', name: 'Tau', pc: true, owner: 'other' } }, player);
+    expect(query('button.initiative')).toBeNull();
+    expect(query('.state button')).toBeNull();
+    expect(query('.add-state')).toBeNull();
+
+    render({ states, person: { id: 'x', name: 'Tau', pc: true, owner: 'p' } }, player);
+    expect(query('.menu')).toBeNull();
+    query('.state button').click();
+    expect(combat.removeState).toHaveBeenCalledWith('c1', 'Liegend');
+    query('.add-state').click();
+    fixture.detectChanges();
+    const select = query('.states select');
+    select.value = 'Betäubt';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(combat.addState).toHaveBeenCalledWith('c1', 'Betäubt');
+
+    query('button.initiative').click();
+    fixture.detectChanges();
+    query('form.edit input[type="number"]').value = '17';
+    query('form.edit').dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(combat.setInitiative).toHaveBeenCalledWith('c1', 17, true);
+  });
+
   it('takes a combatant out only after a confirmation', () => {
     render(enemy, gm);
     query('.menu-button').click();

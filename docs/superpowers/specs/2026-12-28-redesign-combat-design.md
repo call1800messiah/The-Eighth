@@ -33,7 +33,8 @@ The GM runs a fight from one screen: whose turn it is, how everyone is doing, an
 | Undoing a step | The session keeps a short history of its turns, so Zurück restores exactly what was there, also after a combatant joined or left | design |
 | A new fight | "Neu beginnen" in the turn bar goes back to KR 1. There is no "Kampf beenden", so nothing else would reset the round. Zurück undoes it | design |
 | GM damage | Tapping a target takes TP − RS off at once, as on the board. Players' damage still waits for the GM | board |
-| Adding and removing combatants, states, initiative | GM only in the app, as on the boards. Players could do this in the old view; RLS is unchanged | board |
+| Adding and removing combatants | GM only in the app, as on the boards. Players could do this in the old view; RLS is unchanged | board |
+| Initiative (with "Kampfunfähig") and states | The GM on every card, players on their own characters. Decided in the app only; RLS still lets any signed-in user write them (#116 covers initiative) | user |
 | Modifier in combat | The shared roll modifier (+N is easier), like everywhere else. The old "Erschwernis" field, where +N was harder, is gone | house rule |
 
 ## Design
@@ -52,7 +53,7 @@ The GM runs a fight from one screen: whose turn it is, how everyone is doing, an
 - Header: "Kampf", the view switch Karten / Karte, and for the GM "Hinzufügen".
 - Turn bar: KR, initiative, name. GM: Zurück, Weiter, "Neu beginnen"; N and Shift+N, ignored in text fields. Players: how many turns until their next character.
 - Damage requests below it (GM).
-- Card: portrait or initials, initiative badge (the GM edits it in place, with "Kampfunfähig"), energies as bars, states as rows. GM: "+ Zustand", × per state, a menu (rename, edit values, remove), and AT / PA / TP for enemies and NPCs. Own characters are framed teal, the one on turn gold.
+- Card: portrait or initials, initiative badge (the GM and the owner edit it in place, with "Kampfunfähig"), energies as bars, states as rows. GM and owner: "+ Zustand", × per state. GM: a menu (rename, edit values, remove), and AT / PA / TP for enemies and NPCs. Own characters are framed teal, the one on turn gold.
 - Players see enemies and NPCs as a rough state, as before.
 - Clicking a name opens the combatant in the right panel. The GM sees attacks, values and the stat block; players see the card's content.
 
