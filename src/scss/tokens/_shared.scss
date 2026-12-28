@@ -57,7 +57,7 @@
   --base-default: 18px;
   --touch-min: 44px;
   --rail-width: 240px;
-  --panel-width: 380px;
+  --panel-width: clamp(380px, 20vw, 500px);
   --toolstrip-width: 60px;
   --measure: 34em;
   --edge-width: 4px;
