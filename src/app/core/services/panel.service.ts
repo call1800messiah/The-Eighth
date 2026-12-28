@@ -36,6 +36,9 @@ const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
   sounds: 'Sounds',
 };
 
+/** $bp-dock in src/scss/_breakpoints.scss. */
+const PANEL_DOCKED = '(min-width: 87.5em)';
+
 /**
  * The right panel of the app shell: one tool, rule or popover form at a time.
  * It stays open while navigating; PopoverService opens its forms here.
@@ -156,6 +159,11 @@ export class PanelService {
     } else {
       this.setState(null);
     }
+  }
+
+  /** For a link to a page: over the page the panel would cover it, docked it stays. */
+  closeUnlessDocked(): void {
+    if (!window.matchMedia(PANEL_DOCKED).matches) this.close();
   }
 
   setFormDirty(dirty: boolean): void {

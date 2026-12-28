@@ -167,7 +167,8 @@
 }
 
 @if (collection(); as collection) {
-  @if (state() === 'ready') {
+  <!-- An open editor stays when the entry goes, so its text can still be copied. -->
+  @if (state() === 'ready' || editing()) {
     <div class="widgets">
       @for (category of categories; track category.type) {
         <ui-info-widget [title]="category.label" [type]="category.type" [collection]="collection" [parentId]="entityId()"

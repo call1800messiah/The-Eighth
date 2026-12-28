@@ -16,9 +16,11 @@ describe('FlowTargetService', () => {
   const flow: any = { id: 'f1', title: 'Konvoi', date: new Date(2020, 1, 1), items: [{ id: 'i', type: 'person', personId: 'p1', order: 0 }] };
 
   function setup({ isGM = true, url = '/flow/f1', running = null as string | null } = {}) {
-    flows = jasmine.createSpyObj('FlowService', ['getFlows', 'addItem']);
+    flows = jasmine.createSpyObj('FlowService', ['getFlows', 'addItem', 'hasItem']);
     flows.getFlows.and.returnValue(new BehaviorSubject([flow]));
     flows.addItem.and.resolveTo(true);
+    flows.hasItem.and.callFake(async (_flow, item: any) =>
+      item.personId === 'p1' || flows.addItem.calls.allArgs().some(([, added]: any) => JSON.stringify(added) === JSON.stringify(item)));
     toast = { show: jasmine.createSpy('show') };
     TestBed.configureTestingModule({
       providers: [
@@ -67,5 +69,19 @@ describe('FlowTargetService', () => {
     const ref = { type: 'person' as const, id: 'p2', name: 'B' };
     await Promise.all([service.add(ref), service.add(ref)]);
     expect(flows.addItem).toHaveBeenCalledTimes(1);
+    expect(toast.show.calls.mostRecent().args[0]).toContain('steht schon');
+  });
+
+  it('adds different entries in quick succession one after the other', async () => {
+    setup();
+    let finish!: (ok: boolean) => void;
+    flows.addItem.and.returnValues(new Promise<boolean>(resolve => finish = resolve), Promise.resolve(true));
+    const first = service.add({ type: 'person', id: 'p2', name: 'B' });
+    const second = service.add({ type: 'place', id: 'l1', name: 'Gareth' });
+    await new Promise(resolve => setTimeout(resolve));
+    expect(flows.addItem).toHaveBeenCalledTimes(1);
+    finish(true);
+    await Promise.all([first, second]);
+    expect(flows.addItem.calls.allArgs().map(args => (args[1] as any).type)).toEqual(['person', 'place']);
   });
 });

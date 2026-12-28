@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { map, switchMap, take } from 'rxjs/operators';
+import { map } from 'rxjs/operators';
 
 import type { EnrichedFlowItem, Flow, FlowItem } from '../models';
 import { ApiService } from '../../core/services/api.service';
@@ -10,6 +10,8 @@ import { PeopleService } from '../../people/services/people.service';
 import { PlaceService } from '../../places/services/place.service';
 import { NotesService } from '../../notes/services/notes.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+
+const UNIQUE_VIOLATION = '23505';
 
 @Injectable({
   providedIn: 'root'
@@ -100,41 +102,42 @@ export class FlowService {
   }
 
 
+  /** Asks the database, because the watched flows lag behind an insert. */
+  async hasItem(flowId: string, item: Partial<FlowItem>): Promise<boolean> {
+    const { data } = await this.api.from('flow_items' as any)
+      .select('id')
+      .eq('flow_id', flowId)
+      .eq('type', item.type)
+      .eq('entity_id', this.getEntityId(item))
+      .limit(1) as { data: any };
+    return !!data?.length;
+  }
+
+
+  /** Adds items at the end of a flow. */
   async addItems(flowId: string, items: Partial<FlowItem>[]): Promise<boolean> {
-    return new Promise((resolve) => {
-      this.getFlowById(flowId).pipe(
-        take(1),
-      ).subscribe(async (flow) => {
-        if (!flow) {
-          resolve(false);
-          return;
-        }
+    const rows = items
+      .map(item => ({ flow_id: flowId, type: item.type, entity_id: this.getEntityId(item) }))
+      .filter(row => row.entity_id);
+    if (rows.length === 0) return false;
 
-        // Removing items leaves gaps, so the item count can collide with an existing sort_order
-        let currentOrder = Math.max(-1, ...(flow.items || []).map(item => item.order)) + 1;
-        const newRows: any[] = [];
-
-        for (const item of items) {
-          const entityId = this.getEntityId(item);
-          if (!entityId) continue;
-
-          newRows.push({
-            flow_id: flowId,
-            type: item.type,
-            entity_id: entityId,
-            sort_order: currentOrder++,
-          });
-        }
-
-        if (newRows.length === 0) {
-          resolve(false);
-          return;
-        }
-
-        const { error } = await this.api.from('flow_items' as any).insert(newRows);
-        resolve(!error);
-      });
-    });
+    // sort_order is unique per flow. The watched flows lag behind an insert, so
+    // the last position comes from the database, and is read again when
+    // someone else took it in between.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const last = await this.api.from('flow_items' as any)
+        .select('sort_order')
+        .eq('flow_id', flowId)
+        .order('sort_order', { ascending: false })
+        .limit(1) as { data: any; error: any };
+      if (last.error) return false;
+      const next = Math.max(-1, last.data?.[0]?.sort_order ?? -1) + 1;
+      const { error } = await this.api.from('flow_items' as any)
+        .insert(rows.map((row, i) => ({ ...row, sort_order: next + i })));
+      if (!error) return true;
+      if (error.code !== UNIQUE_VIOLATION) return false;
+    }
+    return false;
   }
 
 

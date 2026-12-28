@@ -9,12 +9,14 @@ import { AuthService } from '../../services/auth.service';
 import { LookupService } from '../../services/lookup.service';
 import { LookupHit, LookupItem, markWords, onlyType, searchLookup, searchWords } from '../../services/lookup-search';
 import { MentionService } from '../../services/mention.service';
+import { PanelService } from '../../services/panel.service';
 import { FlowTargetService, flowLabel } from '../../../flow/services/flow-target.service';
 import { canSee, visibleName } from '../../../people/person-access';
 import { PeopleService } from '../../../people/services/people.service';
 import { RULE_TYPE_LABELS } from '../../../rules/components/rule-card/rule-card.component';
 import { RulesService } from '../../../rules/services/rules.service';
 import { parseFilterQuery } from '../../../shared/utils/filter-query';
+import { isPlainClick } from '../../../shared/utils/plain-click';
 
 /**
  * Suche in the right panel: finds entries of every type, opens them beside
@@ -31,6 +33,7 @@ import { parseFilterQuery } from '../../../shared/utils/filter-query';
 export class LookupPanelComponent {
   protected readonly lookup = inject(LookupService);
   protected readonly flow = inject(FlowTargetService);
+  private readonly panel = inject(PanelService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
@@ -142,6 +145,10 @@ export class LookupPanelComponent {
 
   protected add(ref: LookupRef): void {
     void this.flow.add(ref);
+  }
+
+  protected leave(event: MouseEvent): void {
+    if (isPlainClick(event)) this.panel.closeUnlessDocked();
   }
 
   private move(step: number): void {

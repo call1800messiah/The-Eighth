@@ -6,6 +6,7 @@ import { LookupPanelComponent } from './lookup-panel.component';
 import { AuthService } from '../../services/auth.service';
 import { LookupService } from '../../services/lookup.service';
 import { MentionService } from '../../services/mention.service';
+import { PanelService } from '../../services/panel.service';
 import { ToastService } from '../../services/toast.service';
 import { FlowTargetService } from '../../../flow/services/flow-target.service';
 import { PeopleService } from '../../../people/services/people.service';
@@ -139,6 +140,18 @@ describe('LookupPanelComponent', () => {
     await settle();
     expect(element.querySelector('app-rule-card')).not.toBeNull();
     expect(texts('footer .te-btn')).toEqual(['Seite öffnen']);
+  });
+
+  it('makes way for the page a plain click on "Seite öffnen" opens', async () => {
+    const close = spyOn(TestBed.inject(PanelService), 'closeUnlessDocked');
+    lookup.open({ type: 'person', id: 'p1', name: 'x' });
+    await settle();
+    const link = element.querySelector('footer a')!;
+    link.addEventListener('click', event => event.preventDefault());
+    link.dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(close).not.toHaveBeenCalled();
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('neither shows nor finds what of a person is hidden from the viewer', async () => {

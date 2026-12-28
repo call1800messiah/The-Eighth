@@ -162,6 +162,18 @@ describe('UiEntityViewComponent', () => {
     expect(element.querySelector('ui-info-add')).not.toBeNull();
   });
 
+  it('keeps an open entry editor when the person goes', async () => {
+    await render({ type: 'person', entityId: 'p1', editable: true, infos });
+    const open = widget();
+    open.isEditing.set(true);
+    people$.next([{ id: 'p9', name: 'X', relatives: {} }]);
+    await settle();
+    expect(widget()).toBe(open);
+    open.isEditing.set(false);
+    await settle();
+    expect(widget()).toBeUndefined();
+  });
+
   it('edits a note in place and reports that it does', async () => {
     await render({ type: 'note', entityId: 'n1' });
     expect(element.querySelector('[aria-label="Notiz bearbeiten"]')).toBeNull();

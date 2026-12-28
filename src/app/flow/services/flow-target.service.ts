@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -10,7 +10,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { LookupRef, LookupType, lookupKey } from '../../core/models/lookup';
 import type { Flow } from '../models/flow';
 import type { FlowItem } from '../models/flow-item';
-import { chooseTarget, entityIdOf } from '../flow-choice';
+import { FlowTarget, chooseTarget, entityIdOf } from '../flow-choice';
 import { FlowService } from './flow.service';
 
 const FLOW_TYPES: readonly LookupType[] = ['person', 'place', 'quest', 'note'];
@@ -50,7 +50,8 @@ export class FlowTargetService {
   private readonly present = computed(() => new Set(
     (this.target()?.flow.items ?? []).map(item => lookupKey({ type: item.type, id: entityIdOf(item) })),
   ));
-  private readonly adding = signal(false);
+  /** Adds run one after the other, so quick ones neither collide nor get lost. */
+  private queue: Promise<void> = Promise.resolve();
 
   /** Whether the viewer can add this kind of entry at all. */
   canAdd(ref: LookupRef): boolean {
@@ -64,27 +65,27 @@ export class FlowTargetService {
   /** Adds an entry at the end of the target flow, once; tells the GM how it went. */
   async add(ref: LookupRef): Promise<void> {
     const target = this.target();
-    if (!target || this.adding()) return;
+    if (!target) return;
     if (!FLOW_TYPES.includes(ref.type)) {
       this.toast.show('Gegner und Regeln können nicht in den Ablauf.');
       return;
     }
-    if (this.contains(ref)) {
+    const added = this.queue.then(() => this.addTo(target, ref));
+    this.queue = added.catch(() => {});
+    return added;
+  }
+
+  private async addTo({ flow, onScreen }: FlowTarget, ref: LookupRef): Promise<void> {
+    const item = toItem(ref);
+    if (await this.flowService.hasItem(flow.id, item)) {
       this.toast.show(`„${ref.name}“ steht schon im Ablauf.`);
-      return;
-    }
-    this.adding.set(true);
-    try {
-      if (!await this.flowService.addItem(target.flow.id, toItem(ref))) {
-        this.toast.show(`„${ref.name}“ konnte nicht in den Ablauf.`);
-      } else if (target.onScreen) {
-        this.toast.show(`„${ref.name}“ steht jetzt am Ende des Ablaufs.`);
-      } else {
-        this.toast.show(`„${ref.name}“ steht jetzt im Ablauf von „${flowLabel(target.flow)}“.`,
-          { link: { label: 'Ablauf öffnen', url: `/flow/${target.flow.id}` } });
-      }
-    } finally {
-      this.adding.set(false);
+    } else if (!await this.flowService.addItem(flow.id, item)) {
+      this.toast.show(`„${ref.name}“ konnte nicht in den Ablauf.`);
+    } else if (onScreen) {
+      this.toast.show(`„${ref.name}“ steht jetzt am Ende des Ablaufs.`);
+    } else {
+      this.toast.show(`„${ref.name}“ steht jetzt im Ablauf von „${flowLabel(flow)}“.`,
+        { link: { label: 'Ablauf öffnen', url: `/flow/${flow.id}` } });
     }
   }
 }

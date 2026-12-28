@@ -9,6 +9,8 @@ import { AuthService } from './auth.service';
 import { gmUserId } from '../../auth/models/auth-user';
 import { RealtimeService } from './supabase-realtime.service';
 import type { LookupRef } from '../models/lookup';
+import type { User } from '../models/user';
+import { visibleName } from '../../people/person-access';
 import type { MentionResolution, MentionResolver } from '../../shared/markdown/markdown-renderer';
 import {
   MentionEntityType,
@@ -27,6 +29,8 @@ export interface MentionTarget {
   name: string;
   /** Extra text the picker searches (note content and category). */
   searchText?: string;
+  /** Of a person: who may always see the full name (see visibleName). */
+  owner?: string;
 }
 
 /** A text that mentions an entity. */
@@ -79,13 +83,15 @@ export class MentionService {
   getTargets(): Observable<MentionTarget[]> {
     if (!this.targets$) {
       const watchNames = (table: 'people' | 'places' | 'quests' | 'enemies', entityType: MentionEntityType) =>
-        this.realtime.watch<{ id: string; name: string }>(
+        this.realtime.watch<{ id: string; name: string; owner_id?: string }>(
           table,
-          query => query.select('id, name'),
+          query => query.select(table === 'people' ? 'id, name, owner_id' : 'id, name'),
           `mentions:targets:${table}`,
         ).pipe(
           catchError(() => of([])),
-          map(rows => rows.map((row): MentionTarget => ({ entityType, entityId: row.id, name: row.name ?? '' }))),
+          map(rows => rows.map((row): MentionTarget => ({
+            entityType, entityId: row.id, name: row.name ?? '', ...(row.owner_id && { owner: row.owner_id }),
+          }))),
         );
 
       const notes$ = this.realtime.watch<{ id: string; title: string | null; content: string | null; category: string | null }>(
@@ -195,8 +201,8 @@ export class MentionService {
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
     );
 
-    return combineLatest([rows$, this.getTargets()]).pipe(
-      switchMap(([rows, targets]) => from(this.describeSources(rows, targets))),
+    return combineLatest([rows$, this.getTargets(), this.auth.user$]).pipe(
+      switchMap(([rows, targets, user]) => from(this.describeSources(rows, targets, user))),
     );
   }
 
@@ -215,8 +221,12 @@ export class MentionService {
   }
 
 
-  private async describeSources(rows: MentionRow[], targets: MentionTarget[]): Promise<Backlink[]> {
-    const names = new Map(targets.map(target => [mentionKey(target.entityType, target.entityId), target.name]));
+  private async describeSources(rows: MentionRow[], targets: MentionTarget[], user: User | null): Promise<Backlink[]> {
+    // RLS does not hide a person's surname, so it is cut here.
+    const names = new Map(targets.map(target => [
+      mentionKey(target.entityType, target.entityId),
+      target.entityType === 'person' ? visibleName(user, { name: target.name, owner: target.owner }) : target.name,
+    ]));
     const idsOf = (type: string) => rows.filter(row => row.source_type === type).map(row => row.source_id);
 
     const fetchRows = async <T>(table: 'achievements' | 'historic_events' | 'info_boxes' | 'rules', columns: string, ids: string[]) => {

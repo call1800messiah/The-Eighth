@@ -5,7 +5,7 @@ import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { BehaviorSubject, of } from 'rxjs';
 
-import { FlowViewComponent, filterItems } from './flow-view.component';
+import { FlowViewComponent, filterItems, keepEdited } from './flow-view.component';
 import { FlowService } from '../../services/flow.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DataService } from '../../../core/services/data.service';
@@ -161,8 +161,37 @@ describe('FlowViewComponent', () => {
     expect(element.textContent).not.toContain('nicht gefunden');
   });
 
+  it('keeps an item being edited in place when it leaves the flow, until the edit ends', async () => {
+    component.setEditing(alrik as any, true);
+    await settle();
+    const edited = element.querySelector('app-flow-item');
+    items$.next([note, missing]);
+    await settle();
+    expect(count()).toBe(3);
+    expect(element.querySelector('app-flow-item')).toBe(edited);
+    expect(data.getInfosOf).toHaveBeenCalledTimes(1);
+    component.setEditing(alrik as any, false);
+    await settle();
+    expect(count()).toBe(2);
+  });
+
+  it('keeps the last state of an item being edited when its entity goes', () => {
+    const gone = { ...note, entity: null };
+    expect(keepEdited([alrik, gone] as any, [alrik, note] as any, new Set(['i2']))).toEqual([alrik, note] as any);
+    expect(keepEdited([alrik, gone] as any, [alrik, note] as any, new Set())).toEqual([alrik, gone] as any);
+  });
+
+  it('does not find a person by what is hidden from the viewer', () => {
+    const person = { ...alrik, entity: { id: 'p1', name: 'Alrik von Gareth', title: 'Baron', owner: 'gm' } };
+    const found = (text: string, user: any) => filterItems([person] as any, text, user).length;
+    expect(found('alrik', { id: 'player' })).toBe(1);
+    expect(found('gareth', { id: 'player' })).toBe(0);
+    expect(found('baron', { id: 'player' })).toBe(0);
+    expect(found('gareth baron', { id: 'player', viewName: true, viewTitle: true })).toBe(1);
+  });
+
   it('filters across the fields, and leaves out missing entries whenever a filter is set', () => {
-    const ids = (text: string) => filterItems([alrik, note, missing] as any, text).map(item => item.id);
+    const ids = (text: string) => filterItems([alrik, note, missing] as any, text, { id: 'gm', isGM: true } as any).map(item => item.id);
     expect(ids('  ')).toEqual(['i1', 'i2', 'i3']);
     expect(ids('gareth ritter')).toEqual(['i1']);
     expect(ids('alrik | gerücht')).toEqual(['i1', 'i2']);

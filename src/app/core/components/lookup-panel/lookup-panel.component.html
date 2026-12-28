@@ -91,11 +91,11 @@
         <button type="button" class="te-btn te-btn--primary" [disabled]="flow.contains(entry)" (click)="add(entry)">
           {{ flow.contains(entry) ? 'Im Ablauf' : 'In den Ablauf' }}
         </button>
-        <a class="te-btn te-btn--secondary" [routerLink]="route(entry).path" [queryParams]="route(entry).queryParams">Seite öffnen</a>
+        <a class="te-btn te-btn--secondary" [routerLink]="route(entry).path" [queryParams]="route(entry).queryParams" (click)="leave($event)">Seite öffnen</a>
       </div>
     } @else {
       <div class="actions">
-        <a class="te-btn te-btn--secondary" [routerLink]="route(entry).path" [queryParams]="route(entry).queryParams">Seite öffnen</a>
+        <a class="te-btn te-btn--secondary" [routerLink]="route(entry).path" [queryParams]="route(entry).queryParams" (click)="leave($event)">Seite öffnen</a>
       </div>
     }
   </footer>

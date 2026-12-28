@@ -300,8 +300,8 @@ Design in `docs/superpowers/specs/2026-12-28-redesign-session-flow-design.md`.
 - A plain click on a mention in a rendered text opens the panel on every page; Ctrl/Cmd/middle click follows the link, and so does any click in the lightbox. For links elsewhere use `a[entityLink]` (`EntityLinkDirective`), which decides the same way and extends the trail inside `app-lookup-panel`.
 - `ui-entity-view` is the one reading view for person, place, quest, note and enemy: `editable` in the flow, read-only in the panel. It imports SharedModule, so import it directly and never export it from SharedModule.
 - The flow page loads the info entries of all its items through one `DataService.getInfosOf(ids)` watch and hands them to the views (`infos`; null = still loading), because one channel per item would near the server's channel limit. Don't give an item its own watch.
-- Open items are remembered per flow in localStorage (`flow-open:<flowId>`). An item with an open editor cannot be collapsed, removed or filtered out.
-- "In den Ablauf" (GM) adds through `FlowTargetService`: the flow on screen, else the running session, else the next one (`flow/flow-choice.ts`). Single-campaign assumption: running and next session are looked up across all flows; multi-campaign support must scope them.
+- Open items are remembered per flow in localStorage (`flow-open:<flowId>`). An item with an open editor cannot be collapsed, removed or filtered out, and stays until the edit ends when it is removed elsewhere (`keepEdited()`).
+- "In den Ablauf" (GM) adds through `FlowTargetService`: the flow on screen, else the running session, else the next one (`flow/flow-choice.ts`). Adds are queued, and the position and duplicates are checked in the database, because the watched flows lag behind an insert. Single-campaign assumption: running and next session are looked up across all flows; multi-campaign support must scope them.
 - The sessions list counts only items the viewer can see, so players do not learn how much is hidden.
 
 ### People and Held (#111)
@@ -381,7 +381,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1755 passing as of 2026-12-28). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1765 passing as of 2026-12-28). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

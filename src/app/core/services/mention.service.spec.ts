@@ -78,7 +78,7 @@ describe('MentionService', () => {
     const select = jasmine.createSpy('select');
     const queryFn = realtime.watch.calls.all().find((call: any) => call.args[0] === 'people').args[1];
     queryFn({ select });
-    expect(select).toHaveBeenCalledWith('id, name');
+    expect(select).toHaveBeenCalledWith('id, name, owner_id');
   });
 
   it('ranks names starting with the query first', () => {
@@ -140,6 +140,19 @@ describe('MentionService', () => {
       ['Notiz', 'Notiz über Alrik', { path: '/notes', queryParams: { note: NOTE } }],
       ['Quest', 'Der Schatz', { path: `/quests/${QUEST}` }],
     ]);
+  });
+
+  it('shows only the names of people the viewer may see in backlinks', async () => {
+    tables['people'] = [{ id: PERSON, name: 'Alrik von Gareth', owner_id: 'owner' }];
+    tables['mentions'] = [{ source_type: 'person', source_id: PERSON }, { source_type: 'info_box', source_id: INFO }];
+    const labels = async (user: any) => {
+      user$.next(user);
+      return (await firstValueFrom(service.getBacklinks('place', 'p1'))).flatMap(b => [b.label, b.target!.name]);
+    };
+    expect(await labels({ id: 'player' })).toEqual(Array(4).fill('Alrik'));
+    for (const user of [{ id: 'player', viewName: true }, { id: 'owner' }, { id: 'gm', isGM: true }]) {
+      expect(await labels(user)).toEqual(Array(4).fill('Alrik von Gareth'));
+    }
   });
 
   describe('event backlinks', () => {

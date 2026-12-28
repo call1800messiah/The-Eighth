@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -9,15 +9,23 @@ import type { EnrichedFlowItem } from '../../models';
 import { entityIdOf } from '../../flow-choice';
 import { readOpenItems, storeOpenItems } from '../../open-items';
 import { FlowService } from '../../services/flow.service';
+import type { User } from '../../../core/models/user';
 import { AuthService } from '../../../core/services/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EditNoteComponent } from '../../../notes/components/edit-note/edit-note.component';
+import { canSee, visibleName } from '../../../people/person-access';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
 const FILTER_KEY = 'flow-view-filter';
+
+interface ItemsSource {
+  flowId: string;
+  items: EnrichedFlowItem[];
+  editing: ReadonlySet<string>;
+}
 
 /** A session as one scrolling document: its items in order, several open at once. */
 @Component({
@@ -42,17 +50,23 @@ export class FlowViewComponent {
   protected readonly flow = toSignal(this.flowId$.pipe(switchMap(id => this.flowService.getFlowById(id))), { initialValue: null });
   protected readonly loaded = this.flowService.loaded;
 
-  private readonly allItems = toSignal(this.flowId$.pipe(
+  private readonly loadedItems = toSignal(this.flowId$.pipe(
     switchMap(id => this.flowService.getEnrichedFlowItems(id).pipe(startWith([] as EnrichedFlowItem[]))),
   ), { initialValue: [] as EnrichedFlowItem[] });
+  /** Items with an open editor. */
+  private readonly editing = signal<ReadonlySet<string>>(new Set());
+  /** The items, and those that left the flow or lost their entity while something is being edited in them. */
+  private readonly allItems = linkedSignal<ItemsSource, EnrichedFlowItem[]>({
+    source: () => ({ flowId: this.flowId(), items: this.loadedItems(), editing: this.editing() }),
+    computation: ({ flowId, items, editing }, previous) =>
+      previous?.source.flowId === flowId ? keepEdited(items, previous.value, editing) : items,
+  });
   /** Players do not see that something hidden from them, or deleted, is in the flow. */
   protected readonly items = computed(() => this.isGM() ? this.allItems() : this.allItems().filter(item => item.entity));
 
   readonly filter = signal(localStorage.getItem(FILTER_KEY) ?? '');
-  /** Items with an open editor. */
-  private readonly editing = signal<ReadonlySet<string>>(new Set());
   protected readonly shown = computed(() => {
-    const matching = new Set(filterItems(this.items(), this.filter()).map(item => item.id));
+    const matching = new Set(filterItems(this.items(), this.filter(), this.user()).map(item => item.id));
     // Filtering out an item that is being edited would drop the typed text.
     return this.items().filter(item => matching.has(item.id) || this.editing().has(item.id));
   });
@@ -161,12 +175,32 @@ export class FlowViewComponent {
   }
 }
 
-/** An item whose entity is gone or hidden has nothing to match, so any filter leaves it out. */
-export function filterItems(items: EnrichedFlowItem[], text: string): EnrichedFlowItem[] {
+/**
+ * Items being edited stay as they were last when they are removed elsewhere or
+ * lose their entity: with them the editor and the typed text would go.
+ */
+export function keepEdited(items: EnrichedFlowItem[], previous: EnrichedFlowItem[], editing: ReadonlySet<string>): EnrichedFlowItem[] {
+  const edited = new Map(previous.filter(item => editing.has(item.id)).map(item => [item.id, item]));
+  const kept = items.map(item => item.entity ? item : edited.get(item.id) ?? item);
+  previous.forEach((item, index) => {
+    if (edited.has(item.id) && !kept.some(other => other.id === item.id)) kept.splice(index, 0, item);
+  });
+  return kept;
+}
+
+/**
+ * An item whose entity is gone or hidden has nothing to match, so any filter
+ * leaves it out. What of a person is hidden from the viewer does not match.
+ */
+export function filterItems(items: EnrichedFlowItem[], text: string, user: User | null): EnrichedFlowItem[] {
   const query = parseFilterQuery(text);
   if (!query.length) return items;
   return items.filter(item => {
     const entity = item.entity as Record<string, any> | null;
-    return !!entity && matchesFilterQuery(query, [entity['name'], entity['title'], entity['description'], entity['content']]);
+    if (!entity) return false;
+    const [name, title] = item.type === 'person'
+      ? [visibleName(user, item.entity), canSee(user, item.entity, 'viewTitle') ? item.entity.title : '']
+      : [entity['name'], entity['title']];
+    return matchesFilterQuery(query, [name, title, entity['description'], entity['content']]);
   });
 }
