@@ -1,62 +1,60 @@
-<div class="picker">
-  <div class="place">
-    @if (placeId) {
-      <span class="chip">
-        Ort: {{ placeName(targets$ | async) }}
-        <button type="button" class="btn-icon small borderless" title="Ort entfernen" [disabled]="busy" (click)="choosePlace(null)">
-          <fa-icon [icon]="faTimes" [fixedWidth]="true"></fa-icon>
-        </button>
-      </span>
-    } @else {
-      <app-tag-picker class="place-picker" inputId="map-place" label="Ort" [types]="['place']" (picked)="choosePlace($event)"></app-tag-picker>
-    }
-    <label class="btn upload" [class.disabled]="busy">
-      Neue Karte hochladen
-      <input type="file" [accept]="acceptedTypes" [disabled]="busy" (change)="upload($event)">
-    </label>
-  </div>
-
-  @if (message) {
-    <p class="error" role="alert">{{ message }}</p>
-  }
-
+<div class="place">
   @if (placeId) {
-    <section class="place-maps">
-      <h3>Karten dieses Orts</h3>
-      <ng-container *ngTemplateOutlet="grid; context: { $implicit: placeMaps, empty: 'Keine Karten gefunden.' }"></ng-container>
-    </section>
+    <span class="te-label">Ort des Kampfes</span>
+    <span class="chip">
+      {{ placeName(targets$ | async) }}
+      <button type="button" class="te-icon te-icon--info" aria-label="Ort entfernen" [disabled]="busy" (click)="choosePlace(null)"><app-icon name="x" /></button>
+    </span>
+  } @else {
+    <app-tag-picker class="place-picker" inputId="map-place" label="Ort des Kampfes" [types]="['place']" (picked)="choosePlace($event)" />
   }
-
-  <section class="all-maps">
-    @if (placeId) {
-      <h3>Alle Karten</h3>
-    }
-    <ng-container *ngTemplateOutlet="grid; context: { $implicit: otherMaps, empty: placeId && placeMaps.length ? 'Keine weiteren Karten.' : 'Keine Karten gefunden.' }"></ng-container>
-    @if (!exhausted && !loading && !failed) {
-      <app-loading-trigger (onVisible)="loadMore()"></app-loading-trigger>
-    }
-  </section>
 </div>
+<label class="te-add upload" [class.busy]="busy">
+  <app-icon name="plus" /> Neue Karte hochladen
+  <input type="file" [accept]="acceptedTypes" [disabled]="busy" (change)="upload($event)" />
+</label>
+
+@if (message) { <p class="te-error" role="alert">{{ message }}</p> }
+
+@if (placeId) {
+  <section class="place-maps">
+    <h3 class="te-label">Karten dieses Ortes und seiner Unterorte</h3>
+    <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: placeMaps, empty: 'Keine Karten gefunden.' }" />
+  </section>
+}
+
+<section class="all-maps">
+  <h3 class="te-label">{{ placeId ? 'Alle anderen Kampfkarten' : 'Alle Kampfkarten' }}</h3>
+  <ng-container [ngTemplateOutlet]="grid"
+    [ngTemplateOutletContext]="{ $implicit: otherMaps, empty: placeId && placeMaps.length ? 'Keine weiteren Karten.' : 'Keine Karten gefunden.' }" />
+  @if (!exhausted && !loading && !failed) { <app-loading-trigger (onVisible)="loadMore()" /> }
+</section>
+
+<footer>
+  @if (props.currentImageId) {
+    <button type="button" class="te-btn te-btn--ghost te-btn--sm remove-image" [disabled]="busy" (click)="removeImage()">Ohne Kartenbild spielen</button>
+  }
+  @if (confirmingReset) {
+    <span>Alle Figuren zurück in die Startreihe?</span>
+    <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="confirmingReset = false">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--primary te-btn--sm confirm-reset" [disabled]="busy" (click)="resetTokens()">Zurücksetzen</button>
+  } @else {
+    <button type="button" class="te-btn te-btn--ghost te-btn--sm reset" [disabled]="busy" (click)="confirmingReset = true">Aufstellung zurücksetzen</button>
+  }
+</footer>
 
 <ng-template #grid let-images let-empty="empty">
   @if (images.length) {
     <div class="maps">
       @for (image of images; track image.id) {
-        <button
-          type="button"
-          class="btn-image map"
-          [class.active]="image.id === props.currentImageId"
-          [attr.aria-pressed]="image.id === props.currentImageId"
-          [attr.data-id]="image.id"
-          [disabled]="busy"
-          [title]="label(image)"
-          (click)="pick(image)"
-        >
-          <img [src]="image.thumbUrl" [alt]="label(image)" loading="lazy" appImageFallback />
+        <button type="button" class="map" [attr.aria-pressed]="image.id === props.currentImageId" [attr.data-id]="image.id"
+          [disabled]="busy" (click)="pick(image)">
+          <img [src]="image.thumbUrl" alt="" loading="lazy" appImageFallback />
+          <span>{{ label(image) }}{{ image.id === props.currentImageId ? ' · aktuell' : '' }}</span>
         </button>
       }
     </div>
   } @else if (!loading) {
-    <p class="empty">{{ empty }}</p>
+    <p class="empty te-small">{{ empty }}</p>
   }
 </ng-template>

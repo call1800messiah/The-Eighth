@@ -5,21 +5,24 @@
     </p>
   } @else {
     <form (ngSubmit)="save()">
-      <p class="hint">Gilt nur für diesen Kampfteilnehmer, nicht für den Gegner in der Bibliothek.</p>
+      <p class="te-small">Gilt nur für diesen Kampfteilnehmer, nicht für den Gegner in der Bibliothek.</p>
 
       <app-stat-fields [schema]="schema" [form]="form" [ruleChoices]="ruleChoices" idPrefix="combatant-stat"></app-stat-fields>
 
       @if (errors.length) {
-        <ul class="errors">
+        <ul class="te-error" role="alert">
           @for (error of errors; track $index) {
             <li>{{error.label}} {{error.message}}</li>
           }
         </ul>
       }
 
-      <button type="submit" class="btn" [disabled]="form.invalid || saving">
+      <div class="buttons">
+      <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+      <button type="submit" class="te-btn te-btn--primary" [disabled]="form.invalid || saving">
         Speichern
       </button>
+      </div>
     </form>
   }
 }

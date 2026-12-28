@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
 
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+
 import { CombatMapPickerComponent } from './combat-map-picker.component';
 import { CombatMapService } from '../../services/combat-map.service';
 import { GALLERY_PAGE, GalleryService } from '../../../core/services/gallery.service';
@@ -40,14 +42,14 @@ describe('CombatMapPickerComponent', () => {
     Array.from(fixture.nativeElement.querySelectorAll(`${selector} .map`)).map((el: any) => el.getAttribute('data-id'));
 
   beforeEach(async () => {
-    maps = jasmine.createSpyObj<CombatMapService>('CombatMapService', ['getPlaceId', 'setPlace', 'useImage', 'uploadImage']);
+    maps = jasmine.createSpyObj<CombatMapService>('CombatMapService', ['getPlaceId', 'setPlace', 'useImage', 'uploadImage', 'removeImage', 'resetTokens']);
     maps.setPlace.and.resolveTo(true);
     maps.useImage.and.resolveTo(true);
     maps.uploadImage.and.resolveTo({ status: 'ok', imageId: 'new' });
     gallery = jasmine.createSpyObj<GalleryService>('GalleryService', ['search']);
     searchResults([], []);
     await TestBed.configureTestingModule({
-      declarations: [CombatMapPickerComponent],
+      imports: [CombatMapPickerComponent],
       providers: [
         { provide: CombatMapService, useValue: maps },
         { provide: GalleryService, useValue: gallery },
@@ -55,7 +57,9 @@ describe('CombatMapPickerComponent', () => {
           getTargetMap: () => of(new Map([['place:pl1', { entityType: 'place', entityId: 'pl1', name: 'Velkaran' }]])),
         } },
       ],
-      schemas: [NO_ERRORS_SCHEMA],
+    }).overrideComponent(CombatMapPickerComponent, {
+      // Without the shared module: its tag picker and image loading are not under test.
+      set: { imports: [AsyncPipe, NgTemplateOutlet], schemas: [NO_ERRORS_SCHEMA] },
     }).compileComponents();
   });
 
@@ -76,7 +80,7 @@ describe('CombatMapPickerComponent', () => {
     expect(tiles('.place-maps')).toEqual(['p1', 'p2']);
     expect(tiles('.all-maps')).toEqual(['a1']);
     expect(fixture.nativeElement.textContent).toContain('Velkaran');
-    expect(fixture.nativeElement.textContent).toContain('Karten dieses Orts');
+    expect(fixture.nativeElement.textContent).toContain('Karten dieses Ortes');
   });
 
   it('shows a map tagged with the place only once, in the place\'s group', async () => {
@@ -189,7 +193,7 @@ describe('CombatMapPickerComponent', () => {
   it('marks the current map', async () => {
     searchResults([], [image('a1'), image('a2')]);
     await render(null, 'a2');
-    const active = fixture.nativeElement.querySelector('.map.active');
+    const active = fixture.nativeElement.querySelector('.map[aria-pressed="true"]');
     expect(active.getAttribute('data-id')).toBe('a2');
   });
 
@@ -227,6 +231,37 @@ describe('CombatMapPickerComponent', () => {
     // The new map is set: it is marked, and the lists are read again to show it
     expect(component.props.currentImageId).toBe('new');
     expect(gallery.search).toHaveBeenCalled();
+  });
+
+  it('resets the figures only after a confirmation', async () => {
+    maps.resetTokens.and.resolveTo(true);
+    await render(null);
+    const click = (selector: string) => { fixture.nativeElement.querySelector(selector).click(); fixture.componentRef.changeDetectorRef.markForCheck(); fixture.detectChanges(); };
+    click('.reset');
+    expect(maps.resetTokens).not.toHaveBeenCalled();
+    click('.confirm-reset');
+    await tick();
+    expect(maps.resetTokens).toHaveBeenCalledTimes(1);
+    expect(dismissed).toEqual([true]);
+  });
+
+  it('says when the figures could not be reset', async () => {
+    maps.resetTokens.and.resolveTo(false);
+    await render(null);
+    await component.resetTokens();
+    expect(component.message).toContain('Aufstellung');
+    expect(dismissed).toEqual([]);
+  });
+
+  it('offers to play without an image only when there is one', async () => {
+    maps.removeImage.and.resolveTo(true);
+    await render(null);
+    expect(fixture.nativeElement.querySelector('.remove-image')).toBeNull();
+    await render(null, 'a1');
+    fixture.nativeElement.querySelector('.remove-image').click();
+    await tick();
+    expect(maps.removeImage).toHaveBeenCalledTimes(1);
+    expect(dismissed).toEqual([true]);
   });
 
   it('refuses a file that is not a raster image', async () => {

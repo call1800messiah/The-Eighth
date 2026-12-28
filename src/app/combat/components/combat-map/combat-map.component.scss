@@ -1,52 +1,33 @@
-:host {
-  display: block;
-}
+@use "../../../../scss/variables.scss" as *;
 
-.map-toolbar {
-  align-items: flex-end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--item-padding) calc(var(--item-padding) * 2);
-  margin-bottom: var(--item-padding);
-}
+:host { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 
-.group {
-  align-items: flex-end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--item-padding);
-
-  .btn,
-  .form-group {
-    margin: 0;
-    width: auto;
-  }
-}
-
-.confirm {
-  align-self: center;
-}
-
-.grid-settings .form-group input[type="number"] {
-  width: 90px;
-}
-
-.grid-settings .check {
-  min-width: 120px;
-}
+.frame { position: relative; }
 
 .stage-host {
-  background: var(--color-dark);
-  border: var(--border-line-width) solid var(--color-primary);
-  height: calc(100vh - 260px);
+  width: 100%;
+  height: calc(100vh - 300px);
   min-height: 320px;
   overflow: hidden;
+  border: 1px solid tint(ink, 14%);
+  border-radius: var(--radius-lg);
+  background: var(--ground);
   // The canvas handles touch itself: pan and pinch must not scroll the page.
   touch-action: none;
-  width: 100%;
 }
 
-.message {
-  color: var(--color-high);
-  margin: 0 0 var(--item-padding);
+.zoom {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  .te-step { display: inline-flex; align-items: center; justify-content: center; background: tint(ground, 80%); svg { width: 16px; } }
 }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); .te-small { flex: 1 1 12rem; color: var(--ink-muted); } }
+.grid-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 8rem)); gap: var(--space-3); }
+
+@include phone { .stage-host { height: 60vh; } }

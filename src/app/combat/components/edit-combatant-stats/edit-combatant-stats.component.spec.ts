@@ -20,14 +20,14 @@ describe('EditCombatantStatsComponent', () => {
     enemies.getRuleChoices.and.returnValue(of([{ id: 'r1', name: 'Wuchtschlag' }]));
 
     TestBed.configureTestingModule({
-      declarations: [EditCombatantStatsComponent],
+      imports: [EditCombatantStatsComponent],
       providers: [
         { provide: CombatService, useValue: combat },
         { provide: EnemyService, useValue: enemies },
       ],
     });
     // The template's stat fields need the whole shared module; the logic is under test.
-    TestBed.overrideComponent(EditCombatantStatsComponent, { set: { template: '' } });
+    TestBed.overrideComponent(EditCombatantStatsComponent, { set: { template: '', imports: [] } });
     const fixture = TestBed.createComponent(EditCombatantStatsComponent);
     fixture.componentInstance.props = { id: 'c1', name: 'Ork 1', stats: combatantStats } as any;
     await fixture.componentInstance.ngOnInit();

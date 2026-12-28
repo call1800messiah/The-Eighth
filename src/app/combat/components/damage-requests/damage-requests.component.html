@@ -1,30 +1,25 @@
 @if (pending$ | async; as pending) {
   @if (pending.length > 0) {
-    <section class="damage-requests">
-      <h3>Schadensanfragen</h3>
+    <section class="damage-requests" aria-live="polite">
+      <h2 class="te-label">Schadensanfragen · {{ pending.length }}</h2>
       @for (roll of pending; track roll.id) {
         <div class="damage-request">
           @if (target(roll); as t) {
-            <span class="summary">{{ roller(roll) }} → {{ targetName(t) }}: {{ roll.total }} TP ({{ roll.expression }}) RS {{ armor(roll) }}</span>
-            <div class="form-group sp">
-              <input [id]="'sp-' + roll.id" type="number" min="0" step="1"
-                [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)">
-              <label [for]="'sp-' + roll.id">SP</label>
+            <div class="summary">
+              <strong>{{ roller(roll) }} → {{ targetName(t) }}</strong> · {{ roll.name }}, {{ roll.total }} TP ({{ roll.expression }})
+              <span class="te-small">{{ targetName(t) }} hat RS {{ armor(roll) }}</span>
             </div>
-            <button type="button" class="btn-icon btn-confirm" title="Bestätigen" aria-label="Bestätigen"
-              [disabled]="!valid(roll) || isBusy(roll)" (click)="confirm(roll)">
-              <fa-icon [icon]="faCheck" [fixedWidth]="true"></fa-icon>
-            </button>
+            <label class="te-field sp">SP
+              <input class="te-input" type="number" min="0" step="1" [ngModel]="damage(roll)" (ngModelChange)="setDamage(roll, $event)" />
+            </label>
           } @else {
-            <span class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</span>
+            <div class="summary">{{ roller(roll) }}: {{ roll.total }} TP ({{ roll.expression }}) – Ziel nicht mehr im Kampf</div>
           }
-          <button type="button" class="btn-icon btn-reject" title="Ablehnen" aria-label="Ablehnen"
-            [disabled]="isBusy(roll)" (click)="reject(roll)">
-            <fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon>
-          </button>
-          @if (errors[roll.id]) {
-            <p class="error" role="alert">{{ errors[roll.id] }}</p>
+          <button type="button" class="te-btn te-btn--secondary btn-reject" [disabled]="isBusy(roll)" (click)="reject(roll)">Ablehnen</button>
+          @if (target(roll)) {
+            <button type="button" class="te-btn te-btn--primary btn-confirm" [disabled]="!valid(roll) || isBusy(roll)" (click)="confirm(roll)">Übernehmen</button>
           }
+          @if (errors[roll.id]) { <p class="te-error" role="alert">{{ errors[roll.id] }}</p> }
         </div>
       }
     </section>

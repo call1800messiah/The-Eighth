@@ -1,0 +1,60 @@
+<div class="te-seg" role="group" aria-label="Was hinzufügen">
+  @if (hasLibrary()) { <button type="button" [attr.aria-pressed]="segment() === 'enemies'" (click)="show('enemies')">Gegner</button> }
+  <button type="button" [attr.aria-pressed]="segment() === 'people'" (click)="show('people')">Personen</button>
+  <button type="button" [attr.aria-pressed]="segment() === 'free'" (click)="show('free')">Frei</button>
+</div>
+
+<form (submit)="$event.preventDefault(); submit()">
+  @if (segment() !== 'free') {
+    <input #field type="search" class="te-input" aria-label="Suche" placeholder="Suchen …" [value]="search()" (input)="search.set(field.value)" />
+  }
+
+  @switch (segment()) {
+    @case ('enemies') {
+      <div class="list">
+        @for (group of groups(); track group.category) {
+          <h3 class="te-label">{{ group.category }}</h3>
+          @for (entry of group.enemies; track entry.id) {
+            <button type="button" class="entry enemy" [class.variant]="!!entry.parentId" [attr.aria-pressed]="entry.id === enemyId()" (click)="enemyId.set(entry.id)">{{ entry.name }}</button>
+          }
+        } @empty { <p class="te-small">Keine Gegner gefunden.</p> }
+      </div>
+      @if (enemy(); as enemy) {
+        <div class="preview">
+          <strong>{{ enemy.name }}</strong>
+          @if (preview(); as preview) {
+            <span>{{ preview.values }}</span>
+            @for (attack of preview.attacks; track $index) { <span>{{ attack }}</span> }
+          }
+        </div>
+        <div class="options">
+          <span>Anzahl</span>
+          <ui-stepper label="Anzahl" [min]="1" [max]="maxCount" [value]="count()" (valueChange)="count.set($event)" />
+          <label class="te-check"><input #ini type="checkbox" [checked]="rollInitiative()" (change)="rollInitiative.set(ini.checked)" /> INI würfeln</label>
+        </div>
+        <p class="te-small">Sie werden fortlaufend nummeriert und stehen auf der Karte neben der Mitte.</p>
+      }
+    }
+    @case ('people') {
+      <div class="list">
+        @for (person of candidates(); track person.id) {
+          <label class="entry te-check person">
+            <input type="checkbox" [checked]="personIds().has(person.id)" (change)="toggle(person.id)" />
+            <ui-avatar [name]="person.name" [imageUrl]="person.image ? person.imageThumb : null" />
+            <span>{{ person.name }}</span>
+          </label>
+        } @empty { <p class="te-small">Keine Personen gefunden.</p> }
+      </div>
+    }
+    @case ('free') {
+      <label class="te-field">Name <input #free class="te-input" type="text" [value]="name()" (input)="name.set(free.value)" /></label>
+      <p class="te-small">Ohne Werte, mit 30 Lebenspunkten.</p>
+    }
+  }
+
+  @if (error()) { <p class="te-error" role="alert">{{ error() }}</p> }
+  <div class="buttons">
+    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="!amount() || saving()">{{ amount() || '' }} hinzufügen</button>
+  </div>
+</form>

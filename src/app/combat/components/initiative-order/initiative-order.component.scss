@@ -1,0 +1,101 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: block; min-width: 0; }
+ol { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 1px solid tint(ink, 7%);
+  border-radius: var(--radius-md);
+  background: var(--glass-item);
+  color: var(--ink);
+  text-align: left;
+
+  &:hover { background: var(--surface-hover); }
+}
+
+.own { border-color: tint(teal, 60%); }
+.now { border-color: var(--accent); background: tint(accent, 8%); }
+.down { opacity: .5; }
+
+.picture {
+  display: flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--teal-deep);
+  box-shadow: 0 0 0 1px var(--ornament);
+  font: 600 .83rem/1 var(--font-display);
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.foe .picture { background: var(--alert-tint); box-shadow: 0 0 0 1px tint(alert, 60%); color: var(--alert-ink); }
+
+.name { flex: 1 1 auto; min-width: 0; overflow: hidden; font: 600 .875rem/1.3 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
+.te-health { align-self: center; white-space: nowrap; }
+
+.bars { display: flex; flex: 0 0 90px; flex-direction: column; gap: 3px; }
+.bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: tint(ink, 9%);
+
+  > span { display: block; height: 100%; background: var(--bar); }
+}
+.bar--lep { --bar: var(--energy-lep); }
+.bar--aup { --bar: var(--energy-aup); }
+.bar--asp { --bar: var(--energy-asp); }
+.bar--kep { --bar: var(--energy-kap); }
+
+// Portrait tiles over the map: the picture carries initiative, name and "Du".
+.strip {
+  flex-direction: row;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: 2px 2px var(--space-2);
+
+  .entry {
+    position: relative;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    width: 116px;
+    padding: 6px;
+    background: tint(ground, 86%);
+  }
+
+  .own { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+  .now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .te-ini { position: absolute; top: 10px; left: 10px; z-index: 1; }
+  .te-you { position: absolute; top: 12px; right: 10px; z-index: 1; }
+  .picture { flex: 0 0 112px; border-radius: var(--radius-sm); font-size: 1.7rem; }
+
+  .name {
+    position: absolute;
+    top: 92px;
+    right: 6px;
+    left: 6px;
+    padding: 6px;
+    background: linear-gradient(transparent, tint(ground, 92%));
+    font-size: .75rem;
+    text-align: center;
+  }
+
+  .bars { flex: 0 0 auto; }
+  .te-health { align-self: stretch; justify-content: center; padding-inline: 2px; font-size: .7rem; text-align: center; }
+}
+
+@include phone {
+  .strip { .te-health { white-space: normal; } .te-you { top: 44px; } .entry { width: 88px; } .picture { flex-basis: 84px; } .name { top: 64px; } }
+}

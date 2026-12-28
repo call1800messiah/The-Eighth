@@ -1,0 +1,33 @@
+<ng-template #state let-row>
+  @if (row.health) {
+    <span class="te-health te-health--{{ row.health.state }}">{{ row.health.label }}</span>
+  } @else {
+    <span class="bars">
+      @for (bar of row.bars; track bar.type) {
+        <span class="bar bar--{{ bar.type }}" role="img" [attr.aria-label]="bar.title" [title]="bar.title"><span [style.width]="bar.width"></span></span>
+      }
+    </span>
+  }
+</ng-template>
+
+<ol [class.strip]="layout() === 'strip'" aria-label="Reihenfolge">
+  @for (row of rows(); track row.combatant.id) {
+    <li>
+      <button type="button" class="entry" [class.now]="row.now" [class.own]="row.own" [class.foe]="row.foe"
+        [class.down]="!row.combatant.active" [attr.aria-current]="row.now ? 'step' : null" (click)="opened.emit(row.combatant)">
+        <span class="te-ini te-ini--sm" [class.te-ini--now]="row.now">
+          @if (row.combatant.active) { {{ row.combatant.initiative }} } @else { – }
+          @if (row.combatant.hasActed && row.combatant.active && !row.now) {
+            <span class="te-ini__acted" title="Hat in dieser KR gehandelt"><app-icon name="check" /></span>
+          }
+        </span>
+        <span class="picture">
+          @if (row.image) { <img [src]="row.image" alt="" loading="lazy" /> } @else { <span aria-hidden="true">{{ row.initials }}</span> }
+        </span>
+        <span class="name">{{ row.name }}</span>
+        @if (row.own) { <span class="te-you">Du</span> }
+        <ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row }" />
+      </button>
+    </li>
+  }
+</ol>

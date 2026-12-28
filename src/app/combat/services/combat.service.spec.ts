@@ -331,31 +331,67 @@ describe('CombatService', () => {
     });
   });
 
-  describe('getIdsOfPeopleInFight()', () => {
-    it('should return IDs of people linked to combatants', (done) => {
-      service.getIdsOfPeopleInFight().subscribe(ids => {
-        expect(ids).toEqual(['p1']);
-        done();
-      });
+  describe('states', () => {
+    it('adds one state', async () => {
+      expect(await service.addState('c1', 'Schmerz I')).toBeTrue();
+      expect(mockApi.from).toHaveBeenCalledWith('combatant_states');
+      expect(mockApi._queryBuilder.insert).toHaveBeenCalledWith({ combatant_id: 'c1', state: 'Schmerz I' });
+    });
 
-      mockRealtime.emitRows('combatants', [
-        { id: 'c1', person_id: 'p1', name: null, active: true, initiative: 10, combatant_attributes: [], combatant_states: [] },
-        { id: 'c2', person_id: null, name: 'Goblin', active: true, initiative: 5, combatant_attributes: [], combatant_states: [] },
-      ]);
+    it('removes only that state', async () => {
+      await service.removeState('c1', 'Schmerz I');
+      expect(mockApi._queryBuilder.delete).toHaveBeenCalled();
+      expect(mockApi._queryBuilder.eq).toHaveBeenCalledWith('combatant_id', 'c1');
+      expect(mockApi._queryBuilder.eq).toHaveBeenCalledWith('state', 'Schmerz I');
     });
   });
 
-  describe('setStates()', () => {
-    it('should delete existing states and insert new ones', async () => {
-      await service.setStates('c1', [{ name: 'prone', modifiers: [] }]);
-      // First call deletes, second inserts
-      expect(mockApi.from).toHaveBeenCalledWith('combatant_states');
+  describe('turns', () => {
+    it('reads round, turn and place of the running fight', () => {
+      const seen: any[] = [];
+      service.getSession().subscribe(session => seen.push(session));
+      mockRealtime.emitRows('active-combat-session', []);
+      mockRealtime.emitRows('active-combat-session', [{ id: 's1', round: 3, active_combatant_id: 'c2', places: { name: 'Hafen' } }]);
+      expect(seen).toEqual([null, { id: 's1', round: 3, activeCombatantId: 'c2', placeName: 'Hafen' }]);
     });
 
-    it('should only delete when states array is empty', async () => {
-      await service.setStates('c1', []);
-      expect(mockApi.from).toHaveBeenCalledWith('combatant_states');
-      expect(mockApi._queryBuilder.delete).toHaveBeenCalled();
+    it('steps through the database functions', async () => {
+      const single = mockApi._queryBuilder.single;
+      single.and.resolveTo({ data: { id: 's1' }, error: null });
+      expect(await service.nextTurn()).toBeTrue();
+      expect(await service.previousTurn()).toBeTrue();
+      expect(await service.restartTurns()).toBeTrue();
+      expect(mockApi.rpc.calls.allArgs()).toEqual([
+        ['next_turn', { p_session_id: 's1' }], ['previous_turn', { p_session_id: 's1' }], ['restart_turns', { p_session_id: 's1' }],
+      ]);
+    });
+
+    it('sorts by initiative with whoever is down last', () => {
+      let order: string[] = [];
+      service.getCombatants().subscribe(list => order = list.map(c => c.id));
+      return Promise.resolve().then(() => Promise.resolve()).then(() => {
+        mockEmit([
+          { id: 'b', active: true, initiative: 12 }, { id: 'down', active: false, initiative: 30 },
+          { id: 'a', active: true, initiative: 12 }, { id: 'first', active: true, initiative: 20 },
+        ]);
+        expect(order).toEqual(['first', 'a', 'b', 'down']);
+      });
+    });
+  });
+
+  describe('changeEnergy()', () => {
+    const lep = { type: 'lep', current: 30, max: 30 };
+
+    it('writes a person\'s value on the person', async () => {
+      mockPeople.updateAttribute = jasmine.createSpy().and.resolveTo(true);
+      expect(await service.changeEnergy({ id: 'c1', person: { id: 'p1' }, attributes: [lep] } as any, 'lep', 20)).toBeTrue();
+      expect(mockPeople.updateAttribute).toHaveBeenCalledWith('p1', { ...lep, current: 20 });
+    });
+
+    it('writes anybody else\'s on the combatant', async () => {
+      await service.changeEnergy({ id: 'c1', attributes: [lep] } as any, 'lep', 20);
+      expect(mockApi._queryBuilder.upsert).toHaveBeenCalledWith(
+        { combatant_id: 'c1', type: 'lep', current: 20, max: 30 }, jasmine.anything());
     });
   });
 });

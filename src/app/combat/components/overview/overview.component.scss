@@ -1,29 +1,28 @@
 @use "../../../../scss/variables.scss" as *;
 
-.top-bar {
+:host { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; container-type: inline-size; }
+h1, h2, p { margin: 0; }
+.quiet, .head p { color: var(--ink-muted); }
+
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); > div:first-child { flex: 1 1 8rem; } }
+
+// By the pane's width: the docked panel takes room from the cards.
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: var(--space-2); }
+@container (min-width: 46rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 72rem) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.slot { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; app-combatant { flex: 1; } }
+
+section {
   display: flex;
-  margin-bottom: var(--item-padding);
-
-  .form-group {
-    flex: 1 1 auto;
-  }
-
-  button {
-    flex: 0 0 auto;
-    margin-left: calc(var(--item-padding) / 2);
-  }
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--glass-item);
 }
 
-
-
-@include tablet-up {
-  .top-bar {
-    button {
-      margin-left: var(--item-padding);
-    }
-  }
-
-  .combatants {
-    grid-gap: 30px;
-  }
+.map { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+@container (min-width: 60rem) {
+  .map--gm { display: grid; grid-template-columns: 19rem minmax(0, 1fr); align-items: start; }
 }

@@ -1,0 +1,62 @@
+<div class="head">
+  <h2 class="te-label">Angriffe</h2>
+  <span class="te-small">TP ±</span>
+  <ui-stepper label="TP" [signed]="true" [value]="bonus()" (valueChange)="bonus.set($event)" />
+</div>
+
+@for (attack of attacks(); track attack['id']) {
+  <div class="attack">
+    <strong>{{ value(attack, 'name') ?? 'Waffe' }}
+      @if (value(attack, 'kind'); as kind) { <span class="te-small">{{ kind }}</span> }
+    </strong>
+    <div class="values">
+      @if (value(attack, 'at'); as at) {
+        <ui-value-button class="at" label="Attacke" caption="AT" [value]="at" (roll)="check(attack, 'attack')" />
+      }
+      @if (value(attack, 'pa'); as pa) {
+        <ui-value-button class="pa" label="Parade" caption="PA" [value]="pa" (roll)="check(attack, 'parry')" />
+      }
+      @if (value(attack, 'tp'); as tp) {
+        <ui-value-button class="tp" label="Trefferpunkte" caption="TP" [value]="tp" (roll)="damage(attack)" />
+      }
+    </div>
+    @if (value(attack, 'notes'); as notes) { <p class="te-small notes">{{ notes }}</p> }
+  </div>
+}
+
+@if (state().check; as check) {
+  <div class="result check" aria-live="polite">
+    <span>{{ check.name }}: <b>{{ check.result.roll }}</b>
+      <span class="outcome" [class.outcome--success]="check.result.success">{{ check.outcome }}</span>
+      @if (check.zone) { <span class="zone">· {{ check.zone }}</span> }
+    </span>
+    @if (check.needsConfirmation) {
+      <button type="button" class="te-btn te-btn--secondary te-btn--sm confirm" [disabled]="rolls.busy()" (click)="confirm()">Bestätigen</button>
+    }
+  </div>
+}
+
+@if (state().damage; as damage) {
+  <div class="result damage" aria-live="polite">
+    <span>{{ damage.name }}: <b>{{ damage.total }} TP</b>
+      @if (damage.targetName) { → {{ damage.targetName }} }
+    </span>
+    @switch (damage.status) {
+      @case ('pending') { <span class="status">Wartet auf SL</span> }
+      @case ('applied') { <span class="status status--done">{{ damage.applied }} SP abgezogen</span> }
+      @case ('rejected') { <span class="status">Abgelehnt</span> }
+    }
+  </div>
+  @if (damage.status === 'pending') {
+    <p class="te-small hint">Die SL zieht die RS ab.</p>
+  } @else if (!damage.status && targets().length) {
+    <p class="te-small hint">
+      {{ isGM() ? 'Ziel antippen: RS wird abgezogen, LeP sinken sofort.' : 'Ziel wählen, dann bestätigt die SL den Schaden.' }}
+    </p>
+    <div class="targets">
+      @for (target of targets(); track target.combatant.id) {
+        <button type="button" class="te-chip target" [disabled]="rolls.busy()" (click)="dealTo(target)">{{ target.name }}</button>
+      }
+    </div>
+  }
+}

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, inject } from '@angular/core';
 import { firstValueFrom, from, map, Observable } from 'rxjs';
-import type { EnemySchema } from '@the-eighth/stat-blocks';
+import type { EnemySchema, Stats } from '@the-eighth/stat-blocks';
 import type { Person, EditCapabilityProps } from '../../models';
 import { PeopleService } from '../../services/people.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -10,30 +10,10 @@ import { RulesService } from '../../../rules/services/rules.service';
 import type { AllowedAttribute } from '../../../rules/models/allowed-attribute';
 import { PanelService } from '../../../core/services/panel.service';
 import { CombatService } from '../../../combat/services/combat.service';
-import { checkResult, confirmResult, CheckKind, CheckResult, CombatRollRules } from '../../../combat/attack-rolls';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
-import { CheckRollService, formatModifier } from '../../../shared/services/check-roll.service';
+import { CheckRollService } from '../../../shared/services/check-roll.service';
 import type { EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { combatValues } from '../../combat-values';
-
-interface Attack {
-  id: string;
-  name?: string;
-  kind?: string;
-  at?: number;
-  pa?: number;
-  tp?: string;
-  notes?: string;
-}
-
-/** A critical or fumble whose confirmation roll is still open. */
-interface PendingCheck {
-  rollId: string;
-  name: string;
-  modifier: number;
-  result: CheckResult;
-  rules: CombatRollRules;
-}
 
 @Component({
   selector: 'app-stats',
@@ -56,7 +36,7 @@ export class StatsComponent implements OnInit, OnChanges {
   @Input() mode: 'combat' | 'held' | 'values' | 'energy' = 'combat';
   schema$: Observable<EnemySchema | null>;
   readonly panel = inject(PanelService);
-  attacks: Attack[] = [];
+  attacks: Stats[] = [];
   otherStats: Person['combatStats'];
   definitions: AllowedAttribute[] = [];
   values: ReturnType<typeof combatValues> = [];
@@ -65,9 +45,6 @@ export class StatsComponent implements OnInit, OnChanges {
   editingAttacks = false;
   editingAttributes = false;
   capability: EditCapabilityProps;
-  damageBonus = 0;
-  pending: PendingCheck | null = null;
-  confirming = false;
   error = '';
 
   ngOnInit(): void {
@@ -153,64 +130,24 @@ export class StatsComponent implements OnInit, OnChanges {
     return typeof value === 'number' ? `${value}+1W6` : value;
   }
 
-  async roll(kind: CheckKind | 'damage' | 'initiative', attack?: Attack, initiative?: string): Promise<void> {
+  /** Rolls initiative; a character already in the fight takes the result. */
+  async rollInitiative(expression: string): Promise<void> {
     const person = this.person;
-    const name = attack?.name || 'Waffe';
-    const bonus = this.damageBonus;
     try {
       const fighters = await firstValueFrom(this.combat.getCombatants());
       const fighter = fighters.find(f => f.person?.id === person.id);
-      if (kind === 'initiative') {
-        const { total } = await this.dice.rollInitiative(fighter?.id ?? null, initiative);
-        const saved = fighter && this.isOwnerOrCan('editStats')
-          && await this.combat.setInitiative(fighter.id, total, fighter.active);
-        this.result('Initiative', total, saved ? 'im Kampf' : 'nicht eingetragen');
-      } else if (kind === 'damage') {
-        const { total } = await this.dice.rollWeaponDamage(fighter?.id ?? null, name, attack.tp, bonus);
-        this.damageBonus = 0;
-        this.result(name, total, 'TP', true, bonus);
-      } else {
-        const rules = await this.schemas.getCombatRollRules();
-        const modifier = this.checks.modifier();
-        this.checks.setModifier(0);
-        const value = kind === 'attack' ? attack.at : attack.pa;
-        this.pending = null;
-        const { id, roll } = await this.dice.rollCheck(kind, fighter?.id ?? null, name, value, -modifier);
-        const result = checkResult(kind, roll, value, -modifier, rules);
-        const title = (kind === 'attack' ? 'AT ' : 'PA ') + name;
-        const rule = result.special === 'critical' ? rules.critical : rules.fumble;
-        const open = !!result.special && !!rule.confirm;
-        this.pending = open ? { rollId: id, name: title, modifier, result, rules } : null;
-        const outcome = result.label ?? (result.success ? 'Gelungen' : 'Misslungen');
-        this.result(title, roll, open ? outcome + ', noch nicht bestätigt' : outcome, result.success, modifier);
-      }
+      const { total } = await this.dice.rollInitiative(fighter?.id ?? null, expression);
+      const saved = fighter && this.isOwnerOrCan('editStats')
+        && await this.combat.setInitiative(fighter.id, total, fighter.active);
+      const outcome = saved ? 'im Kampf' : 'nicht eingetragen';
+      this.checks.showResult({
+        name: 'Initiative', title: 'Initiative', modifier: 0, dice: [total], outcome, success: true,
+        text: ['Initiative', total, outcome].join(' · '),
+      });
     } catch (error) {
-      console.error('Character roll failed', error);
+      console.error('Initiative roll failed', error);
       this.toast.show('Würfeln ist fehlgeschlagen.');
     }
-  }
-
-  /** The second d20 that decides whether a critical or fumble counts. */
-  async confirm(): Promise<void> {
-    const pending = this.pending;
-    if (!pending || this.confirming) return;
-    this.confirming = true;
-    try {
-      const roll = await this.dice.rollConfirmation(pending.rollId);
-      if (this.pending === pending) this.pending = null;
-      const { label } = confirmResult(pending.result, roll, pending.rules);
-      this.result(pending.name, roll, label, pending.result.success, pending.modifier);
-    } catch (error) {
-      console.error('Confirmation roll failed', error);
-      this.toast.show('Würfeln ist fehlgeschlagen.');
-    } finally {
-      this.confirming = false;
-    }
-  }
-
-  private result(name: string, die: number, outcome: string, success = true, modifier = 0): void {
-    const title = [name, formatModifier(modifier)].filter(Boolean).join(' ');
-    this.checks.showResult({ name, title, modifier, dice: [die], outcome, success, text: [title, die, outcome].join(' · ') });
   }
 
   private failed(): void {

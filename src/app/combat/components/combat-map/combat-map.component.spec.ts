@@ -1,4 +1,3 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import Konva from 'konva';
@@ -20,7 +19,7 @@ describe('CombatMapComponent', () => {
   let popover: jasmine.SpyObj<PopoverService>;
 
   const combatant = (id: string, extra: Partial<Combatant> = {}): Combatant =>
-    ({ id, active: true, initiative: 0, attributes: [], name: id, ...extra });
+    ({ id, active: true, initiative: 0, attributes: [], hasActed: false, name: id, ...extra });
 
   const stage = () => (component as any).stage as Konva.Stage;
   const token = (id: string) => stage().findOne(`#${id}`) as Konva.Group;
@@ -37,17 +36,15 @@ describe('CombatMapComponent', () => {
       getTokenPositions: () => tokens$,
       moveToken: jasmine.createSpy('moveToken').and.returnValue(Promise.resolve(true)),
       updateGrid: jasmine.createSpy('updateGrid').and.returnValue(Promise.resolve(true)),
-      resetTokens: jasmine.createSpy('resetTokens').and.resolveTo(true),
     };
     popover = jasmine.createSpyObj('PopoverService', ['showPopover']);
     await TestBed.configureTestingModule({
-      declarations: [CombatMapComponent],
+      imports: [CombatMapComponent],
       providers: [
         { provide: CombatMapService, useValue: maps },
         { provide: AuthService, useValue: { user$ } },
         { provide: PopoverService, useValue: popover },
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     fixture = TestBed.createComponent(CombatMapComponent);
     component = fixture.componentInstance;
@@ -154,40 +151,29 @@ describe('CombatMapComponent', () => {
     expect(popover.showPopover).toHaveBeenCalledWith('Karte wählen', CombatMapPickerComponent, { currentImageId: 'img1' });
   });
 
-  it('resets the tokens only after confirming inline', async () => {
-    fixture.detectChanges();
-    const button = (text: string) => Array.from(fixture.nativeElement.querySelectorAll('button'))
-      .find((b: any) => b.textContent.trim() === text) as HTMLButtonElement | undefined;
-
-    button('Aufstellung zurücksetzen')!.click();
-    fixture.detectChanges();
-    expect(component.confirmingReset).toBeTrue();
-    expect(maps.resetTokens).not.toHaveBeenCalled();
-
-    button('Abbrechen')!.click();
-    fixture.detectChanges();
-    expect(component.confirmingReset).toBeFalse();
-    expect(maps.resetTokens).not.toHaveBeenCalled();
-
-    button('Aufstellung zurücksetzen')!.click();
-    fixture.detectChanges();
-    button('Ja')!.click();
-    await fixture.whenStable();
-    expect(maps.resetTokens).toHaveBeenCalledTimes(1);
-    expect(component.confirmingReset).toBeFalse();
+  it('rings the token on turn in gold and the viewer\'s own in teal', () => {
+    const ring = (id: string) => token(id).find('Circle').map(node => (node as Konva.Circle).stroke()).filter(Boolean);
+    const before = ring('ork-1');
+    component.activeId = 'ork-1';
+    component.ngOnChanges();
+    expect(ring('ork-1')).not.toEqual(before);
+    const foreign = ring('alrik');
+    user$.next({ id: 'someone', isGM: false });
+    expect(ring('alrik')).not.toEqual(foreign);
   });
 
-  it('says when the tokens could not be reset', async () => {
-    maps.resetTokens.and.resolveTo(false);
-    await component.resetTokens();
-    expect(component.message).toContain('Aufstellung');
+  it('opens the grid settings on demand', () => {
+    expect(fixture.nativeElement.querySelector('#map-grid-size')).toBeNull();
+    fixture.nativeElement.querySelector('.grid-toggle').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#map-grid-size')).not.toBeNull();
   });
 
-  it('players see neither the picker nor the reset', () => {
+  it('players see neither the picker nor the grid settings', () => {
     user$.next({ id: 'player', isGM: false });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Karte wählen');
-    expect(fixture.nativeElement.textContent).not.toContain('Aufstellung zurücksetzen');
+    expect(fixture.nativeElement.textContent).not.toContain('Raster einstellen');
   });
 
   it('fits the whole map into view', () => {

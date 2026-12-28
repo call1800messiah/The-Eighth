@@ -1,0 +1,27 @@
+<section class="turn" aria-label="Zugfolge">
+  <span class="round">KR <b>{{ session()?.round ?? 1 }}</b></span>
+  @if (active(); as active) {
+    <span class="ini" aria-hidden="true">{{ active.initiative }}</span>
+    <span class="who" aria-live="polite">{{ active.name }}
+      @if (hint()) { <span class="hint">{{ hint() }}</span> }
+    </span>
+  } @else {
+    <span class="who who--none">Noch niemand am Zug</span>
+  }
+
+  @if (isGM()) {
+    <span class="actions">
+      @if (confirming()) {
+        <span class="te-small">Zurück auf KR 1?</span>
+        <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="confirming.set(false)">Abbrechen</button>
+        <button type="button" class="te-btn te-btn--secondary te-btn--sm restart" (click)="restart()">Neu beginnen</button>
+      } @else {
+        <button type="button" class="te-icon" title="Neu beginnen (KR 1)" aria-label="Neu beginnen" (click)="confirming.set(true)">
+          <app-icon name="rotate-ccw" />
+        </button>
+        <button type="button" class="te-btn te-btn--secondary previous" title="Zurück (Umschalt+N)" [disabled]="busy()" (click)="previous()">Zurück</button>
+        <button type="button" class="te-btn te-btn--primary next" title="Weiter (N)" [disabled]="busy() || !canAct()" (click)="next()">Weiter</button>
+      }
+    </span>
+  }
+</section>

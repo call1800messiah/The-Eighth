@@ -1,167 +1,140 @@
-import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import type { Stats } from '@the-eighth/stat-blocks';
-import { faChevronDown, faChevronUp, faDice, faDizzy, faUserNinja } from '@fortawesome/free-solid-svg-icons';
 
-import type { Attribute } from '../../../shared';
-import type { Combatant } from '../../models/combatant';
-import { DEFAULT_THRESHOLDS, HEALTH_LABELS, healthState } from '../../health';
-import type { HealthState } from '../../health';
-import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
-import { environment } from '../../../../environments/environment';
-import { EditInitiativeComponent } from '../edit-initiative/edit-initiative.component';
-import { PopoverService } from '../../../core/services/popover.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { CombatantMenuComponent } from '../combatant-menu/combatant-menu.component';
-import { EditStatesComponent } from '../edit-states/edit-states.component';
-import { AttackRollComponent } from '../attack-roll/attack-roll.component';
+import { PopoverService } from '../../../core/services/popover.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import type { CombatState } from '../../../shared/models/combat-state';
+import { UiEnergyStripComponent, type EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
+import { UiValueButtonComponent } from '../../../shared/ui/value-button/value-button.component';
 import { attacksOf } from '../../attack-rolls';
+import { canPlay, combatantName, healthOf, isFoe, isOwn, kindLabel, modifierText, portraitOf, seesEnergies } from '../../combatant-view';
+import { DEFAULT_THRESHOLDS } from '../../health';
+import { initials } from '../../map/geometry';
+import type { Combatant } from '../../models/combatant';
+import { AttackRollService, attackerOf } from '../../services/attack-roll.service';
 import { CombatService } from '../../services/combat.service';
+import { EditCombatantStatsComponent } from '../edit-combatant-stats/edit-combatant-stats.component';
 
+const FAILED = 'Änderung ist fehlgeschlagen.';
 
-
+/**
+ * One combatant in the fight: portrait, initiative, energies (or the rough
+ * state), states with their modifiers and, for the GM, an enemy's attacks.
+ * Everything that changes during a fight is edited on the card.
+ * docs/design/components/CombatantCard.
+ */
 @Component({
   selector: 'app-combatant',
+  imports: [IconComponent, NgTemplateOutlet, UiEnergyStripComponent, UiValueButtonComponent],
   templateUrl: './combatant.component.html',
-  styleUrls: ['./combatant.component.scss', './combatant.component.grid.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './combatant.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'menuOpen.set(false)' },
 })
 export class CombatantComponent {
-  private auth = inject(AuthService);
-  private popover = inject(PopoverService);
-  protected enemySchema = inject(EnemySchemaService);
+  private readonly combat = inject(CombatService);
+  private readonly popover = inject(PopoverService);
+  private readonly toast = inject(ToastService);
+  protected readonly rolls = inject(AttackRollService);
+  private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
-  private current: Combatant;
-  @Input() set combatant(value: Combatant) {
-    this.current = value;
-    this.personAttributes$.next(value?.person?.attributes ?? []);
-  }
-  get combatant(): Combatant {
-    return this.current;
-  }
-  @Input() showAsList: boolean;
-  /** The session's combatants, the target list for damage rolls. */
-  @Input() combatants: Combatant[] = [];
-  displayAsBox: boolean;
-  faChevronDown = faChevronDown;
-  faChevronUp = faChevronUp;
-  faDizzy = faDizzy;
-  faDice = faDice;
-  faUserNinja = faUserNinja;
+  readonly combatant = input.required<Combatant>();
+  readonly now = input(false);
+  /** The library image of an enemy (GM only). */
+  readonly image = input<string | null>(null);
+  readonly thresholds = input<number[]>([...DEFAULT_THRESHOLDS]);
+  /** Every state of the rules, for "+ Zustand". */
+  readonly allStates = input<CombatState[]>([]);
+  /** The name was clicked, or damage was rolled and needs a target. */
+  readonly opened = output<void>();
 
-  expanded = false;
-  /** The person's attributes for the expanded block, read-only. */
-  personAttributes$ = new BehaviorSubject<Attribute[]>([]);
-  private thresholds: number[] = [...DEFAULT_THRESHOLDS];
+  protected readonly editing = signal<'initiative' | 'name' | 'state' | 'remove' | null>(null);
+  protected readonly menuOpen = signal(false);
 
-  constructor() {
-    this.displayAsBox = environment.tenant === 'tde5';
-    void this.enemySchema.getHealthThresholds().then(thresholds => this.thresholds = thresholds);
-  }
+  protected readonly isGM = computed(() => !!this.user()?.isGM);
+  protected readonly name = computed(() => combatantName(this.user(), this.combatant()));
+  protected readonly initials = computed(() => initials(this.name()));
+  protected readonly portrait = computed(() => portraitOf(this.combatant()) ?? this.image());
+  protected readonly kind = computed(() => kindLabel(this.user(), this.combatant()));
+  protected readonly own = computed(() => isOwn(this.user(), this.combatant()));
+  protected readonly foe = computed(() => isFoe(this.combatant()));
+  protected readonly canChange = computed(() => canPlay(this.user(), this.combatant()));
+  protected readonly numbers = computed(() => seesEnergies(this.user(), this.combatant()));
+  protected readonly health = computed(() => this.numbers() ? null : healthOf(this.combatant(), this.thresholds()));
+  protected readonly states = computed(() => (this.combatant().states ?? [])
+    .map(state => ({ name: state.name, link: state.link, modifiers: modifierText(state) })));
+  protected readonly addable = computed(() => {
+    const present = new Set((this.combatant().states ?? []).map(state => state.name));
+    return this.allStates().filter(state => !present.has(state.name)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  });
+  protected readonly attacks = computed(() => this.isGM() && this.foe() ? attacksOf(this.combatant()) : []);
 
-
-  get isGM(): boolean {
-    return !!this.auth.user?.isGM;
-  }
-
-
-  /** Whoever may roll for this combatant: the GM, or the owner of its person. */
-  get canRoll(): boolean {
-    const user = this.auth.user;
-    return !!user && (!!user.isGM || (!!this.combatant.person && user.id === this.combatant.person.owner));
+  protected async changeEnergy(change: EnergyChange): Promise<void> {
+    if (change.current === undefined) return;
+    await this.save(this.combat.changeEnergy(this.combatant(), change.type, change.current));
   }
 
-
-  get hasAttacks(): boolean {
-    return attacksOf(this.combatant).length > 0;
+  protected async saveInitiative(value: string, down: boolean): Promise<void> {
+    const initiative = Number(value);
+    if (value.trim() === '' || !Number.isInteger(initiative)) return;
+    if (await this.save(this.combat.setInitiative(this.combatant().id, initiative, !down))) this.editing.set(null);
   }
 
-
-  rollAttacks() {
-    this.popover.showPopover(
-      `Angriffe ${this.combatant.person ? this.combatant.person.name : this.combatant.name}`,
-      AttackRollComponent,
-      { combatant: this.combatant, combatants: this.combatants },
-    );
+  protected async rename(value: string): Promise<void> {
+    const name = value.trim();
+    if (name && await this.save(this.combat.store({ name }, this.combatant().id))) this.editing.set(null);
   }
 
-
-  /** The stat block to expand: an enemy's copy, or an NPC's combat stats. */
-  get stats(): Stats | null {
-    return this.combatant.stats ?? this.combatant.person?.combatStats ?? null;
+  protected async addState(name: string): Promise<void> {
+    if (name && await this.save(this.combat.addState(this.combatant().id, name))) this.editing.set(null);
   }
 
-
-  get canExpand(): boolean {
-    return this.isGM && (!!this.stats || !!this.combatant.person);
+  protected removeState(name: string): void {
+    void this.save(this.combat.removeState(this.combatant().id, name));
   }
 
-
-  /** Whoever may see the numbers gets the bar; everyone else gets only the health state. */
-  showsBar(): boolean {
-    return !!this.combatant.person?.pc || !!this.isOwnerOrCan('viewHitPoints', this.combatant.person?.owner);
+  protected remove(): void {
+    void this.save(this.combat.removeCombatant(this.combatant().id));
   }
 
-
-  get health(): { state: HealthState; label: string } | null {
-    if (this.showsBar()) return null;
-    const lep = this.combatant.attributes?.find(attribute => attribute.type === 'lep');
-    const state = lep ? healthState(lep.current, lep.max, this.thresholds) : null;
-    return state ? { state, label: HEALTH_LABELS[state] } : null;
+  protected editStats(): void {
+    this.popover.showPopover(`Werte: ${this.name()}`, EditCombatantStatsComponent, this.combatant());
   }
 
+  protected check(attack: Stats, kind: 'attack' | 'parry'): void {
+    void this.rolls.check(attackerOf(this.combatant()), attack, kind);
+  }
 
-  toggleExpanded(event: MouseEvent) {
+  protected async damage(attack: Stats): Promise<void> {
+    // The panel offers the targets.
+    if (await this.rolls.damage(attackerOf(this.combatant()), attack, 0)) this.opened.emit();
+  }
+
+  protected value(attack: Stats, key: string): string | null {
+    const value = attack[key];
+    return value === undefined || value === null || value === '' ? null : String(value);
+  }
+
+  protected toggleMenu(event: Event): void {
     event.stopPropagation();
-    this.expanded = !this.expanded;
+    this.menuOpen.update(open => !open);
   }
 
-
-  gotoLink(event: MouseEvent, url?: string) {
-    if (url) {
-      event.stopPropagation();
-      window.open(url, '_blank');
-    }
+  /** Escape closes what is open here, not the panel beside it. */
+  protected escape(event: Event): void {
+    if (!this.menuOpen() && !this.editing()) return;
+    event.preventDefault();
+    this.menuOpen.set(false);
+    this.editing.set(null);
   }
 
-
-  // Read the user each time: the GM role arrives after the session user, and
-  // this component outlives realtime updates.
-  isOwnerOrCan(access: string, owner?: string): boolean {
-    const user = this.auth.user;
-    return user && (user.isGM || user[access] || user.id === owner);
+  private async save(change: Promise<boolean>): Promise<boolean> {
+    const ok = await change;
+    if (!ok) this.toast.show(FAILED);
+    return ok;
   }
-
-
-  setInitiative() {
-    this.popover.showPopover(
-      `Ini ${this.combatant.person ? this.combatant.person.name : this.combatant.name}`,
-      EditInitiativeComponent,
-      {
-        active: this.combatant.active,
-        combatantId: this.combatant.id,
-        initiative: this.combatant.initiative
-      },
-    );
-  }
-
-
-  setStates() {
-    this.popover.showPopover(
-      `Zustände ${this.combatant.person ? this.combatant.person.name : this.combatant.name}`,
-      EditStatesComponent,
-      this.combatant,
-    );
-  }
-
-
-
-  showMenu() {
-    if (!this.combatant.person) {
-      this.popover.showPopover(this.combatant.name, CombatantMenuComponent, this.combatant);
-    }
-  }
-
-  protected readonly CombatService = CombatService;
 }

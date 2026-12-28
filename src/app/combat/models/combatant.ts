@@ -4,8 +4,11 @@ import type { Attribute, CombatState } from '../../shared';
 
 export interface Combatant {
   id: string;
+  /** Can still fight; false shows as kampfunfähig, sorts last and gets no turn. */
   active: boolean;
   attributes: Attribute[];
+  /** Done in the current round. */
+  hasActed: boolean;
   initiative: number;
   name?: string;
   person?: Person;

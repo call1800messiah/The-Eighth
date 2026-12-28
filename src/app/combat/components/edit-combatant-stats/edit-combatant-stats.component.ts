@@ -3,6 +3,7 @@ import { UntypedFormGroup } from '@angular/forms';
 import { Subscription, combineLatest } from 'rxjs';
 import { EnemySchema, validateStats } from '@the-eighth/stat-blocks';
 
+import { SharedModule } from '../../../shared/shared.module';
 import type { PopoverChild } from '../../../shared';
 import type { RuleChoice } from '../../../enemies/models/enemy';
 import { EnemyService } from '../../../enemies/services/enemy.service';
@@ -19,7 +20,7 @@ import { CombatService } from '../../services/combat.service';
   templateUrl: './edit-combatant-stats.component.html',
   styleUrls: ['./edit-combatant-stats.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [SharedModule],
 })
 export class EditCombatantStatsComponent implements OnInit, OnDestroy, PopoverChild {
   private combatService = inject(CombatService);

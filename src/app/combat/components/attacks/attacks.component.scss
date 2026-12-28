@@ -1,0 +1,34 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+h2, p { margin: 0; }
+
+.head { display: flex; align-items: center; gap: var(--space-2); h2 { margin-right: auto; } }
+
+.attack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.values { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.notes { flex-basis: 100%; color: var(--ink-muted); }
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font: var(--text-small);
+}
+
+.outcome { color: var(--alert-ink); font-weight: 600; }
+.outcome--success, .status--done { color: var(--teal); }
+.zone, .hint { color: var(--ink-muted); }
+.status { font-weight: 600; }
+.targets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
