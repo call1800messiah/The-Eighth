@@ -73,6 +73,7 @@ export class OverviewComponent {
 
   /** Players on small screens: their own characters large, everybody as a short list below. */
   protected readonly ownFirst = computed(() => this.compact() && !this.isGM());
+  protected readonly cardsLabel = computed(() => this.ownFirst() ? 'Reihenfolge' : 'Karten');
   protected readonly own = computed(() => this.combatants().filter(combatant => isOwn(this.user(), combatant)));
   protected readonly cards = computed(() => this.ownFirst() ? this.own() : this.combatants());
 

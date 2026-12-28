@@ -4,11 +4,15 @@
     @if (session()?.placeName; as place) { <p class="te-small">Ort: {{ place }}</p> }
   </div>
   <div class="te-seg" role="group" aria-label="Ansicht">
-    <button type="button" class="show-cards" [attr.aria-pressed]="!showMap()" (click)="setShowMap(false)">{{ ownFirst() ? 'Reihenfolge' : 'Karten' }}</button>
-    <button type="button" class="show-map" [attr.aria-pressed]="showMap()" (click)="setShowMap(true)">Karte</button>
+    <button type="button" class="show-cards" [title]="cardsLabel()" [attr.aria-label]="cardsLabel()" [attr.aria-pressed]="!showMap()" (click)="setShowMap(false)">
+      <app-icon name="list" /><span>{{ cardsLabel() }}</span>
+    </button>
+    <button type="button" class="show-map" title="Karte" aria-label="Karte" [attr.aria-pressed]="showMap()" (click)="setShowMap(true)">
+      <app-icon name="map" /><span>Karte</span>
+    </button>
   </div>
   @if (isGM()) {
-    <button type="button" class="te-btn te-btn--secondary add" (click)="add()"><app-icon name="plus" /> Hinzufügen</button>
+    <button type="button" class="te-btn te-btn--secondary add" title="Hinzufügen" aria-label="Hinzufügen" (click)="add()"><app-icon name="plus" /><span>Hinzufügen</span></button>
   }
 </header>
 

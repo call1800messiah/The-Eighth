@@ -50,7 +50,7 @@ The GM runs a fight from one screen: whose turn it is, how everyone is doing, an
 
 ### Combat view
 
-- Header: "Kampf", the view switch Karten / Karte, and for the GM "Hinzufügen".
+- Header: "Kampf", the view switch Karten / Karte, and for the GM "Hinzufügen"; on phones all three are icons beside the title.
 - Turn bar: KR, initiative, name. GM: Zurück, Weiter, "Neu beginnen"; N and Shift+N, ignored in text fields. Players: how many turns until their next character.
 - Damage requests below it (GM).
 - Card: portrait or initials, initiative badge (the GM and the owner edit it in place, with "Kampfunfähig"), energies as bars, states as rows. GM and owner: "+ Zustand", × per state. GM: a menu (rename, edit values, remove), and AT / PA / TP for enemies and NPCs. Own characters are framed teal, the one on turn gold.
