@@ -311,27 +311,43 @@ export type Database = {
       }
       combat_sessions: {
         Row: {
+          active_combatant_id: string | null
           created_at: string | null
           id: string
           is_active: boolean | null
           name: string
           place_id: string | null
+          round: number
+          turn_history: Json
         }
         Insert: {
+          active_combatant_id?: string | null
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           name: string
           place_id?: string | null
+          round?: number
+          turn_history?: Json
         }
         Update: {
+          active_combatant_id?: string | null
           created_at?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
           place_id?: string | null
+          round?: number
+          turn_history?: Json
         }
         Relationships: [
+          {
+            foreignKeyName: "combat_sessions_active_combatant_id_fkey"
+            columns: ["active_combatant_id"]
+            isOneToOne: false
+            referencedRelation: "combatants"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "combat_sessions_place_id_fkey"
             columns: ["place_id"]
@@ -451,6 +467,7 @@ export type Database = {
           active: boolean | null
           combat_session_id: string
           enemy_id: string | null
+          has_acted: boolean
           id: string
           initiative: number | null
           name: string | null
@@ -461,6 +478,7 @@ export type Database = {
           active?: boolean | null
           combat_session_id: string
           enemy_id?: string | null
+          has_acted?: boolean
           id?: string
           initiative?: number | null
           name?: string | null
@@ -471,6 +489,7 @@ export type Database = {
           active?: boolean | null
           combat_session_id?: string
           enemy_id?: string | null
+          has_acted?: boolean
           id?: string
           initiative?: number | null
           name?: string | null
@@ -2315,10 +2334,13 @@ export type Database = {
         }[]
       }
       migrate_legacy_images: { Args: never; Returns: undefined }
+      next_turn: { Args: { p_session_id: string }; Returns: undefined }
+      previous_turn: { Args: { p_session_id: string }; Returns: undefined }
       publish_draft: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
       }
+      restart_turns: { Args: { p_session_id: string }; Returns: undefined }
       save_project: {
         Args: {
           p_id: string
