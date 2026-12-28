@@ -13,7 +13,9 @@
         target="_blank" rel="noopener"><app-icon name="external-link" /></a>
     }
   }
-  <button type="button" class="te-icon" aria-label="Schließen" (click)="closed.emit()"><app-icon name="x" /></button>
+  @if (!inLookup()) {
+    <button type="button" class="te-icon" aria-label="Schließen" (click)="closed.emit()"><app-icon name="x" /></button>
+  }
 </header>
 @if (info) {
   @if (current(); as holder) {
@@ -50,10 +52,19 @@
   }
   <h3 class="te-label">Bei · {{ holders().length }}</h3>
   @for (holder of holders(); track holder.id) {
-    <a class="holder" [routerLink]="['/people', holder.id]" (click)="leavePanel()">
-      <ui-avatar aria-hidden="true" [name]="holder.name" [imageUrl]="holder.image" />
-      {{ holder.name }}
-      <strong>{{ holder.summary }}</strong>
-    </a>
+    @if (inLookup()) {
+      <a class="holder" [entityLink]="{ type: 'person', id: holder.id, name: holder.name }">
+        <ng-container [ngTemplateOutlet]="holderRow" [ngTemplateOutletContext]="{ $implicit: holder }" />
+      </a>
+    } @else {
+      <a class="holder" [routerLink]="['/people', holder.id]" (click)="leavePanel()">
+        <ng-container [ngTemplateOutlet]="holderRow" [ngTemplateOutletContext]="{ $implicit: holder }" />
+      </a>
+    }
   }
+  <ng-template #holderRow let-holder>
+    <ui-avatar aria-hidden="true" [name]="holder.name" [imageUrl]="holder.image" />
+    {{ holder.name }}
+    <strong>{{ holder.summary }}</strong>
+  </ng-template>
 }

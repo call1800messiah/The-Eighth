@@ -1,136 +1,79 @@
-.story-beats {
-  align-items: flex-start;
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: block; }
+:host:empty { display: none; }
+
+.spotlight {
   display: flex;
-  gap: var(--item-padding);
-  justify-content: space-between;
-  margin-bottom: var(--item-padding);
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid tint(ink, 7%);
+  border-radius: var(--radius-md);
+  background: var(--glass-item);
 }
 
-.chips {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  gap: var(--item-padding);
-  min-width: 0;
-}
+.chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: var(--space-4); min-width: 0; }
 
 .chip {
-  align-items: center;
-  appearance: none;
-  background: none;
-  border: none;
-  cursor: pointer;
   display: flex;
+  flex: 0 0 76px;
   flex-direction: column;
-  font-family: var(--base-body-font-family);
-  gap: 2px;
+  align-items: center;
+  gap: 3px;
+  width: 76px;
   padding: 0;
-  width: 64px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--text-small);
 
-  &:hover:not(:disabled) .portrait,
-  &:focus-visible .portrait {
-    box-shadow: 0 0 0 2px var(--color-primary);
-  }
-
-  &:disabled {
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: none;
-  }
-
-  &.overdue .track {
-    animation: beat-overdue 1.2s ease-in-out infinite;
-  }
+  &:hover:not(:disabled) .portrait { box-shadow: 0 0 0 2px var(--accent); }
 }
 
 .portrait {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 3px;
   border-radius: 50%;
-  display: block;
-  height: 48px;
   object-fit: cover;
-  transition: box-shadow var(--animation-time);
-  width: 48px;
+}
+.initials { display: grid; place-items: center; background: var(--teal-deep); font: 600 1.2rem/1 var(--font-display); }
 
-  &.initial {
-    background-color: var(--color-secondary);
-    color: var(--color-primary);
-    line-height: 48px;
-    text-align: center;
-  }
+.name { max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.minutes { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+// Fills with idle time, so the GM sees who is drifting before the interval
+// runs out, not only when it does.
+.track { width: 100%; height: 5px; border-radius: 3px; background: tint(ink, 10%); overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: inherit; background: var(--teal); transition: width .3s; }
+
+.overdue {
+  .portrait { box-shadow: 0 0 0 2px var(--alert); }
+  .minutes { color: var(--alert-ink); }
+  .fill { background: var(--alert); }
 }
 
-.name {
-  color: var(--color-primary);
-  font-size: var(--detail-text-font-size);
-  line-height: var(--detail-text-line-height);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.stopped .chip { opacity: .5; }
 
-// The fill grows with idle time, so the GM sees who is drifting before the
-// interval runs out, not only when it does.
-.track {
-  background-color: rgba(var(--color-primary-rgb), 0.2);
-  display: block;
-  height: 5px;
-  width: 100%;
-}
+.controls { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-1); margin-left: auto; }
+.clock { margin-right: var(--space-2); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.hint { margin: 0; align-self: center; color: var(--ink-muted); }
 
-.fill {
-  background-color: var(--beat-color);
-  display: block;
-  height: 100%;
-  transition: width var(--animation-time), background-color var(--animation-time);
-  width: var(--beat-fill);
-}
-
-.controls {
-  align-items: center;
-  display: flex;
-  flex: 0 0 auto;
-  gap: calc(var(--item-padding) / 2);
-  margin-left: auto;
-}
-
-.clock {
-  color: var(--color-gray);
-  font-size: var(--detail-text-font-size);
-  font-variant-numeric: tabular-nums;
-}
-
-.stopped .chip {
-  opacity: 0.5;
-}
-
-.tag-prompt {
-  background-color: var(--color-dark);
-  border: var(--border-line-width) solid var(--color-primary);
-  color: var(--color-primary);
+dialog {
   min-width: 240px;
-  padding: var(--item-padding);
+  padding: var(--space-4);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
 
-  &::backdrop {
-    background-color: rgba(0, 0, 0, 0.6);
-  }
-
-  .btn + .btn {
-    margin-top: calc(var(--item-padding) / 2);
-  }
+  &[open] { display: flex; flex-direction: column; gap: var(--space-2); }
+  &::backdrop { background: tint(ground, 60%); }
 }
 
-@keyframes beat-overdue {
-  0%, 100% { box-shadow: 0 0 0 0 var(--beat-color); }
-  50%      { box-shadow: 0 0 8px 2px var(--beat-color); }
+@include phone {
+  .spotlight { flex-direction: column-reverse; gap: var(--space-2); padding: var(--space-3); }
+  .chips { flex-wrap: nowrap; align-self: stretch; padding: 2px; overflow-x: auto; }
 }
-
-// No pulsing for people who asked their OS for less motion; the full red bar
-// still marks the PC as overdue.
-@media (prefers-reduced-motion: reduce) {
-  .chip.overdue .track {
-    animation: none;
-  }
-}
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }

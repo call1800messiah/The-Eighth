@@ -1,52 +1,32 @@
-@if (hasEntity() || user.isGM) {
-  <div class="flow-item" [class.expanded]="expanded" [class.deleted]="!hasEntity()">
-    <div class="flow-item-header">
-      @if (dragEnabled && user.isGM) {
-        <div class="drag-handle" cdkDragHandle>
-          <fa-icon [icon]="faGripVertical"></fa-icon>
-        </div>
-      }
-      <div class="item-icon">
-        @if (item.type === 'person' && hasEntity()) {
-          <app-avatar [person]="$any(item).entity"></app-avatar>
-        }
-        @if (item.type === 'quest') {
-          <fa-icon [icon]="faMeteor"></fa-icon>
-        }
-        @if (item.type === 'person' && !hasEntity()) {
-          <fa-icon [icon]="faUsers"></fa-icon>
-        }
-        @if (item.type === 'place') {
-          <fa-icon [icon]="faCompass"></fa-icon>
-        }
-        @if (item.type === 'note') {
-          <fa-icon [icon]="faStickyNote"></fa-icon>
-        }
-      </div>
-      <div class="item-content" (click)="toggleExpand()">
-        <div class="item-name">{{ getEntityName() }}</div>
-      </div>
-      @if (hasEntity()) {
-        <button
-          type="button"
-          class="btn-icon"
-          (click)="toggleExpand()"
-          [title]="expanded ? 'Einklappen' : 'Ausklappen'"
-          >
-          <fa-icon [icon]="expanded ? faChevronDown : faChevronRight"></fa-icon>
-        </button>
-      }
-      @if (user.isGM) {
-        <button type="button" class="btn-icon" (click)="removeItem()" title="Entfernen">
-          <fa-icon [icon]="faTimes"></fa-icon>
-        </button>
-      }
-    </div>
-    @if (expanded && hasEntity()) {
-      <div class="flow-item-details">
-        <!-- Dynamically loaded detail component will be inserted here -->
-        <ng-container #detailContainer></ng-container>
-      </div>
+<article [class.open]="open() && item().entity">
+  <header>
+    @if (dragEnabled()) {
+      <span class="handle" cdkDragHandle aria-hidden="true"><app-icon name="grip-vertical" /></span>
     }
-  </div>
-}
+    @if (item().entity) {
+      <h2>
+        <button type="button" class="toggle" [attr.aria-expanded]="open()" [disabled]="editing()"
+          [title]="editing() ? 'Erst speichern oder abbrechen' : ''" (click)="toggled.emit()">
+          <span class="type"><span class="badge">{{ badge() }}</span></span>
+          <span class="name te-entry">{{ name() }}</span>
+          <app-icon class="chevron" name="chevron-down" />
+        </button>
+      </h2>
+      <a class="te-btn te-btn--ghost te-btn--sm" aria-label="Seite öffnen" [routerLink]="route().path" [queryParams]="route().queryParams">
+        <app-icon name="external-link" /><span>Seite öffnen</span>
+      </a>
+    } @else {
+      <h2 class="unknown"><span class="type"><span class="badge">{{ badge() }}</span></span><span class="name te-entry">{{ name() }}</span></h2>
+    }
+    @if (isGM()) {
+      <button type="button" class="te-icon" [attr.aria-label]="name() + ' aus dem Ablauf entfernen'" [disabled]="editing()" (click)="remove.emit()">
+        <app-icon name="x" />
+      </button>
+    }
+  </header>
+  @if (open() && item().entity) {
+    <div class="body">
+      <ui-entity-view [type]="item().type" [entityId]="id()" [editable]="true" [infos]="infos()" />
+    </div>
+  }
+</article>

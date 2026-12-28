@@ -70,7 +70,7 @@
           Live · {{ live()!.title }} — zurück zum Ablauf
         </a>
       }
-      @if (!personDetail()) {
+      @if (!ownHeader()) {
         <div class="shell__title">
           @if (showBack()) {
             <button type="button" class="te-icon" aria-label="Zurück" (click)="navigateBack()">

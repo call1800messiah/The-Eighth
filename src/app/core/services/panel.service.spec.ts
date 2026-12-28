@@ -34,6 +34,16 @@ describe('PanelService', () => {
     expect(panel.isOpen()).toBeFalse();
   });
 
+  it('closes for a page it would cover, and stays when docked', () => {
+    const matchMedia = spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    panel.openTool('search');
+    panel.closeUnlessDocked();
+    expect(panel.activeTool()).toBe('search');
+    matchMedia.and.returnValue({ matches: false } as MediaQueryList);
+    panel.closeUnlessDocked();
+    expect(panel.content()).toBeNull();
+  });
+
   it('replaces one tool with another', () => {
     panel.openTool('dice');
     panel.openTool('rolls');

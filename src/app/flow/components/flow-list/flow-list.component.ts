@@ -1,87 +1,116 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { faPlus, faCalendar } from '@fortawesome/free-solid-svg-icons';
 
 import type { Flow } from '../../models';
+import { entityIdOf, nextFlow } from '../../flow-choice';
 import { FlowService } from '../../services/flow.service';
-import { PopoverService } from '../../../core/services/popover.service';
-import { NavigationService } from '../../../core/services/navigation.service';
-import { EditFlowComponent } from '../edit-flow/edit-flow.component';
-import { AuthUser } from '../../../auth/models/auth-user';
+import { LOOKUP_LABELS, lookupKey } from '../../../core/models/lookup';
 import { AuthService } from '../../../core/services/auth.service';
+import { LiveSessionService } from '../../../core/services/live-session.service';
+import { MentionService } from '../../../core/services/mention.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
+import { StoryBeatService } from '../../../story-beats/services/story-beat.service';
 
+const FILTER_KEY = 'flows-filter';
+const COUNTED = ['person', 'quest', 'place', 'note'] as const;
+
+interface SessionRow {
+  flow: Flow;
+  counts: { type: string; text: string }[];
+}
+
+interface SessionGroup {
+  label: string;
+  rows: SessionRow[];
+}
+
+/** Every session: the next one as a card, all others as rows, newest first. */
 @Component({
   selector: 'app-flow-list',
   templateUrl: './flow-list.component.html',
   styleUrl: './flow-list.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class FlowListComponent implements OnInit {
-  private auth = inject(AuthService);
-  private flowService = inject(FlowService);
-  private popover = inject(PopoverService);
-  private navigation = inject(NavigationService);
-  private router = inject(Router);
+export class FlowListComponent {
+  private readonly flowService = inject(FlowService);
+  private readonly beats = inject(StoryBeatService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
-  faPlus = faPlus;
-  faCalendar = faCalendar;
+  private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
+  protected readonly isGM = computed(() => !!this.user()?.isGM);
+  protected readonly live = inject(LiveSessionService).live;
+  protected readonly loaded = this.flowService.loaded;
+  protected readonly flows = toSignal(this.flowService.getFlows(), { initialValue: [] as Flow[] });
+  private readonly targets = toSignal(inject(MentionService).getTargets(), { initialValue: null });
 
-  flows$: Observable<Flow[]>;
-  filteredFlows$: Observable<Flow[]>;
-  filterText: BehaviorSubject<string>;
-  initialFilterText: string;
-  user: AuthUser;
+  readonly filter = signal(localStorage.getItem(FILTER_KEY) ?? '');
+  protected readonly creating = signal(false);
+  protected readonly starting = signal(false);
 
-  constructor() {
-    // Load filter from localStorage
-    this.initialFilterText = localStorage.getItem('flows-filter') || '';
-    this.filterText = new BehaviorSubject<string>(this.initialFilterText);
-    this.user = this.auth.user;
+  private readonly matching = computed(() => {
+    const query = parseFilterQuery(this.filter());
+    return this.flows().filter(flow => matchesFilterQuery(query, [flow.title, flow.date.toLocaleDateString('de-DE')]));
+  });
+  protected readonly found = computed(() => this.matching().length > 0);
+  // Chosen among all sessions: a filter must not make a later one "the next".
+  private readonly nextId = computed(() => nextFlow(this.flows(), new Date())?.id ?? null);
+  protected readonly next = computed(() => {
+    const flow = this.matching().find(item => item.id === this.nextId());
+    return flow ? this.row(flow) : null;
+  });
+  readonly groups = computed<SessionGroup[]>(() => {
+    const nextDate = this.flows().find(flow => flow.id === this.nextId())?.date;
+    const groups = new Map<string, SessionRow[]>();
+    for (const flow of [...this.matching()].sort((a, b) => b.date.getTime() - a.date.getTime())) {
+      if (flow.id === this.nextId()) continue;
+      const label = nextDate && flow.date >= nextDate ? 'Geplant' : String(flow.date.getFullYear());
+      groups.set(label, [...(groups.get(label) ?? []), this.row(flow)]);
+    }
+    return [...groups].map(([label, rows]) => ({ label, rows }));
+  });
 
-    // Setup filtered observable
-    this.flows$ = this.flowService.getFlows();
-    this.filteredFlows$ = combineLatest([
-      this.flows$,
-      this.filterText
-    ]).pipe(
-      map(this.filterFlowsByText)
-    );
+  setFilter(text: string): void {
+    localStorage.setItem(FILTER_KEY, text);
+    this.filter.set(text);
   }
 
-  ngOnInit(): void {
-    this.navigation.setPageLabel('Sessions');
+  openFlow(id: string): void {
+    void this.router.navigate(['/flow', id]);
   }
 
-  onFilterChanged(text: string): void {
-    localStorage.setItem('flows-filter', text);
-    this.filterText.next(text);
+  async start(flow: Flow): Promise<void> {
+    if (this.starting()) return;
+    this.starting.set(true);
+    const started = await this.beats.startSession(flow.id);
+    this.starting.set(false);
+    if (started) {
+      this.openFlow(flow.id);
+    } else {
+      this.toast.show('Die Session konnte nicht gestartet werden.');
+    }
   }
 
-  showCreateFlowDialog(): void {
-    this.popover.showPopover('Neue Session erstellen', EditFlowComponent, {
-      onSave: (flow: { id: string; date: Date; title?: string }) => {
-        this.router.navigate(['/flow', flow.id]);
-      }
+  /**
+   * Counts only what the viewer can see: a player's higher total would tell
+   * them how much is hidden. Nothing is shown until that is known.
+   */
+  private row(flow: Flow): SessionRow {
+    const targets = this.targets();
+    if (!targets) return { flow, counts: [] };
+    const visible = this.visible();
+    const items = flow.items.filter(item => visible.has(lookupKey({ type: item.type, id: entityIdOf(item) })));
+    const counts = COUNTED.flatMap(type => {
+      const count = items.filter(item => item.type === type).length;
+      return count ? [{ type, text: `${count} ${LOOKUP_LABELS[type][count === 1 ? 'one' : 'many']}` }] : [];
     });
+    return { flow, counts };
   }
 
-  getFormattedDate(date: Date): string {
-    return date.toLocaleDateString('de-DE', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  }
-
-  private filterFlowsByText(data: [Flow[], string]): Flow[] {
-    const [flows, text] = data;
-    const query = parseFilterQuery(text);
-    return flows.filter(flow => (
-      matchesFilterQuery(query, [flow.title, flow.date.toLocaleDateString('de-DE')])
-    ));
-  }
+  private readonly visible = computed(() => new Set(
+    (this.targets() ?? []).map(target => lookupKey({ type: target.entityType, id: target.entityId })),
+  ));
 }

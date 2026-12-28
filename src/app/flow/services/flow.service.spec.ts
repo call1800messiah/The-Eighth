@@ -12,6 +12,7 @@ import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import {
   createMockApiService,
   createMockDataService,
+  createMockQueryBuilder,
   createMockRealtimeService,
 } from '../../testing/supabase-test-helpers';
 
@@ -230,33 +231,48 @@ describe('FlowService', () => {
   });
 
   describe('addItems()', () => {
-    const emitFlow = (orders: number[]) => mockRealtime.emitRows('flows', [{
-      id: 'f1', title: 'S1', date: '2024-01-01', owner_id: 'u1',
-      flow_items: orders.map((order, i) => ({ id: `fi${i}`, type: 'quest', entity_id: 'quest1', sort_order: order })),
-    }]);
+    /** Answers reads with the highest sort_order and inserts with the given errors, in turn. */
+    function useTable(highest: (number | null)[], errors: any[] = []) {
+      const inserted: any[][] = [];
+      mockApi.from.and.callFake(() => {
+        const builder = createMockQueryBuilder();
+        builder.limit.and.callFake(() => {
+          const order = highest.length > 1 ? highest.shift() : highest[0];
+          return Promise.resolve({ data: order === null ? [] : [{ sort_order: order }], error: null });
+        });
+        builder.insert.and.callFake((rows: any[]) => {
+          inserted.push(rows);
+          return Promise.resolve({ data: null, error: errors.shift() ?? null });
+        });
+        return builder;
+      });
+      return inserted;
+    }
+    const person = { type: 'person', personId: 'person1' } as any;
+    const place = { type: 'place', placeId: 'place1' } as any;
 
     it('should let the database generate item ids', async () => {
-      service.getFlows().subscribe();
-      emitFlow([0]);
-
-      await service.addItems('f1', [{ type: 'person', personId: 'person1' } as any]);
-
-      const row = mockApi._queryBuilder.insert.calls.mostRecent().args[0][0];
-      expect(row.id).toBeUndefined();
-      expect(row).toEqual(jasmine.objectContaining({ flow_id: 'f1', type: 'person', entity_id: 'person1' }));
+      const inserted = useTable([null]);
+      expect(await service.addItems('f1', [person])).toBeTrue();
+      expect(inserted).toEqual([[{ flow_id: 'f1', type: 'person', entity_id: 'person1', sort_order: 0 }]]);
     });
 
-    it('should append after the highest sort_order when earlier items were removed', async () => {
-      service.getFlows().subscribe();
-      emitFlow([0, 2]);
+    it('should append after the highest sort_order in the database', async () => {
+      const inserted = useTable([2]);
+      await service.addItems('f1', [person, place]);
+      expect(inserted[0].map(row => row.sort_order)).toEqual([3, 4]);
+    });
 
-      await service.addItems('f1', [
-        { type: 'person', personId: 'person1' } as any,
-        { type: 'place', placeId: 'place1' } as any,
-      ]);
+    it('should try the next position when someone else took this one', async () => {
+      const inserted = useTable([2, 3], [{ code: '23505' }]);
+      expect(await service.addItems('f1', [person])).toBeTrue();
+      expect(inserted.map(rows => rows[0].sort_order)).toEqual([3, 4]);
+    });
 
-      const rows = mockApi._queryBuilder.insert.calls.mostRecent().args[0];
-      expect(rows.map((r: any) => r.sort_order)).toEqual([3, 4]);
+    it('should give up on any other error', async () => {
+      const inserted = useTable([2], [{ code: '42501' }]);
+      expect(await service.addItems('f1', [person])).toBeFalse();
+      expect(inserted.length).toBe(1);
     });
   });
 

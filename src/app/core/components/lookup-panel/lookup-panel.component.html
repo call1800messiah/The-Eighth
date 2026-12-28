@@ -1,0 +1,102 @@
+<div class="results" [hidden]="entry()">
+  <div class="bar">
+    <label class="search">
+      <app-icon name="search" />
+      <input #field type="text" class="te-input" autocomplete="off" spellcheck="false" placeholder="Nachschlagen"
+        role="combobox" aria-label="Nachschlagen" aria-autocomplete="list" aria-controls="lookup-hits"
+        [attr.aria-expanded]="total() > 0" [attr.aria-activedescendant]="total() ? 'lookup-hit-' + selected() : null"
+        [value]="lookup.query()" (input)="lookup.query.set(field.value)" (keydown)="key($event)" />
+    </label>
+    <button type="button" class="te-icon" aria-label="Schließen" (click)="closed.emit()"><app-icon name="x" /></button>
+  </div>
+
+  @if (total()) {
+    <div class="chips" role="group" aria-label="Art">
+      <button type="button" class="te-chip" [attr.aria-pressed]="chip() === null" (click)="lookup.chip.set(null)">
+        Alle · {{ total() }}
+      </button>
+      @for (type of chips(); track type) {
+        <button type="button" class="te-chip" [attr.aria-pressed]="chip() === type" (click)="lookup.chip.set(type)">
+          {{ labels[type].many }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- The field keeps the focus: mouse and keyboard can be mixed. -->
+  <div class="scroll" id="lookup-hits" role="listbox" aria-label="Treffer" (mousedown)="$event.preventDefault()">
+    @for (group of groups(); track group.type) {
+      <div class="group" role="group" [attr.aria-label]="labels[group.type].many">
+        <h3 class="te-label" aria-hidden="true">{{ labels[group.type].many }}</h3>
+        @for (hit of group.hits; track hit.item.id) {
+          <button type="button" class="hit" role="option" tabindex="-1" [id]="'lookup-hit-' + hit.index"
+            [attr.aria-selected]="hit.index === selected()" (click)="open(hit)">
+            @if (hit.item.type === 'person') {
+              <ui-avatar aria-hidden="true" [name]="hit.item.name" [imageUrl]="hit.item.imageUrl" />
+            } @else {
+              <span class="mark mark--{{ hit.item.type }}" aria-hidden="true">{{ hit.item.name.charAt(0) }}</span>
+            }
+            <span class="text">
+              <span class="hit-name">@for (part of marked(hit.item.name, words()); track $index) {@if (part.hit) {<mark>{{ part.text }}</mark>} @else {{{ part.text }}}}</span>
+              @if (hit.line) {
+                <span class="line">@for (part of marked(hit.line, words()); track $index) {@if (part.hit) {<mark>{{ part.text }}</mark>} @else {{{ part.text }}}}</span>
+              }
+            </span>
+            @if (flow.contains(hit.item)) { <span class="state">Im Ablauf</span> }
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="quiet">
+        {{ lookup.query().trim() ? 'Keine Treffer.' : 'Durchsucht Personen, Orte, Abenteuer, Notizen und Regeln.' }}
+      </p>
+    }
+  </div>
+  @if (total()) {
+    <p class="keys">↑↓ wählen · Enter öffnen{{ flow.target() ? ' · Strg+Enter in den Ablauf' : '' }}</p>
+  }
+</div>
+
+@if (entry(); as entry) {
+  <div class="bar">
+    <button #backButton type="button" class="te-icon" aria-label="Zurück" (click)="lookup.back()"><app-icon name="arrow-left" /></button>
+    <nav class="trail" aria-label="Spur">
+      <button type="button" class="step" (click)="lookup.goTo(-1)">{{ total() ? total() + ' Treffer' : 'Suche' }}</button>
+      @for (name of trail(); track $index; let last = $last) {
+        <span aria-hidden="true">›</span>
+        @if (last) {
+          <span class="here" aria-current="page">{{ name }}</span>
+        } @else {
+          <button type="button" class="step" (click)="lookup.goTo($index)">{{ name }}</button>
+        }
+      }
+    </nav>
+    <button type="button" class="te-icon" aria-label="Schließen" (click)="closed.emit()"><app-icon name="x" /></button>
+  </div>
+
+  @for (shown of [entry]; track shown.type + shown.id) {
+    <div class="scroll">
+      @if (shown.type === 'rule') {
+        <app-rule-card [ruleId]="shown.id" [inLookup]="true" />
+      } @else {
+        <ui-entity-view [type]="$any(shown.type)" [entityId]="shown.id" [showName]="true" [backlinks]="true" />
+      }
+    </div>
+  }
+
+  <footer>
+    @if (flow.canAdd(entry)) {
+      @if (targetName(); as name) { <p class="quiet">Ablauf: {{ name }}</p> }
+      <div class="actions">
+        <button type="button" class="te-btn te-btn--primary" [disabled]="flow.contains(entry)" (click)="add(entry)">
+          {{ flow.contains(entry) ? 'Im Ablauf' : 'In den Ablauf' }}
+        </button>
+        <a class="te-btn te-btn--secondary" [routerLink]="route(entry).path" [queryParams]="route(entry).queryParams" (click)="leave($event)">Seite öffnen</a>
+      </div>
+    } @else {
+      <div class="actions">
+        <a class="te-btn te-btn--secondary" [routerLink]="route(entry).path" [queryParams]="route(entry).queryParams" (click)="leave($event)">Seite öffnen</a>
+      </div>
+    }
+  </footer>
+}

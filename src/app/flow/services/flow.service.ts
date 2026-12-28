@@ -1,16 +1,8 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { map, switchMap, take } from 'rxjs/operators';
+import { map } from 'rxjs/operators';
 
-import type {
-  EnrichedFlowItem,
-  EnrichedNoteFlowItem,
-  EnrichedPersonFlowItem,
-  EnrichedPlaceFlowItem,
-  EnrichedQuestFlowItem,
-  Flow,
-  FlowItem
-} from '../models';
+import type { EnrichedFlowItem, Flow, FlowItem } from '../models';
 import { ApiService } from '../../core/services/api.service';
 import { DataService } from '../../core/services/data.service';
 import { QuestsService } from '../../quests/services/quests.service';
@@ -18,6 +10,8 @@ import { PeopleService } from '../../people/services/people.service';
 import { PlaceService } from '../../places/services/place.service';
 import { NotesService } from '../../notes/services/notes.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
+
+const UNIQUE_VIOLATION = '23505';
 
 @Injectable({
   providedIn: 'root'
@@ -34,6 +28,9 @@ export class FlowService {
   static readonly collection = 'flows';
   static readonly itemsCollection = 'flow_items';
   private flows$: BehaviorSubject<Flow[]>;
+  private readonly flowsLoaded = signal(false);
+  /** The flows have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.flowsLoaded.asReadonly();
 
 
   getFlows(): Observable<Flow[]> {
@@ -48,6 +45,7 @@ export class FlowService {
         map(rows => rows.map(row => this.transformFlow(row)).sort((a, b) => b.date.getTime() - a.date.getTime())),
       ).subscribe(flows => {
         this.flows$.next(flows);
+        this.flowsLoaded.set(true);
       });
     }
     return this.flows$;
@@ -74,33 +72,19 @@ export class FlowService {
           return [];
         }
 
+        // The services start with an empty list, so an empty one has not loaded.
+        const enrich = (item: FlowItem, id: string, all: { id: string }[]) => ({
+          ...item,
+          entity: all.find(entity => entity.id === id) ?? null,
+          pending: all.length === 0,
+        }) as EnrichedFlowItem;
         return flow.items.map((item): EnrichedFlowItem => {
-          if (item.type === 'quest') {
-            const quest = quests.find(q => q.id === (item as any).questId);
-            return {
-              ...item,
-              entity: quest || null
-            } as EnrichedQuestFlowItem;
-          } else if (item.type === 'person') {
-            const person = people.find(p => p.id === (item as any).personId);
-            return {
-              ...item,
-              entity: person || null
-            } as EnrichedPersonFlowItem;
-          } else if (item.type === 'place') {
-            const place = places.find(pl => pl.id === (item as any).placeId);
-            return {
-              ...item,
-              entity: place || null
-            } as EnrichedPlaceFlowItem;
-          } else if (item.type === 'note') {
-            const note = notes.find(n => n.id === (item as any).noteId);
-            return {
-              ...item,
-              entity: note || null
-            } as EnrichedNoteFlowItem;
+          switch (item.type) {
+            case 'quest': return enrich(item, item.questId, quests);
+            case 'person': return enrich(item, item.personId, people);
+            case 'place': return enrich(item, item.placeId, places);
+            case 'note': return enrich(item, item.noteId, notes);
           }
-          return item as EnrichedFlowItem;
         });
       })
     );
@@ -118,41 +102,42 @@ export class FlowService {
   }
 
 
+  /** Asks the database, because the watched flows lag behind an insert. */
+  async hasItem(flowId: string, item: Partial<FlowItem>): Promise<boolean> {
+    const { data } = await this.api.from('flow_items' as any)
+      .select('id')
+      .eq('flow_id', flowId)
+      .eq('type', item.type)
+      .eq('entity_id', this.getEntityId(item))
+      .limit(1) as { data: any };
+    return !!data?.length;
+  }
+
+
+  /** Adds items at the end of a flow. */
   async addItems(flowId: string, items: Partial<FlowItem>[]): Promise<boolean> {
-    return new Promise((resolve) => {
-      this.getFlowById(flowId).pipe(
-        take(1),
-      ).subscribe(async (flow) => {
-        if (!flow) {
-          resolve(false);
-          return;
-        }
+    const rows = items
+      .map(item => ({ flow_id: flowId, type: item.type, entity_id: this.getEntityId(item) }))
+      .filter(row => row.entity_id);
+    if (rows.length === 0) return false;
 
-        // Removing items leaves gaps, so the item count can collide with an existing sort_order
-        let currentOrder = Math.max(-1, ...(flow.items || []).map(item => item.order)) + 1;
-        const newRows: any[] = [];
-
-        for (const item of items) {
-          const entityId = this.getEntityId(item);
-          if (!entityId) continue;
-
-          newRows.push({
-            flow_id: flowId,
-            type: item.type,
-            entity_id: entityId,
-            sort_order: currentOrder++,
-          });
-        }
-
-        if (newRows.length === 0) {
-          resolve(false);
-          return;
-        }
-
-        const { error } = await this.api.from('flow_items' as any).insert(newRows);
-        resolve(!error);
-      });
-    });
+    // sort_order is unique per flow. The watched flows lag behind an insert, so
+    // the last position comes from the database, and is read again when
+    // someone else took it in between.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const last = await this.api.from('flow_items' as any)
+        .select('sort_order')
+        .eq('flow_id', flowId)
+        .order('sort_order', { ascending: false })
+        .limit(1) as { data: any; error: any };
+      if (last.error) return false;
+      const next = Math.max(-1, last.data?.[0]?.sort_order ?? -1) + 1;
+      const { error } = await this.api.from('flow_items' as any)
+        .insert(rows.map((row, i) => ({ ...row, sort_order: next + i })));
+      if (!error) return true;
+      if (error.code !== UNIQUE_VIOLATION) return false;
+    }
+    return false;
   }
 
 

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Input, ViewChild, inject } from '@angular/core';
 import { combineLatest, Observable, of, ReplaySubject, timer } from 'rxjs';
 import { distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
-import { faCog, faPlay, faStop } from '@fortawesome/free-solid-svg-icons';
 
 import type { BeatKind, BeatSession, BeatTracker } from '../../models';
 import { BEAT_KINDS } from '../../models';
@@ -19,8 +18,8 @@ export interface BeatChip {
   /** Fill width in percent, capped at 100. */
   fill: number;
   overdue: boolean;
-  /** Fill colour, faded from green (fresh) to red (at the interval). */
-  color: string;
+  /** Whole minutes since the last beat. */
+  minutes: number;
   title: string;
 }
 
@@ -41,7 +40,7 @@ interface PendingBeat {
 }
 
 
-/** How often idle times are recomputed. The fade needs nothing finer. */
+/** How often idle times are recomputed. The bar needs nothing finer. */
 const TICK_MS = 5000;
 /** How often to have the database stop this session if it has been forgotten. */
 const IDLE_CHECK_MS = 60_000;
@@ -60,9 +59,6 @@ export class StoryBeatBarComponent {
   private popover = inject(PopoverService);
 
   readonly kinds = BEAT_KINDS;
-  readonly faCog = faCog;
-  readonly faPlay = faPlay;
-  readonly faStop = faStop;
 
   view$: Observable<BeatBarView | null>;
   pendingBeat: PendingBeat | null = null;
@@ -128,7 +124,7 @@ export class StoryBeatBarComponent {
         ratio,
         fill: Math.round(Math.min(1, ratio) * 100),
         overdue: ratio >= 1,
-        color: StoryBeatBarComponent.fadeColor(ratio),
+        minutes: Math.floor(idle / 60),
         title: StoryBeatBarComponent.chipTitle(tracker, idle),
       };
     });
@@ -139,13 +135,6 @@ export class StoryBeatBarComponent {
       chips,
       sessionTime: formatIdle(sessionActiveSeconds(session, nowMs)),
     };
-  }
-
-
-  /** Green at 0, through yellow, to red at the interval and beyond. */
-  static fadeColor(ratio: number): string {
-    const hue = Math.round(120 * (1 - Math.min(1, Math.max(0, ratio))));
-    return `hsl(${hue}, 70%, 45%)`;
   }
 
 
@@ -199,7 +188,7 @@ export class StoryBeatBarComponent {
 
 
   openSettings(): void {
-    this.popover.showPopover('Storybeats', StoryBeatSettingsComponent, { flowId: this.currentFlowId });
+    this.popover.showPopover('Spotlight', StoryBeatSettingsComponent, { flowId: this.currentFlowId });
   }
 
 

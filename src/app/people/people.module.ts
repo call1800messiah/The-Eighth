@@ -38,7 +38,6 @@ import { RulesModule } from '../rules/rules.module';
     RulesModule,
     AttributesComponent,
     EditPersonComponent,
-    PersonComponent,
     PersonSelectorComponent,
     StatsComponent,
   ]

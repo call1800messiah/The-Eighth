@@ -25,6 +25,12 @@ import { ImageService } from '../../core/services/image.service';
 import { InfoType } from '../../core/enums/info-type.enum';
 import type { Attribute } from '../../shared/models/attribute';
 import type { EnergyChange } from '../../shared/ui/energy-strip/energy-strip.component';
+import { EnemyService } from '../../enemies/services/enemy.service';
+import { NotesService } from '../../notes/services/notes.service';
+import { PeopleService } from '../../people/services/people.service';
+import { PlaceService } from '../../places/services/place.service';
+import { QuestsService } from '../../quests/services/quests.service';
+import { UiEntityViewComponent } from '../../shared/ui/entity-view/entity-view.component';
 import { UiAvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { UiImageGridComponent } from '../../shared/ui/image-grid/image-grid.component';
 import { UiImageWidgetComponent } from '../../shared/ui/image-widget/image-widget.component';
@@ -49,6 +55,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
     UiAccessComponent, UiAvatarComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
     UiTimelineComponent, UiTreeComponent, UiAccessPopoverComponent, UiEnergyStripComponent, UiImagePickerComponent,
     UiInfoAddComponent, UiInfoWidgetComponent, UiValuesComponent, UiRollModifierComponent, UiLastRollComponent,
+    UiEntityViewComponent,
   ],
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },
@@ -57,6 +64,11 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
     { provide: DataService, useValue: SAMPLE_PROVIDER_VALUES.data },
     { provide: GalleryService, useValue: SAMPLE_PROVIDER_VALUES.gallery },
     { provide: ImageService, useValue: SAMPLE_PROVIDER_VALUES.images },
+    { provide: PeopleService, useValue: SAMPLE_PROVIDER_VALUES.people },
+    { provide: PlaceService, useValue: SAMPLE_PROVIDER_VALUES.places },
+    { provide: QuestsService, useValue: SAMPLE_PROVIDER_VALUES.quests },
+    { provide: NotesService, useValue: SAMPLE_PROVIDER_VALUES.notes },
+    { provide: EnemyService, useValue: SAMPLE_PROVIDER_VALUES.enemies },
     // The real roll service, its own instance here, rolling without storing.
     { provide: DiceRollerService, useValue: SAMPLE_DICE },
     CheckRollService,
@@ -77,6 +89,7 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   }
 
   protected readonly images = SAMPLE_IMAGES;
+  protected readonly entityInfos = new Map([[InfoType.Appearance, SAMPLE_INFOS.slice(0, 2)]]);
   protected readonly places = SAMPLE_PLACES;
   protected readonly quests = SAMPLE_QUESTS;
   protected readonly timeline = SAMPLE_TIMELINE;

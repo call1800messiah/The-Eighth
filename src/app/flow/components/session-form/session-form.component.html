@@ -1,0 +1,17 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="fields">
+    <div class="te-field title">
+      <label for="session-title">Titel</label>
+      <input type="text" class="te-input" id="session-title" formControlName="title" />
+    </div>
+    <div class="te-field">
+      <label for="session-date">Datum</label>
+      <input type="date" class="te-input" id="session-date" formControlName="date" required />
+    </div>
+  </div>
+  @if (failed()) { <p class="te-error" role="alert">Die Session wurde nicht gespeichert.</p> }
+  <div class="actions">
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="cancelled.emit()">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="form.invalid || saving()">Speichern</button>
+  </div>
+</form>

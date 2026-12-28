@@ -4,6 +4,8 @@
       <app-rule-card class="panel__body" [ruleId]="rule.ruleId" [personId]="rule.personId"
         (closed)="close()" />
     }
+  } @else if (panel.activeTool() === 'search') {
+    <app-lookup-panel (closed)="close()" />
   } @else {
     <header class="panel__head">
       <h2 class="te-section">{{ content.title }}</h2>
@@ -12,7 +14,7 @@
       </button>
     </header>
   }
-  <div class="panel__body" [hidden]="content.kind === 'rule' || panel.activeTool() === 'held'">
+  <div class="panel__body" [hidden]="content.kind === 'rule' || panel.activeTool() === 'held' || panel.activeTool() === 'search'">
     @if (content.kind === 'tool') {
       @switch (content.tool) {
         @case ('dice') {

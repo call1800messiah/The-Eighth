@@ -10,7 +10,7 @@ import type { AddableRule } from '../../models';
 import { RulesService } from '../../services/rules.service';
 import { EditRuleComponent } from '../edit-rule/edit-rule.component';
 
-const labels: Record<AddableRule['type'], string> = {
+export const RULE_TYPE_LABELS: Record<AddableRule['type'], string> = {
   advantage: 'Vorteil', disadvantage: 'Nachteil', feat: 'Sonderfertigkeit',
   skill: 'Talent', spell: 'Zauber', liturgy: 'Liturgie', cantrip: 'Zaubertrick',
 };
@@ -51,6 +51,8 @@ function properties(rule: AddableRule) {
 export class RuleCardComponent {
   readonly ruleId = input.required<string>();
   readonly personId = input<string>();
+  /** Inside Suche, which has its own header and keeps links in the panel. */
+  readonly inLookup = input(false);
   readonly closed = output<void>();
 
   private readonly panel = inject(PanelService);
@@ -63,7 +65,7 @@ export class RuleCardComponent {
     if (!rule) return null;
     return {
       rule,
-      heading: [labels[rule.type], 'category' in rule && rule.category].filter(Boolean).join(' · '),
+      heading: [RULE_TYPE_LABELS[rule.type], 'category' in rule && rule.category].filter(Boolean).join(' · '),
       check: 'attributeOne' in rule ? attributeCheck(rule) : null,
       fields: properties(rule),
       text: rule.rules?.trim() || ('description' in rule ? rule.description : ''),

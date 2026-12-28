@@ -17,6 +17,8 @@ export class BacklinksComponent implements OnChanges {
 
   @Input() entityType: MentionEntityType;
   @Input() entityId: string;
+  /** In the lookup panel the links extend its trail; elsewhere they open the page. */
+  @Input() inPanel = false;
   backlinks$: Observable<Backlink[]> = of([]);
 
   ngOnChanges() {

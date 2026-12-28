@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 
 import { MarkdownComponent } from './markdown.component';
+import { LookupService } from '../../../core/services/lookup.service';
 import { MentionService } from '../../../core/services/mention.service';
 import { SpotifyService } from '../../../core/services/spotify/spotify.service';
 import { SpotifyError } from '../../../core/services/spotify/spotify-auth.service';
@@ -13,6 +14,7 @@ const ID = '11111111-1111-4111-8111-111111111111';
 describe('MarkdownComponent', () => {
   let fixture: ComponentFixture<MarkdownComponent>;
   let router: any;
+  let lookup: { open: jasmine.Spy };
   let mentions: any;
   let spotify: any;
   let connected: BehaviorSubject<boolean>;
@@ -20,6 +22,7 @@ describe('MarkdownComponent', () => {
 
   beforeEach(async () => {
     router = { navigateByUrl: jasmine.createSpy('navigateByUrl') };
+    lookup = { open: jasmine.createSpy('open') };
     mentions = {
       resolve: jasmine.createSpy('resolve').and.returnValue(of(() => ({ state: 'visible', name: 'Alrik von Gareth' }))),
     };
@@ -34,6 +37,7 @@ describe('MarkdownComponent', () => {
       imports: [MarkdownComponent],
       providers: [
         { provide: Router, useValue: router },
+        { provide: LookupService, useValue: lookup },
         { provide: MentionService, useValue: mentions },
         { provide: SpotifyService, useValue: spotify },
         { provide: ToastService, useValue: toast },
@@ -69,13 +73,43 @@ describe('MarkdownComponent', () => {
     expect(link.textContent).toBe('Alrik von Gareth');
   });
 
-  it('navigates inside the app on a mention click and keeps the click from the parent', () => {
+  it('opens a mention in the lookup panel and keeps the click from the parent', () => {
     const parentClick = jasmine.createSpy('parentClick');
     const el = render(`[Alrik](mention:person/${ID})`);
     el.parentElement?.addEventListener('click', parentClick);
     (el.querySelector('a.mention') as HTMLElement).click();
-    expect(router.navigateByUrl).toHaveBeenCalledWith(`/people/${ID}`);
+    expect(lookup.open).toHaveBeenCalledOnceWith({ type: 'person', id: ID, name: 'Alrik von Gareth' }, { extend: false });
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
     expect(parentClick).not.toHaveBeenCalled();
+  });
+
+  /** Clicks a mention inside a <tag>. */
+  function clickInside(tag: string, init: MouseEventInit = {}): MouseEvent {
+    const el = render(`[Alrik](mention:person/${ID})`);
+    document.createElement(tag).appendChild(el);
+    const link = el.querySelector('a.mention')!;
+    // Without an address the browser cannot follow a click that is left to it.
+    if (init.ctrlKey || init.metaKey) link.removeAttribute('href');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+    link.dispatchEvent(click);
+    return click;
+  }
+
+  it('extends the trail from inside the panel', () => {
+    clickInside('app-lookup-panel');
+    expect(lookup.open.calls.mostRecent().args[1]).toEqual({ extend: true });
+  });
+
+  it('goes to the page from the lightbox, which covers the panel', () => {
+    clickInside('app-lightbox');
+    expect(lookup.open).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).toHaveBeenCalledWith(`/people/${ID}`);
+  });
+
+  it('leaves Ctrl+click and Cmd+click to the browser', () => {
+    expect(clickInside('div', { ctrlKey: true }).defaultPrevented).toBeFalse();
+    expect(clickInside('div', { metaKey: true }).defaultPrevented).toBeFalse();
+    expect(lookup.open).not.toHaveBeenCalled();
   });
 
   it('leaves other links to the browser but keeps the click from the parent', () => {

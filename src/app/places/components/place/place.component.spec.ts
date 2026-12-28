@@ -51,7 +51,6 @@ describe('PlaceComponent', () => {
     }).compileComponents();
     const warn = spyOn(console, 'warn');
     const place = TestBed.createComponent(PlaceComponent);
-    place.componentRef.setInput('entityId', 'l1');
     place.detectChanges();
 
     reload();

@@ -8,6 +8,9 @@ import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { gmUserId } from '../../auth/models/auth-user';
 import { RealtimeService } from './supabase-realtime.service';
+import type { LookupRef } from '../models/lookup';
+import type { User } from '../models/user';
+import { visibleName } from '../../people/person-access';
 import type { MentionResolution, MentionResolver } from '../../shared/markdown/markdown-renderer';
 import {
   MentionEntityType,
@@ -26,6 +29,8 @@ export interface MentionTarget {
   name: string;
   /** Extra text the picker searches (note content and category). */
   searchText?: string;
+  /** Of a person: who may always see the full name (see visibleName). */
+  owner?: string;
 }
 
 /** A text that mentions an entity. */
@@ -36,6 +41,8 @@ export interface Backlink {
   /** Kind of text, for display ("Quest", "Info", …). */
   kind: string;
   route: MentionRoute;
+  /** The entry the text belongs to, when the lookup panel can show it. */
+  target?: LookupRef;
 }
 
 export const MENTION_TYPE_LABELS: Record<MentionEntityType, string> = {
@@ -76,13 +83,15 @@ export class MentionService {
   getTargets(): Observable<MentionTarget[]> {
     if (!this.targets$) {
       const watchNames = (table: 'people' | 'places' | 'quests' | 'enemies', entityType: MentionEntityType) =>
-        this.realtime.watch<{ id: string; name: string }>(
+        this.realtime.watch<{ id: string; name: string; owner_id?: string }>(
           table,
-          query => query.select('id, name'),
+          query => query.select(table === 'people' ? 'id, name, owner_id' : 'id, name'),
           `mentions:targets:${table}`,
         ).pipe(
           catchError(() => of([])),
-          map(rows => rows.map((row): MentionTarget => ({ entityType, entityId: row.id, name: row.name ?? '' }))),
+          map(rows => rows.map((row): MentionTarget => ({
+            entityType, entityId: row.id, name: row.name ?? '', ...(row.owner_id && { owner: row.owner_id }),
+          }))),
         );
 
       const notes$ = this.realtime.watch<{ id: string; title: string | null; content: string | null; category: string | null }>(
@@ -122,7 +131,7 @@ export class MentionService {
 
   /**
    * Picker suggestions: names that start with the query first, then other
-   * matches. Uses the same search as the flow view's "add item" picker.
+   * matches. Suche in the panel has its own (lookup-search.ts).
    */
   search(targets: MentionTarget[], query: string, limit = 8): MentionTarget[] {
     const needle = query.trim().toLowerCase();
@@ -192,8 +201,8 @@ export class MentionService {
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
     );
 
-    return combineLatest([rows$, this.getTargets()]).pipe(
-      switchMap(([rows, targets]) => from(this.describeSources(rows, targets))),
+    return combineLatest([rows$, this.getTargets(), this.auth.user$]).pipe(
+      switchMap(([rows, targets, user]) => from(this.describeSources(rows, targets, user))),
     );
   }
 
@@ -212,8 +221,12 @@ export class MentionService {
   }
 
 
-  private async describeSources(rows: MentionRow[], targets: MentionTarget[]): Promise<Backlink[]> {
-    const names = new Map(targets.map(target => [mentionKey(target.entityType, target.entityId), target.name]));
+  private async describeSources(rows: MentionRow[], targets: MentionTarget[], user: User | null): Promise<Backlink[]> {
+    // RLS does not hide a person's surname, so it is cut here.
+    const names = new Map(targets.map(target => [
+      mentionKey(target.entityType, target.entityId),
+      target.entityType === 'person' ? visibleName(user, { name: target.name, owner: target.owner }) : target.name,
+    ]));
     const idsOf = (type: string) => rows.filter(row => row.source_type === type).map(row => row.source_id);
 
     const fetchRows = async <T>(table: 'achievements' | 'historic_events' | 'info_boxes' | 'rules', columns: string, ids: string[]) => {
@@ -244,7 +257,7 @@ export class MentionService {
         case 'enemy': {
           const name = names.get(mentionKey(sourceType, sourceId));
           if (name !== undefined) {
-            backlinks.push({ ...base, kind: MENTION_TYPE_LABELS[sourceType], label: name, route: mentionRoute(sourceType, sourceId) });
+            backlinks.push({ ...base, kind: MENTION_TYPE_LABELS[sourceType], label: name, route: mentionRoute(sourceType, sourceId), target: { type: sourceType, id: sourceId, name } });
           }
           break;
         }
@@ -253,7 +266,7 @@ export class MentionService {
           const parentType = info?.entity_type as MentionEntityType;
           const parentName = info && names.get(mentionKey(parentType, info.entity_id));
           if (parentName !== undefined && parentName !== null && parentName !== '') {
-            backlinks.push({ ...base, kind: 'Info', label: parentName, route: mentionRoute(parentType, info.entity_id) });
+            backlinks.push({ ...base, kind: 'Info', label: parentName, route: mentionRoute(parentType, info.entity_id), target: { type: parentType, id: info.entity_id, name: parentName } });
           }
           break;
         }
@@ -276,7 +289,7 @@ export class MentionService {
         case 'rule': {
           const rule = rules.get(sourceId);
           if (rule) {
-            backlinks.push({ ...base, kind: 'Regel', label: rule.name, route: { path: '/rules' } });
+            backlinks.push({ ...base, kind: 'Regel', label: rule.name, route: { path: '/rules', queryParams: { rule: sourceId } }, target: { type: 'rule', id: sourceId, name: rule.name } });
           }
           break;
         }

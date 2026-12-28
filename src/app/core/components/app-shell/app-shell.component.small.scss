@@ -142,6 +142,9 @@
 
 // Top bar (tablet and phone): menu, campaign name, crest below.
 @include tablet-down {
+  // The ornament of the top bar hangs into the pane.
+  .shell:not(.shell--bare) .shell__scroll { padding-top: var(--space-4); }
+
   .shell:not(.shell--bare) .shell__main {
     grid-area: main;
   }

@@ -5,7 +5,11 @@
       <ul>
         @for (backlink of backlinks; track backlink.sourceType + backlink.sourceId) {
           <li>
-            <a [routerLink]="backlink.route.path" [queryParams]="backlink.route.queryParams">{{ backlink.label }}</a>
+            @if (inPanel && backlink.target; as target) {
+              <a [entityLink]="target">{{ backlink.label }}</a>
+            } @else {
+              <a [routerLink]="backlink.route.path" [queryParams]="backlink.route.queryParams">{{ backlink.label }}</a>
+            }
             <span class="kind">{{ backlink.kind }}</span>
           </li>
         }

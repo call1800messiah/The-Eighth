@@ -1,60 +1,23 @@
-@use '../../../../scss/variables.scss' as *;
+@use "../../../../scss/variables.scss" as *;
 
-.loading-state,
-.error-state {
-  text-align: center;
-}
+:host { display: flex; flex-direction: column; gap: var(--space-4); max-width: 980px; }
+h1, p { margin: 0; }
 
-.empty-state {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 400px;
-}
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.title { flex: 1 1 18rem; min-width: 0; color: var(--ink-muted); h1 { min-width: 0; color: var(--ink); overflow-wrap: anywhere; } }
+.title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.row, .actions, .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.row { flex-wrap: nowrap; }
 
-.empty-state-content {
-  text-align: center;
+.tools .te-input { flex: 1 1 16rem; width: auto; }
 
-  fa-icon {
-    opacity: 0.3;
-    margin-bottom: 10px;
-  }
+.items { display: flex; flex-direction: column; gap: 0.875rem; }
+.quiet { color: var(--ink-muted); }
 
-  p {
-    margin-bottom: 15px;
-    color: var(--text-secondary);
-  }
-}
-
-.flow-items {
-  margin-top: 10px;
-}
-
-.flow-item-wrapper {
-  margin-bottom: 5px;
-}
-
-.cdk-drag-preview {
-  opacity: 0.8;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-}
-
-.cdk-drag-animating {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-.flow-items.cdk-drop-list-dragging .flow-item-wrapper:not(.cdk-drag-placeholder) {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-// Keeps the story beat tracker in reach while scrolling a long flow. The filter
-// bar is sticky on its own from this breakpoint, so this takes over from it as
-// the element that sticks.
-@include tablet-up {
-  .flow-head {
-    background: var(--body-background);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-  }
+// CDK drag: the lifted copy hangs at the body, outside every pane.
+.cdk-drag-preview { border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: 0 16px 40px tint(ground, 60%); }
+.cdk-drag-placeholder { opacity: .35; }
+.cdk-drag-animating, .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: transform .2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating, .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: none; }
 }

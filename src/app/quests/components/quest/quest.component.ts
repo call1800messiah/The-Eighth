@@ -1,7 +1,7 @@
-import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { faBars } from '@fortawesome/free-solid-svg-icons';
-import { Observable, of, Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
 import type { Quest } from '../../models/quest';
@@ -32,7 +32,6 @@ export class QuestComponent implements OnInit, OnDestroy {
   private questService = inject(QuestsService);
   private route = inject(ActivatedRoute);
 
-  @Input() entityId?: string; // Optional input for embedded usage
   faBars = faBars;
   infos$: Observable<Map<InfoType, Info[]>>;
   menu: Menu = {
@@ -59,20 +58,12 @@ export class QuestComponent implements OnInit, OnDestroy {
   questTypes = QuestsService.questTypes;
 
   ngOnInit(): void {
-    // Support both routed and embedded usage
-    const idSource$ = this.entityId
-      ? of(this.entityId)
-      : this.route.paramMap.pipe(switchMap(params => of(params.get('id'))));
-
-    this.questSub = idSource$.pipe(
-      switchMap(id => this.questService.getQuestById(id)),
+    this.questSub = this.route.paramMap.pipe(
+      switchMap(params => this.questService.getQuestById(params.get('id'))),
     ).subscribe((quest) => {
       if (quest) {
         this.quest = quest;
-        // Only set page label when used in routed context
-        if (!this.entityId) {
-          this.navigation.setPageLabel(this.quest.name, '/quests');
-        }
+        this.navigation.setPageLabel(this.quest.name, '/quests');
         this.infos$ = this.data.getInfos(this.quest.id, QuestsService.collection);
       }
     });

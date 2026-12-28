@@ -34,25 +34,20 @@ export interface NoteFlowItem extends BaseFlowItem {
   noteId: string;
 }
 
-// Enriched types (with resolved entity data)
+/** With the resolved entity; null if it was deleted or is hidden from the viewer. */
+interface Enriched<T> {
+  entity: T | null;
+  /** The entities of this type have not loaded yet, so a null entity says nothing. */
+  pending?: boolean;
+}
+
+export type EnrichedQuestFlowItem = QuestFlowItem & Enriched<Quest>;
+export type EnrichedPersonFlowItem = PersonFlowItem & Enriched<Person>;
+export type EnrichedPlaceFlowItem = PlaceFlowItem & Enriched<Place>;
+export type EnrichedNoteFlowItem = NoteFlowItem & Enriched<Note>;
+
 export type EnrichedFlowItem =
   | EnrichedQuestFlowItem
   | EnrichedPersonFlowItem
   | EnrichedPlaceFlowItem
   | EnrichedNoteFlowItem;
-
-export interface EnrichedQuestFlowItem extends QuestFlowItem {
-  entity: Quest | null; // null if quest deleted
-}
-
-export interface EnrichedPersonFlowItem extends PersonFlowItem {
-  entity: Person | null;
-}
-
-export interface EnrichedPlaceFlowItem extends PlaceFlowItem {
-  entity: Place | null;
-}
-
-export interface EnrichedNoteFlowItem extends NoteFlowItem {
-  entity: Note | null;
-}

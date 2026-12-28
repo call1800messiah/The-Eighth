@@ -1,68 +1,85 @@
-.flow-item {
-  background: var(--card-background);
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  margin-bottom: var(--item-padding);
-  position: relative;
+@use "../../../../scss/variables.scss" as *;
 
-  &.deleted {
-    opacity: 0.6;
-    border-color: var(--error-color);
-  }
+:host { display: block; }
+// The type colour: edge, badge and the open header.
+:host(.type-person) { --type: var(--type-person); }
+:host(.type-place) { --type: var(--type-place); }
+:host(.type-quest) { --type: var(--type-quest); }
+:host(.type-note) { --type: var(--type-note); }
+
+article {
+  border: 1px solid tint(ink, 7%);
+  border-radius: var(--radius-md);
+  background: var(--glass-item);
+  box-shadow: inset var(--edge-width) 0 0 var(--type);
 }
 
-.flow-item-header {
+header {
   display: flex;
   align-items: center;
-  gap: var(--item-padding);
-  min-height: var(--mobile-interactive-height);
-
-  app-avatar {
-    width: 40px;
-  }
+  gap: var(--space-1);
+  min-height: 52px;
+  padding: 0 var(--space-2) 0 var(--edge-width);
+  border-radius: var(--radius-md);
 }
+.open header { border-radius: var(--radius-md) var(--radius-md) 0 0; background: tint(type, 6%); }
 
-.drag-handle {
+.handle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: var(--touch-min);
+  color: var(--line-control);
   cursor: grab;
-  color: var(--text-secondary);
-  opacity: 0.5;
-  transition: opacity 0.2s;
-
-  &:hover {
-    opacity: 1;
-  }
-
-  &:active {
-    cursor: grabbing;
-  }
+  touch-action: none;
 }
 
-.item-icon {
-  align-items: center;
-  color: var(--text-secondary);
+h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
+.toggle,
+.unknown {
   display: flex;
-  font-size: 20px;
-  justify-content: center;
-  width: 30px;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+}
+.toggle {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  text-align: left;
 
-  app-avatar {
-    pointer-events: none;
-  }
+  &:hover:not(:disabled) .name { color: var(--accent); }
+}
+.unknown .name { color: var(--ink-muted); }
+.name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+.te-btn app-icon { display: none; }
+
+// One width for every type (fits "Abenteuer"), so all titles start on the same line.
+.type { flex: 0 0 5.25rem; }
+.badge {
+  display: inline-block;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: tint(type, 16%);
+  color: color-mix(in srgb, var(--type) 70%, var(--ink));
+  font: var(--text-label);
 }
 
-.item-content {
-  cursor: pointer;
-  flex: 1;
-  min-width: 0;
-}
+.chevron { flex: 0 0 auto; margin-left: auto; color: var(--ink-muted); transition: transform .15s; }
+[aria-expanded='true'] .chevron { transform: rotate(180deg); }
+[aria-expanded='true']:disabled .chevron { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 
-.item-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.body { padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + var(--edge-width)); }
 
-.flow-item-details {
-  margin: var(--item-padding) 0;
+@include phone {
+  .te-btn { padding: 0; app-icon { display: inline-flex; } span { display: none; } }
+  // The badge above the title: side by side, the title breaks inside its words.
+  .toggle, .unknown { flex-wrap: wrap; gap: var(--space-1) var(--space-2); padding-inline: var(--space-2); }
+  .type { flex-basis: auto; }
+  .name { order: 1; flex-basis: 100%; }
 }

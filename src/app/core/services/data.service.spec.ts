@@ -42,6 +42,30 @@ describe('DataService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('getInfosOf()', () => {
+    it('loads the entries of many entities through one watch', () => {
+      let result: any;
+      service.getInfosOf(['p1', 'p2', 'p3']).subscribe(infos => result = infos);
+      expect(mockRealtime.watch).toHaveBeenCalledTimes(1);
+      const query = createMockQueryBuilder();
+      mockRealtime.watch.calls.mostRecent().args[1](query);
+      expect(query.in).toHaveBeenCalledWith('entity_id', ['p1', 'p2', 'p3']);
+      mockRealtime.emitRows('info_boxes', [
+        { id: 'a', entity_id: 'p1', type: 'character', content: 'A' },
+        { id: 'b', entity_id: 'p2', type: 'goals', content: 'B' },
+        { id: 'c', entity_id: 'p1', type: 'character', content: 'C' },
+      ]);
+      expect(result.get('p1').get(InfoType.Character).map((info: any) => info.id)).toEqual(['a', 'c']);
+      expect(result.get('p2').get(InfoType.Goals).length).toBe(1);
+      expect(result.has('p3')).toBeFalse();
+    });
+
+    it('opens no watch for nothing', () => {
+      service.getInfosOf([]).subscribe(infos => expect(infos.size).toBe(0));
+      expect(mockRealtime.watch).not.toHaveBeenCalled();
+    });
+  });
+
   describe('store()', () => {
     it('should strip Firebase access field', async () => {
       const item = { name: 'Test', access: ['u1', 'u2'] };

@@ -118,7 +118,18 @@ export const SAMPLE_ENERGIES: Attribute[] = [
   { type: 'asp', current: -4, max: 20 },
 ];
 
+const SAMPLE_PLACE = { id: 'some', name: 'Hafen von Khunchom', type: 'place', parent: { id: 'kh', name: 'Khunchom' }, inhabitants: 'etwa 2.000', owner: 'gm' };
+const SAMPLE_NOTE = {
+  id: 'note', title: 'Gerücht', category: 'Idee', owner: 'gm',
+  content: 'Im Hafen liegt seit **drei Tagen** ein Schiff ohne Mannschaft.',
+};
+
 export const SAMPLE_PROVIDER_VALUES = {
+  people: { getPeople: () => of([]) },
+  places: { getPlaces: () => of([SAMPLE_PLACE]) },
+  quests: { getQuests: () => of([]) },
+  notes: { getNotes: () => of([SAMPLE_NOTE]), store: () => Promise.resolve({ success: true }) },
+  enemies: { schema$: of(null), getEnemyById: () => of(null) },
   accessState: {
     watch: (item: AccessControlledItem) => of(ACCESS_STATES[item.id] ?? ACCESS_STATES['none']),
     watchMany: () => of(SAMPLE_MEMBERS),

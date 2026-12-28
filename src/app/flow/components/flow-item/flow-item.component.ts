@@ -1,121 +1,59 @@
-import { Component, Input, Output, EventEmitter, ViewChild, ViewContainerRef, ComponentRef, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
-import { faTimes, faChevronDown, faChevronRight, faGripVertical, faMeteor, faUsers, faCompass, faStickyNote } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 
-import type { EnrichedFlowItem, EnrichedQuestFlowItem, EnrichedPersonFlowItem, EnrichedPlaceFlowItem, EnrichedNoteFlowItem } from '../../models';
-import { QuestComponent } from '../../../quests/components/quest/quest.component';
-import { PersonComponent } from '../../../people/components/person/person.component';
-import { PlaceComponent } from '../../../places/components/place/place.component';
-import { NoteComponent } from '../../../notes/components/note/note.component';
+import type { EnrichedFlowItem } from '../../models';
+import { entityIdOf } from '../../flow-choice';
+import { LOOKUP_LABELS, lookupRoute } from '../../../core/models/lookup';
 import { AuthService } from '../../../core/services/auth.service';
-import { AuthUser } from '../../../auth/models/auth-user';
+import type { InfoType } from '../../../core/enums/info-type.enum';
+import { visibleName } from '../../../people/person-access';
+import type { Info } from '../../../shared/models/info';
+import { UiEntityViewComponent } from '../../../shared/ui/entity-view/entity-view.component';
 
+/** One entry of the session document: a header that opens the reading view below it. */
 @Component({
   selector: 'app-flow-item',
   templateUrl: './flow-item.component.html',
-  styleUrls: ['./flow-item.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './flow-item.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
+  host: { '[class]': '"type-" + item().type' },
 })
-export class FlowItemComponent implements OnDestroy {
-  private auth = inject(AuthService);
+export class FlowItemComponent {
+  private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
-  @Input() item: EnrichedFlowItem;
-  @Input() dragEnabled: boolean = true;
-  @Output() remove = new EventEmitter<string>();
-  @ViewChild('detailContainer', { read: ViewContainerRef }) detailContainer: ViewContainerRef;
+  readonly item = input.required<EnrichedFlowItem>();
+  readonly open = input(false);
+  readonly dragEnabled = input(false);
+  /** The entity's info entries from the page's shared watch; null while loading. */
+  readonly infos = input<Map<InfoType, Info[]> | null>(null);
+  readonly toggled = output<void>();
+  readonly remove = output<void>();
+  /** Whether something is being edited inside; the page keeps the item open and visible meanwhile. */
+  readonly editingChange = output<boolean>();
 
-  faTimes = faTimes;
-  faChevronDown = faChevronDown;
-  faChevronRight = faChevronRight;
-  faGripVertical = faGripVertical;
-  faMeteor = faMeteor;
-  faUsers = faUsers;
-  faCompass = faCompass;
-  faStickyNote = faStickyNote;
+  private readonly view = viewChild(UiEntityViewComponent);
+  protected readonly editing = computed(() => !!this.view()?.editing());
 
-  expanded = false;
-  private componentRef: ComponentRef<any> | null = null;
+  protected readonly isGM = computed(() => !!this.user()?.isGM);
+  protected readonly id = computed(() => entityIdOf(this.item()));
+  protected readonly badge = computed(() => LOOKUP_LABELS[this.item().type].one);
+  protected readonly route = computed(() => lookupRoute({ type: this.item().type, id: this.id() }));
+  protected readonly name = computed(() => {
+    const item = this.item();
+    if (!item.entity) return item.pending ? 'Lädt …' : 'Unbekanntes Element';
+    if (item.type === 'person') return visibleName(this.user(), item.entity);
+    return (item.type === 'note' ? item.entity.title : item.entity.name) || 'Unbenannt';
+  });
 
-  // Read at call time: the GM role arrives after the session user.
-  get user(): AuthUser {
-    return this.auth.user;
-  }
-
-  ngOnDestroy(): void {
-    this.destroyDetailComponent();
-  }
-
-  toggleExpand(): void {
-    this.expanded = !this.expanded;
-
-    if (this.expanded && this.hasEntity()) {
-      // Dynamically load the detail component
-      setTimeout(() => this.loadDetailComponent(), 0);
-    } else {
-      // Destroy the detail component
-      this.destroyDetailComponent();
-    }
-  }
-
-  private loadDetailComponent(): void {
-    if (!this.detailContainer || this.componentRef) {
-      return;
-    }
-
-    let component: any;
-    let entityId: string;
-
-    switch (this.item.type) {
-      case 'quest':
-        component = QuestComponent;
-        entityId = (this.item as EnrichedQuestFlowItem).questId;
-        break;
-      case 'person':
-        component = PersonComponent;
-        entityId = (this.item as EnrichedPersonFlowItem).personId;
-        break;
-      case 'place':
-        component = PlaceComponent;
-        entityId = (this.item as EnrichedPlaceFlowItem).placeId;
-        break;
-      case 'note':
-        component = NoteComponent;
-        entityId = (this.item as EnrichedNoteFlowItem).noteId;
-        break;
-      default:
-        return;
-    }
-
-    // Clear the container
-    this.detailContainer.clear();
-
-    // Create the component
-    this.componentRef = this.detailContainer.createComponent(component);
-
-    // Set the entityId input
-    this.componentRef.setInput('entityId', entityId);
-  }
-
-  private destroyDetailComponent(): void {
-    if (this.componentRef) {
-      this.componentRef.destroy();
-      this.componentRef = null;
-    }
-  }
-
-  removeItem(): void {
-    this.remove.emit(this.item.id);
-  }
-
-  getEntityName(): string {
-    const entity = (this.item as any).entity;
-    if (!entity) {
-      return 'Unbekanntes Element';
-    }
-    return entity.name || entity.title || 'Unbenannt';
-  }
-
-  hasEntity(): boolean {
-    return !!(this.item as any).entity;
+  constructor() {
+    let last = false;
+    effect(() => {
+      const editing = this.editing();
+      if (editing !== last) {
+        last = editing;
+        this.editingChange.emit(editing);
+      }
+    });
   }
 }

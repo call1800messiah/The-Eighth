@@ -61,7 +61,7 @@ Inter for the interface, Spectral for page titles and the app name (both from Go
 | `small` | 0.875 rem | Secondary lines, menus, panel metadata |
 | `label` | 0.75 rem, 600, uppercase, 0.08em tracking | Labels and badges |
 
-Prose inside items is capped at `measure` (34em) so lines stay readable on a 2560 px screen.
+Prose inside items is capped at `measure` (44.44em) so lines stay readable on a 2560 px screen.
 
 ## Spacing and shape
 

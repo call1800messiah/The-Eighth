@@ -1,39 +1,70 @@
-<app-container width="medium">
-  <app-top-bar-filter
-    placeholder="z.B. Gareth | 14.3.2026"
-    [text]="initialFilterText"
-    (filterChanged)="onFilterChanged($event)"
-    >
-    @if (user.isGM) {
-      <button class="btn-icon" (click)="showCreateFlowDialog()">
-        <fa-icon [icon]="faPlus"></fa-icon>
-      </button>
-    }
-  </app-top-bar-filter>
+<header class="head">
+  <h1 class="te-page">Sessions</h1>
+  <input #field type="text" class="te-input" aria-label="Sessions filtern" placeholder="z. B. Gareth | 14.3.2026"
+    [value]="filter()" (input)="setFilter(field.value)" />
+  @if (isGM() && !creating()) {
+    <button type="button" class="te-btn te-btn--secondary" (click)="creating.set(true)"><app-icon name="plus" /> Neue Session</button>
+  }
+</header>
 
-  <div class="flow-list">
-    @if ((filteredFlows$ | async)?.length === 0) {
-      <div class="empty-state">
-        <fa-icon [icon]="faCalendar" class="empty-icon"></fa-icon>
-        @if ((flows$ | async)?.length === 0) {
-          <p>Noch keine Session-Flows erstellt</p>
+@if (creating()) {
+  <section class="new" aria-label="Neue Session">
+    <app-session-form (saved)="openFlow($event)" (cancelled)="creating.set(false)" />
+  </section>
+}
+
+<ng-template #counts let-row>
+  @if (row.counts.length) {
+    <span class="counts">
+      @for (count of row.counts; track count.type) { <span class="count--{{ count.type }}">{{ count.text }}</span> }
+    </span>
+  }
+</ng-template>
+
+@if (next(); as row) {
+  <section class="next" aria-label="Nächste Session">
+    <div class="tile" aria-hidden="true">
+      <span>{{ row.flow.date | date: 'MMM' : '' : 'de' }}</span>
+      <b>{{ row.flow.date | date: 'd' : '' : 'de' }}</b>
+    </div>
+    <div class="about">
+      <span class="te-label">Nächste Session</span>
+      <h2 class="te-section"><a [routerLink]="['/flow', row.flow.id]">{{ row.flow.title || 'Session' }}</a></h2>
+      <span class="te-small">{{ row.flow.date | date: 'EEEE, d. MMMM y' : '' : 'de' }}</span>
+      <ng-container [ngTemplateOutlet]="counts" [ngTemplateOutletContext]="{ $implicit: row }" />
+    </div>
+    <div class="actions">
+      <a class="te-btn te-btn--secondary" [routerLink]="['/flow', row.flow.id]">Ablauf öffnen</a>
+      @if (isGM()) {
+        @if (live()?.flowId === row.flow.id) {
+          <span class="running">Läuft gerade</span>
+        } @else {
+          <button type="button" class="te-btn te-btn--primary" [disabled]="starting()" (click)="start(row.flow)">
+            <app-icon name="play" /> Session starten
+          </button>
         }
-        @if ((flows$ | async)?.length > 0) {
-          <p>Keine Flows gefunden</p>
-        }
+        <ui-access [item]="row.flow" />
+      }
+    </div>
+  </section>
+}
+
+@for (group of groups(); track group.label) {
+  <section>
+    <h2 class="te-label year">{{ group.label }}</h2>
+    @for (row of group.rows; track row.flow.id) {
+      <div class="session">
+        <span class="date">{{ row.flow.date | date: 'd. MMM y' : '' : 'de' }}</span>
+        <a class="name" [routerLink]="['/flow', row.flow.id]">{{ row.flow.title || 'Session' }}</a>
+        <ng-container [ngTemplateOutlet]="counts" [ngTemplateOutletContext]="{ $implicit: row }" />
+        <ui-access class="access" [item]="row.flow" />
       </div>
     }
+  </section>
+}
 
-    @for (flow of filteredFlows$ | async; track flow.id) {
-      <div class="flow">
-        <a class="details" [routerLink]="[flow.id]">
-          <div class="flow-date">{{ getFormattedDate(flow.date) }}</div>
-          @if (flow.title) {
-            <div class="flow-title">{{ flow.title }}</div>
-          }
-        </a>
-        <app-access-indicator [item]="flow"></app-access-indicator>
-      </div>
-    }
-  </div>
-</app-container>
+@if (!found()) {
+  <p class="quiet">
+    {{ !loaded() ? 'Lädt …' : flows().length ? 'Keine Session passt zum Filter.' : 'Noch keine Sessions.' }}
+  </p>
+}

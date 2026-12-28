@@ -33,7 +33,7 @@ describe('StoryBeatBarComponent', () => {
   }
 
   describe('buildView()', () => {
-    it('fades from fresh to overdue with idle time', () => {
+    it('fills up with idle time until overdue', () => {
       const s = session({
         beats: [{ id: 'b1', personId: 'p-katun', kind: null, activeSeconds: 3000, createdAt: new Date() }],
       });
@@ -48,7 +48,7 @@ describe('StoryBeatBarComponent', () => {
       expect(t.idle).toBe(5400);
       expect(t.overdue).toBeTrue();
       expect(t.fill).toBe(100);
-      expect(t.color).toBe('hsl(0, 70%, 45%)');
+      expect(t.minutes).toBe(90);
 
       expect(view.sessionTime).toBe('1:30');
     });
@@ -135,7 +135,7 @@ describe('StoryBeatBarComponent', () => {
       const popover = TestBed.inject(PopoverService);
       spyOn(popover, 'showPopover');
       component.openSettings();
-      expect(popover.showPopover).toHaveBeenCalledWith('Storybeats', StoryBeatSettingsComponent, { flowId: 'f1' });
+      expect(popover.showPopover).toHaveBeenCalledWith('Spotlight', StoryBeatSettingsComponent, { flowId: 'f1' });
     });
 
     it('asks for a kind and only logs once one is chosen', fakeAsync(() => {
@@ -186,7 +186,7 @@ describe('StoryBeatBarComponent', () => {
       expect(cancel.defaultPrevented).toBeTrue();
       expect(component.pendingBeat).not.toBeNull();
 
-      (dialog.querySelector('.btn.borderless') as HTMLButtonElement).click();
+      (dialog.querySelector('.te-btn--ghost') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
       expect(beats.logBeat).not.toHaveBeenCalled();
