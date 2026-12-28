@@ -1,25 +1,18 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--space-3); min-width: 0; }
+
+.wide, .group { grid-column: 1 / -1; }
+
 .group {
-  border: var(--border-line-width) dotted var(--color-primary);
-  margin: var(--item-padding) 0;
-  padding: var(--item-padding);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid tint(ink, 10%);
+  border-radius: var(--radius-md);
+
+  legend { padding: 0 var(--space-1); color: var(--ink-soft); font: var(--text-label); }
 }
 
-.group-item {
-  align-items: flex-start;
-  border-bottom: var(--border-line-width) dotted var(--color-primary);
-  display: flex;
-  gap: var(--item-padding);
-  margin-bottom: var(--item-padding);
-}
-
-.group-fields {
-  display: grid;
-  flex: 1;
-  gap: 0 var(--item-padding);
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-}
-
-.field-error {
-  color: var(--color-primary);
-  font-size: 0.85em;
-}
+.group-item { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.group-fields { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--space-2); min-width: 0; }

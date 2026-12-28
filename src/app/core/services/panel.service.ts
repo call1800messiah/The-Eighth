@@ -23,10 +23,21 @@ export interface ToolPanel {
   title: string;
 }
 
+/** Something to look at that is not a form (a combatant): closes and is replaced like a tool. */
+export interface ViewPanel {
+  kind: 'view';
+  title: string;
+  component: Type<unknown>;
+  props: unknown;
+}
+
+type ReturnTarget = RulePanel | ToolPanel | ViewPanel;
+
 export type PanelContent =
   | RulePanel
   | ToolPanel
-  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown; returnTo?: RulePanel | ToolPanel };
+  | ViewPanel
+  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown; returnTo?: ReturnTarget };
 
 const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
   search: 'Suche',
@@ -81,14 +92,14 @@ export class PanelService {
       skip(1),
       takeUntilDestroyed(),
     ).subscribe(() => this.setState(null));
-    // An open form holds a snapshot made for the previous GM (or player).
+    // An open form or view holds what the previous GM could see.
     user$.pipe(
       map(gmUserId),
       distinctUntilChanged(),
       pairwise(),
       takeUntilDestroyed(),
     ).subscribe(([previousGm]) => {
-      if (previousGm && this.state()?.kind === 'popover') {
+      if (previousGm && ['popover', 'view'].includes(this.state()?.kind)) {
         this.setState(null);
       }
     });
@@ -127,17 +138,24 @@ export class PanelService {
     return true;
   }
 
+  /** Shows a component that is no form; refused while a changed form is open. */
+  openView(title: string, component: Type<unknown>, props: unknown = {}): boolean {
+    if (this.state()?.kind === 'popover' && !this.canDismissForm()) return false;
+    this.setState({ kind: 'view', title, component, props });
+    return true;
+  }
+
   /**
    * Shows a form; refused while another form is open. Closing it returns to
-   * the given rule, or to Suche if that was open (access of a looked-up entry).
+   * the given rule, or to the view or Suche it was opened from.
    */
   openPopover(title: string, component: Type<unknown>, props: unknown = {}, returnTo?: RulePanel): boolean {
     const current = this.state();
-    return this.showPopover(title, component, props,
-      returnTo ?? (current?.kind === 'tool' && current.tool === 'search' ? current : undefined));
+    const from = current?.kind === 'view' || (current?.kind === 'tool' && current.tool === 'search') ? current : undefined;
+    return this.showPopover(title, component, props, returnTo ?? from);
   }
 
-  private showPopover(title: string, component: Type<unknown>, props: unknown, returnTo?: RulePanel | ToolPanel): boolean {
+  private showPopover(title: string, component: Type<unknown>, props: unknown, returnTo?: ReturnTarget): boolean {
     if (this.state()?.kind === 'popover' && !this.canDismissForm()) {
       console.error('Can\'t open multiple popovers at once.');
       return false;

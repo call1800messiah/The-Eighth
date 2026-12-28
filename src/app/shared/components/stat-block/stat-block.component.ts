@@ -1,10 +1,20 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
 import { EnemySchema, FieldDef, Stats, isRecord } from '@the-eighth/stat-blocks';
 
+import type { LookupRef } from '../../../core/models/lookup';
+
 interface Cell {
   field: FieldDef;
   text: string;
   differs: boolean;
+  /** "Basiswert: 30", where a variant changes it. */
+  hint: string | null;
+}
+
+/** One entry of a list; a linked rule opens in the panel. */
+interface ListItem {
+  text: string;
+  rule: LookupRef | null;
 }
 
 interface StatEntry {
@@ -25,14 +35,16 @@ interface Section {
   field: FieldDef;
   kind: 'list' | 'markdown' | 'text';
   text: string;
+  items: ListItem[];
   differs: boolean;
+  hint: string | null;
 }
 
 /**
  * A stat block as on a printed stat sheet: the short values in one compact
  * grid, then attacks as a table, then lists and Markdown. Values a variant
- * changes from its base are highlighted; keys the schema does not know are
- * listed under "Sonstiges".
+ * changes from its base carry a gold dot, with the base's value as tooltip;
+ * keys the schema does not know are listed under "Sonstiges".
  */
 @Component({
   selector: 'app-stat-block',
@@ -47,13 +59,15 @@ export class StatBlockComponent implements OnChanges {
   @Input() baseStats?: Stats;
   /** Paths from diffStats(): `lep`, `attacks[klaue].at`, `attacks[dampf]`. */
   @Input() differs: string[] = [];
+  /** Off where the page already names the section. */
+  @Input() headings = true;
 
   values: Cell[] = [];
   tables: Table[] = [];
   sections: Section[] = [];
   other: StatEntry[] = [];
   removed: StatEntry[] = [];
-  source: { label: string; text: string; differs: boolean } | null = null;
+  source: { label: string; text: string; differs: boolean; hint: string | null } | null = null;
 
   /** Nothing filled in yet, e.g. an invented enemy with only a name. */
   get isEmpty(): boolean {
@@ -75,8 +89,10 @@ export class StatBlockComponent implements OnChanges {
       const value = stats[field.key];
       if (value === undefined || value === null) continue;
       const changed = differs.has(field.key);
+      const base = this.baseStats?.[field.key];
+      const hint = changed ? baseHint(Array.isArray(base) ? listText(base) : base) : null;
       if (field.key === SOURCE_KEY && typeof value === 'string') {
-        this.source = { label: field.label ?? field.key, text: value, differs: changed };
+        this.source = { label: field.label ?? field.key, text: value, differs: changed, hint };
         continue;
       }
       switch (field.type) {
@@ -84,16 +100,16 @@ export class StatBlockComponent implements OnChanges {
         case 'dice':
         case 'text':
         case 'enum':
-          this.values.push({ field, text: String(value), differs: changed });
+          this.values.push({ field, text: String(value), differs: changed, hint });
           break;
         case 'tags':
         case 'rule_refs':
           if (Array.isArray(value) && value.length) {
-            this.sections.push({ field, kind: 'list', text: listText(value), differs: changed });
+            this.sections.push({ field, kind: 'list', text: listText(value), items: listItems(value), differs: changed, hint });
           }
           break;
         case 'markdown':
-          this.sections.push({ field, kind: 'markdown', text: String(value), differs: changed });
+          this.sections.push({ field, kind: 'markdown', text: String(value), items: [], differs: changed, hint });
           break;
         case 'group':
           if (field.repeat && Array.isArray(value) && value.length) {
@@ -104,6 +120,8 @@ export class StatBlockComponent implements OnChanges {
               field,
               kind: 'text',
               text: inner.map((f) => `${f.label ?? f.key} ${value[f.key]}`).join(', '),
+              items: [],
+              hint: null,
               differs: [...differs].some((path) => path.startsWith(field.key + '.')),
             });
           }
@@ -120,6 +138,8 @@ export class StatBlockComponent implements OnChanges {
       const prefix = `${field.label ?? field.key} › ${name || id} › `;
       this.other.push(...unknownEntries(field.fields ?? [], { ...rest, name }, prefix));
     }
+    const before = this.baseStats?.[field.key];
+    const baseItems = new Map((Array.isArray(before) ? before : []).filter(isRecord).map((item) => [item['id'], item]));
     // Only the columns some item fills, so an all-empty PA column disappears.
     const columns = (field.fields ?? []).filter((column) => records.some((item) => item[column.key] != null && item[column.key] !== ''));
     return {
@@ -134,11 +154,23 @@ export class StatBlockComponent implements OnChanges {
             field: column,
             text: item[column.key] == null ? '' : String(item[column.key]),
             differs: differs.has(`${path}.${column.key}`),
+            hint: differs.has(`${path}.${column.key}`) ? baseHint(baseItems.get(item['id'])?.[column.key]) : null,
           })),
         };
       }),
     };
   }
+}
+
+function baseHint(value: unknown): string {
+  return `Basiswert: ${value === undefined || value === null || value === '' ? 'keiner' : valueText(value)}`;
+}
+
+function listItems(value: unknown[]): ListItem[] {
+  return value
+    .map((entry) => (isRecord(entry) ? { name: entry['name'], id: entry['ruleId'] } : { name: entry, id: null }))
+    .filter((entry): entry is { name: string; id: unknown } => typeof entry.name === 'string' && !!entry.name)
+    .map(({ name, id }) => ({ text: name, rule: typeof id === 'string' && id ? { type: 'rule', id, name } : null }));
 }
 
 function valueText(value: unknown): string {

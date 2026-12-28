@@ -1,32 +1,32 @@
 <ng-template #scalar let-field="field" let-group="group" let-id="id">
   @switch (field.type) {
     @case ('number') {
-      <div class="form-group">
-        <input type="number" step="any" [id]="id" [formControl]="control(group, field.key)">
+      <div class="te-field">
         <label [for]="id">{{field.label || field.key}}</label>
+        <input class="te-input" type="number" step="any" [id]="id" [formControl]="control(group, field.key)">
       </div>
     }
     @case ('enum') {
-      <div class="form-group">
-        <select [id]="id" [formControl]="control(group, field.key)">
+      <div class="te-field">
+        <label [for]="id">{{field.label || field.key}}</label>
+        <select class="te-select" [id]="id" [formControl]="control(group, field.key)">
           <option value=""></option>
           @for (value of field.values; track value) {
             <option [value]="value">{{value}}</option>
           }
         </select>
-        <label [for]="id">{{field.label || field.key}}</label>
       </div>
     }
     @case ('markdown') {
-      <div class="form-group">
-        <app-rich-text-editor [formControl]="control(group, field.key)" [inputId]="id"></app-rich-text-editor>
+      <div class="te-field wide">
         <label [for]="id">{{field.label || field.key}}</label>
+        <app-rich-text-editor [formControl]="control(group, field.key)" [inputId]="id"></app-rich-text-editor>
       </div>
     }
     @case ('rule_refs') {
-      <div class="form-group">
-        <input type="text" [id]="id" [formControl]="control(group, field.key)" [attr.list]="id + '-rules'">
+      <div class="te-field wide">
         <label [for]="id">{{field.label || field.key}} (kommagetrennt)</label>
+        <input class="te-input" type="text" [id]="id" [formControl]="control(group, field.key)" [attr.list]="id + '-rules'">
         <datalist [id]="id + '-rules'">
           @for (rule of ruleChoices[field.key]; track rule.id) {
             <option [value]="rule.name"></option>
@@ -35,18 +35,18 @@
       </div>
     }
     @case ('tags') {
-      <div class="form-group">
-        <input type="text" [id]="id" [formControl]="control(group, field.key)">
+      <div class="te-field wide">
         <label [for]="id">{{field.label || field.key}} (kommagetrennt)</label>
+        <input class="te-input" type="text" [id]="id" [formControl]="control(group, field.key)">
       </div>
     }
     @default {
-      <div class="form-group">
-        <input type="text" [id]="id" [formControl]="control(group, field.key)"
-          [placeholder]="field.type === 'dice' ? 'z.B. 1W6+3' : ''">
+      <div class="te-field">
         <label [for]="id">{{field.label || field.key}}</label>
+        <input class="te-input" type="text" [id]="id" [formControl]="control(group, field.key)"
+          [placeholder]="field.type === 'dice' ? 'z.B. 1W6+3' : ''">
         @if (field.type === 'dice' && control(group, field.key).hasError('dice')) {
-          <span class="field-error">Kein Würfelausdruck (z.B. 1W6+3)</span>
+          <span class="te-error">Kein Würfelausdruck (z.B. 1W6+3)</span>
         }
       </div>
     }
@@ -66,14 +66,11 @@
               <ng-container *ngTemplateOutlet="scalar; context: { field: inner, group: item, id: inputId(field.key, i, inner.key) }"></ng-container>
             }
           </div>
-          <button type="button" class="btn-icon" (click)="removeItem(field, i)" title="Entfernen">
-            <fa-icon [icon]="faTrash" [fixedWidth]="true"></fa-icon>
-          </button>
+          <button type="button" class="te-icon" (click)="removeItem(field, i)" aria-label="Entfernen"><app-icon name="x" /></button>
         </div>
       }
-      <button type="button" class="btn-text" (click)="addItem(field)">
-        <fa-icon [icon]="faPlus" [fixedWidth]="true"></fa-icon>
-        {{field.label || field.key}} hinzufügen
+      <button type="button" class="te-add" (click)="addItem(field)">
+        <app-icon name="plus" /> {{field.label || field.key}} hinzufügen
       </button>
     </fieldset>
   } @else {

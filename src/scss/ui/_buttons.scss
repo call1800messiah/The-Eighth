@@ -273,3 +273,63 @@
     min-height: var(--touch-min);
   }
 }
+
+// Two or three views to switch between; the shown one has aria-pressed="true".
+.te-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid tint(ink, 14%);
+  border-radius: var(--radius-md);
+  background: tint(ground, 30%);
+
+  button {
+    min-height: 34px;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-soft);
+    font: 600 .875rem/1 var(--font-sans);
+
+    &:hover { color: var(--ink); }
+
+    &[aria-pressed='true'] {
+      background: tint(accent, 16%);
+      color: var(--accent);
+    }
+
+    @include phone { min-height: var(--touch-min); }
+  }
+}
+
+// The actions behind a "…" button; its parent is positioned.
+.te-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  padding: var(--space-1);
+  border: 1px solid tint(ink, 14%);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: 0 12px 30px tint(ground, 60%);
+
+  button {
+    min-height: 38px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    font: 500 .875rem/1.2 var(--font-sans);
+    text-align: left;
+
+    &:hover { background: var(--surface-hover); }
+    &.te-menu__danger { color: var(--alert-ink); }
+
+    @include phone { min-height: var(--touch-min); }
+  }
+}

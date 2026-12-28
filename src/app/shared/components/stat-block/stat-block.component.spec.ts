@@ -61,6 +61,14 @@ describe('StatBlockComponent', () => {
     expect(element.querySelectorAll('tr.differs').length).toBe(1);
   });
 
+  it('names the base value of what a variant changes', () => {
+    render(['lep', 'attacks[biss].at']);
+    fixture.componentRef.setInput('baseStats', { ...stats, lep: 25, attacks: [{ ...stats.attacks[0], at: 10 }, stats.attacks[1]] });
+    fixture.detectChanges();
+    expect(element.querySelector('.value.differs')!.getAttribute('title')).toBe('Basiswert: 25');
+    expect(element.querySelector('td.differs')!.getAttribute('title')).toBe('Basiswert: 10');
+  });
+
   it('shows the source as a footer line, not among the values', () => {
     render(['source']);
     expect(texts('.value dt')).not.toContain('Quelle');
