@@ -41,6 +41,16 @@ describe('FlowItemComponent', () => {
     expect(element.querySelector('ui-entity-view')).not.toBeNull();
   });
 
+  it('starts every title at the same place, whatever the type is called', () => {
+    const lefts = ['person', 'place', 'quest', 'note'].map((type) => {
+      render({ id: 'i1', type, order: 0, entity: { id: 'e1', name: 'Alrik', title: 'Alrik' } });
+      element.style.width = '900px';
+      return element.querySelector('.name')!.getBoundingClientRect().left - element.getBoundingClientRect().left;
+    });
+    expect(lefts[0]).toBeGreaterThan(0);
+    expect(new Set(lefts).size).toBe(1);
+  });
+
   it('reports a click on its header and on ×', () => {
     render(person({ id: 'p1', name: 'Alrik' }));
     const toggled = jasmine.createSpy('toggled');

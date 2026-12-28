@@ -58,8 +58,10 @@ h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
 
 .te-btn app-icon { display: none; }
 
+// One width for every type (fits "Abenteuer"), so all titles start on the same line.
+.type { flex: 0 0 5.25rem; }
 .badge {
-  flex: 0 0 auto;
+  display: inline-block;
   padding: 3px var(--space-2);
   border-radius: var(--radius-pill);
   background: tint(type, 16%);
@@ -78,5 +80,6 @@ h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
   .te-btn { padding: 0; app-icon { display: inline-flex; } span { display: none; } }
   // The badge above the title: side by side, the title breaks inside its words.
   .toggle, .unknown { flex-wrap: wrap; gap: var(--space-1) var(--space-2); padding-inline: var(--space-2); }
+  .type { flex-basis: auto; }
   .name { order: 1; flex-basis: 100%; }
 }

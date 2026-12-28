@@ -7,7 +7,7 @@
       <h2>
         <button type="button" class="toggle" [attr.aria-expanded]="open()" [disabled]="editing()"
           [title]="editing() ? 'Erst speichern oder abbrechen' : ''" (click)="toggled.emit()">
-          <span class="badge">{{ badge() }}</span>
+          <span class="type"><span class="badge">{{ badge() }}</span></span>
           <span class="name te-entry">{{ name() }}</span>
           <app-icon class="chevron" name="chevron-down" />
         </button>
@@ -16,7 +16,7 @@
         <app-icon name="external-link" /><span>Seite öffnen</span>
       </a>
     } @else {
-      <h2 class="unknown"><span class="badge">{{ badge() }}</span><span class="name te-entry">{{ name() }}</span></h2>
+      <h2 class="unknown"><span class="type"><span class="badge">{{ badge() }}</span></span><span class="name te-entry">{{ name() }}</span></h2>
     }
     @if (isGM()) {
       <button type="button" class="te-icon" [attr.aria-label]="name() + ' aus dem Ablauf entfernen'" [disabled]="editing()" (click)="remove.emit()">

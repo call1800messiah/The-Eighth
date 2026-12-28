@@ -213,5 +213,5 @@ padding: var(--space-1);
 | `--rail-width` | 240px | Nav rail. |
 | `--panel-width` | clamp(380px, 20vw, 500px) | Lookup panel. 380px, growing with the viewport from 1900px to 500px at 2500px. |
 | `--toolstrip-width` | 60px | Tool strip on the right edge. |
-| `--measure` | 34em | Max line length for prose inside flow items and notes. |
+| `--measure` | 44.44em | Max line length for prose inside flow items and notes. |
 | `--edge-width` | 4px | Coloured type edge on the left of flow items. |
