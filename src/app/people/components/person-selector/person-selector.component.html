@@ -1,10 +1,29 @@
-<form [formGroup]="personForm">
-  <div class="form-group">
-    <select formControlName="selectedPersonId" id="selectedPersonId">
-      @for (person of people$ | async; track person.id) {
-        <option [ngValue]="person.id">{{person.name}}</option>
+<label class="te-small" for="held-select">Werte für</label>
+<select id="held-select" class="te-select" [ngModel]="selected" (ngModelChange)="select($event)" [disabled]="!selected">
+  @for (group of groups; track group.label) {
+    <optgroup [label]="group.label">
+      @for (option of group.options; track option.id) {
+        <option [value]="option.id">{{ option.name }}</option>
       }
-    </select>
-    <label for="selectedPersonId">Werte für</label>
-  </div>
-</form>
+    </optgroup>
+  } @empty {
+    <option value="">Keine Charaktere</option>
+  }
+</select>
+@for (person of hero ? [hero] : []; track person.id) {
+  @if (person.xp || person.xpSpent) {
+    <dl>
+      @if (person.xp) {
+        <dt class="te-label">AP</dt>
+        <dd>{{ person.xp }}</dd>
+      }
+      @if (person.xpSpent) {
+        <dt class="te-label">AP ausgegeben</dt>
+        <dd>{{ person.xpSpent }}</dd>
+      }
+    </dl>
+  }
+  <ui-roll-modifier />
+  <ui-last-roll />
+  <app-stats [person]="person" mode="held" />
+}

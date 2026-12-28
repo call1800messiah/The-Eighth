@@ -133,6 +133,11 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
     });
     this.editor = handle.editor;
     this.closeMentionPicker = handle.closeMentionPicker;
+    // The form control may have received its value while Tiptap was loading.
+    // Reconcile against the latest CVA value after the editor is ready.
+    if (this.value !== this.editor.getMarkdown()) {
+      this.editor.commands.setContent(this.value, { contentType: 'markdown', emitUpdate: false });
+    }
     this.cdr.markForCheck();
   }
 

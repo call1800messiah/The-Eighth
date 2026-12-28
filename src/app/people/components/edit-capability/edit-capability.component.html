@@ -1,18 +1,19 @@
 <div>
   <form [formGroup]="capabilityForm" (ngSubmit)="save()">
-    <div class="form-group">
-      <select id="type" formControlName="type" required (change)="onTypeChanged()">
+    <div class="field">
+      <label for="type">Art *</label>
+      <select class="te-select" id="type" formControlName="type" required (change)="onTypeChanged()">
         @for (type of addableRuleTypes | keyvalue; track type; let i = $index) {
           <option [ngValue]="type.key">
             {{ruleTypes[type.key].label}}
           </option>
         }
       </select>
-      <label for="type">Art *</label>
     </div>
 
     @if ((filteredRules$ | async); as filteredRules) {
-      <div class="form-group">
+      <div class="field">
+          <label for="rule">Name *</label>
         @if (capabilityForm.get('type').value === '') {
           <input type="hidden" formControlName="rule" required>
         } @else if (filteredRules.length === 0 && !props.capability) {
@@ -21,23 +22,22 @@
             <input type="hidden" formControlName="rule" required>
           </div>
         } @else {
-          <select id="rule" formControlName="rule" required (change)="onRuleChanged()">
+          <select class="te-select" id="rule" formControlName="rule" required (change)="onRuleChanged()">
             @for (rule of filteredRules; track rule; let i = $index) {
               <option [ngValue]="rule.id">
                 {{rule.name}}
               </option>
             }
           </select>
-          <label for="rule">Name *</label>
         }
       </div>
     }
 
 
     @if (selectedRule && (selectedRule.type === 'spell' || selectedRule.type === 'skill' || selectedRule.type === 'liturgy')) {
-      <div class="form-group">
-        <input type="number" step="1" id="value" formControlName="value" required>
+      <div class="field">
         <label for="value">Wert *</label>
+        <input class="te-input" type="number" step="1" id="value" formControlName="value" required>
       </div>
     }
 
@@ -46,9 +46,9 @@
       && (selectedRule.type === 'advantage' || selectedRule.type === 'disadvantage' || selectedRule.type === 'feat')
       && selectedRule.requiresDetails
       ) {
-      <div class="form-group">
-        <input type="text" step="1" id="details" formControlName="details" required>
+      <div class="field">
         <label for="details">Details *</label>
+        <input class="te-input" type="text" step="1" id="details" formControlName="details" required>
       </div>
     }
 
@@ -57,22 +57,24 @@
       && (selectedRule.type === 'advantage' || selectedRule.type === 'disadvantage' || selectedRule.type === 'feat')
       && selectedRule.hasLevels
       ) {
-      <div class="form-group">
-        <input type="text" step="1" id="level" formControlName="level" required>
+      <div class="field">
         <label for="level">Stufe *</label>
+        <input class="te-input" type="text" step="1" id="level" formControlName="level" required>
       </div>
     }
 
     @if (props.capability) {
       <div class="locked-input">
         <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
-        <button type="button" class="btn" (click)="delete()" [disabled]="deleteDisabled">
+        <button type="button" class="te-btn te-btn--secondary" (click)="delete()" [disabled]="deleteDisabled">
           Löschen
         </button>
       </div>
     }
 
-    <button type="submit" class="btn" [disabled]="!capabilityForm.valid">
+    @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
+    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="!capabilityForm.valid || !selectedRule">
       Speichern
     </button>
   </form>

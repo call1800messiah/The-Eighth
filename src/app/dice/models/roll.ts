@@ -28,6 +28,13 @@ export interface DiceRoll extends Roll {
   diceType: Die;
 }
 
+/** A dice expression rolled for something, e.g. "Initiative" with 12+1W6. */
+export interface NamedDiceRoll extends Roll {
+  name: string;
+  expression: string;
+  total: number;
+}
+
 export interface SkillRoll extends Roll {
   attributes: [number, number, number];
   modifier: number;

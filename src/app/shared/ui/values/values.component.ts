@@ -1,3 +1,4 @@
+import { IconComponent } from '../../icon/icon.component';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -45,7 +46,7 @@ const MISSING = (name: string) => `Für ${name} fehlen Eigenschaften.`;
  */
 @Component({
   selector: 'ui-values',
-  imports: [NgTemplateOutlet, UiRuleRowComponent, UiValueButtonComponent],
+  imports: [IconComponent, NgTemplateOutlet, UiRuleRowComponent, UiValueButtonComponent],
   templateUrl: './values.component.html',
   styleUrl: './values.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +56,10 @@ export class UiValuesComponent {
   private readonly pinsService = inject(PinnedRulesService);
   private readonly toast = inject(ToastService);
 
+  readonly selectedRule = input<string | null>(null);
+  readonly compact = input(false);
+  readonly editable = input(false);
+  readonly editRule = output<string>();
   readonly person = input.required<Person>();
   /** The rule whose card the page should show. */
   readonly ruleInfo = output<string>();
@@ -140,9 +145,11 @@ export class UiValuesComponent {
   protected readonly feats = computed(() => grouped(this.person().feats ?? [], plain));
 
   protected readonly talentCount = computed(() => (this.person().skills ?? []).length);
-  protected readonly talents = computed(() => this.filtered(this.person().skills ?? []));
-  protected readonly spells = computed(() => this.filtered(this.person().spells ?? []));
-  protected readonly liturgies = computed(() => this.filtered(this.person().liturgys ?? []));
+  protected readonly talents = computed(() => this.alphabetical(this.person().skills ?? [], 'column'));
+  protected readonly spells = computed(() => this.alphabetical(this.person().spells ?? [], 'inline'));
+  protected readonly liturgies = computed(() => grouped(
+    (this.person().liturgys ?? []).filter(rule => matchesFilter(rule.name, this.filter())), valued,
+  ));
   protected readonly cantrips = computed(() =>
     grouped((this.person().cantrips ?? []).filter(c => matchesFilter(c.name, this.filter())), plain));
   protected readonly pinnedRows = computed(() => {
@@ -201,8 +208,10 @@ export class UiValuesComponent {
     this.filter.set((event.target as HTMLInputElement).value);
   }
 
-  private filtered(rules: ValuedRule[]): Group[] {
-    return grouped(rules.filter(rule => matchesFilter(rule.name, this.filter())), valued);
+  private alphabetical(rules: ValuedRule[], unchecked: 'inline' | 'column'): Row[] {
+    return rules.filter(rule => matchesFilter(rule.name, this.filter()))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+      .map(rule => ({ view: toRuleRow(rule, unchecked), rule }));
   }
 }
 

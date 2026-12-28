@@ -1,4 +1,4 @@
-@import "../../../../scss/variables.scss";
+@use "../../../../scss/variables.scss" as *;
 
 // docs/design/components/bundle.css "Info widget"
 .ui-widget {
@@ -69,4 +69,8 @@
 
 .ui-entry__gap {
   flex: 1 1 auto;
+}
+
+@include phone {
+  .ui-entry__text--editable { min-height: var(--touch-min); }
 }

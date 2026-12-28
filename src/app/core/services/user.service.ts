@@ -8,6 +8,9 @@ import { RealtimeService } from './supabase-realtime.service';
 interface UserRow {
   id: string;
   name: string;
+  view_stats?: boolean;
+  view_location: boolean;
+  view_ancestry: boolean;
   view_banner: boolean;
   view_name: boolean;
   view_title: boolean;
@@ -29,6 +32,9 @@ export class UserService {
       name: row.name,
       isGM: row.user_roles?.some(r => r.role === 'gm') ?? false,
       isAssistant: row.user_roles?.some(r => r.role === 'assistant') ?? false,
+      viewStats: !!row.view_stats,
+      viewLocation: !!row.view_location,
+      viewAncestry: !!row.view_ancestry,
       viewBanner: row.view_banner,
       viewName: row.view_name,
       viewTitle: row.view_title,

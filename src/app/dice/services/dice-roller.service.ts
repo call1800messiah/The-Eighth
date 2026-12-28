@@ -4,7 +4,7 @@ import { map } from 'rxjs/operators';
 
 import { parseDice, rollDice } from '@the-eighth/stat-blocks';
 
-import type { AttributeRoll, CheckRoll, DamageRoll, DiceRoll, Roll, SkillRoll, WeaponDamageRoll } from '../models/roll';
+import type { AttributeRoll, CheckRoll, DamageRoll, DiceRoll, NamedDiceRoll, Roll, SkillRoll, WeaponDamageRoll } from '../models/roll';
 import type { Rules } from '../../rules';
 import { Die } from '../enums/die.enum';
 import { RollType } from '../enums/roll-type.enum';
@@ -154,6 +154,24 @@ export class DiceRollerService {
       modifier,
       name,
       type: RollType.Damage,
+    });
+    return { id, total };
+  }
+
+
+  /** Rolls initiative (`12+1W6`) and stores it as a named dice roll. */
+  async rollInitiative(combatantId: string | null, expression: string): Promise<{ id: string; total: number }> {
+    const parsed = parseDice(expression);
+    if (!parsed) {
+      throw new Error(`Ungültiger INI-Ausdruck: ${expression}`);
+    }
+    const total = rollDice(parsed);
+    const id = await this.insertRoll({
+      combatant_id: combatantId,
+      dice_rolls: [total],
+      dice_type: expression,
+      name: 'Initiative',
+      type: RollType.Dice,
     });
     return { id, total };
   }
@@ -382,7 +400,7 @@ export class DiceRollerService {
 
 
   static transformRoll(row: any): Roll {
-    let roll: Roll | AttributeRoll | CheckRoll | DamageRoll | WeaponDamageRoll | DiceRoll | SkillRoll = {
+    let roll: Roll | AttributeRoll | CheckRoll | DamageRoll | WeaponDamageRoll | DiceRoll | NamedDiceRoll | SkillRoll = {
       id: row.id,
       created: row.created_at ? new Date(row.created_at) : new Date(),
       isPrivate: false,
@@ -426,7 +444,9 @@ export class DiceRollerService {
         }
         break;
       case RollType.Dice:
-        roll = { ...roll, diceType: Number(String(row.dice_type).replace(/^d/i, '')), rolls: row.dice_rolls };
+        roll = row.name != null
+          ? { ...roll, expression: row.dice_type, name: row.name, total: (row.dice_rolls ?? []).reduce((sum: number, die: number) => sum + die, 0) }
+          : { ...roll, diceType: Number(String(row.dice_type).replace(/^d/i, '')), rolls: row.dice_rolls };
         break;
       case RollType.Skill:
       case RollType.Skill5:

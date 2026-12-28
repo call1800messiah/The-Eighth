@@ -25,13 +25,16 @@
     "components/MobileShell/README.md",
     "components/NoteCard/README.md",
     "components/PageHeader/README.md",
+    "components/PersonHeader/README.md",
     "components/PinCard/README.md",
     "components/ProjectCard/README.md",
     "components/RuleBrowser/README.md",
     "components/RuleRow/README.md",
+    "components/Scrollbar/README.md",
     "components/SessionRow/README.md",
     "components/SettingsRow/README.md",
     "components/SpotifyChip/README.md",
+    "components/Tabs/README.md",
     "components/Timeline/README.md",
     "components/Toast/README.md",
     "components/TokenField/README.md",
@@ -149,6 +152,11 @@
       "summary": "The top of a place (and, without the image, a quest): the entity's image with its path and name, then one line of facts."
     },
     {
+      "name": "PersonHeader",
+      "group": "Pages",
+      "summary": "The top of a person page: the round portrait, then path, name, title, tags, facts and achievement medals; the EnergyBar strip and the Tabs follow below."
+    },
+    {
       "name": "PinCard",
       "group": "Dashboard",
       "summary": "A person someone pinned from their page, on that user's Übersicht under \"Angepinnt\"."
@@ -169,6 +177,11 @@
       "summary": "One row for every addable rule (advantage, disadvantage, feat, talent, spell, cantrip, liturgy); the same component on the person page and in the character pan…"
     },
     {
+      "name": "Scrollbar",
+      "group": "Basics",
+      "summary": "One global style for every scrolling area: panels, the side columns, sheets, popovers, long lists."
+    },
+    {
       "name": "SessionRow",
       "group": "Tools",
       "summary": "A past session in the Sessions list: date, title, item counts in the type colours, access."
@@ -182,6 +195,11 @@
       "name": "SpotifyChip",
       "group": "Content",
       "summary": "A Spotify link in any rich text becomes a chip."
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "summary": "Tabs inside a page, such as Informationen, Werte, Kampf and Bilder on a person."
     },
     {
       "name": "Timeline",

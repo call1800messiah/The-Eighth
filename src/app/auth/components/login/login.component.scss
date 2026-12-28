@@ -1,4 +1,4 @@
-@import "../../../../scss/variables.scss";
+@use "../../../../scss/variables.scss" as *;
 
 // One ornamented glass pane, centred; no nav or tools (the shell is bare).
 .login {

@@ -29,6 +29,7 @@ export class EditCapabilityComponent implements OnInit, PopoverChild {
     rule: new UntypedFormControl(''),
     type: new UntypedFormControl(''),
   });
+  error = '';
   deleteDisabled = true;
   filteredRules$: Observable<AddableRule[]>;
   ruleTypes = RulesService.ruleTypes;
@@ -77,13 +78,19 @@ export class EditCapabilityComponent implements OnInit, PopoverChild {
       this.props.person.id,
       type,
       this.props.capability.id,
-    ).then(() => {
+    ).then(saved => {
+      if (!saved) {
+        this.error = 'Änderung ist fehlgeschlagen.';
+        return;
+      }
       this.dismissPopover.emit(true);
     });
   }
 
 
   onTypeChanged(): void {
+    this.selectedRule = null;
+    this.capabilityForm.patchValue({ rule: '' });
     this.selectedType$.next(this.capabilityForm.value.type);
   }
 
@@ -129,7 +136,11 @@ export class EditCapabilityComponent implements OnInit, PopoverChild {
       this.selectedRule.type,
       this.selectedRule.id,
       value,
-    ).then(() => {
+    ).then(saved => {
+      if (!saved) {
+        this.error = 'Änderung ist fehlgeschlagen.';
+        return;
+      }
       this.dismissPopover.emit(true);
     });
   }

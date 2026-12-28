@@ -11,3 +11,11 @@
   letter-spacing: .08em;
   text-transform: uppercase;
 }
+
+.te-attribute-check {
+  font: var(--text-small);
+  font-family: var(--font-mono);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

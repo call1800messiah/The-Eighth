@@ -323,7 +323,7 @@ span.te-tree__toggle { cursor: default; }
 .te-setrow__val small { display: block; font-size: .72rem; color: var(--ink-muted, #93a0a2); }
 
 /* ---------- Small round avatar (character lists, pins); name on hover ---------- */
-.te-avatar { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: #2f6b63; box-shadow: 0 0 0 1px var(--ornament, #c9a24a); color: #f3ecd6; font: 600 .62rem Inter, system-ui, sans-serif; cursor: default; }
+.te-avatar { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: #2f6b63; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); color: #f3ecd6; font: 600 .62rem Inter, system-ui, sans-serif; cursor: default; }
 .te-avatar--lg { width: 52px; height: 52px; flex-basis: 52px; font-size: .9rem; }
 .te-avatars { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -603,3 +603,59 @@ span.te-tree__toggle { cursor: default; }
 .te-hsel > svg { width: 20px; height: 20px; color: var(--ink-muted, #93a0a2); }
 .te-mopt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px; border-radius: var(--radius-md, 8px); color: var(--ink, #e9e4d4); cursor: pointer; }
 .te-mopt[aria-selected="true"] { background: rgba(227, 204, 90, .1); box-shadow: inset 3px 0 0 var(--accent, #e3cc5a); }
+
+/* ---------- Scrollbars: thin, quiet, only visible against the glass ---------- */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .16) transparent; }
+  *:hover { scrollbar-color: rgba(201, 162, 74, .45) transparent; }
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: rgba(255, 255, 255, .16) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(201, 162, 74, .55); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*:hover::-webkit-scrollbar-thumb { background-color: rgba(201, 162, 74, .45); }
+
+/* ---------- Hover: everything clickable answers the pointer ---------- */
+.te-access { cursor: pointer; transition: box-shadow .12s, filter .12s; }
+.te-access:hover { box-shadow: 0 0 0 2px currentColor; filter: brightness(1.2); }
+.te-tbar__track { transition: box-shadow .12s; }
+.te-tbar__track:hover { box-shadow: inset 0 0 0 1px rgba(227, 204, 90, .7); }
+.te-tbar__track:hover .te-tbar__fill { filter: brightness(1.15); }
+a.te-avatar, button.te-avatar { cursor: pointer; transition: box-shadow .12s, filter .12s; }
+a.te-avatar:hover, button.te-avatar:hover { box-shadow: 0 0 0 2px var(--accent, #e3cc5a); filter: brightness(1.08); }
+.te-tile__pic { transition: box-shadow .12s, filter .12s; }
+.te-tile:hover .te-tile__pic { filter: brightness(1.08); }
+.te-state:hover { background: rgba(224, 121, 90, .14); }
+.te-select:hover, .te-switch:hover { border-color: var(--ornament, #c9a24a); }
+.te-item__amount:hover { background: var(--surface-hover, #1d262b); box-shadow: inset 0 0 0 1px var(--ornament, #c9a24a); }
+.te-lbx__nav:hover { background: rgba(2, 4, 8, .85); border-color: var(--ornament, #c9a24a); }
+.te-glink:hover, .te-toast__act:hover { color: var(--accent-hover, #f3e27e); text-decoration: underline; text-underline-offset: 3px; }
+.te-token__tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink, #e9e4d4); }
+.te-holders a:hover, .te-mopt:hover { background: var(--surface-hover, #1d262b); }
+.te-hsel:hover { border-color: var(--ornament, #c9a24a); }
+.te-mtabs a:hover { color: var(--ink, #e9e4d4); }
+.te-spatom:hover { background: rgba(143, 209, 138, .16); }
+
+/* ---------- Person header: portrait, name, facts, achievement medals ---------- */
+.te-person { display: flex; gap: 28px; align-items: flex-start; }
+.te-person__pic { flex: 0 0 200px; height: 200px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #2f6b63 center / cover; color: #f3ecd6; font: 500 4rem Spectral, Georgia, serif; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: box-shadow .15s, filter .15s; }
+.te-person__pic:hover { box-shadow: 0 0 0 2px var(--accent, #e3cc5a); filter: brightness(1.08); }
+.te-person__pic:focus-visible { outline: 2px solid var(--accent, #e3cc5a); outline-offset: 3px; }
+.te-person__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.te-person__crumbs { font-size: .85rem; color: var(--ink-muted, #93a0a2); }
+.te-person__name { margin: 0; font: 600 2.2rem/1.1 Spectral, Georgia, serif; color: #f3ecd6; }
+.te-person__title { font-size: 1.05rem; color: var(--ink-soft, #c9cfcc); }
+.te-medals { display: flex; flex-wrap: wrap; gap: 8px; }
+.te-medal { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 35% 30%, #3a3220, #15130c); color: #e6cf85; cursor: pointer; transition: box-shadow .12s, transform .12s, color .12s; }
+.te-medal svg { width: 18px; height: 18px; }
+.te-medal:hover { box-shadow: 0 0 0 2px var(--accent, #e3cc5a); color: #f3e27e; transform: translateY(-1px); }
+
+/* ---------- Tabs ---------- */
+.te-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(201, 162, 74, .3); }
+.te-tab { position: relative; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px 6px 0 0; background: none; color: var(--ink-soft, #c9cfcc); font: 500 1rem var(--font-sans, Inter, sans-serif); cursor: pointer; transition: color .12s, background-color .12s; }
+.te-tab::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: transparent; transition: background-color .12s; }
+.te-tab:hover { color: var(--ink, #e9e4d4); background: rgba(255, 255, 255, .04); }
+.te-tab:hover::after { background: rgba(227, 204, 90, .35); }
+.te-tab[aria-selected="true"] { color: #f3ecd6; }
+.te-tab[aria-selected="true"]::after { background: var(--accent, #e3cc5a); }

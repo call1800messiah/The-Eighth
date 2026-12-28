@@ -11,7 +11,7 @@ describe('AddPersonComponent', () => {
   let peopleService: any;
 
   beforeEach(async () => {
-    peopleService = { store: jasmine.createSpy('store').and.returnValue(Promise.resolve()) };
+    peopleService = { store: jasmine.createSpy('store').and.returnValue(Promise.resolve({ success: true, id: 'p1' })) };
     await TestBed.configureTestingModule({
       declarations: [EditPersonComponent],
       providers: [...createComponentTestProviders(), { provide: PeopleService, useValue: peopleService }],

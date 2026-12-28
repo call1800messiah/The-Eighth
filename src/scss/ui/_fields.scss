@@ -1,3 +1,5 @@
+@use "../variables" as *;
+
 // Form fields (docs/design/components/FormField/README.md): the label sits
 // above its control, in ink-muted.
 
@@ -206,4 +208,8 @@
 .te-sugg__new {
   border-top: 1px solid tint(ink, 8%);
   color: var(--ink-soft);
+}
+
+.te-select:hover:not(:disabled), .te-switch:hover:not(:disabled) {
+  border-color: var(--ornament);
 }

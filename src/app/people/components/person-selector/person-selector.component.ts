@@ -1,69 +1,47 @@
-import { Component, EventEmitter, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
-import { combineLatest, Observable, Subscription } from 'rxjs';
-import { map } from 'rxjs/operators';
-
-import type { Person } from '../../models';
-import { PeopleService } from '../../services/people.service';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { BehaviorSubject, combineLatest, map, Subscription } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-
-
+import { PeopleService } from '../../services/people.service';
+import type { Person } from '../../models';
+import { canSee, visibleName } from '../../person-access';
 
 @Component({
   selector: 'app-person-selector',
   templateUrl: './person-selector.component.html',
   styleUrl: './person-selector.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  standalone: false,
 })
-export class PersonSelectorComponent implements OnDestroy, OnInit {
-  private auth = inject(AuthService);
-  private peopleService = inject(PeopleService);
+export class PersonSelectorComponent implements OnInit, OnDestroy {
+  hero: Person | null = null;
+  private readonly choice = new BehaviorSubject(localStorage.getItem('sidebar-selected-person'));
+  private subscription: Subscription;
+  private readonly options$ = combineLatest([inject(AuthService).user$, inject(PeopleService).getPeople()]).pipe(
+    map(([user, people]) => ({ user, people: people.filter(p => canSee(user, p, 'viewStats')) })),
+  );
+  readonly people$ = this.options$.pipe(map(options => options.people));
+  groups: { label: string; options: { id: string; name: string }[] }[] = [];
+  selected = '';
 
-  @Output() personSelected = new EventEmitter<Person>();
-  people$: Observable<Person[]>;
-  personForm = new UntypedFormGroup({
-    selectedPersonId: new UntypedFormControl('')
-  });
-  private subscription = new Subscription();
-
-  constructor() {
-    // Follow user$ rather than a snapshot of auth.user: the sidebar exists
-    // from app start, and AuthService emits the session user before the users
-    // table (and with it isGM) has loaded. GMs may view and edit every
-    // character's values (RLS allows it), so they can pick any of them;
-    // players only get their own.
-    this.people$ = combineLatest([
-      this.auth.user$,
-      this.peopleService.getPeople(),
-    ]).pipe(
-      map(([user, people]) => {
-        if (!user) {
-          return [];
-        }
-        return user.isGM ? people : people.filter(person => person.owner === user.id);
-      }),
-    );
-  }
-
-  ngOnInit() {
-    this.subscription = combineLatest([
-      this.personForm.valueChanges,
-      this.people$
-    ]).subscribe(([changes, people]) => {
-      if (changes.selectedPersonId) {
-        localStorage.setItem('sidebar-selected-person', changes.selectedPersonId);
-        const person = people.find(person => person.id === changes.selectedPersonId);
-        this.personSelected.emit(person);
-      }
+  ngOnInit(): void {
+    this.subscription = combineLatest([this.options$, this.choice]).subscribe(([{ user, people }, id]) => {
+      this.groups = ['Deine Charaktere', 'Freigegeben'].map((label, index) => ({
+        label,
+        options: people.filter(p => (p.owner === user.id) === (index === 0))
+          .map(p => ({ id: p.id, name: visibleName(user, p) })),
+      })).filter(group => group.options.length);
+      const person = people.find(p => p.id === id) ?? people.find(p => p.owner === user.id) ?? people[0];
+      this.selected = person?.id ?? '';
+      this.hero = person ?? null;
     });
-    const selectedPersonId = localStorage.getItem('sidebar-selected-person');
-    if (selectedPersonId) {
-      this.personForm.patchValue({ selectedPersonId });
-    }
   }
 
-  ngOnDestroy() {
+  select(id: string): void {
+    localStorage.setItem('sidebar-selected-person', id);
+    this.choice.next(id);
+  }
+
+  ngOnDestroy(): void {
     this.subscription.unsubscribe();
   }
 }

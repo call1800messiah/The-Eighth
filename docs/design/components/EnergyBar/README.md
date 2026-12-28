@@ -9,3 +9,4 @@ Every energy (LeP, AuP, AsP, KaP, ErP) is shown as the same thick bar, `te-tbar`
 - Tapping the bar opens quick entry: "−7" subtracts, "+3" adds, a plain "12" sets; the result is shown before saving; buttons **Abbrechen** and **Speichern**, Enter and Esc work as shortcuts.
 - The strip's pencil (permission `editStats`) turns each bar into a row with current, max and ×, plus **+ Energie hinzufügen** listing the bar attributes the character does not have yet.
 - There is no thin variant any more: the same values look the same everywhere.
+- **Hover:** the bar gets a gold hairline and its fill brightens, showing that a click opens quick entry.

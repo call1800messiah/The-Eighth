@@ -10,6 +10,7 @@ import { NavigationService } from '../../services/navigation.service';
 import { PanelService } from '../../services/panel.service';
 import { CampaignService } from '../../../overview/services/campaign.service';
 import { ToastService } from '../../services/toast.service';
+import { withViewport } from '../../../testing/viewport';
 
 @Component({ template: '', standalone: false })
 class PageComponent {}
@@ -99,6 +100,35 @@ describe('AppShellComponent', () => {
     expect(tool('Würfeln')!.getAttribute('aria-pressed')).toBe('true');
     expect(element.querySelector('app-panel')).not.toBeNull();
   });
+
+  for (const width of [1100, 1399, 1400, 1920]) {
+    it(`keeps desktop navigation and only docks from 1400px at ${width}px`, async () => {
+      await render();
+      panel.openTool('held');
+      fixture.detectChanges();
+      withViewport(width, doc => {
+        expect(doc.defaultView!.innerWidth).toBe(width);
+        const shell = element.querySelector('.shell')!.cloneNode(true) as HTMLElement;
+        doc.body.append(shell);
+        const rect = (selector: string) => shell.querySelector(selector)!.getBoundingClientRect();
+        const main = rect('.shell__main');
+        const side = rect('.shell__panel');
+        expect(rect('.shell__rail').width).toBeGreaterThan(0);
+        expect(side.width).toBeGreaterThan(0);
+        expect(side.right).toBeLessThan(rect('.shell__tools').left);
+        expect(rect('.shell__scrim').width > 0).toBe(width < 1400);
+        shell.classList.remove('shell--panel-open');
+        const closed = rect('.shell__main');
+        if (width < 1400) {
+          expect(side.right).toBeCloseTo(main.right, 1);
+          expect(main.width).toBe(closed.width);
+        } else {
+          expect(side.left).toBeGreaterThan(main.right);
+          expect(closed.width - main.width).toBeGreaterThanOrEqual(side.width);
+        }
+      });
+    });
+  }
 
   it('keeps the panel open while navigating', async () => {
     await render();

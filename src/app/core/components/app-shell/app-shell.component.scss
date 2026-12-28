@@ -1,7 +1,8 @@
-@import "../../../../scss/variables.scss";
+@use "../../../../scss/variables.scss" as *;
 
-// One template for every screen size; this file moves its parts.
-// Desktop: rail · main · panel · tools as glass panes with ornament.
+// One template for every screen size; this file and
+// app-shell.component.small.scss (tablet and phone) move its parts.
+// Desktop: rail · main · tools. The panel overlays main until it can dock.
 // Tablet: top bar with the tools, the rail and the panel as side sheets.
 // Phone: top bar, tabs at the bottom, the drawer and the panel as bottom sheets.
 // The panes cannot scroll themselves (their ornament reaches outside the
@@ -35,7 +36,7 @@
   min-height: 0;
 }
 
-// Full-screen overlays (lightbox, rule card) sit at the body at z 1000+,
+// Full-screen overlays (e.g. the lightbox) sit at the body at z 1000+,
 // above the shell. A form opened from one of them (Bild bearbeiten, Zugriff
 // regeln) must be visible, so the panel rises above them while it shows a
 // form; a tool stays under them.
@@ -194,6 +195,20 @@
 
 .shell__scrim {
   display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: tint(ground, 60%);
+}
+
+@include panel-overlay {
+  .shell--panel-open .shell__scrim {
+    display: block;
+  }
+
+  .shell--form-open:not(.shell--notes-open) .shell__scrim {
+    z-index: 1099;
+  }
 }
 
 // ---------- Logged out and auth pages: no frame ----------
@@ -215,11 +230,6 @@
     grid-template-rows: minmax(0, 1fr);
     column-gap: var(--space-5);
     padding: 34px var(--space-4) 26px;
-  }
-
-  .shell--panel-open:not(.shell--bare) {
-    grid-template-areas: 'rail main panel tools';
-    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width) var(--toolstrip-width);
   }
 
   .shell__drawer {
@@ -244,7 +254,6 @@
   }
 
   .shell__panel {
-    grid-area: panel;
     padding-top: 46px;
   }
 
@@ -255,212 +264,27 @@
     border-right: 1px solid var(--glass-edge);
     background: var(--glass);
   }
+
+  @include panel-overlay {
+    .shell__panel {
+      grid-area: main;
+      justify-self: end;
+      width: var(--panel-width);
+      background: var(--surface-rail);
+      z-index: 8;
+    }
+
+    .shell__tools { z-index: 1101; }
+  }
 }
 
-// ---------- Tablet and phone: top bar, sheets ----------
-
-@include tablet {
-  .shell:not(.shell--bare) {
-    grid-template-areas: 'top' 'main';
-    grid-template-rows: 56px minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .shell__drawer {
-    display: contents;
-  }
-
-  // The tools sit in the top bar, right-aligned.
-  .shell__tools {
-    grid-area: top;
-    // Above the scrim, so another tool can be picked while a sheet is open.
-    z-index: 8;
-    flex-direction: row;
-    justify-self: end;
-    align-self: center;
-    padding-right: var(--space-2);
-
-    .te-tool {
-      min-height: 48px;
-    }
-  }
-
-  .shell__rail {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 9;
-    width: min(var(--rail-width), 85vw);
-    padding: var(--space-5) 0 var(--space-4);
-    border-right: 1px solid var(--glass-edge);
-    background: var(--surface-rail);
-    transform: translateX(-100%);
-    visibility: hidden;
-  }
-
-  .shell--nav-open .shell__rail {
-    transform: none;
-    visibility: visible;
+@include panel-docked {
+  .shell--panel-open:not(.shell--bare) {
+    grid-template-areas: 'rail main panel tools';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width) var(--toolstrip-width);
   }
 
   .shell__panel {
-    position: fixed;
-    inset: 56px 0 0 auto;
-    z-index: 8;
-    width: min(430px, 100vw);
-    border-left: 1px solid tint(ornament, 45%);
-    background: var(--surface-rail);
-  }
-}
-
-@include phone {
-  .shell:not(.shell--bare) {
-    grid-template-areas: 'top' 'main' 'tabs';
-    grid-template-rows: 56px minmax(0, 1fr) 64px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .shell__scroll {
-    padding: 0 var(--space-4) var(--space-5);
-  }
-
-  // The rail and the tools share one bottom sheet (menu button, Mehr tab).
-  .shell__drawer {
-    position: fixed;
-    inset: auto 0 64px;
-    z-index: 9;
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100% - 64px - 56px);
-    padding: var(--space-2) 0 var(--space-3);
-    border-top: 1px solid tint(ornament, 45%);
-    border-radius: 16px 16px 0 0;
-    background: var(--surface-rail);
-    transform: translateY(100%);
-    visibility: hidden;
-
-    &::before {
-      content: '';
-      flex: 0 0 auto;
-      width: 40px;
-      height: 4px;
-      margin: 0 auto var(--space-3);
-      border-radius: 2px;
-      background: tint(ink, 25%);
-    }
-  }
-
-  .shell--nav-open .shell__drawer {
-    transform: none;
-    visibility: visible;
-  }
-
-  .shell__rail {
-    flex: 1 1 auto;
-  }
-
-  .shell__campaign {
-    display: none;
-  }
-
-  .shell__tools {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--ornament-hair);
-
-    .te-tool {
-      min-height: 52px;
-    }
-  }
-
-  .shell__tabs {
-    grid-area: tabs;
-    z-index: 10;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    border-top: 1px solid var(--glass-edge);
-    background: color-mix(in srgb, var(--surface-rail) 95%, transparent);
-  }
-
-  .shell__panel {
-    position: fixed;
-    inset: auto 0 64px;
-    z-index: 8;
-    max-height: 80%;
-    border-top: 1px solid tint(ornament, 45%);
-    border-radius: 16px 16px 0 0;
-    background: var(--surface-rail);
-  }
-}
-
-// Top bar (tablet and phone): menu, campaign name, crest below.
-@include tablet-down {
-  .shell:not(.shell--bare) .shell__main {
-    grid-area: main;
-  }
-
-  .shell:not(.shell--bare) .shell__top {
-    position: relative;
-    grid-area: top;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border-bottom: 1px solid var(--ornament-hair);
-    background: color-mix(in srgb, var(--surface-rail) 92%, transparent);
-
-    .te-icon {
-      width: 44px;
-      height: 44px;
-      font-size: 22px;
-    }
-
-    // Only the crest under the top bar; no corners on small screens.
-    &::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      bottom: -12px;
-      width: 140px;
-      height: 28px;
-      background: var(--ornament-crest-bottom-url, none) center / contain no-repeat;
-      transform: translateX(-50%) scaleY(-1);
-      pointer-events: none;
-    }
-  }
-
-  .shell__top-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--accent);
-    font: 600 1.25rem var(--font-display);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .shell--panel-open .shell__scrim,
-  .shell--nav-open .shell__scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 7;
-    display: block;
-    background: tint(ground, 60%);
-  }
-
-  .shell--form-open .shell__scrim {
-    z-index: 1099;
-  }
-
-  .shell__panel,
-  .shell__rail,
-  .shell__drawer {
-    transition: transform .2s ease-out, visibility .2s;
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
+    grid-area: panel;
   }
 }

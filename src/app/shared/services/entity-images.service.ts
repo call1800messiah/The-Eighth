@@ -28,6 +28,11 @@ export interface EntityImages {
   more: boolean;
 }
 
+export interface AllEntityImages {
+  images: GalleryImage[];
+  failed: boolean;
+}
+
 /**
  * The images of one entity for its page (the old image strip and the new
  * image widget): display images first, then every image tagged with it.
@@ -36,6 +41,31 @@ export interface EntityImages {
 export class EntityImagesService {
   private gallery = inject(GalleryService);
   private popover = inject(PopoverService);
+
+  /**
+   * The Bilder tab includes every page, even when there are more than 200
+   * images. `failed` tells a failed search from an entity without images.
+   */
+  watchAll(type: ImageEntityType, id: string): Observable<AllEntityImages> {
+    const filter = this.filter(type, id);
+    return this.gallery.changes().pipe(
+      retry({ delay: 5000 }),
+      startWith(null),
+      switchMap(() => from(this.loadAll(filter)).pipe(
+        map(images => ({ images, failed: false })),
+        catchError(() => of({ images: [], failed: true })),
+      )),
+    );
+  }
+
+  private async loadAll(filter: GalleryFilter): Promise<GalleryImage[]> {
+    const images: GalleryImage[] = [];
+    while (true) {
+      const page = await this.gallery.search(filter, images.length, 200, { displayFirst: true });
+      images.push(...page);
+      if (page.length < 200) return images;
+    }
+  }
 
   watch(type: ImageEntityType, id: string): Observable<EntityImages> {
     const filter = this.filter(type, id);

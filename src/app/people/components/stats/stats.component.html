@@ -1,33 +1,98 @@
-@if (attributes$ && person) {
-  <div class="values">
-    <app-attributes
-      [attributeValues$]="attributes$"
-      [canEdit]="isOwnerOrCan('editStats')"
-      [personId]="person.id"
-    ></app-attributes>
-    <app-bar-attributes
-      [attributeValues]="person.attributes || []"
-      [canEdit]="isOwnerOrCan('editHitPoints')"
-      [personId]="person.id"
-      >
-    </app-bar-attributes>
-  </div>
+@let edit = isOwnerOrCan('editStats');
+@if (mode === 'held' || mode === 'energy') {
+  <ui-energy-strip [attributes]="person.attributes ?? []" [layout]="mode === 'held' ? 'stack' : 'row'"
+    [canChange]="isOwnerOrCan('editHitPoints')" [canEdit]="mode === 'energy' && edit"
+    (change)="change($event)" (remove)="remove($event)" (add)="change({ type: $event })" />
 }
-
-@if (person) {
-  <app-capability-list [person]="person"></app-capability-list>
-}
-
-@if (schema$ | async; as schema) {
-  @if (person && (person.combatStats || (hasAttacks(schema) && isOwnerOrCan('editStats')))) {
-    <div class="combat-stats box">
-      <h3>Kampfwerte</h3>
-      @if (person.combatStats) {
-        <app-stat-block [schema]="schema" [stats]="person.combatStats"></app-stat-block>
+@if ((mode === 'combat' || mode === 'values') && edit) {
+  @if (editingAttributes) {
+    <form #attributes (ngSubmit)="saveAttributes(attributes)">
+      @for (definition of definitions; track definition.shortCode) {
+        <label>{{ definition.name }}
+          <input type="number" class="te-input" [name]="definition.shortCode" [value]="attribute(definition.shortCode)?.current ?? ''" />
+        </label>
       }
-      @if (hasAttacks(schema) && isOwnerOrCan('editStats')) {
-        <button type="button" class="btn edit-attacks" (click)="editAttacks()">Angriffe bearbeiten</button>
-      }
-    </div>
+      <p class="te-small">Leeres Feld entfernt den Wert.</p>
+      @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
+      <button type="button" class="te-btn te-btn--secondary" (click)="editingAttributes = false">Abbrechen</button>
+      <button type="submit" class="te-btn te-btn--primary">Speichern</button>
+    </form>
+  } @else {
+    <button type="button" class="te-btn te-btn--ghost" (click)="editingAttributes = true">
+      <app-icon name="pencil" /> Werte bearbeiten
+    </button>
   }
+}
+@if (mode === 'combat') {
+  @if (values.length || edit || otherStats) {
+    <section>
+      <h2 class="te-label">Kampfwerte</h2>
+      <div class="bases">
+        @for (item of values; track item.code) {
+          <div>
+            @if (item.code === 'ini') {
+              <ui-value-button label="Initiative" [value]="'INI ' + initiativeDice(item.value)" (roll)="roll('initiative', undefined, initiativeDice(item.value))" />
+            } @else {
+              <span class="te-label">{{ item.code }}</span> {{ item.value }}
+            }
+            @if (item.calculated) { <div class="te-small">berechnet</div> }
+          </div>
+        }
+      </div>
+      @if (schema$ | async; as schema) {
+        @if (otherStats) {
+          <app-stat-block [schema]="schema" [stats]="otherStats" />
+        }
+        @if (hasAttacks && edit) {
+          @if (editingAttacks) {
+            <app-edit-attacks [props]="person" (dismissPopover)="editingAttacks = false" />
+          } @else {
+            <button type="button" class="te-btn te-btn--secondary edit-attacks" (click)="editingAttacks = true">
+              <app-icon name="pencil" /> Angriffe bearbeiten
+            </button>
+          }
+        }
+      }
+    </section>
+  }
+}
+@if ((mode === 'combat' || mode === 'held') && attacks.length && !editingAttacks) {
+  <section>
+    <div class="row"><h2 class="te-label">Angriffe</h2>
+      TP <ui-stepper label="TP" [signed]="true" [value]="damageBonus" (valueChange)="damageBonus = $event" />
+    </div>
+    @if (pending; as check) {
+      <div class="row">
+        <span>{{ check.name }}: {{ check.result.label }}, noch nicht bestätigt</span>
+        <button type="button" class="te-btn te-btn--secondary te-btn--sm confirm" [disabled]="confirming" (click)="confirm()">Bestätigen</button>
+      </div>
+    }
+    @for (attack of attacks; track attack.id) {
+      <div class="row">
+        <strong>{{ attack.name }} {{ attack.kind }}</strong>
+        @if (attack.at != null) {
+          <ui-value-button label="Attacke" caption="AT" [value]="attack.at" (roll)="roll('attack', attack)" />
+        }
+        @if (attack.pa != null) {
+          <ui-value-button label="Parade" caption="PA" [value]="attack.pa" (roll)="roll('parry', attack)" />
+        }
+        @if (attack.tp) {
+          <ui-value-button label="Trefferpunkte" caption="TP" [value]="attack.tp" (roll)="roll('damage', attack)" />
+        }
+        {{ attack.notes }}
+      </div>
+    }
+  </section>
+}
+@if (mode === 'values' || mode === 'held') {
+  @if (edit && mode === 'values') {
+    @if (capability) {
+      <app-edit-capability [props]="capability" (dismissPopover)="capability = null" />
+    } @else {
+      <button type="button" class="te-add" (click)="capability = { person: person }">+ Fähigkeit hinzufügen</button>
+    }
+  }
+  <ui-values [person]="person" [compact]="mode === 'held'" [editable]="edit && mode === 'values' && !capability"
+    [selectedRule]="panel.rule()?.personId === person.id ? panel.rule()?.ruleId : null"
+    (ruleInfo)="showRule($event)" (editRule)="editRule($event)" />
 }

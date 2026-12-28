@@ -23,12 +23,12 @@ interface Tool {
 /**
  * The app frame: nav rail · main pane · right panel · tool strip. One
  * template for every screen size; app-shell.component.scss moves the parts
- * (top bar and tabs on tablets and phones, the panel as a sheet).
+ * (desktop rail from 1100px, docked panel from 1400px).
  */
 @Component({
   selector: 'app-shell',
   templateUrl: './app-shell.component.html',
-  styleUrl: './app-shell.component.scss',
+  styleUrls: ['./app-shell.component.scss', './app-shell.component.small.scss'],
   changeDetection: ChangeDetectionStrategy.Eager, // old pages and forms inside rely on it
   standalone: false,
 })
@@ -72,6 +72,7 @@ export class AppShellComponent {
     return !!live && this.url().split(/[?#]/)[0] !== `/flow/${live.flowId}`;
   });
 
+  protected readonly personDetail = computed(() => /^\/people\/[^/?#]+/.test(this.url()));
   protected readonly pageLabel = toSignal(this.navigation.pageLabel$, { initialValue: '' });
   protected readonly showBack = toSignal(this.navigation.showBackButton$, { initialValue: false });
 
@@ -105,11 +106,11 @@ export class AppShellComponent {
     this.navOpen.update(open => !open);
   }
 
-  /** Tablet and phone: a tap outside a sheet closes the nav and tools. */
+  /** A tap outside an overlay closes the nav, tools or rule details. */
   closeSheets(): void {
     this.navOpen.set(false);
     // A form closes only through its own buttons or the ×: its input stays.
-    if (this.panel.activeTool()) {
+    if (this.panel.activeTool() || this.panel.content()?.kind === 'rule' || this.panel.canDismissForm()) {
       this.panel.close();
     }
   }

@@ -6,14 +6,14 @@ import { UiValueButtonComponent } from '../value-button/value-button.component';
 /**
  * One row of the values. `check`: a talent, spell or liturgy with three
  * check attributes, which rolls and can be pinned. `technique`: a combat
- * technique, its BE in the check column, the value not rolled. `plain`:
+ * technique with BE. `value`: a skill without a check. Both show a static value. `plain`:
  * everything else, the level bold and details muted.
  */
 export interface RuleRowView {
   id: string;
   name: string;
-  kind: 'check' | 'technique' | 'plain';
-  /** "MU/KL/FF", or "BE-2" for a combat technique. */
+  kind: 'check' | 'technique' | 'value' | 'plain';
+  /** "MU|KL|FF", or "BE-2" for a combat technique. */
   check?: string;
   value?: number | string;
   level?: string;
@@ -30,6 +30,7 @@ export interface RuleRowView {
 })
 export class UiRuleRowComponent {
   readonly rule = input.required<RuleRowView>();
+  readonly selected = input(false);
   readonly pinned = input(false);
   readonly canPin = input(true);
   readonly roll = output<void>();

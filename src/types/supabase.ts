@@ -2113,6 +2113,7 @@ export type Database = {
           view_banner: boolean | null
           view_location: boolean | null
           view_name: boolean | null
+          view_stats: boolean
           view_title: boolean | null
         }
         Insert: {
@@ -2124,6 +2125,7 @@ export type Database = {
           view_banner?: boolean | null
           view_location?: boolean | null
           view_name?: boolean | null
+          view_stats?: boolean
           view_title?: boolean | null
         }
         Update: {
@@ -2135,6 +2137,7 @@ export type Database = {
           view_banner?: boolean | null
           view_location?: boolean | null
           view_name?: boolean | null
+          view_stats?: boolean
           view_title?: boolean | null
         }
         Relationships: []

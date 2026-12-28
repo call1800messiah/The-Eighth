@@ -91,5 +91,5 @@ export interface SpellMeta {
   reversalis?: string;
   target?: string;
   type: 'spell';
-  vaiants?: string;
+  variants?: string;
 }

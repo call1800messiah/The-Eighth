@@ -1,34 +1,67 @@
-<app-container width="large">
-  <app-top-bar-filter placeholder="z.B. Elf Adel | Zwerg -Händler" (filterChanged)="onFilterChanged($event)" [text]="initialFilterText">
-    <button type="button" class="btn-icon" (click)="showAddDialog()">
-      <fa-icon [icon]="faPlus" [fixedWidth]="true"
-      title="Person hinzufügen"></fa-icon>
-    </button>
-
-    <button type="button" class="btn-icon" (click)="toggleShowDead()" [ngClass]="{'active': showDead$ | async}">
-      <fa-icon [icon]="faSkullCrossbones" [fixedWidth]="true"
-      title="Tote anzeigen"></fa-icon>
-    </button>
-
-    <button type="button" class="btn-icon" [ngClass]="{'active': showAsList}" (click)="toggleDisplayStyle()">
-      <fa-icon [icon]="faList" [fixedWidth]="true"
-      title="Anzeigestil wechseln"></fa-icon>
-    </button>
-  </app-top-bar-filter>
-
-  @if (!showAsList) {
-    <app-box-grid>
-      @for (person of filteredPeople$ | async; track person.id) {
-        <app-person-summary [person]="person" ></app-person-summary>
-      }
-    </app-box-grid>
+<div class="filters">
+  <input type="search" class="te-input" aria-label="Personen filtern" placeholder="Filtern, z. B. Elf Adel | Zwerg -Händler"
+    [value]="filterText.value" (input)="onFilterChanged($any($event.target).value)" />
+  @for (tag of tags$ | async; track tag) {
+    <button type="button" class="te-chip" [attr.aria-pressed]="filterText.value === tag"
+      (click)="toggleTag(tag)">{{ tag }}</button>
   }
-
-  @if (showAsList) {
-    <div>
-      @for (person of filteredPeople$ | async; track person.id) {
-        <app-person-summary [person]="person" [showAsList]="true" ></app-person-summary>
-      }
-    </div>
+  <label class="te-check"><input type="checkbox" [checked]="showDead" (change)="toggleShowDead()" /> Tote zeigen</label>
+  <button type="button" class="te-chip" [attr.aria-pressed]="showAsList" (click)="toggleDisplayStyle()">Liste</button>
+  <button type="button" class="te-btn te-btn--primary" (click)="creating = true">Neue Person</button>
+</div>
+@if (creating) { <app-edit-person (dismissPopover)="creating = false" /> }
+<div class="people" [class.compact]="showAsList">
+  @for (person of filteredPeople$ | async; track person.id) {
+    @let name = visibleName(auth.user, person);
+    @let age = person.birth ? (person.birth | estimatedAge) : person.birthLegacy;
+    <article>
+      <a [routerLink]="[person.id]">
+        <div class="portraits">
+          <ui-avatar [name]="name" [imageUrl]="person.imageThumb || person.image" [size]="showAsList ? 'sm' : 'lg'" />
+          @if (!showAsList && person.banner && canSee(auth.user, person, 'viewBanner')) {
+            <img class="banner" [src]="person.banner" alt="Banner" loading="lazy" />
+          }
+        </div>
+        <div class="details">
+          <strong>{{ name }}</strong>
+          @if (showAsList) {
+            @if (person.status === 'draft') { · Entwurf }
+            @if (isDead(person)) { · Verstorben }
+            @if (person.pc) { · Spielercharakter }
+          }
+          @if (person.title && canSee(auth.user, person, 'viewTitle')) { <div>{{ person.title }}</div> }
+          @if (showAsList) {
+            <div>{{ person.profession }}</div>
+          } @else {
+            @if (person.race) { <div>{{ person.race }}</div> }
+            @if (age) { <div>{{ age }}</div> }
+          }
+          @if (person.location?.name && canSee(auth.user, person, 'viewLocation')) { <div>{{ person.location.name }}</div> }
+          @if (showAsList) { {{ person.tags?.join(' · ') }} }
+        </div>
+        @if (!showAsList && isDead(person)) {
+          <app-icon class="deceased" name="skull" role="img" aria-label="Verstorben" title="Verstorben" />
+        }
+      </a>
+      <footer>
+        @if (showAsList) {
+          {{ person.race }} {{ age }}
+        } @else if (person.tags?.length) {
+          <ul class="tags">
+            @for (tag of person.tags; track tag) {
+              <li>
+                <button type="button" class="te-chip" [attr.aria-pressed]="filterText.value === tag"
+                  (click)="toggleTag(tag)">{{ tag }}</button>
+              </li>
+            }
+          </ul>
+        }
+        <ui-access [item]="person" />
+        @if (live(); as session) {
+          <button type="button" class="te-btn te-btn--secondary te-btn--sm"
+            (click)="addToFlow(session.flowId, person.id)">+ Ablauf</button>
+        }
+      </footer>
+    </article>
   }
-</app-container>
+</div>

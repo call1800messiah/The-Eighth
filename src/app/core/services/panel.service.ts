@@ -9,9 +9,18 @@ import { EditNoteComponent } from '../../notes/components/edit-note/edit-note.co
 
 export type ToolId = 'held' | 'dice' | 'rolls' | 'sounds' | 'notes';
 
+export interface RulePanel {
+  kind: 'rule';
+  title: string;
+  ruleId: string;
+  personId: string;
+  fromHeld: boolean;
+}
+
 export type PanelContent =
+  | RulePanel
   | { kind: 'tool'; tool: ToolId; title: string }
-  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown };
+  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown; returnTo?: RulePanel };
 
 const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
   held: 'Held',
@@ -21,20 +30,36 @@ const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
 };
 
 /**
- * The right panel of the app shell: one tool or one popover form at a time.
+ * The right panel of the app shell: one tool, rule or popover form at a time.
  * It stays open while navigating; PopoverService opens its forms here.
  */
 @Injectable({ providedIn: 'root' })
 export class PanelService {
   private readonly state = signal<PanelContent | null>(null);
+  private readonly formDirty = signal(false);
 
   readonly content = this.state.asReadonly();
+  readonly rule = computed(() => {
+    const current = this.state();
+    return current?.kind === 'rule' ? current : null;
+  });
+  readonly keepHeld = computed(() => {
+    const current = this.state();
+    return this.activeTool() === 'held' || this.rule()?.fromHeld ||
+      (current?.kind === 'popover' && current.returnTo?.fromHeld);
+  });
   /** Whether a form is open, updated at once (PopoverService.isPopoverVisible$). */
   readonly formOpen$ = new BehaviorSubject<boolean>(false);
   readonly isOpen = computed(() => this.state() !== null);
+  /** Untouched note forms may be replaced or dismissed like tools. */
+  readonly canDismissForm = computed(() => {
+    const content = this.state();
+    return content?.kind === 'popover' && content.component === EditNoteComponent && !this.formDirty();
+  });
   readonly activeTool = computed(() => {
     const content = this.state();
-    return content?.kind === 'tool' ? content.tool : null;
+    if (content?.kind === 'tool') return content.tool;
+    return content?.kind === 'popover' && content.component === EditNoteComponent ? 'notes' : null;
   });
 
   constructor() {
@@ -45,7 +70,7 @@ export class PanelService {
       distinctUntilChanged(),
       skip(1),
       takeUntilDestroyed(),
-    ).subscribe(() => this.close());
+    ).subscribe(() => this.setState(null));
     // An open form holds a snapshot made for the previous GM (or player).
     user$.pipe(
       map(gmUserId),
@@ -54,18 +79,24 @@ export class PanelService {
       takeUntilDestroyed(),
     ).subscribe(([previousGm]) => {
       if (previousGm && this.state()?.kind === 'popover') {
-        this.close();
+        this.setState(null);
       }
     });
   }
 
   /**
    * Shows a tool; the tool that is already shown closes the panel. Refused
-   * (false) while a form is open, so its unsaved input is not lost.
+   * while a changed form is open, so its unsaved input is not lost.
    */
   openTool(tool: ToolId): boolean {
-    if (this.state()?.kind === 'popover') {
-      return false;
+    const current = this.state();
+    if (current?.kind === 'popover' && current.component === EditNoteComponent
+      && tool === 'notes' && this.canDismissForm()) {
+      this.close();
+      return true;
+    }
+    if (current?.kind === 'popover') {
+      if (!this.canDismissForm()) return false;
     }
     if (tool === 'notes') {
       // The personal scratchpad is the ordinary note form; a new note has no
@@ -80,21 +111,43 @@ export class PanelService {
     return true;
   }
 
-  /** Shows a form; refused while another form is open. */
-  openPopover(title: string, component: Type<unknown>, props: unknown = {}): boolean {
-    if (this.state()?.kind === 'popover') {
-      console.error('Can\'t open multiple popovers at once.');
-      return false;
-    }
-    this.setState({ kind: 'popover', title, component, props });
+  openRule(ruleId: string, personId: string, fromHeld: boolean): boolean {
+    if (this.state()?.kind === 'popover' && !this.canDismissForm()) return false;
+    this.setState({ kind: 'rule', title: 'Regel', ruleId, personId, fromHeld });
     return true;
   }
 
+  /** Shows a form; refused while another form is open. */
+  openPopover(title: string, component: Type<unknown>, props: unknown = {}, returnTo?: RulePanel): boolean {
+    if (this.state()?.kind === 'popover' && !this.canDismissForm()) {
+      console.error('Can\'t open multiple popovers at once.');
+      return false;
+    }
+    this.setState({ kind: 'popover', title, component, props, ...(returnTo && { returnTo }) });
+    return true;
+  }
+
+  dismissRule(): void {
+    if (this.rule()) this.setState(null);
+  }
+
   close(): void {
-    this.setState(null);
+    const current = this.state();
+    if (current?.kind === 'popover' && current.returnTo) {
+      this.setState(current.returnTo);
+    } else if (current?.kind === 'rule' && current.fromHeld) {
+      this.setState({ kind: 'tool', tool: 'held', title: TOOL_TITLES.held });
+    } else {
+      this.setState(null);
+    }
+  }
+
+  setFormDirty(dirty: boolean): void {
+    if (this.state()?.kind === 'popover') this.formDirty.set(dirty);
   }
 
   private setState(content: PanelContent | null): void {
+    this.formDirty.set(false);
     this.state.set(content);
     const formOpen = content?.kind === 'popover';
     if (this.formOpen$.value !== formOpen) {

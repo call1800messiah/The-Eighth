@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { EnemySchema, Stats, validateStats } from '@the-eighth/stat-blocks';
 import type { PopoverChild } from '../../../shared';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
-import { buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
+import { addGroupItem, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 import type { Person } from '../../models';
 import { PeopleService } from '../../services/people.service';
 
@@ -38,6 +38,14 @@ export class EditAttacksComponent implements OnInit, PopoverChild {
     }
     this.loaded = true;
     this.cdr.markForCheck();
+  }
+
+  get attacks(): UntypedFormArray {
+    return this.form.get('attacks') as UntypedFormArray;
+  }
+
+  add(): void {
+    addGroupItem(this.attacksSchema.fields[0], this.attacks);
   }
 
   async save(): Promise<void> {

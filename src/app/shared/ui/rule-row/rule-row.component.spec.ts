@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { withViewport } from '../../../testing/viewport';
 
 import { RuleRowView, UiRuleRowComponent } from './rule-row.component';
 
@@ -16,13 +17,14 @@ describe('UiRuleRowComponent', () => {
     fixture.detectChanges();
   }
 
-  const mechanik: RuleRowView = { id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL/KL/FF', value: 23 };
+  const mechanik: RuleRowView = { id: 'r1', name: 'Mechanik', kind: 'check', check: 'KL|KL|FF', value: 23 };
 
   it('shows a check row: pin, name, check, value button, info', () => {
     render(mechanik);
     expect(el().querySelector('.te-rule__name')!.textContent).toContain('Mechanik');
-    expect(el().querySelector('.te-rule__check')!.textContent).toBe('KL/KL/FF');
+    expect(el().querySelector('.te-rule__check')!.textContent).toBe('KL|KL|FF');
     expect(button('Mechanik würfeln, Wert 23')).not.toBeNull();
+    expect(getComputedStyle(el().querySelector('.te-rule__check')!).fontFamily).toContain('monospace');
     expect(button('Mechanik anheften')!.getAttribute('aria-pressed')).toBe('false');
     expect(button('Regel zu Mechanik')).not.toBeNull();
   });
@@ -53,6 +55,7 @@ describe('UiRuleRowComponent', () => {
   it('shows a combat technique with its BE and a value that does not roll', () => {
     render({ id: 'r2', name: 'Dolche', kind: 'technique', check: 'BE-1', value: 2 });
     expect(el().querySelector('.te-rule__check')!.textContent).toBe('BE-1');
+    expect(getComputedStyle(el().querySelector('.te-rule__check')!).fontFamily).not.toContain('monospace');
     expect(el().querySelector('.ui-rule__value')!.textContent!.trim()).toBe('2');
     expect(el().querySelector('.te-value')).toBeNull();
     expect(button('Dolche anheften')).toBeNull();
@@ -65,6 +68,43 @@ describe('UiRuleRowComponent', () => {
     expect(el().querySelector('.te-rule__detail')!.textContent).toContain('· Nequarianer');
     expect(button('Regel zu Kulturkunde')).not.toBeNull();
     expect(el().querySelector('.te-value')).toBeNull();
+  });
+
+  for (const width of [390, 900, 1280]) {
+    it(`aligns skill names and value centres with and without checks at ${width}px`, () => {
+      render(mechanik);
+      withViewport(width, doc => {
+        const check = el().cloneNode(true) as HTMLElement;
+        doc.body.append(check);
+        const name = check.querySelector('.te-rule__name')!.getBoundingClientRect();
+        const button = check.querySelector('.te-value')!.getBoundingClientRect();
+        for (const kind of ['technique', 'value']) {
+          fixture.componentRef.setInput('rule', { id: 's', name: 'Talent', kind, value: 9, check: kind === 'technique' ? 'BE-1' : '' });
+          fixture.detectChanges();
+          const row = el().cloneNode(true) as HTMLElement;
+          doc.body.append(row);
+          const value = row.querySelector('.ui-rule__value')!.getBoundingClientRect();
+          expect(row.querySelector('.te-rule__name')!.getBoundingClientRect().left).toBe(name.left);
+          expect(value.left + value.width / 2).toBeCloseTo(button.left + button.width / 2, 1);
+        }
+      });
+    });
+  }
+
+  it('keeps the pin, roll and info targets separate and finger-sized on phones', () => {
+    render({ ...mechanik, name: 'Körperbeherrschung' });
+    withViewport(390, doc => {
+      const row = el().cloneNode(true) as HTMLElement;
+      doc.body.append(row);
+      const buttons = Array.from(row.querySelectorAll('button'), button => button.getBoundingClientRect());
+      expect(buttons.length).toBe(3);
+      for (const [index, rect] of buttons.entries()) {
+        expect(rect.width).toBeGreaterThanOrEqual(40);
+        expect(rect.height).toBeGreaterThanOrEqual(40);
+        if (index) expect(rect.left).toBeGreaterThanOrEqual(buttons[index - 1].right);
+      }
+      expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    });
   });
 
   it('breaks a long name inside its column instead of running into the check', () => {

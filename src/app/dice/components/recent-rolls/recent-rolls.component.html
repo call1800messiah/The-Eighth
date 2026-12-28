@@ -73,6 +73,9 @@
         }
 
         @case ('dice') {
+          @if (roll.expression) {
+            <div>{{roll.name}}: {{roll.total}} ({{roll.expression}})</div>
+          } @else {
           <div>
             hat
             {{roll.rolls.length}} W{{roll.diceType}}
@@ -82,6 +85,7 @@
               {{roll.rolls.join(', ')}}
             </div>
           </div>
+          }
         }
 
         @case ('skill') {

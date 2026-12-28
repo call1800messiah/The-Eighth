@@ -29,14 +29,21 @@ const codes = (rule: Pick<ValuedRule, 'attributeOne' | 'attributeTwo' | 'attribu
     ? [rule.attributeOne, rule.attributeTwo, rule.attributeThree]
     : null;
 
-/** Check row with three attributes, technique row with a BE, else plain with the value as level. */
-export function toRuleRow(rule: ValuedRule): RuleRowView {
-  const check = codes(rule);
+export function attributeCheck(rule: Pick<ValuedRule, 'attributeOne' | 'attributeTwo' | 'attributeThree'>): string {
+  return codes(rule)?.map(code => code.toUpperCase()).join('|') ?? '';
+}
+
+/** Skills keep a value column even without a check or encumbrance. */
+export function toRuleRow(rule: ValuedRule, unchecked: 'inline' | 'column' = 'inline'): RuleRowView {
+  const check = attributeCheck(rule);
   if (check) {
-    return { id: rule.id, name: rule.name, kind: 'check', check: check.map(c => c.toUpperCase()).join('/'), value: rule.value ?? 0 };
+    return { id: rule.id, name: rule.name, kind: 'check', check, value: rule.value ?? 0 };
   }
   if (rule.encumbrance) {
     return { id: rule.id, name: rule.name, kind: 'technique', check: rule.encumbrance, value: rule.value ?? 0 };
+  }
+  if (unchecked === 'column') {
+    return { id: rule.id, name: rule.name, kind: 'value', value: rule.value ?? 0 };
   }
   return { id: rule.id, name: rule.name, kind: 'plain', ...(rule.value != null ? { level: String(rule.value) } : {}) };
 }

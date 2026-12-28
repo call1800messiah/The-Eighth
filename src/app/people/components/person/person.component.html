@@ -1,146 +1,144 @@
-@if (person) {
-  <app-container width="medium" class="person">
-    <app-draft-banner entityType="person" [entity]="person"></app-draft-banner>
-    <div class="image">
-      @if (person.image) {
-        <a [href]="person.image" target="_blank">
-          <app-avatar [person]="person" [priority]="true"></app-avatar>
-        </a>
+@if (missing) {
+  <a class="te-small" routerLink="/people">Personen</a>
+  <h1 class="te-page">Person nicht gefunden</h1>
+  <p>Sie wurde gelöscht oder ist nicht für dich freigegeben.</p>
+}
+@for (person of this.person ? [this.person] : []; track person.id) {
+  @let user = auth.user;
+  @let owner = canSee(user, person);
+  @let stats = canSee(user, person, 'viewStats');
+  @let name = visibleName(user, person);
+  <app-draft-banner entityType="person" [entity]="person" />
+  <header>
+    <div class="picture">
+      @if (person.image && person.imageId) {
+        <button type="button" class="portrait" (click)="openImage(person.imageId)" [attr.aria-label]="'Porträt von ' + name + ' öffnen'">
+          <img [src]="person.image" [alt]="name" />
+        </button>
+      } @else {
+        <div class="portrait initials">{{ name.slice(0, 2).toUpperCase() }}</div>
       }
-      @if (!person.image) {
-        <app-avatar [person]="person" [priority]="true"></app-avatar>
-      }
-      <button type="button" id="btn-menu" class="btn-icon" (click)="toggleMenu($event)">
-        <fa-icon [fixedWidth]="true" [icon]="faBars"></fa-icon>
-        @if (menuOpen) {
-          <app-context-menu [owner]="person.owner" [menu]="menu"></app-context-menu>
-        }
-      </button>
-      @if (person.banner && isOwnerOrCan('viewBanner')) {
-        <div class="banner">
-          <img appImageFallback [src]="person.banner" alt="Banner">
-        </div>
+      @if (owner) {
+        <button type="button" class="te-icon" aria-label="Porträt wählen" (click)="pick('portrait')"><app-icon name="pencil" /></button>
       }
     </div>
-    <div class="info box">
-      @if (isOwnerOrCan('')) {
-        <app-access-indicator [item]="person"></app-access-indicator>
-      }
-      <dl>
-        <ng-container>
-          <dt>Name</dt>
-          <dd>{{isOwnerOrCan('viewName') ? person.name : person.name.split(' ')[0]}}</dd>
-        </ng-container>
-        @if (person.title && isOwnerOrCan('viewTitle')) {
-          <dt>Titel</dt>
-          <dd>{{person.title}}</dd>
+    <div>
+      <div class="row">
+        <a class="te-small" routerLink="/people">Personen</a>
+        @if (owner) {
+          <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="editing = true">
+            <app-icon name="pencil" /> Stammdaten
+          </button>
+          <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="pick('banner')">Banner</button>
+          <ui-access [item]="person" />
         }
-        @if (person.birth || person.birthLegacy) {
-          <dt>Geboren</dt>
-          <dd><app-in-game-date [date]="person.birth" [legacy]="person.birthLegacy"></app-in-game-date></dd>
+      </div>
+      @if (editing && owner) {
+        <app-edit-person [props]="person" (dismissPopover)="editing = false" />
+      } @else {
+        <h1 class="te-page">{{ name }}</h1>
+        @if (person.title && canSee(user, person, 'viewTitle')) {
+          {{ person.title }}{{ person.profession ? ' · ' : '' }}
         }
-        @if (person.death || person.deathLegacy) {
-          <dt>Gestorben</dt>
-          <dd><app-in-game-date [date]="person.death" [legacy]="person.deathLegacy"></app-in-game-date></dd>
-        }
-        @if (person.race) {
-          <dt>Rasse</dt>
-          <dd>{{person.race}}</dd>
-        }
-        @if (person.culture) {
-          <dt>Kultur</dt>
-          <dd>{{person.culture}}</dd>
-        }
-        @if (person.profession) {
-          <dt>Profession</dt>
-          <dd>{{person.profession}}</dd>
-        }
-        @if (person.height) {
-          <dt>Größe</dt>
-          <dd>{{person.height / 100 | number: '1.2-2': 'de'}} m</dd>
-        }
-        @if (isOwnerOrCan('viewLocation') && person.location; as location) {
-          <dt>Ort</dt>
-          <dd>
-            @if (location.id) {
-              <a [routerLink]="['/places', location.id]" class="location">{{location.name}}</a>
-            }
-            @if (!location.id) {
-              <span>{{location.name}}</span>
-            }
-          </dd>
-        }
-        @if (person.xp) {
-          <dt>AP</dt>
-          <dd>{{person.xp}}</dd>
-        }
-        @if (person.xpSpent != null) {
-          <dt>AP Benutzt</dt>
-          <dd>{{person.xpSpent}}</dd>
-        }
-      </dl>
-      @if (person.tags && person.tags.length > 0) {
-        <div class="tags">
-          @for (tag of person.tags; track tag) {
-            <span class="tag">{{tag}}</span>
+        {{ person.profession }}
+        <div class="row">
+          @if (person.pc) { <span class="tag">Spielercharakter</span> }
+          @for (tag of person.tags; track tag) { <span class="tag">{{ tag }}</span> }
+        </div>
+        <dl>
+          @if (person.race) { <div><dt>Rasse</dt><dd>{{ person.race }}</dd></div> }
+          @if (person.culture) { <div><dt>Kultur</dt><dd>{{ person.culture }}</dd></div> }
+          @if (person.birth || person.birthLegacy) {
+            <div><dt>Geboren</dt>
+            <dd><app-in-game-date [date]="person.birth" [legacy]="person.birthLegacy"></app-in-game-date></dd></div>
           }
-        </div>
+          @if (person.death || person.deathLegacy) {
+            <div><dt>Gestorben</dt>
+            <dd><app-in-game-date [date]="person.death" [legacy]="person.deathLegacy"></app-in-game-date></dd></div>
+          }
+          @if (person.height) {
+            <div><dt>Größe</dt>
+            <dd>{{person.height / 100 | number: '1.2-2': 'de'}} m</dd></div>
+          }
+          @if (canSee(user, person, 'viewLocation') && person.location; as location) {
+            <div><dt>Ort</dt>
+            <dd>
+              @if (location.id) {
+                <a [routerLink]="['/places', location.id]" class="location">{{location.name}}</a>
+              }
+              @if (!location.id) {
+                <span>{{location.name}}</span>
+              }
+            </dd></div>
+          }
+          @if (person.xp) { <div><dt>AP</dt><dd>{{ person.xp }}</dd></div> }
+          @if (person.xpSpent) {
+            <div><dt>AP ausgegeben</dt><dd>{{ person.xpSpent }}
+              @if (person.xp) { · {{ person.xp - person.xpSpent }} frei }
+            </dd></div>
+          }
+        </dl>
       }
-      <app-image-strip entityType="person" [entityId]="person.id"></app-image-strip>
-      <app-backlinks entityType="person" [entityId]="person.id"></app-backlinks>
+      @if (achievements$ | async; as medals) {
+        @if (medals.length) {
+          <h2 class="te-label">Achievements · {{ medals.length }}</h2>
+          <app-person-achievements [achievements]="medals" />
+        }
+      }
     </div>
-    <app-tabs>
-      <app-tab-panel id="info" label="Informationen">
-        @if (hasRelatives() && isOwnerOrCan('viewAncestry')) {
-          <div class="box relatives">
-            <div class="heading">Verwandte</div>
-            <div class="relatives-list">
-              <ul class="unstyled-list">
-                @for (relatives of person.relatives | keyvalue; track relatives.key) {
-                  <li>
-                    {{relativeTypes[relatives.key]}}
-                    <ul>
-                      @for (relative of relatives.value; track relative.id ?? relative.name) {
-                        <li>
-                          @if (relative.id) {
-                            <a [routerLink]="['/people', relative.id]" class="location">{{relative.name}}</a>
-                          }
-                          @if (!relative.id) {
-                            <span>{{relative.name}}</span>
-                          }
-                        </li>
-                      }
-                    </ul>
-                  </li>
-                }
-              </ul>
-            </div>
-          </div>
-        }
-        @if (infos$) {
-          <div class="detail-info">
-            @for (infoList of infos$ | async | keyvalue; track infoList.key) {
-              <app-info-box
-                [key]="infoList.key"
-                [infos]="infoList.value"
-                (editDetail)="editDetail($event)"
-              ></app-info-box>
+  </header>
+  @if (person.banner && canSee(user, person, 'viewBanner')) {
+    <img class="banner" [src]="person.banner" alt="Banner" />
+  }
+  @if (stats) { <app-stats [person]="person" mode="energy" /> }
+  <nav aria-label="Person">
+    @for (label of stats ? ['Informationen', 'Werte', 'Kampf', 'Bilder'] : ['Informationen', 'Bilder']; track label) {
+      <button type="button" class="person-tab" [attr.aria-pressed]="tab === label" (click)="selectTab(label)">{{ label }}</button>
+    }
+  </nav>
+  @let loaded = (tab === 'Bilder' || openId) ? (photos$ | async) : null;
+  @let photos = loaded?.images;
+  @if (openId && photos && imageIndex(photos) >= 0) {
+    <app-lightbox [images]="photos" [index]="imageIndex(photos)" [targets]="targets$ | async"
+      (indexChange)="openId = photos[$event].id" (closed)="openId = null" />
+  }
+  @if (tab === 'Bilder') {
+    <button type="button" class="te-add" (click)="images.add('person', person.id)">Bilder hinzufügen</button>
+    @if (loaded?.failed) {
+      <p class="te-error" role="alert">Die Bilder konnten nicht geladen werden.</p>
+      <button type="button" class="te-btn te-btn--secondary retry" (click)="loadPhotos(person.id)">Erneut versuchen</button>
+    } @else {
+      <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" (open)="openImage($event.id)" />
+    }
+  }
+  @if (stats && opened.has('Werte')) {
+    <div [hidden]="tab !== 'Werte'"><app-stats [person]="person" mode="values" /></div>
+  }
+  @if (stats && opened.has('Kampf')) {
+    <div [hidden]="tab !== 'Kampf'"><app-stats [person]="person" mode="combat" /></div>
+  }
+  <div class="infos" [hidden]="tab === 'Bilder' || (stats && tab !== 'Informationen')">
+    @let infos = infos$ | async;
+    <div class="widgets">
+      @for (category of categories; track category.type) {
+        <ui-info-widget [title]="category.label" [type]="category.type" collection="people" [parentId]="person.id"
+          [infos]="infos?.get(category.type) ?? []" [canAdd]="true" [canEdit]="canEditInfo" />
+      }
+      @if (canSee(user, person, 'viewAncestry') && (person.relatives | keyvalue)?.length) {
+        <section>
+          <h2 class="te-label">Verwandte</h2>
+          @for (group of person.relatives | keyvalue; track group.key) {
+            <h3 class="te-small">{{ relativeTypes[group.key] }}</h3>
+            @for (relative of group.value; track $index) {
+              @let relativeName = visibleName(user, relative);
+              @if (relative.id) { <a [routerLink]="['/people', relative.id]">{{ relativeName }}</a> }
+              @else { {{ relativeName }} }
             }
-          </div>
-        }
-      </app-tab-panel>
-      @if (isOwnerOrCan('viewStats')) {
-        <app-tab-panel id="stats" label="Werte">
-          <app-stats [person$]="person$"></app-stats>
-        </app-tab-panel>
+          }
+        </section>
       }
-      @if (achievements$ | async; as achievements) {
-        @if (achievements.length > 0) {
-          <app-tab-panel id="achievements" label="Achievements">
-            <app-person-achievements [achievements]="achievements"></app-person-achievements>
-          </app-tab-panel>
-        }
-      }
-    </app-tabs>
-  </app-container>
+    </div>
+    <ui-info-add [categories]="categories" (pick)="addInfo($event)" />
+    <app-backlinks entityType="person" [entityId]="person.id" />
+  </div>
 }

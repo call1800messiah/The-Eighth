@@ -1,5 +1,6 @@
 <div class="shell" [class.shell--bare]="bare()" [class.shell--nav-open]="navOpen()" [class.shell--panel-open]="panel.isOpen()"
-  [class.shell--form-open]="panel.content()?.kind === 'popover'">
+  [class.shell--form-open]="panel.content()?.kind === 'popover'"
+  [class.shell--notes-open]="panel.activeTool() === 'notes'">
   @if (!bare()) {
     <header class="shell__top">
       <button type="button" class="te-icon" aria-label="Menü" [attr.aria-expanded]="navOpen()" (click)="toggleNav()">
@@ -69,14 +70,16 @@
           Live · {{ live()!.title }} — zurück zum Ablauf
         </a>
       }
-      <div class="shell__title">
-        @if (showBack()) {
-          <button type="button" class="te-icon" aria-label="Zurück" (click)="navigateBack()">
-            <app-icon name="arrow-left" />
-          </button>
-        }
-        <h1 class="te-page">{{ pageLabel() }}</h1>
-      </div>
+      @if (!personDetail()) {
+        <div class="shell__title">
+          @if (showBack()) {
+            <button type="button" class="te-icon" aria-label="Zurück" (click)="navigateBack()">
+              <app-icon name="arrow-left" />
+            </button>
+          }
+          <h1 class="te-page">{{ pageLabel() }}</h1>
+        </div>
+      }
     }
       <router-outlet />
     </div>

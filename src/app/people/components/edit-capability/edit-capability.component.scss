@@ -1,0 +1,5 @@
+form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); padding-block: var(--space-4); }
+.field { display: grid; flex: 1 1 14rem; min-width: 0; gap: var(--space-1); }
+label { font: var(--text-small); color: var(--ink-muted); }
+input, select { min-width: 0; }
+button[type=button] { margin-left: auto; }

@@ -1,4 +1,4 @@
-<div>
+@if (addableRuleTypes) {
   <form [formGroup]="ruleForm" (ngSubmit)="save()">
     @if (props.id) {
       <input type="hidden" formControlName="type" required>
@@ -181,8 +181,9 @@
     }
 
 
-    <button type="submit" class="btn" [disabled]="!ruleForm.valid">
+    @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="saving || !ruleForm.valid">
       Speichern
     </button>
   </form>
-</div>
+}

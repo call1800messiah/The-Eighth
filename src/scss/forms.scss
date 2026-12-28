@@ -1,5 +1,4 @@
-@import './variables.scss';
-@import './mixins.scss';
+@use './variables.scss' as *;
 
 form button {
   margin-bottom: var(--item-padding);

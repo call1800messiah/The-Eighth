@@ -1,3 +1,5 @@
+@use "../variables" as *;
+
 // Button kinds (docs/design/components/Button/README.md). The cursor and the
 // focus ring come from base/_interaction.scss.
 
@@ -261,5 +263,13 @@
   &[aria-current='page'],
   &[aria-pressed='true'] {
     color: var(--accent);
+  }
+}
+
+// Compact controls retain their icon size, with a full touch target on phones.
+@include phone {
+  .te-btn, .te-add, .te-chip, .te-icon, .te-toggle, .te-step, .te-value {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
   }
 }

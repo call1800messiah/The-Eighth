@@ -1,4 +1,4 @@
-@import '../../../../scss/mixins.scss';
+@use '../../../../scss/mixins.scss' as *;
 
 .place {
   border-bottom: var(--border-line-width) dotted var(--color-primary);
