@@ -1,0 +1,26 @@
+<section>
+  <div class="head">
+    <h2 class="te-label">{{ section().label }}</h2>
+    @if (!form() && !locked()) {
+      <button type="button" class="te-icon" [attr.aria-label]="section().label + ' bearbeiten'" (click)="edit()"><app-icon name="pencil" /></button>
+    }
+  </div>
+  @if (form(); as form) {
+    <form (submit)="$event.preventDefault(); save()">
+      <app-stat-fields [schema]="section().schema" [form]="form" [ruleChoices]="ruleChoices()" [idPrefix]="'enemy-' + section().key" />
+      @if (errors().length) {
+        <ul class="te-error" role="alert">
+          @for (error of errors(); track $index) { <li>{{ error.label }} {{ error.message }}</li> }
+        </ul>
+      }
+      <div class="buttons">
+        <button type="button" class="te-btn te-btn--secondary" (click)="cancel()">Abbrechen</button>
+        <button type="submit" class="te-btn te-btn--primary" [disabled]="saving()">Speichern</button>
+      </div>
+    </form>
+  } @else if (empty()) {
+    <p class="te-small">Keine Angaben</p>
+  } @else {
+    <app-stat-block [headings]="false" [schema]="section().schema" [stats]="stats()" [baseStats]="baseStats()" [differs]="enemy().differs" />
+  }
+</section>

@@ -1,75 +1,90 @@
-@if (schema === 'error') {
-  <app-container width="medium">
-    <p class="error">Das Gegner-Schema konnte nicht geladen werden.</p>
-    <button type="button" class="btn" (click)="retrySchema()">Erneut versuchen</button>
-  </app-container>
-} @else if (schema === null || (schema !== 'loading' && (notFound || loadFailed))) {
-  <app-container width="medium">
-    @if (schema === null) {
-      <p class="no-schema">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p>
-    }
-    @if (notFound) {
-      <p>Dieser Gegner ist nicht verfügbar.</p>
-    } @else if (loadFailed) {
-      <p class="error">Der Gegner konnte nicht geladen werden.</p>
-    }
-    <a routerLink="/enemies">Zur Gegnerliste</a>
-  </app-container>
-} @else if (enemy) {
-  <div class="enemy">
-    <app-container width="medium">
-      <app-draft-banner entityType="enemy" [entity]="enemy"></app-draft-banner>
-      <div class="action-buttons">
-        <button type="button" id="btn-menu" class="btn-icon" (click)="toggleMenu($event)">
-          <fa-icon [fixedWidth]="true" [icon]="faBars"></fa-icon>
-          @if (menuOpen) {
-            <app-context-menu [owner]="enemy.owner" [menu]="menu"></app-context-menu>
-          }
-        </button>
+@if (schema() === 'error') {
+  <p class="te-error" role="alert">Das Gegner-Schema konnte nicht geladen werden.</p>
+  <button type="button" class="te-btn te-btn--secondary" (click)="retrySchema()">Erneut versuchen</button>
+} @else if (schema() === null || (schema() !== 'loading' && (notFound() || loadFailed()))) {
+  <a class="te-small" routerLink="/enemies">Gegner</a>
+  @if (schema() === null) { <p>Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt.</p> }
+  @if (notFound()) {
+    <p>Dieser Gegner ist nicht verfügbar.</p>
+  } @else if (loadFailed()) {
+    <p class="te-error" role="alert">Der Gegner konnte nicht geladen werden.</p>
+  }
+} @else if (enemy()) {
+  @for (enemy of [enemy()!]; track enemy.id) {
+    <app-draft-banner entityType="enemy" [entity]="enemy" />
+    <header>
+      <div class="picture">
+        @if (enemy.image) { <img appImageFallback [src]="enemy.image" [alt]="enemy.name" /> }
+        <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="editImage(enemy)">{{ enemy.image ? 'Bild ändern' : 'Bild wählen' }}</button>
       </div>
-
-      <div class="head">
-        @if (enemy.image) {
-          <a class="image" [href]="enemy.image" target="_blank">
-            <img appImageFallback [src]="enemy.image" [alt]="enemy.name" />
-          </a>
-        }
-        <div class="info">
-          <h1>
-            {{enemy.name}}
-            @if (enemy.status === 'draft') {
-              <span class="draft-tag">Entwurf</span>
+      <div class="info">
+        <nav class="te-small" aria-label="Pfad">
+          <a routerLink="/enemies">Gegner</a>
+          @if (enemy.category) { <span class="slash" aria-hidden="true">/</span> {{ enemy.category }} }
+        </nav>
+        @if (editing() === 'head') {
+          <form class="head-form" (submit)="$event.preventDefault(); saveHead(name.value, category.value)">
+            <label class="te-field">Name <input #name class="te-input" type="text" required [value]="enemy.name" /></label>
+            <label class="te-field">Kategorie <input #category class="te-input" type="text" [value]="enemy.category ?? ''" /></label>
+            @if (error()) { <p class="te-error" role="alert">{{ error() }}</p> }
+            <div class="row">
+              <button type="button" class="te-btn te-btn--secondary" (click)="editing.set(null)">Abbrechen</button>
+              <button type="submit" class="te-btn te-btn--primary" [disabled]="saving()">Speichern</button>
+            </div>
+          </form>
+        } @else {
+          <div class="row">
+            <h1 class="te-page">{{ enemy.name }}</h1>
+            @if (enemy.status === 'draft') { <span class="draft-tag">Entwurf</span> }
+            @if (!editing()) {
+              <button type="button" class="te-icon" aria-label="Name und Kategorie bearbeiten" (click)="editHead()"><app-icon name="pencil" /></button>
             }
-          </h1>
-          @if (enemy.category) {
-            <div class="category">{{enemy.category}}</div>
-          }
-          @if (enemy.base) {
-            <div class="base">
-              Variante von <a [routerLink]="['/enemies', enemy.base.id]">{{enemy.base.name}}</a>
-              @if (enemy.differs.length) {
-                <span class="legend">· * weicht ab</span>
-              }
-            </div>
-          }
-          @if (enemy.variants.length) {
-            <div class="variants">
-              Varianten:
-              @for (variant of enemy.variants; track variant.id; let last = $last) {
-                <a [routerLink]="['/enemies', variant.id]">{{variant.name}}</a>{{last ? '' : ', '}}
-              }
-            </div>
-          }
+          </div>
+        }
+        @if (enemy.base; as base) {
+          <p class="te-small">Variante von <a [routerLink]="['/enemies', base.id]">{{ base.name }}</a>
+            @if (enemy.differs.length) { · <span class="dot" aria-hidden="true"></span> weicht von der Basis ab, Basiswert im Tooltip }
+          </p>
+        }
+        @if (enemy.variants.length) {
+          <p class="te-small">Varianten:
+            @for (variant of enemy.variants; track variant.id; let last = $last) {
+              <a [routerLink]="['/enemies', variant.id]">{{ variant.name }}</a>{{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+        @if (fighting(); as count) {
+          <p class="te-small"><a routerLink="/combat">{{ count }} im Kampf</a></p>
+        }
+        <div class="row actions">
+          <button type="button" class="te-btn te-btn--primary to-combat" [disabled]="enemy.status === 'draft'" (click)="toCombat(enemy)"><app-icon name="swords" /> In den Kampf</button>
+          <button type="button" class="te-btn te-btn--secondary" (click)="createNpc(enemy)">Als NSC anlegen</button>
+          <div class="menu">
+            <button type="button" id="btn-menu" class="te-icon" aria-label="Weitere Aktionen" [attr.aria-expanded]="menuOpen()" (click)="toggleMenu($event)"><app-icon name="ellipsis" /></button>
+            @if (menuOpen()) {
+              <div class="te-menu">
+                @if (!enemy.parentId) { <button type="button" (click)="createVariant(enemy)">Variante anlegen</button> }
+                <button type="button" class="te-menu__danger" (click)="remove(enemy)">Löschen</button>
+              </div>
+            }
+          </div>
         </div>
       </div>
+    </header>
 
-      @if (schema && schema !== 'loading') {
-        <app-stat-block class="box" [schema]="schema" [stats]="enemy.stats"
-          [baseStats]="enemy.base?.stats" [differs]="enemy.differs"></app-stat-block>
+    <div class="sections">
+      @for (section of sections(); track section.key) {
+        <app-enemy-section [class.half]="section.key === 'attributes' || section.key === 'combat'" [enemy]="enemy" [section]="section"
+          [schema]="fields()!" [locked]="!!editing() && editing() !== section.key" (editingChange)="setEditing(section.key, $event)" />
       }
+      @if (unknown(); as unknown) {
+        <app-stat-block class="unknown" [schema]="{ fields: [] }" [stats]="unknown" />
+      }
+    </div>
 
-      <app-image-strip entityType="enemy" [entityId]="enemy.id"></app-image-strip>
-      <app-backlinks entityType="enemy" [entityId]="enemy.id"></app-backlinks>
-    </app-container>
-  </div>
+    <app-image-strip entityType="enemy" [entityId]="enemy.id" />
+    <app-backlinks entityType="enemy" [entityId]="enemy.id" />
+  }
+} @else {
+  <p class="quiet">Lädt …</p>
 }

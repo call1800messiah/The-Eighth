@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { UntypedFormArray } from '@angular/forms';
-import { mergeStats } from '@the-eighth/stat-blocks';
 
 import { EditEnemyComponent } from './edit-enemy.component';
 import { addGroupItem } from '../../../shared/utils/stat-form';
@@ -58,7 +57,7 @@ describe('EditEnemyComponent', () => {
     expect(enemyService.store).toHaveBeenCalledWith({
       name: 'Ork', category: 'Fußvolk', parentId: null,
       stats: { ini: '10+1W6', lep: 30, aup: 30, rs: 2, mr: 1, gs: '7', source: 'ZBA 120', feats: [{ ruleId: 'r1', name: 'Wuchtschlag' }] },
-    }, undefined);
+    });
     expect(router.navigate).toHaveBeenCalledWith(['/enemies', 'new']);
   });
 
@@ -72,38 +71,7 @@ describe('EditEnemyComponent', () => {
     expect(enemyService.store).toHaveBeenCalledWith({
       name: 'Schamane', category: 'Fußvolk', parentId: 'krieger',
       stats: { lep: 25, attacks: [{ id: 'biss', at: 10 }] },
-    }, undefined);
-  });
-
-  it('edits a variant as its resolved stat block', async () => {
-    const variant: Enemy = {
-      ...base, id: 'schamane', name: 'Schamane', parentId: 'krieger',
-      ownStats: { asp: 20 }, stats: { ...baseStats, asp: 20 }, base: { id: 'krieger', name: 'Krieger', stats: baseStats },
-    };
-    const component = await create({ enemy: variant });
-    expect(component.form.get('stats.asp').value).toBe(20);
-    component.form.patchValue({ stats: { asp: 25 } });
-    await component.save();
-    expect(enemyService.store).toHaveBeenCalledWith(
-      { name: 'Schamane', category: 'Fußvolk', parentId: 'krieger', stats: { asp: 25 } }, 'schamane');
-  });
-
-  it('keeps inheriting newer base values and attacks when saving unrelated variant edits', async () => {
-    const variant: Enemy = {
-      ...base, id: 'schamane', name: 'Schamane', parentId: base.id,
-      ownStats: { asp: 20 }, stats: { ...baseStats, asp: 20 },
-      base: { id: base.id, name: base.name, stats: baseStats },
-    };
-    const component = await create({ enemy: variant });
-
-    const newerStats = { ...baseStats, lep: 35, attacks: [{ id: 'klaue', name: 'Klaue', at: 14 }] };
-    enemies$.next([{ ...base, ownStats: newerStats, stats: newerStats }]);
-    component.form.patchValue({ stats: { asp: 25 } });
-    await component.save();
-
-    const [saved] = enemyService.store.calls.mostRecent().args;
-    expect(saved.stats).toEqual({ asp: 25 });
-    expect(mergeStats(dsa4, newerStats, saved.stats)).toEqual({ ...newerStats, asp: 25 });
+    });
   });
 
   it('names the field of a validation error and does not save', async () => {
@@ -123,7 +91,7 @@ describe('EditEnemyComponent', () => {
     expect(component.form.valid).toBeTrue();
     await component.save();
     expect(component.errors).toEqual([]);
-    expect(enemyService.store).toHaveBeenCalledWith({ name: 'Nebelgeist', category: '', parentId: null, stats: {} }, undefined);
+    expect(enemyService.store).toHaveBeenCalledWith({ name: 'Nebelgeist', category: '', parentId: null, stats: {} });
   });
 
   it('does nothing without a schema', async () => {

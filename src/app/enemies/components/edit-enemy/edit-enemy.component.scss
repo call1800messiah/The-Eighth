@@ -1,13 +1,6 @@
-.hint,
-.no-schema {
-  font-style: italic;
-}
+@use "../../../../scss/variables.scss" as *;
 
-.errors {
-  color: var(--color-primary);
-  font-size: 0.85em;
-}
-
-.errors {
-  padding-left: var(--item-padding);
-}
+:host, form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+p, ul { margin: 0; }
+.te-small { color: var(--ink-muted); }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }

@@ -1,0 +1,7 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host, form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+p, ul { margin: 0; }
+.te-small { color: var(--ink-muted); }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); input { width: 20px; height: 20px; accent-color: var(--accent); } }

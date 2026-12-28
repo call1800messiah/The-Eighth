@@ -1,111 +1,140 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription, combineLatest, of } from 'rxjs';
-import { map, startWith, switchMap } from 'rxjs/operators';
-import { faBars } from '@fortawesome/free-solid-svg-icons';
-import type { EnemySchemaState } from '../../../core/services/enemy-schema.service';
+import { from, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 
-import type { Enemy } from '../../models/enemy';
-import type { Menu } from '../../../shared/models/menu';
-import { EnemyService } from '../../services/enemy.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { AddCombatantsComponent } from '../../../combat/components/add-combatants/add-combatants.component';
+import { CombatService } from '../../../combat/services/combat.service';
+import type { Combatant } from '../../../combat/models/combatant';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { ConfigService } from '../../../core/services/config.service';
-import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
-import type { EditImageProps } from '../../../shared/models/edit-image-props';
-import { EditEnemyComponent } from '../edit-enemy/edit-enemy.component';
-import { DeleteEnemyComponent } from '../delete-enemy/delete-enemy.component';
+import { PanelService } from '../../../core/services/panel.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { RulesService } from '../../../rules/services/rules.service';
+import { ImagePickerProps, UiImagePickerComponent } from '../../../shared/ui/image-picker/image-picker.component';
+import { enemySections, unknownStats } from '../../enemy-sections';
+import type { Enemy } from '../../models/enemy';
+import { EnemyService } from '../../services/enemy.service';
 import { CreateNpcComponent } from '../create-npc/create-npc.component';
+import { DeleteEnemyComponent } from '../delete-enemy/delete-enemy.component';
+import { EditEnemyComponent } from '../edit-enemy/edit-enemy.component';
 
+const HEAD = 'head';
+
+/** One enemy of the library: its image, what to do with it, and the stat block by section. */
 @Component({
   selector: 'app-enemy',
   templateUrl: './enemy.component.html',
-  styleUrls: ['./enemy.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './enemy.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
+  host: { '(document:click)': 'menuOpen.set(false)' },
 })
-export class EnemyComponent implements OnInit, OnDestroy {
-  private enemyService = inject(EnemyService);
-  private navigation = inject(NavigationService);
-  private popover = inject(PopoverService);
-  private route = inject(ActivatedRoute);
-  private cdr = inject(ChangeDetectorRef);
+export class EnemyComponent {
+  private readonly enemyService = inject(EnemyService);
+  private readonly navigation = inject(NavigationService);
+  private readonly panel = inject(PanelService);
+  private readonly popover = inject(PopoverService);
+  private readonly toast = inject(ToastService);
 
-  enemy: Enemy;
-  faBars = faBars;
-  menu: Menu;
-  menuOpen = false;
-  notFound = false;
-  loadFailed = false;
-  schema: EnemySchemaState = 'loading';
-  private subscription = new Subscription();
+  protected readonly schema = toSignal(this.enemyService.schema$, { initialValue: 'loading' as const });
+  /** undefined while loading, null when it does not exist. */
+  private readonly result = toSignal(inject(ActivatedRoute).paramMap.pipe(
+    map(params => params.get('id')),
+    distinctUntilChanged(),
+    switchMap(id => id ? this.enemyService.getEnemyById(id).pipe(startWith(undefined)) : of(null)),
+  ));
+  private readonly mainAttributes = toSignal(from(inject(RulesService).getRulesConfig()).pipe(
+    map(config => (config?.allowedAttributes ?? []).filter(a => a.group === 'main').map(a => a.shortCode)),
+    catchError(() => of([] as string[])),
+  ), { initialValue: [] as string[] });
+  private readonly combatants = toSignal(inject(CombatService).getCombatants(), { initialValue: [] as Combatant[] });
 
+  protected readonly notFound = computed(() => this.result() === null);
+  protected readonly loadFailed = computed(() => this.result() === 'error');
+  protected readonly fields = computed(() => {
+    const schema = this.schema();
+    return schema && typeof schema !== 'string' ? schema : null;
+  });
+  protected readonly enemy = computed<Enemy | null>(() => {
+    const result = this.result();
+    return result && result !== 'error' && this.fields() ? result : null;
+  });
+  protected readonly sections = computed(() => this.fields() ? enemySections(this.fields()!, this.mainAttributes()) : []);
+  protected readonly unknown = computed(() => {
+    const stats = unknownStats(this.fields() ?? { fields: [] }, this.enemy()?.stats ?? {});
+    return Object.keys(stats).length ? stats : null;
+  });
+  protected readonly fighting = computed(() => this.combatants().filter(c => c.enemyId === this.enemy()?.id).length);
 
-  ngOnInit(): void {
-    this.subscription.add(combineLatest([
-      this.enemyService.schema$,
-      this.route.paramMap.pipe(
-        map((params) => params.get('id')),
-        switchMap(id => id ? this.enemyService.getEnemyById(id).pipe(startWith(undefined)) : of(null)),
-      ),
-    ]).subscribe(([schema, result]) => {
-      this.schema = schema;
-      this.notFound = result === null;
-      this.loadFailed = result === 'error';
-      const enemy = result && result !== 'error' && schema && typeof schema !== 'string' ? result : undefined;
-      if (this.enemy && !enemy) {
-        this.navigation.setPageLabel('Gegner', '/enemies');
-        this.menuOpen = false;
-        this.menu = undefined;
+  /** The section being edited, or the head. */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly menuOpen = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly error = signal('');
+
+  constructor() {
+    let shown: string | undefined;
+    effect(() => {
+      const enemy = this.enemy();
+      this.navigation.setPageLabel(enemy?.name ?? 'Gegner', '/enemies');
+      if (enemy?.id !== shown) {
+        shown = enemy?.id;
+        untracked(() => this.editing.set(null));
       }
-      this.enemy = enemy;
-      if (enemy) {
-        this.navigation.setPageLabel(enemy.name, enemy.base ? `/enemies/${enemy.base.id}` : '/enemies');
-        this.menu = this.buildMenu(enemy);
-      }
-      this.cdr.markForCheck();
-    }));
-  }
-
-  ngOnDestroy(): void {
-    this.subscription.unsubscribe();
-  }
-
-
-  toggleMenu(e: Event): void {
-    e.preventDefault();
-    this.menuOpen = !this.menuOpen;
-  }
-
-  retrySchema(): void {
-    void this.enemyService.getSchema();
-  }
-
-
-  private buildMenu(enemy: Enemy): Menu {
-    // The page is GM-only (RLS), so no action needs restricting further.
-    const actions = [
-      { label: 'Bild ändern', action: () => this.editImage() },
-      { label: 'Daten ändern', action: () => this.popover.showPopover(this.enemy.name, EditEnemyComponent, { enemy: this.enemy }) },
-    ];
-    if (!enemy.parentId) {
-      actions.push({
-        label: 'Variante anlegen',
-        action: () => this.popover.showPopover(`Variante von ${this.enemy.name}`, EditEnemyComponent, { base: this.enemy }),
-      });
-    }
-    actions.push({ label: 'NPC daraus erstellen', action: () => this.popover.showPopover('NPC erstellen', CreateNpcComponent, { enemy: this.enemy }) });
-    actions.push({ label: 'Löschen', action: () => this.popover.showPopover('Gegner löschen', DeleteEnemyComponent, { enemy: this.enemy }) });
-    return { actions };
-  }
-
-
-  private editImage(): void {
-    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
-      target: { entityType: 'enemy', entityId: this.enemy.id, role: 'cover', kind: 'portrait' },
-      cropperSettings: ConfigService.imageSettings.person,
-      imageUrl: this.enemy.image ?? undefined,
-      imageId: this.enemy.imageId,
     });
+  }
+
+  protected setEditing(key: string, editing: boolean): void {
+    this.editing.set(editing ? key : null);
+  }
+
+  protected editHead(): void {
+    this.error.set('');
+    this.editing.set(HEAD);
+  }
+
+  protected async saveHead(name: string, category: string): Promise<void> {
+    const enemy = this.enemy();
+    if (!enemy || !name.trim() || this.saving()) return;
+    this.saving.set(true);
+    const { success } = await this.enemyService.store({ name, category, stats: enemy.ownStats }, enemy.id);
+    this.saving.set(false);
+    if (success) this.editing.set(null);
+    else this.error.set('Speichern ist fehlgeschlagen.');
+  }
+
+  protected toggleMenu(event: Event): void {
+    event.stopPropagation();
+    this.menuOpen.update(open => !open);
+  }
+
+  protected toCombat(enemy: Enemy): void {
+    if (!this.panel.openView('Zum Kampf hinzufügen', AddCombatantsComponent, { enemyId: enemy.id })) {
+      this.toast.show('Erst das Formular speichern oder abbrechen.');
+    }
+  }
+
+  protected editImage(enemy: Enemy): void {
+    this.popover.showPopover<ImagePickerProps>('Bild wählen', UiImagePickerComponent, {
+      entityType: 'enemy', entityId: enemy.id, role: 'cover', currentId: enemy.imageId,
+    });
+  }
+
+  protected createNpc(enemy: Enemy): void {
+    this.popover.showPopover('Als NSC anlegen', CreateNpcComponent, { enemy });
+  }
+
+  protected createVariant(base: Enemy): void {
+    this.popover.showPopover(`Variante von ${base.name}`, EditEnemyComponent, { base });
+  }
+
+  protected remove(enemy: Enemy): void {
+    this.popover.showPopover('Gegner löschen', DeleteEnemyComponent, { enemy });
+  }
+
+  protected retrySchema(): void {
+    void this.enemyService.getSchema();
   }
 }
