@@ -1,3 +1,5 @@
+@use "../variables" as *;
+
 // Spotify chips (docs/design/components/SpotifyChip, bundle.css "Spotify chip").
 // Rendered as HTML strings by the Markdown renderer, whose sanitizer allows
 // no SVG, so the icons are CSS masks in the text colour; the shapes are the

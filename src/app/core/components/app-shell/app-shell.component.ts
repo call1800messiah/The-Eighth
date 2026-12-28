@@ -28,7 +28,7 @@ interface Tool {
 @Component({
   selector: 'app-shell',
   templateUrl: './app-shell.component.html',
-  styleUrl: './app-shell.component.scss',
+  styleUrls: ['./app-shell.component.scss', './app-shell.component.small.scss'],
   changeDetection: ChangeDetectionStrategy.Eager, // old pages and forms inside rely on it
   standalone: false,
 })

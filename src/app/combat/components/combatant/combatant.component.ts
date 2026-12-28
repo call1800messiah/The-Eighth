@@ -23,7 +23,7 @@ import { CombatService } from '../../services/combat.service';
 @Component({
   selector: 'app-combatant',
   templateUrl: './combatant.component.html',
-  styleUrls: ['./combatant.component.scss'],
+  styleUrls: ['./combatant.component.scss', './combatant.component.grid.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })

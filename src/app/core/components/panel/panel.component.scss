@@ -1,4 +1,4 @@
-@import "../../../../scss/variables";
+@use "../../../../scss/variables" as *;
 
 // The panel's frame (glass pane or sheet) comes from the shell; this file
 // lays out its head and the scrolling body.

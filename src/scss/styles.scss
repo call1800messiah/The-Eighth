@@ -1,17 +1,16 @@
-@import "./variables.scss";
-@import "./mixins.scss";
-@import "./forms.scss";
-@import "./tokens/shared";
-@import "./tokens/themes/the-eighth";
-@import "./tokens/themes/tde5";
-@import "./base/ornaments";
-@import "./base/background";
-@import "./base/type";
-@import "./base/interaction";
-@import "./ui/buttons";
-@import "./ui/fields";
-@import "./ui/checkbox";
-@import "./ui/spotify";
+@use "./mixins.scss" as *;
+@use "./forms.scss";
+@use "./tokens/shared";
+@use "./tokens/themes/the-eighth";
+@use "./tokens/themes/tde5";
+@use "./base/ornaments";
+@use "./base/background";
+@use "./base/type";
+@use "./base/interaction";
+@use "./ui/buttons";
+@use "./ui/fields";
+@use "./ui/checkbox";
+@use "./ui/spotify";
 
 * {
   box-sizing: border-box;

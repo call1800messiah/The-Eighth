@@ -1,3 +1,5 @@
+@use "../variables" as *;
+
 // Checkbox (docs/design/components/FormField/README.md, "Checkbox"): gold,
 // because it is a choice the user makes. .te-check on the label, or
 // .te-checkbox on a bare input.

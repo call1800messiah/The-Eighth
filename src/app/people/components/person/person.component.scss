@@ -1,4 +1,4 @@
-@import "../../../../scss/variables";
+@use "../../../../scss/variables" as *;
 
 :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; overflow-wrap: anywhere; container: person / inline-size; }
 :host > * { min-width: 0; }

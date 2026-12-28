@@ -1,3 +1,5 @@
+@use "../variables" as *;
+
 // Everything interactive shows a pointer, text entry the text cursor,
 // disabled controls not-allowed (docs/design/components/Button/README.md).
 // :where() keeps the pointer and text rules at zero specificity, so the
