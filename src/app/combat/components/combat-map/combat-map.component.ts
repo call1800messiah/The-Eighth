@@ -77,6 +77,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   /** Library images by enemy id (GM only). */
   @Input() images: ReadonlyMap<string, string> = new Map();
   @ViewChild('stageHost', { static: true }) host: ElementRef<HTMLDivElement>;
+  @ViewChild('overlay', { static: true }) overlay: ElementRef<HTMLDivElement>;
 
   readonly gridLimits = GRID_SIZE_LIMITS;
   map: CombatMap | null = null;
@@ -95,6 +96,8 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private dragging = new Set<string>();
   private loadedImages = new Map<string, HTMLImageElement | null>();
   private fittedSize = '';
+  /** The view fit() set last; still in place unless the viewer panned or zoomed. */
+  private fittedView: { scale: number; x: number; y: number } | null = null;
   private gridEdits = new Subject<Partial<Grid>>();
   /** Bumped per grid edit; the inputs lead the database until a save catches up. */
   private gridVersion = 0;
@@ -202,11 +205,16 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
   // ── View ─────────────────────────────────────────────────────────────
 
+  /** The whole map, below what floats over its top edge. */
   fit() {
     if (!this.stage) {
       return;
     }
-    const view = fitToView(this.size, { width: this.stage.width(), height: this.stage.height() });
+    const { offsetTop, offsetHeight } = this.overlay.nativeElement;
+    const covered = offsetHeight ? offsetTop + offsetHeight : 0;
+    const view = fitToView(this.size, { width: this.stage.width(), height: this.stage.height() - covered });
+    view.y += covered;
+    this.fittedView = view;
     this.applyView(view);
   }
 
@@ -222,6 +230,13 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
   private currentView() {
     return { scale: this.stage!.scaleX(), x: this.stage!.x(), y: this.stage!.y() };
+  }
+
+
+  private isFitted(): boolean {
+    const view = this.currentView();
+    const fitted = this.fittedView;
+    return !!fitted && view.scale === fitted.scale && view.x === fitted.x && view.y === fitted.y;
   }
 
 
@@ -256,10 +271,13 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
     this.resizeObserver = new ResizeObserver(() => {
       if (!this.stage) return;
+      const resized = this.stage.width() !== element.clientWidth || this.stage.height() !== element.clientHeight;
       this.stage.size({ width: element.clientWidth, height: element.clientHeight });
-      this.fit();
+      // The overlay alone changing must not undo the viewer's own pan and zoom.
+      if (resized || this.isFitted()) this.fit();
     });
     this.resizeObserver.observe(element);
+    this.resizeObserver.observe(this.overlay.nativeElement);
     this.render();
   }
 

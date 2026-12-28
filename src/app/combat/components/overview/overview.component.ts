@@ -42,6 +42,7 @@ const COMPACT = '(max-width: 68.74em)';
   templateUrl: './overview.component.html',
   styleUrl: './overview.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.fill]': 'fillsPane()' },
 })
 export class OverviewComponent {
   private readonly combat = inject(CombatService);
@@ -64,6 +65,8 @@ export class OverviewComponent {
 
   protected readonly showMap = signal(localStorage.getItem(SHOW_MAP) === 'true');
   protected readonly isGM = computed(() => !!this.user()?.isGM);
+  /** The players' map takes the height the pane has left, so the page does not scroll. */
+  protected readonly fillsPane = computed(() => this.showMap() && !this.isGM());
   /** Portraits of library enemies, which only the GM may see. */
   protected readonly images = computed<ReadonlyMap<string, string>>(() => new Map(this.enemies()
     .filter(enemy => enemy.image).map(enemy => [enemy.id, enemy.image] as [string, string])));

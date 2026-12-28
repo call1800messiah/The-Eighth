@@ -67,7 +67,7 @@ The GM runs a fight from one screen: whose turn it is, how everyone is doing, an
 
 ### Map
 
-- GM: initiative list beside the map. Players: portrait strip over it.
+- GM: initiative list beside the map. Players: the map fills the height the pane has left, so the page does not scroll, and the portrait strip floats over its top, inset from both sides. "Ganze Karte zeigen" fits the map below the strip.
 - Zoom, grid and "Karte wählen" sit on the map; grid settings fold out. "Bild entfernen" and "Aufstellung zurücksetzen" moved into the picker.
 - The combatant on turn has a gold ring, own characters a teal one.
 

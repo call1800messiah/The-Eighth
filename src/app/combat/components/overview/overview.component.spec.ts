@@ -86,6 +86,18 @@ describe('OverviewComponent', () => {
     expect(localStorage.getItem('combat-show-map')).toBe('true');
   });
 
+  it('fills the pane with the players\' map, the order floating on it; the GM keeps the list beside it', () => {
+    query('.show-map').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement).toHaveClass('fill');
+    expect(query('app-combat-map > app-initiative-order')).not.toBeNull();
+    user$.next({ id: 'gm', isGM: true });
+    fixture.detectChanges();
+    expect(fixture.nativeElement).not.toHaveClass('fill');
+    expect(query('app-combat-map > app-initiative-order')).toBeNull();
+    expect(query('.map > app-initiative-order')).not.toBeNull();
+  });
+
   it('opens a combatant in the panel, or says that a form is open', () => {
     query('app-combatant').dispatchEvent(new Event('opened'));
     expect(panel.openView).toHaveBeenCalledWith('Tau', CombatantPanelComponent, { combatantId: 'c1' });

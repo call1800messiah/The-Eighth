@@ -116,6 +116,23 @@ describe('CombatMapComponent', () => {
     expect(token('placed').position()).toEqual({ x: 25, y: 575 });
   });
 
+  it('fits the map below what floats over it, and keeps the viewer\'s own zoom when only that changes', async () => {
+    const frame = () => new Promise(resolve => setTimeout(resolve, 50));
+    await frame();
+    const overlay: HTMLElement = fixture.nativeElement.querySelector('.overlay');
+    overlay.innerHTML = '<div style="width: 200px; height: 90px"></div>';
+    await frame();
+    const covered = overlay.offsetTop + overlay.offsetHeight;
+    expect(covered).toBeGreaterThanOrEqual(90);
+    expect(stage().y()).toBeGreaterThanOrEqual(covered);
+
+    component.zoom(2);
+    const view = stage().position();
+    overlay.innerHTML = '<div style="width: 200px; height: 120px"></div>';
+    await frame();
+    expect(stage().position()).toEqual(view);
+  });
+
   it('removes the token of a removed combatant', () => {
     component.combatants = component.combatants!.filter(c => c.id !== 'ork-1');
     component.ngOnChanges();

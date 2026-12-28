@@ -19,9 +19,16 @@
 
 @if (showMap()) {
   <div class="map" [class.map--gm]="isGM()">
-    <app-initiative-order [layout]="isGM() ? 'list' : 'strip'" [combatants]="combatants()" [images]="images()"
-      [activeId]="session()?.activeCombatantId ?? null" [thresholds]="thresholds()" (opened)="open($event)" />
-    <app-combat-map [combatants]="combatants()" [activeId]="session()?.activeCombatantId ?? null" [images]="images()" />
+    @if (isGM()) {
+      <app-initiative-order [combatants]="combatants()" [images]="images()"
+        [activeId]="session()?.activeCombatantId ?? null" [thresholds]="thresholds()" (opened)="open($event)" />
+    }
+    <app-combat-map [class.fill]="fillsPane()" [combatants]="combatants()" [activeId]="session()?.activeCombatantId ?? null" [images]="images()">
+      @if (!isGM()) {
+        <app-initiative-order layout="strip" [combatants]="combatants()"
+          [activeId]="session()?.activeCombatantId ?? null" [thresholds]="thresholds()" (opened)="open($event)" />
+      }
+    </app-combat-map>
   </div>
 } @else if (combatants().length) {
   <div class="cards">
