@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, Input, OnChanges, OnDestroy, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, Injector, Input, OnChanges, OnDestroy, ViewEncapsulation, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Subscription, combineLatest, concat, of } from 'rxjs';
 import { distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 
+import { LookupService } from '../../../core/services/lookup.service';
 import { MentionService } from '../../../core/services/mention.service';
 import { SpotifyError } from '../../../core/services/spotify/spotify-auth.service';
 import { SpotifyService, spotifyErrorMessage } from '../../../core/services/spotify/spotify.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { renderMarkdown } from '../../markdown/markdown-renderer';
-import { extractMentions } from '../../markdown/mentions';
+import { MentionEntityType, extractMentions } from '../../markdown/mentions';
 import { SpotifyKind } from '../../markdown/spotify-links';
+import { isPlainClick } from '../../utils/plain-click';
 
 /**
  * Displays a stored Markdown text: sanitized HTML, with each mention shown
@@ -28,6 +30,7 @@ import { SpotifyKind } from '../../markdown/spotify-links';
 })
 export class MarkdownComponent implements OnChanges, OnDestroy {
   private mentions = inject(MentionService);
+  private injector = inject(Injector);
   private router = inject(Router);
   private sanitizer = inject(DomSanitizer);
   private spotify = inject(SpotifyService);
@@ -71,8 +74,9 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
 
   /**
    * Links inside a text must not trigger the click handler of whatever the
-   * text sits in (info boxes open their editor on click). Mention links
-   * navigate inside the app instead of reloading it.
+   * text sits in (info boxes open their editor on click). Mentions open in
+   * the lookup panel, so the reader keeps their place; Ctrl, Cmd or middle
+   * click opens the page. The lightbox covers the panel, so there they navigate.
    */
   @HostListener('click', ['$event'])
   onClick(event: MouseEvent) {
@@ -92,11 +96,20 @@ export class MarkdownComponent implements OnChanges, OnDestroy {
     }
     event.stopPropagation();
     const isMention = link.hasAttribute('data-mention-type');
-    const plainClick = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-    if (isMention && plainClick) {
-      event.preventDefault();
-      this.router.navigateByUrl(link.getAttribute('href'));
+    if (!isMention || !isPlainClick(event)) {
+      return;
     }
+    event.preventDefault();
+    if (link.closest('app-lightbox')) {
+      this.router.navigateByUrl(link.getAttribute('href'));
+      return;
+    }
+    // Looked up on the click: texts are everywhere, most are never clicked.
+    this.injector.get(LookupService).open({
+      type: link.getAttribute('data-mention-type') as MentionEntityType,
+      id: link.getAttribute('data-mention-id'),
+      name: link.textContent,
+    }, { extend: !!link.closest('app-lookup-panel') });
   }
 
   private async runSpotify(button: HTMLElement, chip: HTMLElement) {

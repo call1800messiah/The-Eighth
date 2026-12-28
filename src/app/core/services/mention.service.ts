@@ -8,6 +8,7 @@ import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { gmUserId } from '../../auth/models/auth-user';
 import { RealtimeService } from './supabase-realtime.service';
+import type { LookupRef } from '../models/lookup';
 import type { MentionResolution, MentionResolver } from '../../shared/markdown/markdown-renderer';
 import {
   MentionEntityType,
@@ -36,6 +37,8 @@ export interface Backlink {
   /** Kind of text, for display ("Quest", "Info", …). */
   kind: string;
   route: MentionRoute;
+  /** The entry the text belongs to, when the lookup panel can show it. */
+  target?: LookupRef;
 }
 
 export const MENTION_TYPE_LABELS: Record<MentionEntityType, string> = {
@@ -122,7 +125,7 @@ export class MentionService {
 
   /**
    * Picker suggestions: names that start with the query first, then other
-   * matches. Uses the same search as the flow view's "add item" picker.
+   * matches. Suche in the panel has its own (lookup-search.ts).
    */
   search(targets: MentionTarget[], query: string, limit = 8): MentionTarget[] {
     const needle = query.trim().toLowerCase();
@@ -244,7 +247,7 @@ export class MentionService {
         case 'enemy': {
           const name = names.get(mentionKey(sourceType, sourceId));
           if (name !== undefined) {
-            backlinks.push({ ...base, kind: MENTION_TYPE_LABELS[sourceType], label: name, route: mentionRoute(sourceType, sourceId) });
+            backlinks.push({ ...base, kind: MENTION_TYPE_LABELS[sourceType], label: name, route: mentionRoute(sourceType, sourceId), target: { type: sourceType, id: sourceId, name } });
           }
           break;
         }
@@ -253,7 +256,7 @@ export class MentionService {
           const parentType = info?.entity_type as MentionEntityType;
           const parentName = info && names.get(mentionKey(parentType, info.entity_id));
           if (parentName !== undefined && parentName !== null && parentName !== '') {
-            backlinks.push({ ...base, kind: 'Info', label: parentName, route: mentionRoute(parentType, info.entity_id) });
+            backlinks.push({ ...base, kind: 'Info', label: parentName, route: mentionRoute(parentType, info.entity_id), target: { type: parentType, id: info.entity_id, name: parentName } });
           }
           break;
         }
@@ -276,7 +279,7 @@ export class MentionService {
         case 'rule': {
           const rule = rules.get(sourceId);
           if (rule) {
-            backlinks.push({ ...base, kind: 'Regel', label: rule.name, route: { path: '/rules' } });
+            backlinks.push({ ...base, kind: 'Regel', label: rule.name, route: { path: '/rules', queryParams: { rule: sourceId } }, target: { type: 'rule', id: sourceId, name: rule.name } });
           }
           break;
         }

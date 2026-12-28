@@ -1,87 +1,72 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BehaviorSubject } from 'rxjs';
 
 import { FlowItemComponent } from './flow-item.component';
 import { AuthService } from '../../../core/services/auth.service';
-import type { EnrichedQuestFlowItem } from '../../models';
 
 describe('FlowItemComponent', () => {
-  let component: FlowItemComponent;
   let fixture: ComponentFixture<FlowItemComponent>;
+  let element: HTMLElement;
+  let user$: BehaviorSubject<any>;
+  const person = (entity: any, extra = {}): any => ({ id: 'i1', type: 'person', personId: 'p1', order: 0, entity, ...extra });
 
-  const mockQuestItem: EnrichedQuestFlowItem = {
-    id: 'item1',
-    type: 'quest',
-    questId: 'quest1',
-    order: 0,
-    entity: {
-      id: 'quest1',
-      name: 'Test Quest',
-      description: 'Test description',
-      completed: false,
-      type: 'main' as any,
-      access: [],
-      owner: 'user1',
-      collection: 'quests'
-    }
-  };
-
-  const mockDeletedItem: EnrichedQuestFlowItem = {
-    id: 'item2',
-    type: 'quest',
-    questId: 'deleted',
-    order: 1,
-    entity: null
-  };
-
-  beforeEach(async () => {
-    const authSpy = { user: { id: 'u1', name: 'Test', isGM: true } };
-
-    await TestBed.configureTestingModule({
-      schemas: [NO_ERRORS_SCHEMA],
-      declarations: [ FlowItemComponent ],
-      providers: [
-        { provide: AuthService, useValue: authSpy }
-      ]
-    })
-    .compileComponents();
-  });
+  function render(item: any, inputs: Record<string, unknown> = {}) {
+    fixture = TestBed.createComponent(FlowItemComponent);
+    element = fixture.nativeElement;
+    fixture.componentRef.setInput('item', item);
+    for (const [key, value] of Object.entries(inputs)) fixture.componentRef.setInput(key, value);
+    fixture.detectChanges();
+  }
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(FlowItemComponent);
-    component = fixture.componentInstance;
+    user$ = new BehaviorSubject<any>({ id: 'gm', isGM: true });
+    TestBed.configureTestingModule({
+      declarations: [FlowItemComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [{ provide: AuthService, useValue: { user$ } }],
+    });
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should display quest item with name', () => {
-    component.item = mockQuestItem;
+  it('shows type and name, and its entry once open', () => {
+    render(person({ id: 'p1', name: 'Alrik' }));
+    expect(element.classList).toContain('type-person');
+    expect(element.querySelector('.badge')!.textContent).toBe('Person');
+    expect(element.querySelector('.name')!.textContent).toBe('Alrik');
+    expect(element.querySelector('.toggle')!.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('ui-entity-view')).toBeNull();
+    fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
-    expect(component.getEntityName()).toBe('Test Quest');
+    expect(element.querySelector('.toggle')!.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('ui-entity-view')).not.toBeNull();
   });
 
-  it('should show placeholder for deleted entity', () => {
-    component.item = mockDeletedItem;
-    fixture.detectChanges();
-    expect(component.getEntityName()).toBe('Unbekanntes Element');
-    expect(component.hasEntity()).toBe(false);
+  it('reports a click on its header and on ×', () => {
+    render(person({ id: 'p1', name: 'Alrik' }));
+    const toggled = jasmine.createSpy('toggled');
+    const remove = jasmine.createSpy('remove');
+    fixture.componentInstance.toggled.subscribe(toggled);
+    fixture.componentInstance.remove.subscribe(remove);
+    element.querySelector<HTMLElement>('.toggle')!.click();
+    element.querySelector<HTMLElement>('.te-icon')!.click();
+    expect(toggled).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 
-  it('should toggle expanded state on click', () => {
-    component.item = mockQuestItem;
-    expect(component.expanded).toBe(false);
-    component.toggleExpand();
-    expect(component.expanded).toBe(true);
-    component.toggleExpand();
-    expect(component.expanded).toBe(false);
+  it('keeps an entry that is gone removable, and tells it from one that is loading', () => {
+    render(person(null), { open: true });
+    expect(element.querySelector('.name')!.textContent).toBe('Unbekanntes Element');
+    expect(element.querySelector('.toggle')).toBeNull();
+    expect(element.querySelector('ui-entity-view')).toBeNull();
+    expect(element.querySelector('.te-icon')).not.toBeNull();
+    render(person(null, { pending: true }));
+    expect(element.querySelector('.name')!.textContent).toBe('Lädt …');
   });
 
-  it('should emit remove event when removeItem called', () => {
-    component.item = mockQuestItem;
-    spyOn(component.remove, 'emit');
-    component.removeItem();
-    expect(component.remove.emit).toHaveBeenCalledWith('item1');
+  it('gives players no way to change the flow and only the names they may see', () => {
+    user$.next({ id: 'player', isGM: false });
+    render(person({ id: 'p1', name: 'Alrik von Gareth', owner: 'gm' }));
+    expect(element.querySelector('.te-icon')).toBeNull();
+    expect(element.querySelector('.name')!.textContent).toBe('Alrik');
   });
 });

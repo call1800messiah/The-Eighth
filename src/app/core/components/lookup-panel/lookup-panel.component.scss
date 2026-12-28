@@ -1,0 +1,136 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host,
+.results:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.bar,
+.chips,
+.keys,
+footer {
+  flex: 0 0 auto;
+  margin: 0;
+  padding-inline: var(--space-4);
+}
+
+.bar { display: flex; align-items: center; gap: var(--space-2); }
+
+.search {
+  position: relative;
+  flex: 1 1 auto;
+
+  app-icon {
+    position: absolute;
+    left: var(--space-3);
+    top: 50%;
+    color: var(--ink-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .te-input { padding-left: 2.25rem; }
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.group {
+  margin-bottom: var(--space-3);
+
+  h3 { margin: 0; padding: 0 var(--space-2) var(--space-1); color: var(--ink-muted); }
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--text-body);
+  text-align: left;
+  // A short query can match every rule; rows out of sight are not laid out.
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.5rem;
+
+  &:hover { background: var(--surface-hover); }
+  &[aria-selected='true'] { background: var(--surface-active); box-shadow: inset 3px 0 0 var(--accent); }
+}
+
+.text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.hit-name, .line { display: block; }
+.hit-name { font-weight: 600; }
+.line, .quiet, .keys, .state { color: var(--ink-muted); font: var(--text-small); }
+.state { flex: 0 0 auto; }
+mark { border-radius: 2px; background: tint(accent, 25%); color: inherit; }
+
+.mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: tint(ink, 10%);
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.mark--place { background: tint(type-place, 20%); }
+.mark--quest { background: tint(type-quest, 20%); }
+.mark--note { background: tint(type-note, 20%); }
+.mark--enemy { background: tint(alert, 20%); }
+
+.trail {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  min-width: 0;
+  color: var(--ink-muted);
+  font: var(--text-small);
+}
+.step {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+
+  &:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+}
+.here { color: var(--ink); font-weight: 600; }
+
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-4);
+  border-top: 1px solid tint(ornament, 25%);
+}
+.keys { padding-bottom: var(--space-4); }
+.quiet { margin: 0; }
+.actions { display: flex; gap: var(--space-2); > * { flex: 1 1 0; } }
+
+// Sheets: the field and the buttons are taller than the title other tools have.
+@include tablet-down { :host { padding-top: var(--space-3); } }
+
+@include phone {
+  .step { min-height: var(--touch-min); }
+  .keys { display: none; } // no keyboard
+}

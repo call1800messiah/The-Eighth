@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { UiPreviewComponent } from './ui-preview.component';
+import { LookupService } from '../../core/services/lookup.service';
 import { MentionService } from '../../core/services/mention.service';
 import { SpotifyService } from '../../core/services/spotify/spotify.service';
 import { RulesService } from '../../rules/services/rules.service';
@@ -20,6 +21,7 @@ describe('UiPreviewComponent', () => {
       providers: [
         provideRouter([]),
         { provide: MentionService, useValue: { resolve: () => of(() => null) } },
+        { provide: LookupService, useValue: { open: () => true } },
         { provide: SpotifyService, useValue: { connected$: new BehaviorSubject(false) } },
         { provide: RulesService, useValue: { getRulesConfig: () => Promise.resolve({ allowedAttributes: [
           { shortCode: 'lep', name: 'Lebensenergie', displayStyle: 'bar', order: 10 },
@@ -42,7 +44,7 @@ describe('UiPreviewComponent', () => {
     '.te-toggle', '.te-tool',
     '.te-field', '.te-input', '.te-select', '.te-textarea', '.te-error[role="alert"]',
     '.te-switch[role="switch"]', '.te-check', '.te-checkbox', '.te-token', '.te-token__tag',
-    '.te-title', '.te-page', '.te-section', '.te-entry', '.te-body', '.te-small', '.te-label',
+    'ui-entity-view .facts', '.te-title', '.te-page', '.te-section', '.te-entry', '.te-body', '.te-small', '.te-label',
   ];
 
   for (const selector of selectors) {

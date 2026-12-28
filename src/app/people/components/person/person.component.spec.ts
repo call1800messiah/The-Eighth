@@ -38,7 +38,6 @@ describe('PersonComponent', () => {
 
     fixture = TestBed.createComponent(PersonComponent);
     component = fixture.componentInstance;
-    component.entityId = 'p1';
     fixture.detectChanges();
   });
 

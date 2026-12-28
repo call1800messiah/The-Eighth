@@ -1,16 +1,8 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map, switchMap, take } from 'rxjs/operators';
 
-import type {
-  EnrichedFlowItem,
-  EnrichedNoteFlowItem,
-  EnrichedPersonFlowItem,
-  EnrichedPlaceFlowItem,
-  EnrichedQuestFlowItem,
-  Flow,
-  FlowItem
-} from '../models';
+import type { EnrichedFlowItem, Flow, FlowItem } from '../models';
 import { ApiService } from '../../core/services/api.service';
 import { DataService } from '../../core/services/data.service';
 import { QuestsService } from '../../quests/services/quests.service';
@@ -34,6 +26,9 @@ export class FlowService {
   static readonly collection = 'flows';
   static readonly itemsCollection = 'flow_items';
   private flows$: BehaviorSubject<Flow[]>;
+  private readonly flowsLoaded = signal(false);
+  /** The flows have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.flowsLoaded.asReadonly();
 
 
   getFlows(): Observable<Flow[]> {
@@ -48,6 +43,7 @@ export class FlowService {
         map(rows => rows.map(row => this.transformFlow(row)).sort((a, b) => b.date.getTime() - a.date.getTime())),
       ).subscribe(flows => {
         this.flows$.next(flows);
+        this.flowsLoaded.set(true);
       });
     }
     return this.flows$;
@@ -74,33 +70,19 @@ export class FlowService {
           return [];
         }
 
+        // The services start with an empty list, so an empty one has not loaded.
+        const enrich = (item: FlowItem, id: string, all: { id: string }[]) => ({
+          ...item,
+          entity: all.find(entity => entity.id === id) ?? null,
+          pending: all.length === 0,
+        }) as EnrichedFlowItem;
         return flow.items.map((item): EnrichedFlowItem => {
-          if (item.type === 'quest') {
-            const quest = quests.find(q => q.id === (item as any).questId);
-            return {
-              ...item,
-              entity: quest || null
-            } as EnrichedQuestFlowItem;
-          } else if (item.type === 'person') {
-            const person = people.find(p => p.id === (item as any).personId);
-            return {
-              ...item,
-              entity: person || null
-            } as EnrichedPersonFlowItem;
-          } else if (item.type === 'place') {
-            const place = places.find(pl => pl.id === (item as any).placeId);
-            return {
-              ...item,
-              entity: place || null
-            } as EnrichedPlaceFlowItem;
-          } else if (item.type === 'note') {
-            const note = notes.find(n => n.id === (item as any).noteId);
-            return {
-              ...item,
-              entity: note || null
-            } as EnrichedNoteFlowItem;
+          switch (item.type) {
+            case 'quest': return enrich(item, item.questId, quests);
+            case 'person': return enrich(item, item.personId, people);
+            case 'place': return enrich(item, item.placeId, places);
+            case 'note': return enrich(item, item.noteId, notes);
           }
-          return item as EnrichedFlowItem;
         });
       })
     );

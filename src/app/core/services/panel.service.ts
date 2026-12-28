@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 import { gmUserId } from '../../auth/models/auth-user';
 import { EditNoteComponent } from '../../notes/components/edit-note/edit-note.component';
 
-export type ToolId = 'held' | 'dice' | 'rolls' | 'sounds' | 'notes';
+export type ToolId = 'search' | 'held' | 'dice' | 'rolls' | 'sounds' | 'notes';
 
 export interface RulePanel {
   kind: 'rule';
@@ -17,12 +17,19 @@ export interface RulePanel {
   fromHeld: boolean;
 }
 
+export interface ToolPanel {
+  kind: 'tool';
+  tool: ToolId;
+  title: string;
+}
+
 export type PanelContent =
   | RulePanel
-  | { kind: 'tool'; tool: ToolId; title: string }
-  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown; returnTo?: RulePanel };
+  | ToolPanel
+  | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown; returnTo?: RulePanel | ToolPanel };
 
 const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
+  search: 'Suche',
   held: 'Held',
   dice: 'Würfeln',
   rolls: 'Würfe',
@@ -46,7 +53,7 @@ export class PanelService {
   readonly keepHeld = computed(() => {
     const current = this.state();
     return this.activeTool() === 'held' || this.rule()?.fromHeld ||
-      (current?.kind === 'popover' && current.returnTo?.fromHeld);
+      (current?.kind === 'popover' && current.returnTo?.kind === 'rule' && current.returnTo.fromHeld);
   });
   /** Whether a form is open, updated at once (PopoverService.isPopoverVisible$). */
   readonly formOpen$ = new BehaviorSubject<boolean>(false);
@@ -101,7 +108,7 @@ export class PanelService {
     if (tool === 'notes') {
       // The personal scratchpad is the ordinary note form; a new note has no
       // access rows, so only its author (and GMs) see it.
-      return this.openPopover('Neue Notiz', EditNoteComponent);
+      return this.showPopover('Neue Notiz', EditNoteComponent, {});
     }
     if (this.activeTool() === tool) {
       this.close();
@@ -117,8 +124,17 @@ export class PanelService {
     return true;
   }
 
-  /** Shows a form; refused while another form is open. */
+  /**
+   * Shows a form; refused while another form is open. Closing it returns to
+   * the given rule, or to Suche if that was open (access of a looked-up entry).
+   */
   openPopover(title: string, component: Type<unknown>, props: unknown = {}, returnTo?: RulePanel): boolean {
+    const current = this.state();
+    return this.showPopover(title, component, props,
+      returnTo ?? (current?.kind === 'tool' && current.tool === 'search' ? current : undefined));
+  }
+
+  private showPopover(title: string, component: Type<unknown>, props: unknown, returnTo?: RulePanel | ToolPanel): boolean {
     if (this.state()?.kind === 'popover' && !this.canDismissForm()) {
       console.error('Can\'t open multiple popovers at once.');
       return false;

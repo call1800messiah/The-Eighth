@@ -1,0 +1,65 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container: entity / inline-size;
+}
+
+p, dl, dd, ul, .name { margin: 0; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.quiet, .line, dt { color: var(--ink-muted); }
+.name { font: var(--text-section); font-family: var(--font-display); }
+
+.top { display: flex; align-items: flex-start; gap: var(--space-4); }
+.lead { display: flex; flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+
+.portrait {
+  flex: 0 0 auto;
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  background: var(--teal-deep);
+  box-shadow: 0 0 0 1px tint(ornament, 60%);
+  object-fit: cover;
+}
+.portrait--initials { display: grid; place-items: center; color: var(--ink); font: var(--text-page); }
+.cover { flex: 0 1 220px; min-width: 0; max-height: 160px; border-radius: var(--radius-md); object-fit: cover; }
+
+// Not .tags/.tag: the old global styles use those names.
+.labels { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chip {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: tint(ink, 6%);
+  color: var(--ink-soft);
+  font: var(--text-small);
+}
+.chip--draft { background: tint(accent, 16%); color: var(--accent); }
+
+.facts, .relatives { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+dt { font: var(--text-small); }
+
+.prose { max-width: var(--measure); }
+ul { padding-left: var(--space-5); }
+
+.note { display: flex; align-items: flex-start; gap: var(--space-3); }
+.note-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+// Always one column: with two, opening the docked panel would move the right
+// one below the left one, away from whoever is reading it.
+.widgets { display: flex; flex-direction: column; gap: var(--space-3); }
+ui-info-widget { display: block; }
+ui-info-widget:empty { display: none; }
+
+// Stacked in the panel and on phones, where a cover beside text squeezes it.
+@container entity (max-width: 460px) {
+  .portrait { width: 64px; height: 64px; }
+  .top:has(.cover) { flex-direction: column; }
+  .cover { flex: none; width: 100%; }
+}

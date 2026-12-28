@@ -203,6 +203,14 @@
       <ui-info-add [categories]="categories" />
     </div>
 
+    <h2 class="te-label">Leseansicht (Ablauf und Suche)</h2>
+    <div class="widgets">
+      <ui-entity-view type="place" entityId="some" [showName]="true" [infos]="entityInfos" />
+      <ui-entity-view type="note" entityId="note" [editable]="true" />
+    </div>
+  </section>
+
+  <section>
     <h2 class="te-label">Energien</h2>
     <ui-energy-strip [attributes]="energies()" [canChange]="true" [canEdit]="true"
       (change)="changeEnergy($event)" (remove)="removeEnergy($event)" (add)="addEnergy($event)" />

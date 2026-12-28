@@ -1,87 +1,58 @@
-<app-container width="medium">
-  <div class="flow-head">
-    <!-- GM-only spotlight tracker; renders nothing for players -->
-    <app-story-beat-bar [flowId]="flowId"></app-story-beat-bar>
-
-    <app-top-bar-filter
-      [text]="initialFilterText"
-      placeholder="z.B. Alrik | Gareth -Gerücht"
-      (filterChanged)="onFilterChanged($event)"
-      >
-      @if (user.isGM) {
-        <button type="button" class="btn-icon" (click)="showAddItemModal()" title="Element hinzufügen">
-          <fa-icon [icon]="faPlus" [fixedWidth]="true"></fa-icon>
-        </button>
-      }
-
-      @if (user.isGM) {
-        <button type="button" class="btn-icon" (click)="showAddNoteModal()" title="Notiz hinzufügen">
-          <fa-icon [icon]="faStickyNote" [fixedWidth]="true"></fa-icon>
-        </button>
-      }
-
-      @if (user.isGM) {
-        <button type="button" class="btn-icon" (click)="showEditFlowModal()" title="Session bearbeiten">
-          <fa-icon [icon]="faEdit" [fixedWidth]="true"></fa-icon>
-        </button>
-      }
-    </app-top-bar-filter>
-  </div>
-
-  <!-- Loading State -->
-  @if (loading) {
-    <div class="loading-state">
-      <p>Lade Flow...</p>
-    </div>
-  }
-
-  <!-- Error State -->
-  @if (error && !loading) {
-    <div class="error-state">
-      <p>{{ error }}</p>
-    </div>
-  }
-
-  <!-- Empty State (no items at all) -->
-  @if ((enrichedFlowItems$ | async)?.length === 0 && !loading && !error) {
-    <div class="empty-state">
-      <div class="empty-state-content">
-        <fa-icon [icon]="faStickyNote" size="3x"></fa-icon>
-        <p>Du hast noch keine Elemente zu deinem Session-Flow hinzugefügt</p>
-        @if (user.isGM) {
-          <button type="button" class="btn" (click)="showAddItemModal()">Erstes Element hinzufügen</button>
-        }
+@if (flow(); as flow) {
+  <header class="head">
+    @if (editingHead()) {
+      <app-session-form [flow]="flow" (saved)="editingHead.set(false)" (cancelled)="editingHead.set(false)" />
+    } @else {
+      <div class="title">
+        <a class="te-small" routerLink="/flow">Sessions</a>
+        <div class="row">
+          <h1 class="te-page">{{ flow.title || (flow.date | date: 'd. MMMM y' : '' : 'de') }}</h1>
+          @if (isGM()) {
+            <button type="button" class="te-icon" aria-label="Titel und Datum bearbeiten" (click)="editingHead.set(true)">
+              <app-icon name="pencil" />
+            </button>
+          }
+        </div>
+        @if (flow.title) { <p class="te-small">{{ flow.date | date: 'd. MMMM y' : '' : 'de' }}</p> }
       </div>
-    </div>
-  }
-
-  <!-- No Results State (items exist but none match filter) -->
-  @if ((enrichedFlowItems$ | async)?.length > 0 && (filteredFlowItems$ | async)?.length === 0 && !loading && !error) {
-    <div class="empty-state">
-      <div class="empty-state-content">
-        <p>Keine Ergebnisse gefunden</p>
-      </div>
-    </div>
-  }
-
-  <!-- Flow Items -->
-  @if ((filteredFlowItems$ | async)?.length > 0 && !loading) {
-    <div
-      cdkDropList
-      [cdkDropListData]="filteredFlowItems$ | async"
-      [cdkDropListDisabled]="!canReorder"
-      (cdkDropListDropped)="onDrop($event)"
-      class="flow-items"
-      >
-      @for (item of filteredFlowItems$ | async; track item.id) {
-        <div cdkDrag class="flow-item-wrapper">
-          <app-flow-item
-            [dragEnabled]="canReorder"
-            [item]="item"
-            (remove)="removeItem($event)"
-          ></app-flow-item>
+      @if (isGM()) {
+        <div class="actions">
+          <button type="button" class="te-btn te-btn--secondary" (click)="addNote()"><app-icon name="notebook-pen" /> Neue Notiz</button>
+          <button type="button" class="te-btn te-btn--secondary" (click)="search()"><app-icon name="plus" /> Hinzufügen</button>
         </div>
       }
+    }
+  </header>
+
+  <!-- GM only; renders nothing for players. -->
+  <app-story-beat-bar [flowId]="flowId()" />
+
+  @if (items().length) {
+    <div class="tools">
+      <input #field type="text" class="te-input" aria-label="Ablauf filtern" placeholder="z. B. Alrik | Gareth -Gerücht"
+        [value]="filter()" (input)="setFilter(field.value)" />
+      <button type="button" class="te-btn te-btn--ghost te-btn--sm" [disabled]="allOpen()" (click)="openAll()">Alle ausklappen</button>
+      <button type="button" class="te-btn te-btn--ghost te-btn--sm" [disabled]="!anyOpen()" (click)="closeAll()">Alle einklappen</button>
     </div>
+
+    <div class="items" cdkDropList [cdkDropListDisabled]="!canReorder()" (cdkDropListDropped)="onDrop($event)">
+      @for (item of shown(); track item.id) {
+        <app-flow-item cdkDrag [item]="item" [open]="isOpen(item)" [dragEnabled]="canReorder()" [infos]="infosOf(item)"
+          (toggled)="toggle(item)" (remove)="removeItem(item)" (editingChange)="setEditing(item, $event)" />
+      } @empty {
+        <p class="quiet">Nichts im Ablauf passt zum Filter.</p>
+      }
+    </div>
+  } @else {
+    <p class="quiet">
+      Der Ablauf ist noch leer.
+      @if (isGM()) { Über „Hinzufügen“ oder Strg+K kommen Personen, Orte, Abenteuer und Notizen hinein. }
+    </p>
   }
-</app-container>
+} @else if (loaded()) {
+  <a class="te-small" routerLink="/flow">Sessions</a>
+  <h1 class="te-page">Session nicht gefunden</h1>
+  <p>Sie wurde gelöscht oder ist nicht für dich freigegeben.</p>
+} @else {
+  <p class="quiet">Lädt …</p>
+}

@@ -1,0 +1,184 @@
+<ng-template #name let-name let-draft="draft">
+  @if (showName()) {
+    <h2 class="name">{{ name }}</h2>
+  }
+  @if (draft) {
+    <span class="chip chip--draft">Entwurf</span>
+  }
+</ng-template>
+
+@if (state() === 'loading' && !editingNote()) {
+  <p class="quiet">Lädt …</p>
+}
+@if (state() === 'missing' && !editingNote()) {
+  <p class="quiet">Dieser Eintrag wurde gelöscht oder ist nicht für dich freigegeben.</p>
+}
+
+@if (person(); as person) {
+  @let label = visibleName(user(), person);
+  <div class="top">
+    @if (person.imageThumb) {
+      <img class="portrait" [src]="person.imageThumb" alt="" loading="lazy" />
+    } @else {
+      <span class="portrait portrait--initials" aria-hidden="true">{{ label.slice(0, 2).toUpperCase() }}</span>
+    }
+    <div class="lead">
+      <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ $implicit: label, draft: person.status === 'draft' }" />
+      @let title = canSee(user(), person, 'viewTitle') ? person.title : '';
+      @if (title || person.profession) {
+        <p class="line">{{ title }}{{ title && person.profession ? ' · ' : '' }}{{ person.profession }}</p>
+      }
+      @if (person.pc || person.tags?.length) {
+        <div class="labels">
+          @if (person.pc) { <span class="chip">Spielercharakter</span> }
+          @for (tag of person.tags; track tag) { <span class="chip">{{ tag }}</span> }
+        </div>
+      }
+      <dl class="facts">
+        @if (person.race) { <div><dt>Rasse</dt><dd>{{ person.race }}</dd></div> }
+        @if (person.culture) { <div><dt>Kultur</dt><dd>{{ person.culture }}</dd></div> }
+        @if (person.birth || person.birthLegacy) {
+          <div><dt>Geboren</dt><dd><app-in-game-date [date]="person.birth" [legacy]="person.birthLegacy" /></dd></div>
+        }
+        @if (person.death || person.deathLegacy) {
+          <div><dt>Gestorben</dt><dd><app-in-game-date [date]="person.death" [legacy]="person.deathLegacy" /></dd></div>
+        }
+        @if (person.height) { <div><dt>Größe</dt><dd>{{ person.height / 100 | number: '1.2-2': 'de' }} m</dd></div> }
+        @if (person.location; as location) {
+          @if (canSee(user(), person, 'viewLocation')) {
+            <div><dt>Ort</dt><dd>
+              @if (location.id) { <a [entityLink]="ref('place', location.id, location.name)">{{ location.name }}</a> }
+              @else { {{ location.name }} }
+            </dd></div>
+          }
+        }
+        @if (person.xp) { <div><dt>AP</dt><dd>{{ person.xp }}</dd></div> }
+      </dl>
+    </div>
+  </div>
+  @if (canSee(user(), person, 'viewAncestry') && (person.relatives | keyvalue)?.length) {
+    <dl class="relatives">
+      @for (group of person.relatives | keyvalue; track group.key) {
+        <div>
+          <dt>{{ relativeTypes[group.key] }}</dt>
+          <dd>
+            @for (relative of group.value; track $index; let last = $last) {
+              @let relativeName = visibleName(user(), relative);
+              @if (relative.id) { <a [entityLink]="ref('person', relative.id, relativeName)">{{ relativeName }}</a> }
+              @else { {{ relativeName }} }{{ last ? '' : ', ' }}
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+}
+
+@if (place(); as place) {
+  <div class="top">
+    @if (place.image) { <img class="cover" [src]="place.image" alt="" loading="lazy" /> }
+    <div class="lead">
+      <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ $implicit: place.name, draft: place.status === 'draft' }" />
+      <dl class="facts">
+        @if (placeTypes[place.type]; as kind) { <div><dt>Art</dt><dd>{{ kind }}</dd></div> }
+        @if (place.parent?.name) {
+          <div><dt>Teil von</dt><dd><a [entityLink]="ref('place', place.parent.id, place.parent.name)">{{ place.parent.name }}</a></dd></div>
+        }
+        @if (place.inhabitants) { <div><dt>Einwohner</dt><dd>{{ place.inhabitants }}</dd></div> }
+      </dl>
+    </div>
+  </div>
+}
+
+@if (quest(); as quest) {
+  <div class="lead">
+    <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ $implicit: quest.name, draft: quest.status === 'draft' }" />
+    <dl class="facts">
+      @if (questTypes[quest.type]; as kind) { <div><dt>Art</dt><dd>{{ kind }}</dd></div> }
+      @if (quest.completed) { <div><dt>Stand</dt><dd>Abgeschlossen</dd></div> }
+      @if (quest.parent?.name) {
+        <div><dt>Teil von</dt><dd><a [entityLink]="ref('quest', quest.parent.id, quest.parent.name)">{{ quest.parent.name }}</a></dd></div>
+      }
+    </dl>
+  </div>
+  @if (quest.description) { <app-markdown class="prose" [text]="quest.description" /> }
+  @if (quest.subQuests?.length) {
+    <section>
+      <h3 class="te-label">Teilabenteuer</h3>
+      <ul>
+        @for (sub of quest.subQuests; track sub.id) {
+          <li><a [entityLink]="ref('quest', sub.id, sub.name)">{{ sub.name }}</a></li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+@if (editingNote()) {
+  <form class="note-form" [formGroup]="noteForm" (ngSubmit)="saveNote()">
+    <div class="te-field">
+      <label [for]="'note-title-' + entityId()">Titel</label>
+      <input type="text" class="te-input" [id]="'note-title-' + entityId()" formControlName="title" />
+    </div>
+    <div class="te-field">
+      <label [for]="'note-category-' + entityId()">Kategorie</label>
+      <input type="text" class="te-input" [id]="'note-category-' + entityId()" formControlName="category" />
+    </div>
+    <div class="te-field">
+      <label [for]="'note-content-' + entityId()">Inhalt</label>
+      <app-rich-text-editor [inputId]="'note-content-' + entityId()" formControlName="content" />
+    </div>
+    @if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
+    <div class="actions">
+      <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="saving()" (click)="cancelNote()">Abbrechen</button>
+      <button type="submit" class="te-btn te-btn--primary te-btn--sm" [disabled]="saving()">Speichern</button>
+    </div>
+  </form>
+} @else if (note(); as note) {
+  <div class="note">
+    <div class="lead">
+      <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ $implicit: note.title || 'Notiz' }" />
+      @if (note.category) { <p class="line">{{ note.category }}</p> }
+      <app-markdown class="prose" [text]="note.content" />
+    </div>
+    @if (canEditNote()) {
+      <button type="button" class="te-icon" aria-label="Notiz bearbeiten" (click)="editNote()"><app-icon name="pencil" /></button>
+    }
+  </div>
+}
+
+@if (enemy(); as enemy) {
+  <div class="top">
+    @if (enemy.image) { <img class="portrait" [src]="enemy.image" alt="" loading="lazy" /> }
+    <div class="lead">
+      <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ $implicit: enemy.name, draft: enemy.status === 'draft' }" />
+      @if (enemy.category) { <p class="line">{{ enemy.category }}</p> }
+      @if (enemy.base; as base) {
+        <p class="line">Variante von <a [entityLink]="ref('enemy', base.id, base.name)">{{ base.name }}</a></p>
+      }
+    </div>
+  </div>
+  @let fields = schema();
+  @if (fields && fields !== 'loading' && fields !== 'error') {
+    <app-stat-block [schema]="fields" [stats]="enemy.stats" [baseStats]="enemy.base?.stats" [differs]="enemy.differs" />
+  } @else if (fields === 'error') {
+    <p class="te-error" role="alert">Die Werte konnten nicht geladen werden.</p>
+  }
+}
+
+@if (collection(); as collection) {
+  @if (state() === 'ready') {
+    <div class="widgets">
+      @for (category of categories; track category.type) {
+        <ui-info-widget [title]="category.label" [type]="category.type" [collection]="collection" [parentId]="entityId()"
+          [infos]="entries()?.get(category.type) ?? []" [canAdd]="editable()" [canEdit]="canEditInfo()" />
+      }
+    </div>
+    @if (editable() && entries()) {
+      <ui-info-add [categories]="categories" (pick)="addInfo($event)" />
+    }
+  }
+}
+@if (backlinks() && state() === 'ready') {
+  <app-backlinks [entityType]="type()" [entityId]="entityId()" [inPanel]="true" />
+}

@@ -41,6 +41,8 @@ export class UiInfoWidgetComponent {
   readonly canEdit = input<(info: Info) => boolean>(() => false);
 
   protected readonly editing = signal<Editing>(null);
+  /** An entry is open in the editor; whoever hides the widget would drop its text. */
+  readonly isEditing = computed(() => this.editing() !== null);
   protected readonly confirmDelete = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);

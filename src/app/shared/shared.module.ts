@@ -21,6 +21,7 @@ import { DateInputComponent } from './components/date-input/date-input.component
 import { InGameDateComponent } from './components/in-game-date/in-game-date.component';
 import { PlainTextPipe } from './pipes/plain-text.pipe';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { EntityLinkDirective } from './directives/entity-link.directive';
 import { FocusOnInitDirective } from './directives/focus-on-init.directive';
 import { ImageFallbackDirective } from './directives/image-fallback.directive';
 import { TimelineComponent } from './components/timeline/timeline.component';
@@ -116,6 +117,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     TabPanelComponent,
   ],
   imports: [
+    EntityLinkDirective,
     MarkdownComponent,
     UiEnergyBarComponent,
     UiEnergyStripComponent,
@@ -147,6 +149,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     NgOptimizedImage,
   ],
   exports: [
+    EntityLinkDirective,
     UiEnergyBarComponent,
     UiEnergyStripComponent,
     UiValueButtonComponent,

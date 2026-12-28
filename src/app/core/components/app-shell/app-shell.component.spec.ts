@@ -84,12 +84,11 @@ describe('AppShellComponent', () => {
     expect(element.querySelector('.shell__account')?.textContent).toContain('Gordon');
   });
 
-  it('offers Held, Würfeln, Würfe and Notizen, but no Suche', async () => {
+  it('offers Suche, Held, Würfeln, Würfe and Notizen', async () => {
     await render();
-    for (const label of ['Held', 'Würfeln', 'Würfe', 'Notizen']) {
+    for (const label of ['Suche', 'Held', 'Würfeln', 'Würfe', 'Notizen']) {
       expect(tool(label)).withContext(label).toBeTruthy();
     }
-    expect(tool('Suche')).toBeUndefined();
   });
 
   it('opens a tool and marks its button', async () => {
@@ -262,5 +261,45 @@ describe('AppShellComponent', () => {
     panel.openPopover('Bild bearbeiten', PageComponent);
     fixture.detectChanges();
     expect(element.querySelector('.shell')?.classList).toContain('shell--form-open');
+  });
+
+  describe('Ctrl+K', () => {
+    const press = (target: EventTarget = document) => {
+      const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it('opens Suche, also from a text field, and does not close it again', async () => {
+      await render();
+      const input = document.createElement('input');
+      element.appendChild(input);
+      expect(press(input).defaultPrevented).toBeTrue();
+      press(input);
+      expect(panel.activeTool()).toBe('search');
+    });
+
+    it('does nothing when logged out or under a modal dialog', async () => {
+      await render({ loggedIn: false, url: '/auth/login' });
+      expect(press().defaultPrevented).toBeFalse();
+      expect(panel.isOpen()).toBeFalse();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      await render();
+      const dialog = document.body.appendChild(document.createElement('dialog'));
+      dialog.showModal();
+      press();
+      dialog.remove();
+      expect(panel.isOpen()).toBeFalse();
+    });
+  });
+
+  it('leaves the title to the pages that bring their own header', async () => {
+    await render();
+    for (const [url, own] of [['/flow', true], ['/flow/f1', true], ['/people/p1', true], ['/people', false]] as const) {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      expect(!element.querySelector('.shell__title')).withContext(url).toBe(own);
+    }
   });
 });

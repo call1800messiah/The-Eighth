@@ -1,5 +1,5 @@
 @if (view$ | async; as view) {
-  <div class="story-beats" [class.stopped]="!view.running">
+  <section class="spotlight" [class.stopped]="!view.running" aria-label="Spotlight">
     @if (view.session) {
       <div class="chips">
         @for (chip of view.chips; track chip.tracker.person.id) {
@@ -8,19 +8,18 @@
             class="chip"
             [class.overdue]="chip.overdue && view.running"
             [disabled]="!view.running"
-            [style.--beat-color]="chip.color"
-            [style.--beat-fill]="chip.fill + '%'"
             [title]="chip.title"
-            [attr.aria-label]="'Beat für ' + chip.tracker.person.name"
+            [attr.aria-label]="'Beat für ' + chip.tracker.person.name + ', zuletzt vor ' + chip.minutes + ' Minuten'"
             (click)="promptBeat(chip)"
           >
-            @if (chip.tracker.person.image) {
+            @if (chip.tracker.person.imageThumb) {
               <img class="portrait" appImageFallback [src]="chip.tracker.person.imageThumb" alt="" />
             } @else {
-              <span class="portrait initial">{{ chip.tracker.person.name.substring(0, 1) }}</span>
+              <span class="portrait initials">{{ chip.tracker.person.name.substring(0, 2).toUpperCase() }}</span>
             }
             <span class="name">{{ firstName(chip.tracker.person.name) }}</span>
-            <span class="track" aria-hidden="true"><span class="fill"></span></span>
+            <span class="minutes">{{ chip.minutes }} min</span>
+            <span class="track" aria-hidden="true"><span class="fill" [style.width.%]="chip.fill"></span></span>
           </button>
         }
       </div>
@@ -29,31 +28,38 @@
         <!-- Modal: the beat is only logged by choosing a kind here. -->
         <dialog
           #tagPrompt
-          class="tag-prompt"
           [attr.aria-label]="'Beat für ' + pendingBeat.personName"
           (cancel)="$event.preventDefault()"
           (close)="cancelBeat()"
         >
           @for (k of kinds; track k.kind) {
-            <button type="button" class="btn" [disabled]="saving" (click)="confirmBeat(k.kind)">{{ k.label }}</button>
+            <button type="button" class="te-btn te-btn--secondary" [disabled]="saving" (click)="confirmBeat(k.kind)">{{ k.label }}</button>
           }
-          <button type="button" class="btn borderless" [disabled]="saving" (click)="cancelBeat()">Abbrechen</button>
+          <button type="button" class="te-btn te-btn--ghost" [disabled]="saving" (click)="cancelBeat()">Abbrechen</button>
         </dialog>
       }
+    } @else {
+      <p class="hint te-small">Das Spotlight zeigt, wer wie lange nicht dran war, sobald die Session läuft.</p>
     }
 
     <div class="controls">
       @if (view.session) {
         <span class="clock" title="Gespielte Zeit">{{ view.sessionTime }}</span>
       }
-      <button type="button" class="btn-icon" [title]="view.running ? 'Session stoppen' : 'Session starten'" (click)="toggleRunning(view)">
-        <fa-icon [icon]="view.running ? faStop : faPlay" [fixedWidth]="true"></fa-icon>
-      </button>
+      @if (view.running) {
+        <button type="button" class="te-icon" aria-label="Session stoppen" title="Session stoppen" (click)="toggleRunning(view)">
+          <app-icon name="square" />
+        </button>
+      } @else {
+        <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="toggleRunning(view)">
+          <app-icon name="play" /> Session starten
+        </button>
+      }
       @if (view.session) {
-        <button type="button" class="btn-icon" title="Einstellungen" (click)="openSettings()">
-          <fa-icon [icon]="faCog" [fixedWidth]="true"></fa-icon>
+        <button type="button" class="te-icon" aria-label="Einstellungen" title="Einstellungen" (click)="openSettings()">
+          <app-icon name="settings" />
         </button>
       }
     </div>
-  </div>
+  </section>
 }

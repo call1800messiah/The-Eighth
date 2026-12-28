@@ -22,8 +22,5 @@ import { PlaceSummaryComponent } from './components/place-summary/place-summary.
     SharedModule,
     PlacesRoutingModule,
   ],
-  exports: [
-    PlaceComponent
-  ]
 })
 export class PlacesModule { }

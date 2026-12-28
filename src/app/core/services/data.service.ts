@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { ApiService } from './api.service';
@@ -69,6 +69,30 @@ export class DataService {
       `info_boxes:${entityType}:${id}`,
     ).pipe(
       map(rows => this.transformInfos(rows)),
+    );
+  }
+
+
+  /**
+   * The info entries of many entities by entity id, through one watch: a
+   * watch per entity would run a long session flow into the realtime
+   * server's channel limit.
+   */
+  getInfosOf(ids: string[]): Observable<Map<string, Map<InfoType, Info[]>>> {
+    if (!ids.length) {
+      return of(new Map());
+    }
+    return this.realtime.watch<any>(
+      'info_boxes',
+      query => query.select('*').in('entity_id', ids),
+    ).pipe(
+      map(rows => {
+        const byEntity = new Map<string, any[]>();
+        for (const row of rows) {
+          byEntity.set(row.entity_id, [...(byEntity.get(row.entity_id) ?? []), row]);
+        }
+        return new Map([...byEntity].map(([id, own]) => [id, this.transformInfos(own)]));
+      }),
     );
   }
 

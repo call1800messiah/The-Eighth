@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, ViewChildren, QueryList, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChildren, QueryList, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { combineLatest, map, Observable, of, Subscription, switchMap } from 'rxjs';
+import { combineLatest, map, Observable, Subscription, switchMap } from 'rxjs';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import type { Person } from '../../models';
@@ -41,7 +41,6 @@ export class PersonComponent implements OnInit, OnDestroy {
   readonly visibleName = visibleName;
   readonly canEditInfo = (info: Info) => !!this.auth.user && (this.auth.user.isGM || this.auth.user.id === info.owner);
   @ViewChildren(UiInfoWidgetComponent) widgets: QueryList<UiInfoWidgetComponent>;
-  @Input() entityId?: string;
   achievements$: Observable<Achievement[]> | null = null;
   infos$: Observable<Map<InfoType, Info[]>>;
   photos$: ReturnType<EntityImagesService['watchAll']>;
@@ -55,7 +54,7 @@ export class PersonComponent implements OnInit, OnDestroy {
   private personSub: Subscription;
 
   ngOnInit(): void {
-    const ids = this.entityId ? of(this.entityId) : this.route.paramMap.pipe(map(params => params.get('id')));
+    const ids = this.route.paramMap.pipe(map(params => params.get('id')));
     this.personSub = ids.pipe(switchMap(id => {
       this.person = null;
       this.openId = null;

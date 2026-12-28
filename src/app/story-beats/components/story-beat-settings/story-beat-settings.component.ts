@@ -15,6 +15,7 @@ export interface StoryBeatSettingsProps {
 @Component({
   selector: 'app-story-beat-settings',
   templateUrl: './story-beat-settings.component.html',
+  styleUrl: './story-beat-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })

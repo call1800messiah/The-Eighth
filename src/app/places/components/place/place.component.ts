@@ -1,6 +1,6 @@
-import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Observable, of, Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { faBars } from '@fortawesome/free-solid-svg-icons';
 
@@ -33,7 +33,6 @@ export class PlaceComponent implements OnInit, OnDestroy {
   private navigation = inject(NavigationService);
   private placeService = inject(PlaceService);
 
-  @Input() entityId?: string; // Optional input for embedded usage
   faBars = faBars;
   infos$: Observable<Map<InfoType, Info[]>>;
   menu: Menu = {
@@ -69,21 +68,13 @@ export class PlaceComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Support both routed and embedded usage
-    const idSource$ = this.entityId
-      ? of(this.entityId)
-      : this.route.paramMap.pipe(switchMap(params => of(params.get('id'))));
-
     this.subscription.add(
-      idSource$.pipe(
-        switchMap(id => this.placeService.getPlaceById(id)),
+      this.route.paramMap.pipe(
+        switchMap(params => this.placeService.getPlaceById(params.get('id'))),
       ).subscribe((place) => {
         if (place) {
           this.place = place;
-          // Only set page label when used in routed context
-          if (!this.entityId) {
-            this.navigation.setPageLabel(this.place.name, '/places');
-          }
+          this.navigation.setPageLabel(this.place.name, '/places');
           this.infos$ = this.placeService.getPlaceInfos(this.place.id);
         }
       })

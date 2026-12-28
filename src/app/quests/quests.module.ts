@@ -21,8 +21,5 @@ import { QuestSummaryComponent } from './components/quest-summary/quest-summary.
     SharedModule,
     QuestsRoutingModule
   ],
-  exports: [
-    QuestComponent
-  ]
 })
 export class QuestsModule { }

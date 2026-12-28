@@ -1,0 +1,9 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: block; flex: 1 1 100%; }
+form { display: flex; flex-direction: column; gap: var(--space-3); }
+.fields { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.te-field { flex: 0 1 12rem; }
+.title { flex: 1 1 16rem; }
+.te-error { margin: 0; }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }

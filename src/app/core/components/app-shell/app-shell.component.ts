@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -6,6 +6,7 @@ import { catchError, filter, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import { LiveSessionService } from '../../services/live-session.service';
+import { LookupService } from '../../services/lookup.service';
 import { NavigationService } from '../../services/navigation.service';
 import { PanelService, ToolId } from '../../services/panel.service';
 import { ToastService } from '../../services/toast.service';
@@ -40,6 +41,7 @@ export class AppShellComponent {
   private readonly liveSession = inject(LiveSessionService);
   private readonly campaign = inject(CampaignService);
   private readonly toast = inject(ToastService);
+  private readonly lookup = inject(LookupService);
 
   private readonly loggedIn = toSignal(this.auth.isLoggedIn(), { initialValue: false });
   protected readonly user = toSignal(this.auth.user$, { initialValue: null });
@@ -72,11 +74,13 @@ export class AppShellComponent {
     return !!live && this.url().split(/[?#]/)[0] !== `/flow/${live.flowId}`;
   });
 
-  protected readonly personDetail = computed(() => /^\/people\/[^/?#]+/.test(this.url()));
+  /** Converted pages bring their own header instead of the title line. */
+  protected readonly ownHeader = computed(() => /^\/(people\/[^/?#]+|flow(?![^/?#]))/.test(this.url()));
   protected readonly pageLabel = toSignal(this.navigation.pageLabel$, { initialValue: '' });
   protected readonly showBack = toSignal(this.navigation.showBackButton$, { initialValue: false });
 
   protected readonly tools: Tool[] = [
+    { id: 'search', label: 'Suche', icon: 'search' },
     { id: 'held', label: 'Held', icon: 'id-card' },
     { id: 'dice', label: 'Würfeln', icon: 'dices' },
     { id: 'rolls', label: 'Würfe', icon: 'history' },
@@ -100,6 +104,23 @@ export class AppShellComponent {
     if (!this.panel.openTool(tool)) {
       this.toast.show('Erst das Formular speichern oder abbrechen.');
     }
+  }
+
+  /** Ctrl+K (Cmd+K) looks something up from anywhere, also from a text field. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    const isShortcut = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key?.toLowerCase() === 'k';
+    if (!isShortcut || this.bare()) {
+      return;
+    }
+    // Always taken from the browser, whose own Ctrl+K leaves the page.
+    event.preventDefault();
+    // A modal dialog or the lightbox covers the panel.
+    if (document.querySelector('dialog[open], app-lightbox')) {
+      return;
+    }
+    this.navOpen.set(false);
+    this.lookup.openSearch();
   }
 
   toggleNav(): void {
