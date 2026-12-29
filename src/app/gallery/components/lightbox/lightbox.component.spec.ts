@@ -101,6 +101,18 @@ describe('LightboxComponent', () => {
     expect(closed).toBe(0);
   });
 
+  it('ignores keys in the open list of a select', () => {
+    render(false);
+    const select = document.createElement('select');
+    const option = select.appendChild(document.createElement('option'));
+    document.body.appendChild(select);
+    key('ArrowRight', option);
+    key('Escape', option);
+    select.remove();
+    expect(steps).toEqual([]);
+    expect(closed).toBe(0);
+  });
+
   it('shows one row per entity with all its roles, and leaves out entities it cannot name', () => {
     render(false);
     const rows = component.rows(component.images[0]);

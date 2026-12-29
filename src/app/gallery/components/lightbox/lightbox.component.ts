@@ -147,10 +147,10 @@ export class LightboxComponent implements OnChanges {
 
   @HostListener('document:keydown', ['$event'])
   keydown(event: KeyboardEvent): void {
-    // A dialog on top, or typing in a field (a tag, a caption), is not navigation
+    // A dialog on top, typing in a field (a tag, a caption) or an open list is not navigation
     const target = event.target as HTMLElement | null;
     if (this.popover.isPopoverVisible$.value
-      || target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target?.isContentEditable) {
+      || target && ['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(target.tagName) || target?.isContentEditable) {
       return;
     }
     if (event.key === 'Escape') {
