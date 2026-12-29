@@ -1,0 +1,75 @@
+@use "../variables" as *;
+
+// The open list of a select. Without this the browser draws its light default.
+
+// Browsers that cannot style the list (Firefox, Safari) draw their dark one.
+select { color-scheme: dark; }
+
+option,
+optgroup {
+  background-color: var(--surface-rail);
+  color: var(--ink);
+}
+
+// Chrome and Edge: the list is ours, like .te-sugg. A list with `multiple` has
+// nothing to open and stays as it is.
+@supports (appearance: base-select) {
+  .te-select,
+  .form-group select:not([multiple]) {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+
+    // A long value is cut off before the arrow. The browser's own arrow would be
+    // pushed out or cut off with it, so ours is part of the background.
+    align-items: center;
+    padding-inline-end: 1.75rem;
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    white-space: nowrap;
+    background-image: conic-gradient(from -45deg at 50% 100%, var(--ink-muted) 90deg, transparent 0);
+    background-position: right .625rem center;
+    background-repeat: no-repeat;
+    background-size: 10px 5px;
+
+    &::picker(select) {
+      margin-block: var(--space-1);
+      padding: var(--space-1);
+      border: 1px solid tint(accent, 45%);
+      border-radius: var(--radius-md);
+      background: var(--surface-rail);
+      color: var(--ink);
+      box-shadow: 0 12px 30px tint(ground, 50%);
+    }
+
+    &::picker-icon { display: none; }
+
+    option {
+      min-height: 36px;
+      padding: 0 .625rem;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--ink);
+      font: 400 .95rem/1.4 var(--font-sans);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        outline: none;
+        background: tint(accent, 16%);
+      }
+
+      &:checked { color: var(--accent); font-weight: 600; }
+      &:disabled { color: var(--ink-muted); cursor: default; }
+
+      @include phone { min-height: var(--touch-min); }
+    }
+
+    optgroup {
+      background: none;
+      color: var(--ink-muted);
+      font: var(--text-small);
+    }
+  }
+}

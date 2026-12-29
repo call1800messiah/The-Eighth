@@ -5,7 +5,7 @@ import { ImageFallbackDirective } from './image-fallback.directive';
 
 @Component({
   template: `<img appImageFallback [src]="src" alt="">`,
-  standalone: false,
+  imports: [ImageFallbackDirective],
 })
 class HostComponent {
   src = 'https://host/storage/v1/render/image/public/tde5/people/p1/a.png?width=400&resize=contain&quality=80';
@@ -17,7 +17,7 @@ describe('ImageFallbackDirective', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [HostComponent, ImageFallbackDirective],
+      imports: [HostComponent],
     }).compileComponents();
     fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();

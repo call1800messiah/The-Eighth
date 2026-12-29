@@ -230,6 +230,19 @@ describe('FlowService', () => {
     });
   });
 
+  describe('hasItem()', () => {
+    const ask = (result: { data?: any; error?: any }) => {
+      mockApi.from.and.returnValue(createMockQueryBuilder(result));
+      return service.hasItem('f1', { type: 'person', personId: 'p1' });
+    };
+
+    it('tells whether the entry is there, and null when the check failed', async () => {
+      expect(await ask({ data: [{ id: 'i' }] })).toBeTrue();
+      expect(await ask({ data: [] })).toBeFalse();
+      expect(await ask({ data: null, error: { message: 'network' } })).toBeNull();
+    });
+  });
+
   describe('addItems()', () => {
     /** Answers reads with the highest sort_order and inserts with the given errors, in turn. */
     function useTable(highest: (number | null)[], errors: any[] = []) {

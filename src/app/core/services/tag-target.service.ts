@@ -3,8 +3,10 @@ import { combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 
 import type { ImageEntityType } from '../models/image';
+import { AuthService } from './auth.service';
 import { MentionService } from './mention.service';
 import { RealtimeService } from './supabase-realtime.service';
+import { visibleName } from '../../people/person-access';
 import { markdownToPlainText, mentionRoute, MENTION_ENTITY_TYPES, MentionEntityType } from '../../shared/markdown/mentions';
 
 /** Something an image can be tagged with. */
@@ -44,6 +46,7 @@ export function tagRoute(entityType: ImageEntityType, entityId: string): { path:
  */
 @Injectable({ providedIn: 'root' })
 export class TagTargetService {
+  private auth = inject(AuthService);
   private mentions = inject(MentionService);
   private realtime = inject(RealtimeService);
 
@@ -74,9 +77,15 @@ export class TagTargetService {
           searchText: row.content ?? '',
         }))),
       );
-      this.targets$ = combineLatest([this.mentions.getTargets(), achievements$, events$]).pipe(
-        map(([mentionTargets, achievements, events]) => [
-          ...mentionTargets.map((t): TagTarget => ({ entityType: t.entityType, entityId: t.entityId, name: t.name, searchText: t.searchText })),
+      this.targets$ = combineLatest([this.mentions.getTargets(), achievements$, events$, this.auth.user$]).pipe(
+        map(([mentionTargets, achievements, events, user]) => [
+          ...mentionTargets.map((t): TagTarget => ({
+            entityType: t.entityType,
+            entityId: t.entityId,
+            // RLS does not hide a person's surname, so it is cut here.
+            name: t.entityType === 'person' ? visibleName(user, { name: t.name, owner: t.owner }) : t.name,
+            searchText: t.searchText,
+          })),
           ...achievements,
           ...events,
         ].sort((a, b) => a.name.localeCompare(b.name))),

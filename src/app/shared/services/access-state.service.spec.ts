@@ -26,7 +26,7 @@ describe('AccessStateService', () => {
   let service: AccessStateService;
 
   function rows(data: any[], error: any = null) {
-    api.from.and.returnValue(createMockQueryBuilder({ data, error }));
+    api.from.and.returnValue(createMockQueryBuilder({ data: data.map(row => ({ entity_id: 'doc-1', ...row })), error }));
   }
 
   beforeEach(() => {
@@ -77,7 +77,25 @@ describe('AccessStateService', () => {
     const query = api.from.calls.mostRecent().returnValue;
     expect(api.from).toHaveBeenCalledWith('document_access');
     expect(query.eq).toHaveBeenCalledWith('entity_type', 'person');
-    expect(query.eq).toHaveBeenCalledWith('entity_id', 'doc-1');
+    expect(query.in).toHaveBeenCalledWith('entity_id', ['doc-1']);
+  }));
+
+  it('reads the items of a list in one query per type, and gives each its own rows', fakeAsync(() => {
+    rows([{ user_id: 'player-a' }]);
+    const states: Record<string, string> = {};
+    for (const id of ['doc-1', 'doc-2']) {
+      service.watch({ ...item, id }).subscribe(s => states[id] = s.state);
+    }
+    service.watch({ ...item, id: 'place-1', collection: 'places' }).subscribe();
+    tick();
+    expect(api.from).toHaveBeenCalledTimes(2);
+    expect(states).toEqual({ 'doc-1': 'some', 'doc-2': 'none' });
+  }));
+
+  it('splits a long list, so no request gets too long', fakeAsync(() => {
+    for (let i = 0; i < 101; i++) service.watch({ ...item, id: `doc-${i}` }).subscribe();
+    tick();
+    expect(api.from).toHaveBeenCalledTimes(2);
   }));
 
   it('reads again when access changes anywhere, through one shared watch', fakeAsync(() => {
@@ -164,6 +182,37 @@ describe('AccessStateService', () => {
       const query = api.from.calls.mostRecent().returnValue;
       expect(query.eq).toHaveBeenCalledWith('entity_type', 'image');
       expect(query.in).toHaveBeenCalledWith('entity_id', ids);
+    }));
+
+    it('splits a large selection, so no request gets too long', fakeAsync(() => {
+      const many = Array.from({ length: 210 }, (_, i) => `i${i}`);
+      const builders: any[] = [];
+      api.from.and.callFake(() => {
+        const builder = createMockQueryBuilder({ data: [] });
+        builder.in.and.callFake((_: string, asked: string[]) => {
+          builder.then.and.callFake((resolve: any) =>
+            Promise.resolve({ data: asked.map(id => ({ entity_id: id, user_id: 'player-a' })), error: null }).then(resolve));
+          return builder;
+        });
+        builders.push(builder);
+        return builder;
+      });
+      let result: MemberAccess[] | null | undefined;
+      service.watchMany('image', many, {}).subscribe(m => result = m);
+      tick();
+      expect(builders.map(b => b.in.calls.mostRecent().args[1].length)).toEqual([100, 100, 10]);
+      expect(result!.find(m => m.user.name === 'Alice')!.seen).toBe(210);
+    }));
+
+    it('reads on when the database cuts the rows off', fakeAsync(() => {
+      const first = Array.from({ length: 1000 }, () => ({ entity_id: 'i1', user_id: 'player-a' }));
+      api.from.and.returnValues(
+        createMockQueryBuilder({ data: first }),
+        createMockQueryBuilder({ data: [{ entity_id: 'i2', user_id: 'player-b' }] }),
+      );
+      const result = members()!;
+      expect(api.from.calls.mostRecent().returnValue.range).toHaveBeenCalledWith(1000, 1999);
+      expect(result.find(m => m.user.name === 'Bob')!.seen).toBe(1);
     }));
 
     it('changes them in one call and broadcasts each changed type', async () => {

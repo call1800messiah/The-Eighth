@@ -1,41 +1,44 @@
-.place {
-  position: relative;
+@use "../../../../scss/variables.scss" as *;
+
+@use "../../../../scss/entity-page" as *;
+
+@include entity-page;
+
+.people ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.action-buttons {
+.people a {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--touch-min);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-md);
+  background: tint(ink, 4%);
+  color: var(--ink);
 
-  button {
-    margin-left: var(--item-padding);
+  &:hover { background: tint(ink, 7%); }
+
+  > span { min-width: 0; }
+
+  b {
+    display: block;
+    font-size: .83rem;
+    overflow-wrap: anywhere;
   }
-}
 
-.image {
- img {
-   height: auto;
-   width: 100%;
- }
-}
-
-.info {
-  margin: var(--container-horizontal-padding) 0;
-}
-
-dl {
-  margin: 0;
-}
-
-dt {
-  display: inline-block;
-  font-weight: bold;
-  padding-right: var(--item-padding);
-  vertical-align: top;
-  width: 100px;
-}
-
-dd {
-  display: inline-block;
-  margin: 0;
-  width: calc(100% - 100px);
+  small {
+    display: block;
+    overflow: hidden;
+    color: var(--ink-muted);
+    font-size: .72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

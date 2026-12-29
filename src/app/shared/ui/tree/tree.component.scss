@@ -3,6 +3,7 @@
 // docs/design/components/bundle.css "Tree list"
 :host {
   display: block;
+  container: tree / inline-size;
 }
 
 .ui-tree__tools {
@@ -22,10 +23,15 @@
 .ui-tree {
   columns: 1;
 
-  @include tablet-up {
+  // Two columns only where the list itself has room, whatever the window's width.
+  @container tree (width > 900px) {
     columns: 2;
     column-gap: 1.75rem;
   }
+}
+
+.ui-tree--single {
+  columns: 1;
 }
 
 .ui-tree__block {
@@ -122,8 +128,19 @@
   }
 }
 
+// Type and draft mark drop below a name that needs the width.
+.ui-tree__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  min-width: 0;
+}
+
 .ui-tree__name {
   min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--ink);
 }
 
@@ -143,6 +160,12 @@
   white-space: nowrap;
 }
 
+// Keeps its place while the access loads.
+.ui-tree__access {
+  flex: 0 0 auto;
+  min-width: 28px;
+}
+
 .ui-tree__progress {
   width: 70px;
   height: 6px;
@@ -154,5 +177,49 @@
     display: block;
     height: 100%;
     background: var(--type-quest);
+  }
+}
+
+// In a side column the name needs the room; the numbers say the same.
+@container tree (width <= 480px) {
+  .ui-tree__progress { display: none; }
+}
+
+@include phone {
+  // Deep places keep room for their name.
+  .ui-tree ul {
+    margin-left: 0.5rem;
+    padding-left: 0.375rem;
+  }
+
+  .ui-tree__row {
+    gap: var(--space-2);
+    padding-inline: 0;
+  }
+
+  .ui-tree__toggle {
+    height: var(--touch-min);
+  }
+
+  .ui-tree__name {
+    padding-block: var(--space-2);
+  }
+
+  .ui-tree__check {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -10px;
+    }
+  }
+
+  .ui-tree__access {
+    min-width: var(--touch-min);
+  }
+
+  .ui-tree__progress {
+    display: none;
   }
 }

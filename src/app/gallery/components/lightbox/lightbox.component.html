@@ -1,33 +1,46 @@
 @if (image; as current) {
-  <div class="backdrop" (click)="closed.emit()"></div>
-  <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="current.altText || kindLabels[current.kind]">
-    <div class="picture">
-      <img [src]="current.largeUrl" [alt]="current.altText" appImageFallback />
-      <button type="button" class="btn-icon close" title="Schließen" (click)="closed.emit()">
-        <fa-icon [icon]="faXmark"></fa-icon>
-      </button>
+  <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="label(current)">
+    <div class="picture" (click)="closed.emit()" (touchstart)="touchStart($event)" (touchend)="touchEnd($event)">
+      <img [src]="current.largeUrl" [alt]="current.altText" appImageFallback (click)="$event.stopPropagation()" />
       @if (index > 0) {
-        <button type="button" class="btn-icon prev" title="Vorheriges Bild" (click)="step(-1)">
-          <fa-icon [icon]="faChevronLeft"></fa-icon>
+        <button type="button" class="step prev" aria-label="Vorheriges Bild" (click)="$event.stopPropagation(); step(-1)">
+          <app-icon name="chevron-left" />
         </button>
       }
       @if (index < images.length - 1) {
-        <button type="button" class="btn-icon next" title="Nächstes Bild" (click)="step(1)">
-          <fa-icon [icon]="faChevronRight"></fa-icon>
+        <button type="button" class="step next" aria-label="Nächstes Bild" (click)="$event.stopPropagation(); step(1)">
+          <app-icon name="chevron-right" />
         </button>
+      }
+      @if (images.length > 1) {
+        <p class="count">
+          {{ index + 1 }} von {{ images.length }}{{ more ? '+' : '' }}
+          <span class="keys">· ← → blättern, Esc schließt</span><span class="swipes">· ← wischen →</span>
+        </p>
       }
     </div>
 
     <div class="details">
+      <header>
+        <span class="te-label kind">{{ kindLabels[current.kind] }}</span>
+        <ui-access [item]="item" />
+        @if (canEdit) {
+          <button type="button" class="te-icon" aria-label="Bild bearbeiten" (click)="edit()"><app-icon name="pencil" /></button>
+        }
+        <button type="button" class="te-icon close" aria-label="Schließen" (click)="closed.emit()"><app-icon name="x" /></button>
+      </header>
+
       @if (current.caption) {
-        <app-markdown class="caption" [text]="current.caption"></app-markdown>
+        <app-markdown class="caption" [text]="current.caption" />
       }
       <dl>
-        <dt>Art</dt>
-        <dd>{{ kindLabels[current.kind] }}</dd>
         @if (current.date) {
           <dt>Datum im Spiel</dt>
-          <dd><app-in-game-date [date]="current.date"></app-in-game-date></dd>
+          <dd><app-in-game-date [date]="current.date" /></dd>
+        }
+        @if (current.createdAt) {
+          <dt>Hochgeladen</dt>
+          <dd>{{ current.createdAt | date: 'd. MMM y' : '' : 'de' }}{{ uploader(current) ? ' · ' + uploader(current) : '' }}</dd>
         }
         @if (current.credit) {
           <dt>Quelle</dt>
@@ -35,58 +48,55 @@
         }
       </dl>
 
-      <ul class="tags">
-        @for (row of rows(current); track row.entityType + row.entityId) {
-          <li>
-            <span class="name">
-              @if (row.route) {
-                <a [routerLink]="row.route.path" [queryParams]="row.route.queryParams">{{ row.target.name }}</a>
-              } @else {
-                {{ row.target.name }}
-              }
-              <span class="type">{{ typeLabels[row.entityType] }}@if (roleText(row)) {, {{ roleText(row) }}}</span>
-            </span>
-            @if (canManageRoles) {
-              @if (rolesToSet(row); as roles) {
-                @if (roles.length) {
-                  <span class="form-group role">
-                    <select [id]="'role-' + row.entityId" [disabled]="busy" (change)="setRole(row, $any($event.target).value); $any($event.target).value = ''">
-                      <option value="">Rolle …</option>
-                      @for (role of roles; track role) {
-                        <option [value]="role">Als {{ roleLabels[role] }} setzen</option>
-                      }
-                    </select>
-                    <label [for]="'role-' + row.entityId">Rolle</label>
-                  </span>
+      @let tagged = rows(current);
+      @if (tagged.length) {
+        <section>
+          <h2 class="te-label">Markierungen</h2>
+          <ul class="marks">
+            @for (row of tagged; track row.entityType + row.entityId) {
+              <li>
+                <span class="name">
+                  @if (row.route) {
+                    <a [routerLink]="row.route.path" [queryParams]="row.route.queryParams">{{ row.target.name }}</a>
+                  } @else {
+                    {{ row.target.name }}
+                  }
+                  @for (role of rolesOf(row); track role) { <span class="rolepill">{{ role }}</span> }
+                  <small>{{ typeLabels[row.entityType] }}</small>
+                </span>
+                @if (canManageRoles && rolesToSet(row).length) {
+                  <select class="te-select role" [attr.aria-label]="'Rolle bei ' + row.target.name" [disabled]="busy"
+                    (change)="setRole(row, $any($event.target).value); $any($event.target).value = ''">
+                    <option value="">Rolle …</option>
+                    @for (role of rolesToSet(row); track role) {
+                      <option [value]="role">Als {{ roleLabels[role] }} setzen</option>
+                    }
+                  </select>
                 }
-              }
+                @if (canRemove(row)) {
+                  <button type="button" class="te-icon" [attr.aria-label]="'Markierung ' + row.target.name + ' entfernen'"
+                    [disabled]="busy" (click)="removeRow(row)"><app-icon name="x" /></button>
+                }
+              </li>
             }
-            @if (canRemove(row)) {
-              <button type="button" class="btn-icon small borderless" title="Markierung entfernen" [disabled]="busy" (click)="removeRow(row)">
-                <fa-icon [icon]="faXmark"></fa-icon>
-              </button>
-            }
-          </li>
-        }
-      </ul>
+          </ul>
+        </section>
+      }
 
       @if (canEdit) {
-        <app-tag-picker inputId="lightbox-tag" label="Markierung hinzufügen" [exclude]="tagKeys(current)" (picked)="addTag($event)"></app-tag-picker>
+        <app-tag-picker inputId="lightbox-tag" label="Markierung hinzufügen" [exclude]="tagKeys(current)" (picked)="addTag($event)" />
       }
 
       @if (error) {
-        <p class="error" role="alert">{{ error }}</p>
+        <p class="te-error" role="alert">{{ error }}</p>
       }
 
-      <a class="original" [href]="current.url" target="_blank" rel="noopener">Original öffnen</a>
-
-      @if (canEdit) {
-        <div class="actions">
-          <button type="button" class="btn" (click)="edit()">Bearbeiten</button>
-          <button type="button" class="btn" (click)="share()">Zugriff regeln</button>
-          <button type="button" class="btn" (click)="remove()">Löschen</button>
-        </div>
-      }
+      <footer>
+        <a [href]="current.url" target="_blank" rel="noopener">Original öffnen</a>
+        @if (canEdit) {
+          <button type="button" class="te-btn te-btn--secondary te-btn--sm delete" (click)="remove()">Löschen</button>
+        }
+      </footer>
     </div>
   </div>
 }

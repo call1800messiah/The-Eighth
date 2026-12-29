@@ -1,6 +1,5 @@
 import { Component, EventEmitter, HostListener, Input, OnInit, Output, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import type { PopoverChild } from '../../models/popover-child';
 import { IMAGE_KINDS, ImageEntityType, ImageKind, KIND_LABEL_SINGULAR } from '../../../core/models/image';
@@ -46,7 +45,6 @@ export class UploadImagesComponent implements OnInit, PopoverChild {
   @Input() props: UploadImagesProps = {};
   @Output() dismissPopover = new EventEmitter<boolean>();
 
-  faXmark = faXmark;
   accept = RASTER.join(',');
   kinds = IMAGE_KINDS;
   kindLabels = KIND_LABEL_SINGULAR;

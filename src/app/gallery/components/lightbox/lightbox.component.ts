@@ -1,18 +1,27 @@
 import {
-  Component, EventEmitter, HostListener, Input, OnChanges, Output, ChangeDetectionStrategy, ChangeDetectorRef, inject,
+  Component, computed, EventEmitter, HostListener, Input, OnChanges, Output, ChangeDetectionStrategy, ChangeDetectorRef, inject,
 } from '@angular/core';
-import { faChevronLeft, faChevronRight, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { DatePipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 
 import type { DisplayRole, ImageEntityType, ImageRole } from '../../../core/models/image';
 import type { GalleryImage } from '../../../core/models/gallery-image';
-import type { EditAccessProps } from '../../../shared/models/edit-access-props';
+import type { AccessControlledItem } from '../../../core/models/access-controlled-item';
 import { KIND_LABEL_SINGULAR, ROLE_LABELS } from '../../../core/models/image';
 import { AuthService } from '../../../core/services/auth.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
+import { UserService } from '../../../core/services/user.service';
 import { TAG_TYPE_LABELS, TagTarget, tagKey, tagRoute } from '../../../core/services/tag-target.service';
 import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
-import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
+import { InGameDateComponent } from '../../../shared/components/in-game-date/in-game-date.component';
+import { MarkdownComponent } from '../../../shared/components/markdown/markdown.component';
+import { TagPickerComponent } from '../../../shared/components/tag-picker/tag-picker.component';
+import { ImageFallbackDirective } from '../../../shared/directives/image-fallback.directive';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { UiAccessComponent } from '../../../shared/ui/access/access.component';
+import { imageLabel } from '../../../shared/utils/image-label';
 import { EditImageMetaComponent, EditImageMetaProps } from '../edit-image-meta/edit-image-meta.component';
 import { BodyLayerDirective } from '../../../shared/directives/body-layer.directive';
 
@@ -24,6 +33,9 @@ export const DISPLAY_ROLES: Partial<Record<ImageEntityType, DisplayRole[]>> = {
   achievement: ['icon'],
 };
 
+/** How far a finger must travel sideways, in px, to turn to the next image. */
+const SWIPE = 50;
+
 /** One entity the image is linked to, with every role it has there. */
 export interface TagRow {
   entityType: ImageEntityType;
@@ -34,9 +46,10 @@ export interface TagRow {
 }
 
 /**
- * One image of the gallery, large, with what is known about it. Arrow keys
- * step, Escape closes. Its owner and GMs tag it, make it an entity's display
- * image, edit its details, share and delete it.
+ * One image, large, over the page it was opened on, with what is known about
+ * it. Arrow keys and swipes step through that page's images, Escape closes.
+ * Its owner and GMs tag it, edit its details, share and delete it; GMs also
+ * make it an entity's display image.
  */
 @Component({
   selector: 'app-lightbox',
@@ -45,31 +58,38 @@ export interface TagRow {
   changeDetection: ChangeDetectionStrategy.Eager,
   // Full screen, over the shell too.
   hostDirectives: [BodyLayerDirective],
-  standalone: false,
+  imports: [
+    DatePipe, IconComponent, ImageFallbackDirective, InGameDateComponent, MarkdownComponent, RouterLink,
+    TagPickerComponent, UiAccessComponent,
+  ],
 })
 export class LightboxComponent implements OnChanges {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private imageService = inject(ImageService);
   private popover = inject(PopoverService);
+  private users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
+  private names = computed(() => new Map(this.users().map(user => [user.id, user.name])));
 
   @Input() images: GalleryImage[] = [];
   @Input() index = 0;
+  /** There are more images than loaded so far. */
+  @Input() more = false;
   @Input() targets: Map<string, TagTarget> | null = null;
   @Output() indexChange = new EventEmitter<number>();
   @Output() closed = new EventEmitter<void>();
   /** Asks for more images when the last loaded one is shown. */
   @Output() nearEnd = new EventEmitter<void>();
 
-  faChevronLeft = faChevronLeft;
-  faChevronRight = faChevronRight;
-  faXmark = faXmark;
+  readonly label = imageLabel;
   kindLabels = KIND_LABEL_SINGULAR;
   roleLabels = ROLE_LABELS;
   typeLabels = TAG_TYPE_LABELS;
   displayRoles = DISPLAY_ROLES;
   busy = false;
   error: string | null = null;
+  private lastItem: AccessControlledItem | null = null;
+  private touch: { x: number; y: number } | null = null;
 
 
   get image(): GalleryImage | undefined {
@@ -81,6 +101,22 @@ export class LightboxComponent implements OnChanges {
   get canEdit(): boolean {
     const user = this.auth.user;
     return !!user && !!this.image && (user.isGM || user.id === this.image.owner);
+  }
+
+
+  /** The image as the access indicator takes it: shared on its own, apart from its entities. */
+  get item(): AccessControlledItem {
+    const { id, owner } = this.image!;
+    // The same object while the image is the same, so the indicator is not re-read on every check.
+    if (this.lastItem?.id !== id || this.lastItem.owner !== owner) {
+      this.lastItem = { access: [], collection: 'images', id, owner };
+    }
+    return this.lastItem;
+  }
+
+
+  uploader(image: GalleryImage): string {
+    return this.names().get(image.owner) ?? '';
   }
 
 
@@ -111,10 +147,10 @@ export class LightboxComponent implements OnChanges {
 
   @HostListener('document:keydown', ['$event'])
   keydown(event: KeyboardEvent): void {
-    // A dialog on top, or typing in a field (a tag, a caption), is not navigation
+    // A dialog on top, typing in a field (a tag, a caption) or an open list is not navigation
     const target = event.target as HTMLElement | null;
     if (this.popover.isPopoverVisible$.value
-      || target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target?.isContentEditable) {
+      || target && ['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(target.tagName) || target?.isContentEditable) {
       return;
     }
     if (event.key === 'Escape') {
@@ -133,6 +169,27 @@ export class LightboxComponent implements OnChanges {
     const next = this.index + delta;
     if (next >= 0 && next < this.images.length) {
       this.indexChange.emit(next);
+    }
+  }
+
+
+  touchStart(event: TouchEvent): void {
+    // A second finger zooms; that is no swipe.
+    const [finger, second] = Array.from(event.touches);
+    this.touch = second ? null : { x: finger.clientX, y: finger.clientY };
+  }
+
+
+  touchEnd(event: TouchEvent): void {
+    const start = this.touch;
+    this.touch = null;
+    if (!start || event.touches.length) {
+      return;
+    }
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) {
+      this.step(dx < 0 ? 1 : -1);
     }
   }
 
@@ -163,8 +220,9 @@ export class LightboxComponent implements OnChanges {
   }
 
 
-  roleText(row: TagRow): string {
-    return row.roles.map(r => this.roleLabels[r]).filter(Boolean).join(', ');
+  /** The roles the image has there beside the plain tag, as pills. */
+  rolesOf(row: TagRow): string[] {
+    return row.roles.map(r => this.roleLabels[r]).filter(Boolean);
   }
 
 
@@ -223,17 +281,6 @@ export class LightboxComponent implements OnChanges {
   edit(): void {
     if (this.image) {
       this.popover.showPopover<EditImageMetaProps>('Bild bearbeiten', EditImageMetaComponent, { image: this.image });
-    }
-  }
-
-
-  share(): void {
-    if (this.image) {
-      this.popover.showPopover<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
-        collection: 'images',
-        documentId: this.image.id,
-        ownerId: this.image.owner,
-      });
     }
   }
 

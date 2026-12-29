@@ -5,7 +5,6 @@ import { QuestComponent } from './components/quest/quest.component';
 import { QuestsRoutingModule } from './quests-routing.module';
 import { EditQuestComponent } from './components/edit-quest/edit-quest.component';
 import { SharedModule } from '../shared/shared.module';
-import { QuestSummaryComponent } from './components/quest-summary/quest-summary.component';
 
 
 
@@ -14,7 +13,6 @@ import { QuestSummaryComponent } from './components/quest-summary/quest-summary.
     QuestListComponent,
     QuestComponent,
     EditQuestComponent,
-    QuestSummaryComponent
   ],
   imports: [
     CommonModule,

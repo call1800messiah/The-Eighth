@@ -64,6 +64,14 @@ describe('FlowTargetService', () => {
     expect(toast.show).toHaveBeenCalledTimes(2);
   });
 
+  it('adds nothing when the check for duplicates fails', async () => {
+    setup();
+    flows.hasItem.and.resolveTo(null);
+    await service.add({ type: 'person', id: 'p2', name: 'B' });
+    expect(flows.addItem).not.toHaveBeenCalled();
+    expect(toast.show.calls.mostRecent().args[0]).toContain('konnte nicht');
+  });
+
   it('adds once when asked twice in a row', async () => {
     setup();
     const ref = { type: 'person' as const, id: 'p2', name: 'B' };

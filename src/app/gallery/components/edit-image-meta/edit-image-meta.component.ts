@@ -13,6 +13,7 @@ export interface EditImageMetaProps {
 @Component({
   selector: 'app-edit-image-meta',
   templateUrl: './edit-image-meta.component.html',
+  styles: 'form { display: flex; flex-direction: column; gap: var(--space-4); }',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

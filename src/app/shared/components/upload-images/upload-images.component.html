@@ -5,10 +5,10 @@
   (dragleave)="dragging = false"
   (drop)="drop($event)"
 >
-  <div class="form-group">
-    <input type="file" id="upload-files" multiple [accept]="accept" (change)="filesPicked($event)" />
-    <label for="upload-files">Bilder</label>
-  </div>
+  <label class="te-add" [class.busy]="busy">
+    <app-icon name="upload" /> Bilder wählen
+    <input type="file" id="upload-files" multiple [accept]="accept" [disabled]="busy" (change)="filesPicked($event)" />
+  </label>
   <p class="hint">Oder Bilder hierher ziehen oder einfügen (Strg+V).</p>
 </div>
 
@@ -26,41 +26,43 @@
           }
         </span>
         @if (entry.status === 'waiting' || entry.status === 'error') {
-          <button type="button" class="btn-icon small borderless" title="Entfernen" [disabled]="busy" (click)="remove(entry)">
-            <fa-icon [icon]="faXmark"></fa-icon>
-          </button>
+          <button type="button" class="te-icon" [attr.aria-label]="(entry.file.name || 'Eingefügtes Bild') + ' entfernen'"
+            [disabled]="busy" (click)="remove(entry)"><app-icon name="x" /></button>
         }
       </li>
     }
   </ul>
 }
 
-<div class="form-group">
-  <select id="upload-kind" [value]="kind" (change)="kind = $any($event.target).value" [disabled]="busy">
+<div class="te-field">
+  <label for="upload-kind">Art</label>
+  <select id="upload-kind" class="te-select" [value]="kind" (change)="kind = $any($event.target).value" [disabled]="busy">
     @for (k of kinds; track k) {
       <option [value]="k">{{ kindLabels[k] }}</option>
     }
   </select>
-  <label for="upload-kind">Art</label>
 </div>
 
-<app-tag-picker inputId="upload-tag" label="Markierung hinzufügen" [exclude]="tagKeys" (picked)="addTag($event)"></app-tag-picker>
-@if (targets$ | async; as targets) {
-  @if (tags.length) {
-    <div class="tags">
-      @for (key of tagKeys; track key) {
-        <span class="tag">
-          {{ targets.get(key)?.name ?? 'Unbekannt' }}
-          <span class="type">{{ typeLabels[$any(key.split(':')[0])] }}</span>
-          <button type="button" class="btn-icon small borderless" title="Markierung entfernen" [disabled]="busy" (click)="removeTag(key)">
-            <fa-icon [icon]="faXmark"></fa-icon>
-          </button>
-        </span>
-      }
-    </div>
+<div class="te-field">
+  <label for="upload-tag">Markierungen</label>
+  <app-tag-picker inputId="upload-tag" label="Markierung hinzufügen" [exclude]="tagKeys" (picked)="addTag($event)" />
+  @if (targets$ | async; as targets) {
+    @if (tags.length) {
+      <div class="marks">
+        @for (key of tagKeys; track key) {
+          @let name = targets.get(key)?.name ?? 'Unbekannt';
+          <span class="te-token__tag">
+            {{ name }} <small>{{ typeLabels[$any(key.split(':')[0])] }}</small>
+            <button type="button" [attr.aria-label]="'Markierung ' + name + ' entfernen'" [disabled]="busy" (click)="removeTag(key)">
+              <app-icon name="x" />
+            </button>
+          </span>
+        }
+      </div>
+    }
   }
-}
+</div>
 
-<button type="button" class="btn" [disabled]="busy || !waiting" (click)="upload()">
-  @if (waiting === 1) { 1 Bild hochladen } @else { {{ waiting }} Bilder hochladen }
+<button type="button" class="te-btn te-btn--primary" [disabled]="busy || !waiting" (click)="upload()">
+  @if (waiting === 1) { 1 Bild hochladen } @else { {{ waiting || '' }} Bilder hochladen }
 </button>

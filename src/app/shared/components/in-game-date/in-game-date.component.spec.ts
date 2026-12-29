@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CalendarService } from '../../../core/calendar/calendar.service';
-import { CalendarDatePipe } from '../../pipes/calendar-date.pipe';
 import { InGameDateComponent } from './in-game-date.component';
 
 describe('InGameDateComponent', () => {
@@ -10,7 +9,7 @@ describe('InGameDateComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [InGameDateComponent, CalendarDatePipe],
+      imports: [InGameDateComponent],
       providers: [{
         provide: CalendarService,
         useValue: { format: (d: any) => (d ? 'FORMATTED' : '') },

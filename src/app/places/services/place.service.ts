@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -42,6 +42,9 @@ export class PlaceService {
     town: 'Dorf',
   };
   private places$: BehaviorSubject<Place[]>;
+  private readonly placesLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.placesLoaded.asReadonly();
 
 
   getPlaceById(placeId: string): Observable<Place> {
@@ -72,6 +75,7 @@ export class PlaceService {
         map((places: Place[]) => places.sort(UtilService.orderByName)),
         map(this.createPlaceTree)
       ).subscribe(places => {
+        this.placesLoaded.set(true);
         this.places$.next(places);
       });
     }
@@ -91,6 +95,7 @@ export class PlaceService {
     }
     delete cleanedPlace.parts;
     delete cleanedPlace.image;
+    delete cleanedPlace.imageThumb;
     return this.data.store(cleanedPlace, PlaceService.collection, placeId);
   }
 
@@ -115,6 +120,7 @@ export class PlaceService {
       const cover = displayImages.get(row.id)?.cover;
       if (cover) {
         place.image = this.storage.getImageURL(cover.path, IMAGE_WIDTH.large);
+        place.imageThumb = this.storage.getImageURL(cover.path, IMAGE_WIDTH.thumb);
         place.imageId = cover.imageId;
       }
       return place;

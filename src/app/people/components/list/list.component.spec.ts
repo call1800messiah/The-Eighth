@@ -2,7 +2,7 @@ import { firstValueFrom, of } from 'rxjs';
 import type { Person } from '../../models/person';
 import { PeopleService } from '../../services/people.service';
 import { LiveSessionService } from '../../../core/services/live-session.service';
-import { FlowService } from '../../../flow/services/flow.service';
+import { FlowTargetService } from '../../../flow/services/flow-target.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, Pipe } from '@angular/core';
 
@@ -20,14 +20,17 @@ describe('ListComponent', () => {
   let component: ListComponent;
   let fixture: ComponentFixture<ListComponent>;
 
+  let addToFlow: jasmine.Spy;
+
   beforeEach(async () => {
+    addToFlow = jasmine.createSpy('add').and.resolveTo();
     await TestBed.configureTestingModule({
       imports: [TestAgePipe, UiAvatarComponent, IconComponent],
       declarations: [ListComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: LiveSessionService, useValue: { live: () => null } },
-        { provide: FlowService, useValue: {} },
+        { provide: FlowTargetService, useValue: { add: addToFlow } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -35,6 +38,11 @@ describe('ListComponent', () => {
     fixture = TestBed.createComponent(ListComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('adds to the session through the service that checks for duplicates', async () => {
+    await component.addToFlow({ id: 'a', owner: component.auth.user.id, name: 'Alrik' } as Person);
+    expect(addToFlow).toHaveBeenCalledWith({ type: 'person', id: 'a', name: 'Alrik' });
   });
 
   it('offers the three most frequent tags in descending order', async () => {
@@ -133,7 +141,7 @@ describe('ListComponent dead filter', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: LiveSessionService, useValue: { live: () => null } },
-        { provide: FlowService, useValue: {} },
+        { provide: FlowTargetService, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -161,7 +169,7 @@ describe('ListComponent text filter', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: LiveSessionService, useValue: { live: () => null } },
-        { provide: FlowService, useValue: {} },
+        { provide: FlowTargetService, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

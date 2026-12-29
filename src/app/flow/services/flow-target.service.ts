@@ -77,9 +77,10 @@ export class FlowTargetService {
 
   private async addTo({ flow, onScreen }: FlowTarget, ref: LookupRef): Promise<void> {
     const item = toItem(ref);
-    if (await this.flowService.hasItem(flow.id, item)) {
+    const present = await this.flowService.hasItem(flow.id, item);
+    if (present) {
       this.toast.show(`„${ref.name}“ steht schon im Ablauf.`);
-    } else if (!await this.flowService.addItem(flow.id, item)) {
+    } else if (present === null || !await this.flowService.addItem(flow.id, item)) {
       this.toast.show(`„${ref.name}“ konnte nicht in den Ablauf.`);
     } else if (onScreen) {
       this.toast.show(`„${ref.name}“ steht jetzt am Ende des Ablaufs.`);

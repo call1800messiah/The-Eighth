@@ -9,6 +9,7 @@ import { TagTargetService } from '../../../core/services/tag-target.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { UploadImagesComponent } from '../../../shared/components/upload-images/upload-images.component';
+import { UiImageGridComponent } from '../../../shared/ui/image-grid/image-grid.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('GalleryComponent', () => {
@@ -37,6 +38,7 @@ describe('GalleryComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [GalleryComponent],
+      imports: [UiImageGridComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: GalleryService, useValue: gallery },
@@ -64,7 +66,7 @@ describe('GalleryComponent', () => {
     expect(filter.kinds).toEqual(['scene']);
     expect(filter.tags).toEqual([{ type: 'person', id: '11111111-2222-4333-8444-555555555555' }]);
     expect([offset, limit]).toEqual([0, GALLERY_PAGE]);
-    expect(fixture.nativeElement.querySelectorAll('.tile').length).toBe(GALLERY_PAGE);
+    expect(fixture.nativeElement.querySelectorAll('.ui-tile').length).toBe(GALLERY_PAGE);
   });
 
   it('loads the next page and stops at the end', async () => {
@@ -111,7 +113,7 @@ describe('GalleryComponent', () => {
   });
 
   it('opens and closes the lightbox', () => {
-    (fixture.nativeElement.querySelectorAll('.tile')[3] as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelectorAll('.ui-tile')[3] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(component.openIndex).toBe(3);
     expect(fixture.nativeElement.querySelector('app-lightbox')).toBeTruthy();
@@ -142,17 +144,42 @@ describe('GalleryComponent', () => {
     });
 
     it('a click selects instead of opening, and only images the viewer may edit', () => {
-      component.tileClicked(0);
-      component.tileClicked(1);
-      component.tileClicked(2);
-      component.tileClicked(2);
-      expect([...component.selected]).toEqual(['i0']);
+      component.toggle(component.images[0]);
+      component.toggle(component.images[1]);
+      component.toggle(component.images[2]);
+      component.toggle(component.images[2]);
+      expect(component.selectedIds()).toEqual(['i0']);
       expect(component.openIndex).toBeNull();
     });
 
+    it('disables the tiles the viewer may not edit and marks the selected ones', () => {
+      const tiles = () => Array.from(fixture.nativeElement.querySelectorAll('.ui-tile')) as HTMLButtonElement[];
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(tiles().slice(0, 3).map(t => t.disabled)).toEqual([false, true, false]);
+      tiles()[2].click();
+      fixture.detectChanges();
+      expect(tiles()[2].getAttribute('aria-pressed')).toBe('true');
+      expect(fixture.nativeElement.querySelector('.count').textContent).toContain('1 ausgewählt');
+    });
+
+    it('opens the access for the selection, each image with its owner', () => {
+      component.toggle(component.images[0]);
+      component.toggle(component.images[2]);
+      const ids = component.selectedIds();
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('ui-access-popover')).toBeNull();
+      fixture.nativeElement.querySelector('.share').click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('ui-access-popover')).not.toBeNull();
+      expect(component.selectedOwners()).toEqual({ i0: 'user-1', i2: 'user-1' });
+      expect(component.selectedIds()).withContext('stable, or the popover reads again on every check').toBe(ids);
+    });
+
     it('tags and untags the selection in one request each', async () => {
-      component.tileClicked(0);
-      component.tileClicked(2);
+      component.toggle(component.images[0]);
+      component.toggle(component.images[2]);
       await component.tagSelected({ entityType: 'place', entityId: 'pl1', name: 'Docks' });
       expect(images.tagImages).toHaveBeenCalledWith(['i0', 'i2'], [{ entityType: 'place', entityId: 'pl1' }]);
 
@@ -161,22 +188,22 @@ describe('GalleryComponent', () => {
     });
 
     it('offers to remove the tags the selection carries', () => {
-      component.tileClicked(0);
+      component.toggle(component.images[0]);
       const names = new Map([['person:p1', { entityType: 'person', entityId: 'p1', name: 'Katun' } as any]]);
       expect(component.selectedTags(names).map(t => t.name)).toEqual(['Katun']);
     });
 
     it('says when bulk tagging fails', async () => {
       images.tagImages.and.rejectWith({ code: '42501' });
-      component.tileClicked(0);
+      component.toggle(component.images[0]);
       await component.tagSelected({ entityType: 'place', entityId: 'pl1', name: 'Docks' });
       expect(component.bulkError).toBe('Die Markierungen konnten nicht geändert werden.');
     });
 
     it('leaving selection clears it', () => {
-      component.tileClicked(0);
+      component.toggle(component.images[0]);
       component.toggleSelecting();
-      expect(component.selected.size).toBe(0);
+      expect(component.selected().size).toBe(0);
     });
   });
 
@@ -248,7 +275,7 @@ describe('GalleryComponent', () => {
     });
 
     it('keeps the lightbox on the same image when the order changes', async () => {
-      component.open(3);
+      component.open(component.images[3]);
       gallery.search.and.callFake(async (_f, offset) => offset === 0 ? [image('new'), ...page(0, 59)] : page(59, 11));
       changes.next();
       await settle();
@@ -257,7 +284,7 @@ describe('GalleryComponent', () => {
     });
 
     it('moves the lightbox to the neighbour when the open image is gone', async () => {
-      component.open(3);
+      component.open(component.images[3]);
       gallery.search.and.callFake(async (_f, offset) => offset === 0 ? page(0, 70).filter(i => i.id !== 'i3').slice(0, 60) : []);
       changes.next();
       await settle();
@@ -296,10 +323,5 @@ describe('GalleryComponent', () => {
         queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true,
       }));
     });
-  });
-
-  it('sizes a tile by its aspect ratio', () => {
-    expect(component.flex(image('x'))).toBe('2 1 400px');
-    expect(component.ratio({ ...image('y'), width: null })).toBe(1);
   });
 });

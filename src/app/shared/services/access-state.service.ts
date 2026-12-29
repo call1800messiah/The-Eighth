@@ -29,6 +29,16 @@ export interface MemberAccess {
   total: number;
 }
 
+/** Ids per read: more would make the request's URL too long. */
+const READ_SIZE = 100;
+/** The database returns at most this many rows at once (PGRST_DB_MAX_ROWS). */
+const MAX_ROWS = 1000;
+
+interface AccessRows {
+  rows: { entity_id: string; user_id: string }[];
+  error: unknown;
+}
+
 const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [], ownerName: '' };
 
 /**
@@ -41,6 +51,8 @@ export class AccessStateService {
   private popover = inject(PopoverService);
   private realtime = inject(RealtimeService);
   private userService = inject(UserService);
+  /** Per entity type, the read that is about to start and still takes ids. */
+  private readonly nextRead = new Map<string, { ids: Set<string>; result: Promise<AccessRows> }>();
 
   watch(item: AccessControlledItem): Observable<AccessState> {
     return combineLatest([this.users(), this.changes()]).pipe(
@@ -114,16 +126,16 @@ export class AccessStateService {
   }
 
   private async readMany(entityType: string, ids: string[], owners: Record<string, string>, users: User[]): Promise<MemberAccess[] | null> {
-    const { data, error } = await this.api.from('document_access' as any)
-      .select('entity_id, user_id')
-      .eq('entity_type', entityType)
-      .in('entity_id', ids) as { data: any; error: any };
+    const chunks = Array.from({ length: Math.ceil(ids.length / READ_SIZE) },
+      (_, i) => ids.slice(i * READ_SIZE, (i + 1) * READ_SIZE));
+    const results = await Promise.all(chunks.map(chunk => this.fetchRows(entityType, chunk)));
+    const error = results.find(result => result.error)?.error;
     if (error) {
       // Unknown, not "nobody": counting it as no access would invite needless grants.
       console.error('Reading access failed', error);
       return null;
     }
-    const rows = new Set(((data ?? []) as { entity_id: string; user_id: string }[])
+    const rows = new Set(results.flatMap(result => result.rows)
       .map(row => `${row.entity_id}|${row.user_id}`));
     return users
       .filter(user => !user.isGM)
@@ -143,16 +155,55 @@ export class AccessStateService {
     });
   }
 
+  /** All rows of up to READ_SIZE items, however many users they are shared with. */
+  private async fetchRows(entityType: string, ids: string[]): Promise<AccessRows> {
+    const rows: AccessRows['rows'] = [];
+    while (true) {
+      const { data, error } = await this.api.from('document_access' as any)
+        .select('entity_id, user_id')
+        .eq('entity_type', entityType)
+        .in('entity_id', ids)
+        .order('entity_id')
+        .order('user_id')
+        .range(rows.length, rows.length + MAX_ROWS - 1) as { data: any; error: any };
+      if (error) {
+        return { rows: [], error };
+      }
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < MAX_ROWS) {
+        return { rows, error: null };
+      }
+    }
+  }
+
+  /**
+   * The rows of one item, read together with every other item asked for at
+   * the same moment: a list has an indicator per row, and after a change all
+   * of them read again.
+   */
+  private readRows(entityType: string, id: string): Promise<AccessRows> {
+    let next = this.nextRead.get(entityType);
+    if (!next || next.ids.size >= READ_SIZE) {
+      const ids = new Set<string>();
+      const started = { ids, result: Promise.resolve().then(async (): Promise<AccessRows> => {
+        if (this.nextRead.get(entityType) === started) {
+          this.nextRead.delete(entityType);
+        }
+        return this.fetchRows(entityType, [...ids]);
+      }) };
+      this.nextRead.set(entityType, next = started);
+    }
+    next.ids.add(id);
+    return next.result;
+  }
+
   private async read(item: AccessControlledItem, users: User[]): Promise<AccessState> {
-    const { data, error } = await this.api.from('document_access' as any)
-      .select('user_id')
-      .eq('entity_type', getEntityType(item.collection))
-      .eq('entity_id', item.id) as { data: any; error: any };
+    const { rows, error } = await this.readRows(getEntityType(item.collection), item.id);
     if (error) {
       return NO_ACCESS;
     }
 
-    const explicit: string[] = (data || []).map((row: any) => row.user_id);
+    const explicit = rows.filter(row => row.entity_id === item.id).map(row => row.user_id);
     const players = users.filter(user => !user.isGM && user.id !== item.owner);
     const nameOf = (id: string) => users.find(user => user.id === id)?.name ?? '';
 

@@ -1,31 +1,36 @@
 @if (layout() === 'strip') {
-  @if (result().images.length) {
+  @if (images().length) {
     <div class="ui-thumbs ui-thumbs--strip">
-      @for (image of result().images; track image.id) {
-        <a routerLink="/gallery" [queryParams]="openParams(image)" [attr.aria-label]="label(image)" [title]="label(image)">
-          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
-        </a>
+      @for (image of shown(); track image.id) {
+        <button type="button" [attr.aria-label]="label(image)" [title]="label(image)" (click)="open(image)">
+          <img appImageFallback [attr.src]="image.thumbUrl || null" alt="" loading="lazy" />
+        </button>
       }
     </div>
   }
-} @else if (result().images.length) {
+} @else if (images().length) {
   <section class="ui-iw">
     <header class="ui-iw__head">
-      <h2 class="te-label">Bilder</h2>
+      <h2 class="te-label">Bilder · {{ images().length }}</h2>
       <a class="ui-iw__link" routerLink="/gallery" [queryParams]="galleryParams()">
-        {{ result().more ? 'Alle in der Galerie' : 'In der Galerie' }}
+        {{ images().length > shown().length ? 'Alle ' + images().length + ' in der Galerie' : 'In der Galerie' }}
       </a>
       @if (canAdd()) {
         <button type="button" class="te-icon" aria-label="Bild hinzufügen" (click)="add()"><app-icon name="plus" /></button>
       }
     </header>
     <div class="ui-thumbs">
-      @for (image of result().images; track image.id) {
-        <a routerLink="/gallery" [queryParams]="openParams(image)" [attr.aria-label]="label(image)" [title]="label(image)">
-          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
-        </a>
+      @for (image of shown(); track image.id) {
+        <button type="button" [attr.aria-label]="label(image)" [title]="label(image)" (click)="open(image)">
+          <img appImageFallback [attr.src]="image.thumbUrl || null" alt="" loading="lazy" />
+        </button>
       }
     </div>
+  </section>
+} @else if (result().failed) {
+  <section class="ui-iw">
+    <header class="ui-iw__head"><h2 class="te-label">Bilder</h2></header>
+    <p class="te-error" role="alert">Die Bilder konnten nicht geladen werden.</p>
   </section>
 } @else if (canAdd()) {
   <section class="ui-iw">
@@ -36,4 +41,9 @@
       </button>
     </header>
   </section>
+}
+
+@if (openIndex() >= 0) {
+  <app-lightbox [images]="images()" [index]="openIndex()" [targets]="targets()"
+    (indexChange)="open(images()[$event])" (closed)="open(null)" />
 }

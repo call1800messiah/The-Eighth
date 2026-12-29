@@ -1,34 +1,52 @@
-@use '../../../../scss/mixins.scss' as *;
+@use "../../../../scss/variables.scss" as *;
 
-.info {
-  margin-bottom: var(--container-horizontal-padding);
+@use "../../../../scss/entity-page" as *;
+
+@include entity-page;
+
+// As in the tree: a done quest is only faded, for the GM and players alike.
+.done { opacity: .55; }
+
+.lead {
+  max-width: var(--measure);
+  color: var(--ink-soft);
+  font: italic 1.15rem/1.5 var(--font-display);
 }
 
-.type {
-  @include text-label;
-}
-
-.parent {
-  margin-bottom: var(--item-padding);
-}
-
-.header {
-  align-items: center;
+.progress {
   display: flex;
-  min-height: var(--mobile-interactive-height);
-  position: relative;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font: var(--text-small);
+}
 
-  button {
-    position: absolute;
-    right: 0;
-    top: 0;
+.bar {
+  flex: 0 1 20rem;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: tint(ink, 8%);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--type-quest);
   }
 }
 
-.description {
-  margin-top: var(--item-padding);
+.subs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+
+  h2, ui-tree { width: 100%; }
 }
 
-.subquests {
-  margin-bottom: var(--container-horizontal-padding);
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }

@@ -1,4 +1,3 @@
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -16,20 +15,25 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type { Editor } from '@tiptap/core';
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion';
 import { Subscription } from 'rxjs';
-import {
-  faAt,
-  faBold,
-  faHeading,
-  faItalic,
-  faListOl,
-  faListUl,
-  faQuoteRight,
-  faStrikethrough,
-} from '@fortawesome/free-solid-svg-icons';
 
 import { MENTION_TYPE_LABELS, MentionService, MentionTarget } from '../../../core/services/mention.service';
 import { SpotifyService } from '../../../core/services/spotify/spotify.service';
 import type { MentionAttrs } from '../../markdown/editor';
+import { IconComponent } from '../../icon/icon.component';
+import type { IconName } from '../../icon/icons';
+
+type EditorCommand = 'bold' | 'italic' | 'strike' | 'heading' | 'bulletList' | 'orderedList' | 'blockquote' | 'mention';
+
+const TOOLS: { command: EditorCommand; icon: IconName; label: string }[] = [
+  { command: 'bold', icon: 'bold', label: 'Fett (Strg+B)' },
+  { command: 'italic', icon: 'italic', label: 'Kursiv (Strg+I)' },
+  { command: 'strike', icon: 'strikethrough', label: 'Durchgestrichen' },
+  { command: 'heading', icon: 'heading', label: 'Überschrift' },
+  { command: 'bulletList', icon: 'list', label: 'Liste' },
+  { command: 'orderedList', icon: 'list-ordered', label: 'Nummerierte Liste' },
+  { command: 'blockquote', icon: 'quote', label: 'Zitat' },
+  { command: 'mention', icon: 'at-sign', label: 'Erwähnen (@)' },
+];
 
 interface SuggestionState {
   items: MentionTarget[];
@@ -57,7 +61,7 @@ interface SuggestionState {
   templateUrl: './rich-text-editor.component.html',
   styleUrls: ['./rich-text-editor.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FaIconComponent],
+  imports: [IconComponent],
   providers: [{
     provide: NG_VALUE_ACCESSOR,
     useExisting: forwardRef(() => RichTextEditorComponent),
@@ -80,16 +84,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
   ready: Promise<void> = Promise.resolve();
   suggestion: SuggestionState | null = null;
   typeLabels = MENTION_TYPE_LABELS;
-  icons = {
-    at: faAt,
-    bold: faBold,
-    heading: faHeading,
-    italic: faItalic,
-    listOl: faListOl,
-    listUl: faListUl,
-    quote: faQuoteRight,
-    strike: faStrikethrough,
-  };
+  readonly tools = TOOLS;
 
   private closeMentionPicker: () => void = () => {};
   private destroyed = false;
@@ -173,8 +168,8 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
   }
 
 
-  /** Toolbar commands. `mousedown` keeps focus (and selection) in the editor. */
-  run(event: Event, command: 'bold' | 'italic' | 'strike' | 'heading' | 'bulletList' | 'orderedList' | 'blockquote' | 'mention') {
+  /** Toolbar commands. `mousedown` keeps focus (and selection) in the editor; Enter and Space return it there. */
+  run(event: Event, command: EditorCommand) {
     event.preventDefault();
     if (!this.editor) {
       return;

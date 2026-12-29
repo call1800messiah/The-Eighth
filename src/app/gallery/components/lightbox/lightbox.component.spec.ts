@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DatePipe } from '@angular/common';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { BodyLayerDirective } from '../../../shared/directives/body-layer.directive';
@@ -7,7 +8,6 @@ import type { TagTarget } from '../../../core/services/tag-target.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
-import { EditAccessComponent } from '../../../shared/components/edit-access/edit-access.component';
 import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
 import { EditImageMetaComponent } from '../edit-image-meta/edit-image-meta.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
@@ -66,13 +66,12 @@ describe('LightboxComponent', () => {
     images.setDisplayImage.and.resolveTo();
 
     await TestBed.configureTestingModule({
-      declarations: [LightboxComponent],
+      imports: [LightboxComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: ImageService, useValue: images },
       ],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    }).overrideComponent(LightboxComponent, { set: { imports: [DatePipe], schemas: [NO_ERRORS_SCHEMA] } }).compileComponents();
     popover = TestBed.inject(PopoverService);
     user = (TestBed.inject(AuthService) as any).user;
   });
@@ -102,18 +101,30 @@ describe('LightboxComponent', () => {
     expect(closed).toBe(0);
   });
 
+  it('ignores keys in the open list of a select', () => {
+    render(false);
+    const select = document.createElement('select');
+    const option = select.appendChild(document.createElement('option'));
+    document.body.appendChild(select);
+    key('ArrowRight', option);
+    key('Escape', option);
+    select.remove();
+    expect(steps).toEqual([]);
+    expect(closed).toBe(0);
+  });
+
   it('shows one row per entity with all its roles, and leaves out entities it cannot name', () => {
     render(false);
     const rows = component.rows(component.images[0]);
     expect(rows.map(r => [r.target.name, r.roles])).toEqual([['Katun', ['depicts', 'portrait']], ['Gerücht', ['depicts']]]);
-    expect(fixture.nativeElement.querySelector('.tags').textContent).toContain('Porträt');
+    expect(fixture.nativeElement.querySelector('.marks').textContent).toContain('Porträt');
   });
 
   it('offers editing to GMs and the owner only', () => {
     render(false);
     expect(component.canEdit).toBeFalse();
     expect(fixture.nativeElement.querySelector('app-tag-picker')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.actions')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.delete')).toBeNull();
 
     render(false, 'user-1');
     expect(component.canEdit).toBeTrue();
@@ -160,7 +171,7 @@ describe('LightboxComponent', () => {
       component.images = [image('a', [{ imageId: 'a', entityType: 'person', entityId: 'p1', role: 'portrait' }], 'user-1')];
       fixture.componentRef.changeDetectorRef.markForCheck();
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.tags li button')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.marks li button')).toBeNull();
     });
   });
 
@@ -177,17 +188,59 @@ describe('LightboxComponent', () => {
     images.setDisplayImage.and.rejectWith(new Error('Ein verborgenes Bild ist hier bereits gesetzt.'));
     await component.setRole(component.rows(component.images[0])[0], 'banner');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.error').textContent).toContain('Ein verborgenes Bild');
+    expect(fixture.nativeElement.querySelector('.te-error').textContent).toContain('Ein verborgenes Bild');
   });
 
-  it('opens editing, sharing and deleting for the image', () => {
+  it('opens editing and deleting for the image', () => {
     render(true);
     component.edit();
-    component.share();
     component.remove();
     const shown = popover.showPopover.calls.allArgs().map((args: any[]) => args[1]);
-    expect(shown).toEqual([EditImageMetaComponent, EditAccessComponent, DeleteImageComponent]);
-    expect(popover.showPopover.calls.argsFor(1)[2]).toEqual({ collection: 'images', documentId: 'a', ownerId: 'someone' });
+    expect(shown).toEqual([EditImageMetaComponent, DeleteImageComponent]);
+  });
+
+  it('shares the image itself, through one stable item', () => {
+    render(true);
+    expect(component.item).toEqual({ access: [], collection: 'images', id: 'a', owner: 'someone' });
+    expect(component.item).toBe(component.item);
+    component.index = 1;
+    expect(component.item.id).toBe('b');
+  });
+
+  it('says where it is, and that more images follow', () => {
+    render(false);
+    const count = () => fixture.nativeElement.querySelector('.count').textContent.replace(/\s+/g, ' ');
+    expect(count()).toContain('1 von 3 ');
+    component.more = true;
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(count()).toContain('1 von 3+');
+  });
+
+  describe('swiping', () => {
+    const touch = (x: number, y: number) => ({ clientX: x, clientY: y });
+    const swipe = (from: any, to: any, second?: any) => {
+      component.touchStart({ touches: second ? [from, second] : [from] } as any);
+      component.touchEnd({ touches: [], changedTouches: [to] } as any);
+    };
+
+    beforeEach(() => {
+      render(false);
+      component.index = 1;
+    });
+
+    it('turns to the next image on a swipe left and back on a swipe right', () => {
+      swipe(touch(200, 100), touch(100, 110));
+      swipe(touch(100, 100), touch(200, 110));
+      expect(steps).toEqual([2, 0]);
+    });
+
+    it('ignores short and vertical moves and pinching', () => {
+      swipe(touch(200, 100), touch(170, 100));
+      swipe(touch(200, 100), touch(120, 300));
+      swipe(touch(200, 100), touch(100, 100), touch(50, 50));
+      expect(steps).toEqual([]);
+    });
   });
 
   it('asks for more images on the last one', () => {

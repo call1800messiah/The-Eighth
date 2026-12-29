@@ -74,8 +74,6 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
 
 @NgModule({
   declarations: [
-    LightboxComponent,
-    ImageFallbackDirective,
     AudioPlayerComponent,
     AudioPlayerListComponent,
     AvatarComponent,
@@ -83,13 +81,10 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     BarComponent,
     BarAttributesComponent,
     BoxGridComponent,
-    CalendarDatePipe,
     DateInputComponent,
-    InGameDateComponent,
     ContainerComponent,
     DashboardComponent,
     DraftBannerComponent,
-    TagPickerComponent,
     UploadImagesComponent,
     ImageStripComponent,
     EditAttributeComponent,
@@ -117,6 +112,11 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     TabPanelComponent,
   ],
   imports: [
+    LightboxComponent,
+    ImageFallbackDirective,
+    CalendarDatePipe,
+    InGameDateComponent,
+    TagPickerComponent,
     EntityLinkDirective,
     MarkdownComponent,
     UiEnergyBarComponent,

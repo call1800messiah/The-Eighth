@@ -1,9 +1,10 @@
 <div class="ui-grid">
   @for (image of images(); track image.id) {
     <button type="button" class="ui-tile" [style.flex]="flex(image)" [attr.aria-label]="label(image)"
+      [disabled]="selectable() && !canSelect()(image)"
       [attr.aria-pressed]="selectable() ? selected().has(image.id) : null" (click)="click(image)">
-      <i [style.background-image]="cssUrl(image.thumbUrl)"
-        [style.aspect-ratio]="image.width && image.height ? image.width + ' / ' + image.height : '3 / 2'"></i>
+      <img appImageFallback [attr.src]="image.thumbUrl || null" alt="" loading="lazy"
+        [style.aspect-ratio]="image.width && image.height ? image.width + ' / ' + image.height : '3 / 2'" />
       <span class="ui-tile__cap">{{ label(image) }}</span>
       @if (selectable()) {
         <span class="ui-tile__sel" aria-hidden="true">

@@ -110,4 +110,14 @@ describe('RichTextEditorComponent', () => {
     flush();
     expect(host.control.value).toMatch(new RegExp(`^Hallo \\[Alrik\\]\\(mention:person/${PERSON}\\) ?$`));
   }));
+
+  it('says which formats are on, and works from the keyboard', async () => {
+    const button = (label: string) => fixture.nativeElement.querySelector(`[aria-label="${label}"]`) as HTMLButtonElement;
+    expect(button('Durchgestrichen').getAttribute('aria-pressed')).toBe('false');
+    button('Durchgestrichen').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(button('Durchgestrichen').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Erwähnen (@)').hasAttribute('aria-pressed')).toBeFalse();
+  });
 });

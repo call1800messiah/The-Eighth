@@ -1,81 +1,71 @@
-.toolbar,
-.bulk {
+@use "../../../../scss/variables.scss" as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+h1, p { margin: 0; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--item-padding) / 2) var(--item-padding);
-  margin-bottom: var(--item-padding);
+  gap: var(--space-3);
 
-  .btn {
-    margin: 0;
-    width: auto;
-  }
-
-  .form-group {
-    margin-bottom: 0;
-  }
+  > div { flex: 1 1 12rem; }
 }
 
+.head p,
+.empty { color: var(--ink-muted); }
+
+// Stays in reach while scrolling through what to select.
 .bulk {
-  border: var(--border-line-width) solid var(--color-primary);
-  padding: var(--item-padding);
-
-  .picker {
-    flex: 1 1 240px;
-    max-width: 360px;
-  }
-
-  .picker ::ng-deep .form-group {
-    margin-bottom: 0;
-  }
-}
-
-.grid {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid tint(accent, 40%);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+
+  select { width: auto; }
 }
 
-.tile {
-  max-height: 400px;
-  min-width: 80px;
-  overflow: hidden;
-  position: relative;
+.count { font-weight: 600; }
+.picker { flex: 0 1 14rem; }
+.done { margin-left: auto; }
+.te-error { flex-basis: 100%; }
 
-  img {
-    display: block;
-    height: 100%;
-    object-fit: cover;
-    width: 100%;
+.access {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  max-height: 60vh;
+  padding: var(--space-4);
+  overflow-y: auto;
+  border: 1px solid tint(accent, 35%);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: 0 22px 50px tint(ground, 60%);
+}
+
+@include phone {
+  .count { flex-basis: 100%; }
+
+  // Side by side, so the bar stays low enough to select beneath it.
+  .picker,
+  .bulk select {
+    flex: 1 1 40%;
+    min-width: 0;
   }
-}
-
-/* Keeps the last row from stretching a few images across the whole width */
-.filler {
-  flex: 10000 1 0;
-}
-
-.selected-mark {
-  background: var(--color-primary);
-  color: var(--color-dark);
-  left: 4px;
-  line-height: 1;
-  padding: 4px;
-  position: absolute;
-  top: 4px;
-}
-
-.hidden-mark {
-  background: var(--color-dark);
-  line-height: 1;
-  padding: 4px;
-  position: absolute;
-  right: 4px;
-  top: 4px;
-}
-
-.error {
-  border: var(--border-line-width, 1px) solid var(--color-high);
-  color: var(--color-high);
-  padding: calc(var(--item-padding) / 2);
 }

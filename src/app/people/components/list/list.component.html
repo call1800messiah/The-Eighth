@@ -57,9 +57,9 @@
           </ul>
         }
         <ui-access [item]="person" />
-        @if (live(); as session) {
+        @if (live()) {
           <button type="button" class="te-btn te-btn--secondary te-btn--sm"
-            (click)="addToFlow(session.flowId, person.id)">+ Ablauf</button>
+            (click)="addToFlow(person)">+ Ablauf</button>
         }
       </footer>
     </article>

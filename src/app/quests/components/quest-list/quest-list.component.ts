@@ -1,73 +1,67 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 
-import { QuestsService } from '../../services/quests.service';
-import { Quest } from '../../models/quest';
+import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
 import { PopoverService } from '../../../core/services/popover.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { TreeNode, filterTree } from '../../../shared/ui/tree/tree-node';
+import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
+import { questNodes, withoutDone } from '../../quest-nodes';
+import { QuestsService } from '../../services/quests.service';
 import { EditQuestComponent } from '../edit-quest/edit-quest.component';
-import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 
+const FILTER = 'quests-filter';
+const SHOW_DONE = 'quests-showCompleted';
 
-
+/** Abenteuer: every quest the viewer can see with what hangs beneath it; only GMs tick them off. */
 @Component({
   selector: 'app-quest-list',
   templateUrl: './quest-list.component.html',
-  styleUrls: ['./quest-list.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './quest-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class QuestListComponent implements OnInit {
-  private questsService = inject(QuestsService);
-  private popover = inject(PopoverService);
+export class QuestListComponent {
+  private readonly popover = inject(PopoverService);
+  private readonly questsService = inject(QuestsService);
+  private readonly toast = inject(ToastService);
 
-  faPlus = faPlus;
-  showCompleted: boolean;
-  filteredQuests$: Observable<Quest[]>;
-  filterText: BehaviorSubject<string>;
-  initialFilterText: string;
-  quests$: Observable<Quest[]>;
+  protected readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => !!user?.isGM)), { initialValue: false });
+  private readonly quests = toSignal(this.questsService.getQuests(), { initialValue: [] });
+  protected readonly filter = signal(readSetting(FILTER));
+  protected readonly showDone = signal(readSetting(SHOW_DONE) === 'true');
+  protected readonly nodes = computed(() => {
+    const nodes = questNodes(this.quests(), this.isGM());
+    return this.showDone() ? nodes : withoutDone(nodes);
+  });
+  protected readonly empty = computed(() => !filterTree(this.nodes(), this.filter()).length);
+  protected readonly emptyText = computed(() =>
+    !this.questsService.loaded() ? 'Lädt …'
+      : this.filter().trim() ? 'Kein Abenteuer passt zum Filter.'
+      : this.quests().length ? 'Keine offenen Abenteuer.' : 'Noch keine Abenteuer.');
 
   constructor() {
-    this.showCompleted = JSON.parse(localStorage.getItem('quests-showCompleted')) || false;
-    this.initialFilterText = localStorage.getItem('quests-filter') || '';
-    this.filterText = new BehaviorSubject<string>(this.initialFilterText);
-    this.filteredQuests$ = combineLatest([
-      this.questsService.getQuests(),
-      this.filterText,
-    ]).pipe(
-      map(this.filterQuestsByText)
-    );
-    this.quests$ = this.questsService.getQuests().pipe(
-      map((quests) => quests.filter((quest) => !quest.parent)),
-    );
+    inject(NavigationService).setPageLabel('Abenteuer');
   }
 
-  ngOnInit(): void {
+  setFilter(text: string): void {
+    this.filter.set(text);
+    storeSetting(FILTER, text);
   }
 
-
-
-  onFilterChanged(text: string) {
-    localStorage.setItem('quests-filter', text);
-    this.filterText.next(text);
+  setShowDone(show: boolean): void {
+    this.showDone.set(show);
+    storeSetting(SHOW_DONE, String(show));
   }
 
-
-  onSetShowCompleted() {
-    localStorage.setItem('quests-showCompleted', JSON.stringify(this.showCompleted));
+  async toggleDone(node: TreeNode): Promise<void> {
+    const { success } = await this.questsService.setCompleted(node.id, !node.done);
+    if (!success) this.toast.show('Das Abenteuer wurde nicht geändert.');
   }
 
-
-  showAddDialog() {
-    this.popover.showPopover('Neue Quest', EditQuestComponent);
-  }
-
-
-  private filterQuestsByText(data: [Quest[], string]): Quest[] {
-    const [quests, text] = data;
-    const query = parseFilterQuery(text);
-    return quests.filter((quest) => matchesFilterQuery(query, [quest.name, QuestsService.questTypes[quest.type], quest.description]));
+  add(): void {
+    this.popover.showPopover('Neues Abenteuer', EditQuestComponent, {});
   }
 }

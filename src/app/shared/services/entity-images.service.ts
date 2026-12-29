@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { Params } from '@angular/router';
 import { Observable, from, of } from 'rxjs';
-import { catchError, map, retry, startWith, switchMap } from 'rxjs/operators';
+import { catchError, map, retry, scan, startWith, switchMap } from 'rxjs/operators';
 
 import type { GalleryImage } from '../../core/models/gallery-image';
 import { ImageEntityType, ImageKind } from '../../core/models/image';
@@ -44,7 +44,8 @@ export class EntityImagesService {
 
   /**
    * The Bilder tab includes every page, even when there are more than 200
-   * images. `failed` tells a failed search from an entity without images.
+   * images. `failed` tells a failed search from an entity without images; the
+   * images loaded before it stay.
    */
   watchAll(type: ImageEntityType, id: string): Observable<AllEntityImages> {
     const filter = this.filter(type, id);
@@ -55,6 +56,7 @@ export class EntityImagesService {
         map(images => ({ images, failed: false })),
         catchError(() => of({ images: [], failed: true })),
       )),
+      scan((last: AllEntityImages, next) => next.failed ? { ...next, images: last.images } : next),
     );
   }
 

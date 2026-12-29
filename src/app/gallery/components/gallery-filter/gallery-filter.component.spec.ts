@@ -26,7 +26,9 @@ describe('GalleryFilterComponent', () => {
 
   it('toggles a kind', () => {
     render({ ...DEFAULT_FILTER, kinds: ['scene'] });
-    const buttons = fixture.nativeElement.querySelectorAll('.kinds .btn');
+    const buttons = fixture.nativeElement.querySelectorAll('.kinds .te-chip');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
     (buttons[0] as HTMLButtonElement).click();
     (buttons[1] as HTMLButtonElement).click();
     expect(emitted.map(f => f.kinds)).toEqual([[], ['scene', 'portrait']]);
@@ -38,8 +40,8 @@ describe('GalleryFilterComponent', () => {
     expect(emitted[0].tags).toEqual([{ type: 'place', id: 'pl1' }]);
 
     render({ ...DEFAULT_FILTER, tags: [{ type: 'place', id: 'pl1' }] });
-    expect(fixture.nativeElement.querySelector('.tag').textContent).toContain('Unbekannt');
-    (fixture.nativeElement.querySelector('.tag button') as HTMLButtonElement).click();
+    expect(fixture.nativeElement.querySelector('.te-token__tag').textContent).toContain('Unbekannt');
+    (fixture.nativeElement.querySelector('.te-token__tag button') as HTMLButtonElement).click();
     expect(emitted[0].tags).toEqual([]);
   });
 

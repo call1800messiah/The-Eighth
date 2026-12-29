@@ -53,6 +53,15 @@ describe('EntityImagesService', () => {
     expect(await firstValueFrom(service.watchAll('person', 'p1'))).toEqual({ images: [], failed: true });
   });
 
+  it('keeps the images when a later search fails, so an open one stays open', async () => {
+    gallery.search.and.resolveTo([image('a')]);
+    const results = firstValueFrom(service.watchAll('person', 'p1').pipe(take(2), toArray()));
+    await new Promise(resolve => setTimeout(resolve)); // the first search has answered
+    gallery.search.and.rejectWith(new Error('network'));
+    changes$.next();
+    expect((await results)[1]).toEqual({ images: [image('a')], failed: true });
+  });
+
   it('shows twelve and says when there are more', async () => {
     gallery.search.and.resolveTo(Array.from({ length: 13 }, (_, i) => image(`i${i}`)));
     const result = await firstValueFrom(service.watch('place', 'pl1'));

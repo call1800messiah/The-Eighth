@@ -1,66 +1,50 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
 
-import type { Place } from '../../models/place';
+import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
 import { PopoverService } from '../../../core/services/popover.service';
-import { EditPlaceComponent } from '../edit-place/edit-place.component';
+import { filterTree } from '../../../shared/ui/tree/tree-node';
+import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
+import { placeNodes } from '../../place-nodes';
 import { PlaceService } from '../../services/place.service';
-import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
+import { EditPlaceComponent } from '../edit-place/edit-place.component';
 
+const FILTER = 'places-filter';
 
-
+/** Orte: every place the viewer can see, nested as they lie in each other. */
 @Component({
   selector: 'app-place-list',
   templateUrl: './place-list.component.html',
-  styleUrls: ['./place-list.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './place-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class PlaceListComponent implements OnInit {
-  private placeService = inject(PlaceService);
-  private popover = inject(PopoverService);
+export class PlaceListComponent {
+  private readonly popover = inject(PopoverService);
 
-  filteredPlaces$: Observable<Place[]>;
-  faPlus = faPlus;
-  filterText: BehaviorSubject<string>;
-  initialFilterText: string;
-  places$: Observable<Place[]>;
+  private readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => !!user?.isGM)), { initialValue: false });
+  private readonly placeService = inject(PlaceService);
+  private readonly places = toSignal(this.placeService.getPlaces(), { initialValue: [] });
+  protected readonly filter = signal(readSetting(FILTER));
+  protected readonly nodes = computed(() => placeNodes(this.places(), this.isGM()));
+  protected readonly empty = computed(() => !filterTree(this.nodes(), this.filter()).length);
+
+  protected readonly emptyText = computed(() =>
+    !this.placeService.loaded() ? 'Lädt …'
+      : this.filter().trim() ? 'Kein Ort passt zum Filter.' : 'Noch keine Orte.');
 
   constructor() {
-    this.initialFilterText = localStorage.getItem('places-filter') || '';
-    this.filterText = new BehaviorSubject<string>(this.initialFilterText);
-    this.filteredPlaces$ = combineLatest([
-      this.placeService.getPlaces(),
-      this.filterText,
-    ]).pipe(
-      map(this.filterPlacesByText),
-    );
-    this.places$ = this.placeService.getPlaces().pipe(
-      map((places) => places.filter((place) => !place.parent))
-    );
+    inject(NavigationService).setPageLabel('Orte');
   }
 
-  ngOnInit(): void {
+  setFilter(text: string): void {
+    this.filter.set(text);
+    storeSetting(FILTER, text);
   }
 
-
-
-  onFilterChanged(text: string) {
-    localStorage.setItem('places-filter', text);
-    this.filterText.next(text);
-  }
-
-
-  showAddDialog() {
-    this.popover.showPopover('Neuer Ort', EditPlaceComponent);
-  }
-
-
-  private filterPlacesByText(data): Place[] {
-    const [places, text] = data;
-    const query = parseFilterQuery(text);
-    return places.filter((place) => matchesFilterQuery(query, [place.name]));
+  add(): void {
+    this.popover.showPopover('Neuer Ort', EditPlaceComponent, {});
   }
 }

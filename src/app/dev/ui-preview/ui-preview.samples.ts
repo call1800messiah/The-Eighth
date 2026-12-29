@@ -145,12 +145,11 @@ export const SAMPLE_PROVIDER_VALUES = {
   },
   images: { setDisplayImage: () => Promise.resolve() },
   entityImages: {
-    watch: (_type: string, id: string) => of(id === 'empty'
-      ? { images: [], more: false }
-      : { images: SAMPLE_IMAGES, more: true }),
+    watchAll: (_type: string, id: string) => of({ images: id === 'empty' ? [] : SAMPLE_IMAGES, failed: false }),
     galleryParams: () => ({}),
     add: () => undefined,
   },
+  tagTargets: { getTargets: () => of([]), getTargetMap: () => of(new Map()) },
   auth: { user$: of({ id: 'gm', name: 'Spielleitung', isGM: true }) },
 };
 

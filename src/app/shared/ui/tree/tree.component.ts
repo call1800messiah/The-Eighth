@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
+import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
 import { IconComponent } from '../../icon/icon.component';
+import { UiAccessComponent } from '../access/access.component';
 import { TreeNode, ancestorIds, filterPathIds, filterTree, sortTree, treeIds } from './tree-node';
 
 /**
@@ -11,7 +13,7 @@ import { TreeNode, ancestorIds, filterPathIds, filterTree, sortTree, treeIds } f
  */
 @Component({
   selector: 'ui-tree',
-  imports: [IconComponent, NgTemplateOutlet, RouterLink],
+  imports: [IconComponent, ImageFallbackDirective, NgTemplateOutlet, RouterLink, UiAccessComponent],
   templateUrl: './tree.component.html',
   styleUrl: './tree.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,9 +24,12 @@ export class UiTreeComponent {
   /** GM: a tick per row (done / open). */
   readonly checks = input(false);
   readonly filter = input('');
+  /** 1 in a side column; by default two on wide screens. */
+  readonly columns = input<1 | 2>(2);
   readonly toggleDone = output<TreeNode>();
 
   protected readonly sorted = computed(() => sortTree(this.nodes()));
+  protected readonly nested = computed(() => this.sorted().some(node => node.children.length));
   protected readonly shown = computed(() => filterTree(this.sorted(), this.filter()));
   private readonly filtering = computed(() => !!this.filter().trim());
 
@@ -34,10 +39,17 @@ export class UiTreeComponent {
     ...this.sorted().map(node => node.id),
     ...(this.currentId() ? ancestorIds(this.sorted(), this.currentId()!) : []),
   ]));
-  /** While filtering: the path to each hit, set again whenever the filter changes; the user's choice stays untouched. */
-  private readonly filterOpen = linkedSignal<ReadonlySet<string>>(
-    () => new Set(filterPathIds(this.shown(), this.filter())),
-  );
+  /** While filtering: what the user opened or closed since the filter changed; it outlasts new data. */
+  private readonly filterToggles = linkedSignal<string, ReadonlyMap<string, boolean>>({
+    source: this.filter,
+    computation: () => new Map(),
+  });
+  /** While filtering: the path to each hit and the user's changes to it; the choice without a filter stays untouched. */
+  private readonly filterOpen = computed<ReadonlySet<string>>(() => {
+    const open = new Set(filterPathIds(this.shown(), this.filter()));
+    this.filterToggles().forEach((isOpen, id) => isOpen ? open.add(id) : open.delete(id));
+    return open;
+  });
   private readonly openIds = computed<ReadonlySet<string>>(() =>
     this.filtering() ? this.filterOpen() : (this.opened() ?? this.defaultOpen()));
 
@@ -46,28 +58,33 @@ export class UiTreeComponent {
   }
 
   toggle(node: TreeNode): void {
-    const next = new Set(this.openIds());
-    if (next.has(node.id)) {
-      next.delete(node.id);
-    } else {
-      next.add(node.id);
+    const open = !this.isOpen(node);
+    if (this.filtering()) {
+      this.filterToggles.update(toggles => new Map(toggles).set(node.id, open));
+      return;
     }
-    this.setOpen(next);
+    const next = new Set(this.openIds());
+    if (open) {
+      next.add(node.id);
+    } else {
+      next.delete(node.id);
+    }
+    this.opened.set(next);
   }
 
   openAll(): void {
-    this.setOpen(new Set(treeIds(this.filtering() ? this.shown() : this.sorted())));
+    this.setAll(true);
   }
 
   closeAll(): void {
-    this.setOpen(new Set());
+    this.setAll(false);
   }
 
-  private setOpen(ids: ReadonlySet<string>): void {
+  private setAll(open: boolean): void {
     if (this.filtering()) {
-      this.filterOpen.set(ids);
+      this.filterToggles.set(new Map(treeIds(this.shown()).map(id => [id, open])));
     } else {
-      this.opened.set(ids);
+      this.opened.set(new Set(open ? treeIds(this.sorted()) : []));
     }
   }
 

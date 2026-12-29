@@ -1,58 +1,59 @@
-@if (place) {
-  <div class="place">
-    <app-container width="medium">
-      <app-draft-banner entityType="place" [entity]="place"></app-draft-banner>
-      @if (place.image) {
-        <a class="image" [href]="place.image" target="_blank">
-          <img appImageFallback [src]="place.image" [alt]="place.name" />
-        </a>
+@if (missing()) {
+  <a class="te-small" routerLink="/places">Orte</a>
+  <h1 class="te-page">Ort nicht gefunden</h1>
+  <p>Er wurde gelöscht oder ist nicht für dich freigegeben.</p>
+} @else if (!place()) {
+  <p class="quiet">Lädt …</p>
+}
+@for (place of place() ? [place()!] : []; track place.id) {
+  <app-draft-banner entityType="place" [entity]="place" />
+  @if (editing() && canEdit()) {
+    <app-edit-place class="edit" [props]="place" (dismissPopover)="editing.set(false)" />
+  } @else {
+    <ui-page-header [title]="place.name" [imageUrl]="place.image" [crumbs]="crumbs()" [kind]="kind()" [facts]="facts()">
+      <ng-container actions>
+        <ui-access [item]="place" />
+        @if (canEdit()) {
+          <button type="button" class="te-icon" aria-label="Ort bearbeiten" title="Ort bearbeiten" (click)="editing.set(true)"><app-icon name="pencil" /></button>
+          <button type="button" class="te-icon" aria-label="Titelbild wählen" title="Titelbild wählen" (click)="pickCover(place)"><app-icon name="image" /></button>
+        }
+      </ng-container>
+      <ng-container facts>
+        @if (canEdit()) {
+          <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="addPart(place)"><app-icon name="plus" /> Ort</button>
+        }
+      </ng-container>
+    </ui-page-header>
+  }
+
+  <div class="columns">
+    <div class="main">
+      @for (category of categories; track category.type) {
+        <ui-info-widget [title]="category.label" [type]="category.type" [collection]="collection" [parentId]="place.id"
+          [infos]="infos()?.get(category.type) ?? []" [canAdd]="true" [canEdit]="canEditInfo()" />
       }
-      <div class="action-buttons">
-        <button type="button" id="btn-menu" class="btn-icon" (click)="toggleMenu($event)">
-          <fa-icon [fixedWidth]="true" [icon]="faBars"></fa-icon>
-          @if (menuOpen) {
-            <app-context-menu [owner]="place.owner" [menu]="menu"></app-context-menu>
-          }
-        </button>
-      </div>
-      <div class="info box">
-        <app-access-indicator [item]="place"></app-access-indicator>
-        <dl>
-          <ng-container>
-            <dt>Art</dt>
-            <dd>{{placeTypes[place.type]}}</dd>
-          </ng-container>
-          <ng-container>
-            <dt>Name</dt>
-            <dd>{{place.name}}</dd>
-          </ng-container>
-          @if (place.parent && place.parent.name) {
-            <dt>Teil von</dt>
-            <dd>
-              <a [routerLink]="['/places/', place.parent.id]">
-                {{place.parent.name}}
-              </a>
-            </dd>
-          }
-          @if (place.inhabitants) {
-            <dt>Einwohner</dt>
-            <dd>{{place.inhabitants}}</dd>
-          }
-        </dl>
-        <app-image-strip entityType="place" [entityId]="place.id"></app-image-strip>
-        <app-backlinks entityType="place" [entityId]="place.id"></app-backlinks>
-      </div>
-      @if (infos$) {
-        <div class="detail-info">
-          @for (infoList of infos$ | async | keyvalue; track infoList.key) {
-            <app-info-box
-              [key]="infoList.key"
-              [infos]="infoList.value"
-              (editDetail)="editDetail($event)"
-            ></app-info-box>
-          }
-        </div>
+      @if (infos()) {
+        <ui-info-add [categories]="categories" (pick)="addInfo($event)" />
       }
-    </app-container>
+    </div>
+    <div class="side">
+      @if (present().length) {
+        <section class="people">
+          <h2 class="te-label">Personen hier · {{ present().length }}</h2>
+          <ul>
+            @for (person of present(); track person.id) {
+              <li>
+                <a [routerLink]="['/people', person.id]">
+                  <ui-avatar [name]="person.name" [imageUrl]="person.image" />
+                  <span><b>{{ person.name }}</b>@if (person.about) { <small>{{ person.about }}</small> }</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <ui-image-widget entityType="place" [entityId]="place.id" [canAdd]="true" />
+      <app-backlinks entityType="place" [entityId]="place.id" />
+    </div>
   </div>
 }

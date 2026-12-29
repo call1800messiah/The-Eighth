@@ -6,7 +6,6 @@ import { CalendarService } from '../../core/calendar/calendar.service';
 @Pipe({
   name: 'calendarDate',
   pure: false,
-  standalone: false,
 })
 export class CalendarDatePipe implements PipeTransform {
   constructor(private calendar: CalendarService) { }

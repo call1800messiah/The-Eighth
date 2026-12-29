@@ -1,7 +1,7 @@
 @if (legacy && !discarded) {
   <p class="legacy">
     Bisher: {{ legacy }}
-    <button type="button" class="discard" data-field="discard" [disabled]="disabled"
+    <button type="button" class="te-btn te-btn--ghost te-btn--sm" data-field="discard" [disabled]="disabled"
       title="Den alten Text beim Speichern löschen" (click)="discardLegacy()">verwerfen</button>
   </p>
 }
@@ -11,6 +11,7 @@
 } @else {
 <div class="fields" (focusout)="touched()">
   <select
+    class="te-select precision"
     [id]="inputId"
     data-field="precision"
     aria-label="Genauigkeit"
@@ -23,6 +24,7 @@
 
   @if (precision === 'day') {
     <input
+      class="te-input day"
       type="number"
       min="1"
       data-field="day"
@@ -35,6 +37,7 @@
 
   @if (precision !== 'year') {
     <select
+      class="te-select month"
       data-field="month"
       aria-label="Monat"
       [disabled]="disabled"
@@ -47,6 +50,7 @@
   }
 
   <input
+    class="te-input year"
     type="number"
     min="0"
     data-field="year"
@@ -57,7 +61,7 @@
     (input)="setYear($any($event.target).value)">
 
   @if (calendar.era.beforeSuffix) {
-    <span class="before">
+    <label class="te-check before">
       <input
         type="checkbox"
         data-field="before"
@@ -65,12 +69,13 @@
         [checked]="before"
         [disabled]="disabled"
         (change)="setBefore($any($event.target).checked)">
-      <label [for]="inputId + '-before'">{{ calendar.era.beforeSuffix }}</label>
-    </span>
+      {{ calendar.era.beforeSuffix }}
+    </label>
   }
 
   @if (calendars.length > 1) {
     <select
+      class="te-select calendar"
       data-field="calendar"
       aria-label="Kalender"
       [disabled]="disabled"
@@ -87,6 +92,6 @@
 }
 
 @if (error) {
-  <p class="error" role="alert">{{ error }}</p>
+  <p class="te-error" role="alert">{{ error }}</p>
 }
 }

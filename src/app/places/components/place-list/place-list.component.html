@@ -1,30 +1,14 @@
-<app-container width="medium">
-  <app-top-bar-filter placeholder="z.B. Gareth | Punin" (filterChanged)="onFilterChanged($event)" [text]="initialFilterText">
-    <button type="button" class="btn-icon" (click)="showAddDialog()">
-      <fa-icon [icon]="faPlus" [fixedWidth]="true"
-      title="Ort hinzufügen"></fa-icon>
-    </button>
-  </app-top-bar-filter>
+<header>
+  <div>
+    <h1 class="te-page">Orte</h1>
+    <p>Jeder Ort mit allem, was er enthält; Filtern zeigt Treffer mit ihrem Pfad.</p>
+  </div>
+  <input #field type="search" class="te-input" aria-label="Orte filtern" placeholder="z. B. Gareth | Punin"
+    [value]="filter()" (input)="setFilter(field.value)" />
+  <button type="button" class="te-btn te-btn--primary" (click)="add()"><app-icon name="plus" /> Neuer Ort</button>
+</header>
 
-  @if (filterText.value === '') {
-    <ul class="places unstyled-list">
-      @for (place of places$ | async; track place.id) {
-        <app-place-summary
-          [place]="place"
-          [showParts]="true"
-        ></app-place-summary>
-      }
-    </ul>
-  }
-
-  @if (filterText.value !== '') {
-    <ul class="filterted-places unstyled-list">
-      @for (place of filteredPlaces$ | async; track place.id) {
-        <app-place-summary
-          [place]="place"
-          [showParts]="false"
-        ></app-place-summary>
-      }
-    </ul>
-  }
-</app-container>
+<ui-tree [nodes]="nodes()" [filter]="filter()" />
+@if (empty()) {
+  <p class="quiet">{{ emptyText() }}</p>
+}
