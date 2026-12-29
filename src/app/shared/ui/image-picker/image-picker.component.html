@@ -1,3 +1,4 @@
+<p class="ui-pick__hint">Wer den Eintrag sehen darf, sieht danach auch das gewählte Bild.</p>
 <button type="button" class="te-btn te-btn--secondary ui-pick__upload" (click)="upload()">
   <app-icon name="plus" /> Neues Bild hochladen
 </button>
@@ -6,15 +7,34 @@
   <p class="te-error" role="alert">{{ message }}</p>
 }
 
-<div class="ui-pick" [class.ui-pick--portrait]="portrait()">
-  @for (image of tiles(); track image.id) {
-    <button type="button" [attr.aria-label]="label(image)" [title]="label(image)"
-      [attr.aria-current]="image.id === current()?.currentId ? 'true' : null" [disabled]="busy()" (click)="pick(image)">
-      <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
-    </button>
-  }
-</div>
+<ng-template #tiles let-images>
+  <div class="ui-pick" [class.ui-pick--portrait]="portrait()">
+    @for (image of images; track image.id) {
+      <button type="button" [attr.aria-label]="label(image)" [title]="label(image)"
+        [attr.aria-current]="image.id === current()?.currentId ? 'true' : null" [disabled]="busy()" (click)="pick(image)">
+        <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+      </button>
+    }
+  </div>
+</ng-template>
+
+@if (tagged().length) {
+  <h3 class="te-label">Schon markiert</h3>
+  <ng-container [ngTemplateOutlet]="tiles" [ngTemplateOutletContext]="{ $implicit: tagged() }" />
+}
+@if (untagged().length) {
+  @if (tagged().length) { <h3 class="te-label">Andere Bilder</h3> }
+  <ng-container [ngTemplateOutlet]="tiles" [ngTemplateOutletContext]="{ $implicit: untagged() }" />
+}
 
 @if (more()) {
   <button type="button" class="te-btn te-btn--ghost ui-pick__more" [disabled]="loading()" (click)="loadMore()">Mehr laden</button>
+}
+
+@if (current(); as props) {
+  @if (props.currentId) {
+    <button type="button" class="te-btn te-btn--ghost ui-pick__remove" [disabled]="busy()" (click)="remove()">
+      {{ roleLabels[props.role] }} entfernen
+    </button>
+  }
 }

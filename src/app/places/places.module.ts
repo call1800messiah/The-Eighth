@@ -6,7 +6,6 @@ import { PlaceComponent } from './components/place/place.component';
 import { PlacesRoutingModule } from './places-routing.module';
 import { SharedModule } from '../shared/shared.module';
 import { EditPlaceComponent } from './components/edit-place/edit-place.component';
-import { PlaceSummaryComponent } from './components/place-summary/place-summary.component';
 
 
 
@@ -15,7 +14,6 @@ import { PlaceSummaryComponent } from './components/place-summary/place-summary.
     PlaceListComponent,
     PlaceComponent,
     EditPlaceComponent,
-    PlaceSummaryComponent,
   ],
   imports: [
     CommonModule,

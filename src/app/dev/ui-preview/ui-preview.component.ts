@@ -37,6 +37,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
 import { UiImageGridComponent } from '../../shared/ui/image-grid/image-grid.component';
 import { UiImageWidgetComponent } from '../../shared/ui/image-widget/image-widget.component';
 import { UiPageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
+import { TagTargetService } from '../../core/services/tag-target.service';
 import { UiTimelineComponent } from '../../shared/ui/timeline/timeline.component';
 import { UiTreeComponent } from '../../shared/ui/tree/tree.component';
 import type { GalleryImage } from '../../core/models/gallery-image';
@@ -62,6 +63,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },
     { provide: EntityImagesService, useValue: SAMPLE_PROVIDER_VALUES.entityImages },
+    { provide: TagTargetService, useValue: SAMPLE_PROVIDER_VALUES.tagTargets },
     { provide: AuthService, useValue: SAMPLE_PROVIDER_VALUES.auth },
     { provide: DataService, useValue: SAMPLE_PROVIDER_VALUES.data },
     { provide: GalleryService, useValue: SAMPLE_PROVIDER_VALUES.gallery },

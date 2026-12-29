@@ -10,6 +10,8 @@ export interface PageCrumb {
 export interface PageFact {
   label: string;
   value: string;
+  /** Shown instead of the value, separated by commas. */
+  links?: PageCrumb[];
 }
 
 /**

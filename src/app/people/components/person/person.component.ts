@@ -5,6 +5,8 @@ import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import type { Person } from '../../models';
 import type { Info } from '../../../shared';
+import type { GalleryImage } from '../../../core/models/gallery-image';
+import { ROLE_LABELS } from '../../../core/models/image';
 import { PopoverService } from '../../../core/services/popover.service';
 import { DataService } from '../../../core/services/data.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
@@ -37,6 +39,10 @@ export class PersonComponent implements OnInit, OnDestroy {
   readonly images = inject(EntityImagesService);
   readonly relativeTypes = PeopleService.relativeTypes;
   readonly categories = Object.entries(ConfigService.infoTypes).map(([key, label]) => ({ type: Number(key), label }));
+  /** The pill on the person's own portrait and banner. */
+  readonly roleOf = (image: GalleryImage) => image.links
+    .filter(link => link.entityType === 'person' && link.entityId === this.person?.id)
+    .map(link => ROLE_LABELS[link.role]).find(Boolean) ?? null;
   readonly canSee = canSee;
   readonly visibleName = visibleName;
   readonly canEditInfo = (info: Info) => !!this.auth.user && (this.auth.user.isGM || this.auth.user.id === info.owner);

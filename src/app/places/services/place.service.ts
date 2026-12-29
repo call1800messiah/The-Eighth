@@ -91,6 +91,7 @@ export class PlaceService {
     }
     delete cleanedPlace.parts;
     delete cleanedPlace.image;
+    delete cleanedPlace.imageThumb;
     return this.data.store(cleanedPlace, PlaceService.collection, placeId);
   }
 
@@ -115,6 +116,7 @@ export class PlaceService {
       const cover = displayImages.get(row.id)?.cover;
       if (cover) {
         place.image = this.storage.getImageURL(cover.path, IMAGE_WIDTH.large);
+        place.imageThumb = this.storage.getImageURL(cover.path, IMAGE_WIDTH.thumb);
         place.imageId = cover.imageId;
       }
       return place;

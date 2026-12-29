@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { defer, of } from 'rxjs';
 
 import { TagTargetService, tagRoute } from './tag-target.service';
+import { AuthService } from './auth.service';
 import { MentionService } from './mention.service';
 import { RealtimeService } from './supabase-realtime.service';
 import { createMockRealtimeService } from '../../testing/supabase-test-helpers';
@@ -10,16 +11,20 @@ describe('TagTargetService', () => {
   let service: TagTargetService;
   let realtime: ReturnType<typeof createMockRealtimeService>;
 
+  let user: any;
+
   beforeEach(() => {
+    user = { id: 'user-1', isGM: false, viewName: true };
     realtime = createMockRealtimeService();
     TestBed.configureTestingModule({
       providers: [
         { provide: RealtimeService, useValue: realtime },
+        { provide: AuthService, useValue: { user$: defer(() => of(user)) } },
         {
           provide: MentionService,
           useValue: {
             getTargets: () => of([
-              { entityType: 'person', entityId: 'p1', name: 'Katun' },
+              { entityType: 'person', entityId: 'p1', name: 'Katun Drago', owner: 'gm' },
               { entityType: 'note', entityId: 'n1', name: 'Gerücht', searchText: 'am Hafen' },
             ]),
           },
@@ -40,11 +45,20 @@ describe('TagTargetService', () => {
         { entityType: 'historic_event', entityId: 'h1', name: 'Der Brand im Hafen', searchText: 'Der **Brand** im Hafen' },
         { entityType: 'achievement', entityId: 'a1', name: 'Erster Kampf' },
         { entityType: 'note', entityId: 'n1', name: 'Gerücht', searchText: 'am Hafen' },
-        { entityType: 'person', entityId: 'p1', name: 'Katun', searchText: undefined },
+        { entityType: 'person', entityId: 'p1', name: 'Katun Drago', searchText: undefined },
       ]);
       done();
     });
     emitLists([{ id: 'a1', name: 'Erster Kampf' }], [{ id: 'h1', content: 'Der **Brand** im Hafen' }]);
+  });
+
+  it('cuts the surname for a viewer who may not see it', (done) => {
+    user.viewName = false;
+    service.getTargetMap().subscribe(targets => {
+      expect(targets.get('person:p1')?.name).toBe('Katun');
+      done();
+    });
+    emitLists();
   });
 
   it('names a historic event by the start of its text', (done) => {
@@ -59,7 +73,7 @@ describe('TagTargetService', () => {
 
   it('maps them by type and id', (done) => {
     service.getTargetMap().subscribe(targets => {
-      expect(targets.get('person:p1')?.name).toBe('Katun');
+      expect(targets.get('person:p1')?.name).toBe('Katun Drago');
       expect(targets.has('person:other')).toBeFalse();
       done();
     });

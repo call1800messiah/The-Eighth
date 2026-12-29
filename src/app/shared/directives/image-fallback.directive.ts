@@ -13,7 +13,6 @@ import { StorageService } from '../../core/services/storage.service';
  */
 @Directive({
   selector: 'img[appImageFallback]',
-  standalone: false
 })
 export class ImageFallbackDirective {
   private element = inject<ElementRef<HTMLImageElement>>(ElementRef);

@@ -39,6 +39,11 @@
     > i { filter: brightness(1.08); }
   }
 
+  &:disabled {
+    opacity: .4;
+    box-shadow: 0 0 0 1px tint(ink, 10%);
+  }
+
   &:hover .ui-tile__cap,
   &:focus-visible .ui-tile__cap {
     opacity: 1;
@@ -104,4 +109,9 @@
   right: var(--space-2);
   background: tint(ground, 75%);
   color: var(--alert-ink);
+}
+
+// Nothing hovers on a touch screen.
+@media (hover: none) {
+  .ui-tile__cap { opacity: 1; }
 }

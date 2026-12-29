@@ -1,57 +1,83 @@
-@if (quest) {
-  <app-container width="medium" class="quest">
-    <app-draft-banner entityType="quest" [entity]="quest"></app-draft-banner>
-    <div class="info box">
-      <app-access-indicator [item]="quest"></app-access-indicator>
-      <div class="type">
-        {{questTypes[quest.type]}}
-      </div>
-      @if (quest.parent && quest.parent.name) {
-        <div class="parent">
-          Teil von: <a [routerLink]="['/quests/', quest.parent.id]">{{quest.parent.name}}</a>
-        </div>
-      }
-      @if (quest.description) {
-        <app-markdown class="description" [text]="quest.description"></app-markdown>
-      }
-      <app-image-strip entityType="quest" [entityId]="quest.id"></app-image-strip>
-      <app-backlinks entityType="quest" [entityId]="quest.id"></app-backlinks>
-    </div>
-    @if (quest.subQuests) {
-      @if (quest.subQuests.length > 0) {
-        <div class="subquests box">
-          <div class="heading">Subquests</div>
-          <ul class="unstyled-list">
-            @for (subQuest of quest.subQuests; track subQuest.id) {
-              <li class="subquest">
-                <a [routerLink]="['/quests/', subQuest.id]">{{subQuest.name}}</a>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-    }
-    <div class="details">
-      <div class="header">
-        <h2>Details</h2>
-        <button type="button" id="btn-menu" class="btn-icon" (click)="toggleMenu($event)">
-          <fa-icon [fixedWidth]="true" [icon]="faBars"></fa-icon>
-          @if (menuOpen) {
-            <app-context-menu [owner]="quest.owner" [menu]="menu"></app-context-menu>
-          }
-        </button>
-      </div>
-    </div>
-    @if (infos$) {
-      <div class="detail-info">
-        @for (infoList of infos$ | async | keyvalue; track infoList.key) {
-          <app-info-box
-            [key]="infoList.key"
-            [infos]="infoList.value"
-            (editDetail)="editDetail($event)"
-          ></app-info-box>
+@if (missing()) {
+  <a class="te-small" routerLink="/quests">Abenteuer</a>
+  <h1 class="te-page">Abenteuer nicht gefunden</h1>
+  <p>Es wurde gelöscht oder ist nicht für dich freigegeben.</p>
+} @else if (!quest()) {
+  <p class="quiet">Lädt …</p>
+}
+@for (quest of quest() ? [quest()!] : []; track quest.id) {
+  <app-draft-banner entityType="quest" [entity]="quest" />
+  @if (editing() && canEdit()) {
+    <app-edit-quest class="edit" [props]="quest" (dismissPopover)="editing.set(false)" />
+  } @else {
+    <ui-page-header [class.done]="quest.completed" [title]="quest.name" [crumbs]="crumbs()" [kind]="kind()">
+      <ng-container actions>
+        <ui-access [item]="quest" />
+        @if (isGM()) {
+          <button type="button" class="te-btn te-btn--secondary te-btn--sm complete" [disabled]="saving()"
+            (click)="setCompleted(quest.id, !quest.completed)">
+            @if (quest.completed) { Wieder öffnen } @else { <app-icon name="check" /> Als erledigt markieren }
+          </button>
         }
+        @if (canEdit()) {
+          <button type="button" class="te-icon" aria-label="Abenteuer bearbeiten" title="Abenteuer bearbeiten" (click)="editing.set(true)"><app-icon name="pencil" /></button>
+        }
+      </ng-container>
+    </ui-page-header>
+    @if (quest.description) {
+      <app-markdown class="lead" [text]="quest.description" />
+    }
+    @if (progress(); as progress) {
+      <div class="progress">
+        <span class="bar" aria-hidden="true"><span [style.width.%]="progress.done / progress.total * 100"></span></span>
+        {{ progress.done }} von {{ progress.total }} Teilabenteuern erledigt
       </div>
     }
-  </app-container>
+  }
+
+  <div class="columns">
+    <div class="main">
+      @for (category of categories; track category.type) {
+        <ui-info-widget [title]="category.label" [type]="category.type" [collection]="collection" [parentId]="quest.id"
+          [infos]="infos()?.get(category.type) ?? []" [canAdd]="true" [canEdit]="canEditInfo()" />
+      }
+      @if (infos()) {
+        <ui-info-add [categories]="categories" (pick)="addInfo($event)" />
+      }
+    </div>
+    <div class="side">
+      @if (openSubs().length || doneSubs().length || isGM()) {
+        <section class="subs">
+          <h2 class="te-label">Teilabenteuer</h2>
+          @if (openSubs().length) {
+            <ui-tree [nodes]="openSubs()" [columns]="1" [checks]="isGM()" (toggleDone)="setCompleted($event.id, !$event.done)" />
+          }
+          @if (doneSubs().length) {
+            <button type="button" class="te-btn te-btn--ghost te-btn--sm" [attr.aria-expanded]="showDone()" (click)="showDone.set(!showDone())">
+              <app-icon [name]="showDone() ? 'chevron-down' : 'chevron-right'" /> Erledigte{{ isGM() ? ' · ' + doneSubs().length : '' }}
+            </button>
+            @if (showDone()) {
+              <ui-tree [nodes]="doneSubs()" [columns]="1" [checks]="isGM()" (toggleDone)="setCompleted($event.id, !$event.done)" />
+            }
+          }
+          @if (isGM()) {
+            <button type="button" class="te-add" (click)="addSub(quest)"><app-icon name="plus" /> Teilabenteuer hinzufügen</button>
+          }
+        </section>
+      }
+      @if (involved().length) {
+        <section class="involved">
+          <h2 class="te-label">Beteiligt</h2>
+          <div class="chips">
+            @for (ref of involved(); track ref.type + ref.id) {
+              <a class="te-chip" [entityLink]="ref">{{ ref.name }}</a>
+            }
+          </div>
+          <p class="te-small quiet">Alles, was in den Texten dieses Abenteuers erwähnt wird.</p>
+        </section>
+      }
+      <ui-image-widget entityType="quest" [entityId]="quest.id" [canAdd]="true" />
+      <app-backlinks entityType="quest" [entityId]="quest.id" />
+    </div>
+  </div>
 }

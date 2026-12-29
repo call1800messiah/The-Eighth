@@ -96,6 +96,15 @@
   color: color-mix(in srgb, var(--type-quest) 70%, var(--ink));
 }
 
+.ui-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+
+  &:empty { display: none; }
+}
+
 .ui-facts {
   display: flex;
   flex-wrap: wrap;
@@ -112,6 +121,16 @@
     display: inline;
     margin: 0 0 0 4px;
     color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--line-control);
+    text-underline-offset: 3px;
+
+    &:hover { text-decoration-color: currentColor; }
   }
 }
 

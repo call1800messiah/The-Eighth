@@ -103,12 +103,20 @@
       (indexChange)="openId = photos[$event].id" (closed)="openId = null" />
   }
   @if (tab === 'Bilder') {
-    <button type="button" class="te-add" (click)="images.add('person', person.id)">Bilder hinzufügen</button>
+    <div class="photos-head">
+      <h2 class="te-label">Bilder{{ photos?.length ? ' · ' + photos.length : '' }}</h2>
+      @if (photos?.length) {
+        <a routerLink="/gallery" [queryParams]="images.galleryParams('person', person.id)">In der Galerie</a>
+      }
+      <button type="button" class="te-btn te-btn--secondary te-btn--sm add-photos" (click)="images.add('person', person.id)">
+        <app-icon name="plus" /> Bild hinzufügen
+      </button>
+    </div>
     @if (loaded?.failed) {
       <p class="te-error" role="alert">Die Bilder konnten nicht geladen werden.</p>
       <button type="button" class="te-btn te-btn--secondary retry" (click)="loadPhotos(person.id)">Erneut versuchen</button>
     } @else {
-      <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" (open)="openImage($event.id)" />
+      <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" [roleOf]="roleOf" (open)="openImage($event.id)" />
     }
   }
   @if (stats && opened.has('Werte')) {

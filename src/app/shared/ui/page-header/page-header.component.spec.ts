@@ -56,6 +56,19 @@ describe('UiPageHeaderComponent', () => {
     expect(pairs).toEqual(['Einwohner 12 000', 'Enthält 5 Orte']);
   });
 
+  it('shows links in place of a value, and the value when there are none', () => {
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.facts = [
+      { label: 'Enthält', value: 'nichts', links: [{ label: 'Hafen', link: '/places/h' }, { label: 'Markt', link: '/places/k' }] },
+      { label: 'Teil von', value: 'nichts', links: [] },
+    ];
+    fixture.detectChanges();
+    const [contains, partOf] = Array.from(el().querySelectorAll('.ui-facts dd'));
+    expect(contains.textContent!.replace(/\s+/g, ' ').trim()).toBe('Hafen, Markt');
+    expect(contains.querySelector('a')!.getAttribute('href')).toBe('/places/h');
+    expect(partOf.textContent!.trim()).toBe('nichts');
+  });
+
   it('works without an image (quests)', () => {
     fixture.componentInstance.imageUrl.set(null);
     fixture.componentInstance.kind.set({ label: 'Hauptquest', variant: 'quest' });

@@ -34,11 +34,22 @@
   <div class="ui-header__row"><ng-container [ngTemplateOutlet]="nameRow" /></div>
 }
 
-@if (facts().length) {
-  <dl class="ui-facts">
-    @for (fact of facts(); track fact.label) {
-      <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
-    }
-  </dl>
-}
-<ng-content select="[facts]" />
+<div class="ui-facts__row">
+  @if (facts().length) {
+    <dl class="ui-facts">
+      @for (fact of facts(); track fact.label) {
+        <div>
+          <dt>{{ fact.label }}</dt>
+          <dd>
+            @for (link of fact.links; track link.link; let last = $last) {
+              <a [routerLink]="link.link">{{ link.label }}</a>{{ last ? '' : ', ' }}
+            } @empty {
+              {{ fact.value }}
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+  <ng-content select="[facts]" />
+</div>

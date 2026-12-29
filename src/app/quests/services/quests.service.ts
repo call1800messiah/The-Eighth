@@ -92,6 +92,13 @@ export class QuestsService {
 
 
 
+  /** Marks a quest done or open again. Offered to GMs only. */
+  setCompleted(questId: string, completed: boolean) {
+    return this.store({ completed }, questId);
+  }
+
+
+
   private createQuestTree(quests: Quest[]): Quest[] {
     const questMap: Record<string, Quest> = {};
     const questGroupMap: Record<string, Quest[]> = {

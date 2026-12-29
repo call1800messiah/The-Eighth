@@ -26,6 +26,8 @@ export class UiImageGridComponent {
   readonly images = input.required<GalleryImage[]>();
   readonly selectable = input(false);
   readonly selected = input<ReadonlySet<string>>(new Set());
+  /** Images that cannot be selected are disabled while selecting. */
+  readonly canSelect = input<(image: GalleryImage) => boolean>(() => true);
   /** GM: mark images not shared with anyone. */
   readonly showHidden = input(false);
   /** The role pill (Porträt, Banner, Titelbild) of an image, if any. */

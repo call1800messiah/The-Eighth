@@ -15,8 +15,8 @@
   }
 
   @if (error) {
-    <p class="error" role="alert">{{ error }}</p>
+    <p class="te-error" role="alert">{{ error }}</p>
   }
 
-  <button type="button" class="btn" (click)="delete()" [disabled]="busy || usages === null">Löschen</button>
+  <button type="button" class="te-btn te-btn--secondary danger" (click)="delete()" [disabled]="busy || usages === null">Löschen</button>
 </div>

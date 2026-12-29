@@ -99,7 +99,7 @@ describe('UiPreviewComponent', () => {
   });
 
   for (const selector of ['ui-avatar .ui-avatar', 'ui-access button', 'ui-page-header .ui-hero', 'ui-tree .ui-tree__row',
-    'ui-timeline li', 'ui-image-grid .ui-tile', 'ui-image-widget .ui-thumbs a', '.te-sp', '.te-spq__next', '.te-splabel', 'ui-info-widget .ui-entry', 'ui-info-add button', 'ui-access-popover li']) {
+    'ui-timeline li', 'ui-image-grid .ui-tile', 'ui-image-widget .ui-thumbs button', '.te-sp', '.te-spq__next', '.te-splabel', 'ui-info-widget .ui-entry', 'ui-info-add button', 'ui-access-popover li']) {
     it(`shows the sample ${selector}`, () => {
       expect(element.querySelector(selector)).withContext(selector).not.toBeNull();
     });

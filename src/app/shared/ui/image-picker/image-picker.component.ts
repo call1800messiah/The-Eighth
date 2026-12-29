@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 
 import { IconComponent } from '../../icon/icon.component';
 import { EntityImagesService } from '../../services/entity-images.service';
@@ -7,7 +8,7 @@ import { imageLabel } from '../../utils/image-label';
 import type { PopoverChild } from '../../models';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import { DEFAULT_FILTER, GalleryFilter } from '../../../core/models/gallery-filter';
-import type { ImageEntityType, ImageKind } from '../../../core/models/image';
+import { ROLE_LABELS, type ImageEntityType, type ImageKind } from '../../../core/models/image';
 import { GalleryService } from '../../../core/services/gallery.service';
 import { ImageService } from '../../../core/services/image.service';
 
@@ -40,6 +41,7 @@ const uploadKind = (props: ImagePickerProps): ImageKind =>
   props.role === 'cover' ? COVER_KINDS[props.entityType] ?? 'scene' : props.role;
 
 const PICK_FAILED = 'Das Bild wurde nicht gesetzt.';
+const REMOVE_FAILED = 'Das Bild wurde nicht entfernt.';
 const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
 
 /**
@@ -49,7 +51,7 @@ const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
  */
 @Component({
   selector: 'ui-image-picker',
-  imports: [IconComponent],
+  imports: [IconComponent, NgTemplateOutlet],
   templateUrl: './image-picker.component.html',
   styleUrl: './image-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,16 +70,17 @@ export class UiImagePickerComponent implements PopoverChild {
   }
 
   protected readonly current = signal<ImagePickerProps | null>(null);
-  private readonly tagged = signal<GalleryImage[]>([]);
+  protected readonly tagged = signal<GalleryImage[]>([]);
   private readonly others = signal<GalleryImage[]>([]);
   protected readonly more = signal(false);
   protected readonly busy = signal(false);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly tiles = computed(() => {
+  protected readonly untagged = computed(() => {
     const seen = new Set(this.tagged().map(image => image.id));
-    return [...this.tagged(), ...this.others().filter(image => !seen.has(image.id))];
+    return this.others().filter(image => !seen.has(image.id));
   });
+  protected readonly roleLabels = ROLE_LABELS;
   protected readonly portrait = computed(() => this.current()?.role === 'portrait');
   protected readonly label = imageLabel;
   protected readonly cssUrl = cssUrl;
@@ -96,6 +99,25 @@ export class UiImagePickerComponent implements PopoverChild {
       // ImageService throws an Error with a message for the user (a hidden
       // image already set); a database error is a plain object.
       this.error.set(error instanceof Error ? error.message : PICK_FAILED);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Unlinks the current image; it stays in the gallery. */
+  async remove(): Promise<void> {
+    const props = this.current();
+    if (!props || this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.images.clearDisplayImage(props.entityType, props.entityId, props.role);
+      this.dismissPopover.emit(true);
+    } catch (error) {
+      console.error('Removing the display image failed', error);
+      this.error.set(REMOVE_FAILED);
     } finally {
       this.busy.set(false);
     }

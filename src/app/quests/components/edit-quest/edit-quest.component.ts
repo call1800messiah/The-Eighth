@@ -1,84 +1,69 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
-import { Observable, Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import type { Quest, QuestDB } from '../../models';
+import { QuestType, type Quest } from '../../models';
 import type { PopoverChild } from '../../../shared';
+import { branchIds } from '../../../shared/ui/tree/tree-node';
 import { QuestsService } from '../../services/quests.service';
-import { AuthService } from '../../../core/services/auth.service';
 
+/** The quest to edit; without an id a new one, which may name its parent. */
+export type EditQuestProps = Partial<Quest>;
 
-
+/**
+ * A quest's own values: in its page's header, or in the panel for a new one.
+ * Whether it is done is not among them: the GM ticks that off on the page and
+ * in the list, and an owner's save must not touch it.
+ */
 @Component({
   selector: 'app-edit-quest',
   templateUrl: './edit-quest.component.html',
-  styleUrls: ['./edit-quest.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './edit-quest.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class EditQuestComponent implements OnInit, OnDestroy, PopoverChild {
-  private auth = inject(AuthService);
-  private questService = inject(QuestsService);
+export class EditQuestComponent implements OnInit, PopoverChild {
+  private readonly questsService = inject(QuestsService);
 
-  @Input() props: Quest;
+  @Input() props: EditQuestProps = {};
   @Output() dismissPopover = new EventEmitter<boolean>();
-  deleteDisabled = true;
-  questTypes: Record<string, string>[] = Object.entries(QuestsService.questTypes).reduce((all, [key, value]) => {
-    all.push({ key, value });
-    return all;
-  }, []);
-  questForm = new UntypedFormGroup({
-    name: new UntypedFormControl(''),
-    parentId: new UntypedFormControl(),
-    type: new UntypedFormControl(this.questTypes[0]),
-    description: new UntypedFormControl(''),
-    completed: new UntypedFormControl(false)
-  });
-  quests$: Observable<Quest[]>;
-  userID: string;
-  private subscription = new Subscription();
 
-  constructor() {
-    this.quests$ = this.questService.getQuests();
-    this.subscription.add(
-      this.auth.user$.subscribe((user) => {
-        this.userID = user.id;
-      })
-    );
-  }
+  protected readonly questTypes = Object.entries(QuestsService.questTypes).map(([key, label]) => ({ key, label }));
+  private readonly questId = signal<string | undefined>(undefined);
+  private readonly quests = toSignal(this.questsService.getQuests(), { initialValue: [] });
+  /** Not the quest itself or anything beneath it. */
+  protected readonly parents = computed(() => {
+    const own = this.questId() ? branchIds(this.quests(), this.questId()!) : new Set<string>();
+    return this.quests().filter(quest => !own.has(quest.id));
+  });
+  protected readonly saving = signal(false);
+  protected readonly error = signal(false);
+
+  readonly form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    parentId: new FormControl<string | null>(null),
+    type: new FormControl<QuestType>(QuestType.Main, { nonNullable: true, validators: Validators.required }),
+    description: new FormControl('', { nonNullable: true }),
+  });
 
   ngOnInit(): void {
-    if (this.props.id) {
-      const quest = this.props;
-      this.questForm.patchValue(quest);
-      this.questForm.patchValue({ parentId: this.props.parent ? this.props.parent.id  : null });
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.subscription.unsubscribe();
-  }
-
-
-
-  save() {
-    const quest: Partial<QuestDB> = {
-      ...this.questForm.value
-    };
-    if (this.props.id) {
-      quest.owner = this.props.owner;
-    } else {
-      quest.owner = this.userID;
-    }
-    if (quest.parentId === 'null') {
-      quest.parentId = null;
-    }
-    this.questService.store(quest, this.props.id).then(() => {
-      this.dismissPopover.emit(true);
+    const { id, name, parent, type, description } = this.props;
+    this.questId.set(id);
+    this.form.reset({
+      name: name ?? '',
+      parentId: parent?.id ?? null,
+      type: type ?? (parent ? QuestType.Sub : QuestType.Main),
+      description: description ?? '',
     });
   }
 
-  toggleDelete() {
-    this.deleteDisabled = !this.deleteDisabled;
+  async save(): Promise<void> {
+    if (this.form.invalid || this.saving()) return;
+    this.saving.set(true);
+    this.error.set(false);
+    const { success } = await this.questsService.store(this.form.getRawValue() as Partial<Quest>, this.props.id);
+    this.saving.set(false);
+    if (success) this.dismissPopover.emit(true);
+    else this.error.set(true);
   }
 }

@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
 
 import { suggest, TagPickerComponent } from './tag-picker.component';
@@ -44,9 +43,8 @@ describe('TagPickerComponent', () => {
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        declarations: [TagPickerComponent],
+        imports: [TagPickerComponent],
         providers: [{ provide: TagTargetService, useValue: { getTargets: () => of(targets) } }],
-        schemas: [NO_ERRORS_SCHEMA],
       }).compileComponents();
       fixture = TestBed.createComponent(TagPickerComponent);
       picked = [];
@@ -64,20 +62,20 @@ describe('TagPickerComponent', () => {
 
     it('shows suggestions and picks one by click, then clears the field', () => {
       type('kat');
-      const options = fixture.nativeElement.querySelectorAll('.suggestions button');
+      const options = fixture.nativeElement.querySelectorAll('[role=option]');
       expect(options.length).toBe(2);
-      (options[1] as HTMLButtonElement).click();
+      (options[1] as HTMLElement).click();
       fixture.detectChanges();
 
       expect(picked.map(t => t.entityId)).toEqual(['n1']);
       expect(fixture.componentInstance.text).toBe('');
-      expect(fixture.nativeElement.querySelector('.suggestions')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.te-sugg')).toBeNull();
     });
 
     it('suggests only the given types', () => {
       fixture.componentInstance.types = ['note'];
       type('kat');
-      const options = fixture.nativeElement.querySelectorAll('.suggestions button');
+      const options = fixture.nativeElement.querySelectorAll('[role=option]');
       expect(options.length).toBe(1);
       expect(options[0].textContent).toContain('Gerücht');
     });

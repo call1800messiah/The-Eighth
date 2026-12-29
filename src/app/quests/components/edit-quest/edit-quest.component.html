@@ -1,43 +1,36 @@
-<div>
-  <form [formGroup]="questForm" (ngSubmit)="save()">
-    <div class="form-group">
-      <select id="type" formControlName="type" required>
-        @for (type of questTypes; track type; let i = $index) {
-          <option [ngValue]="type.key">
-            {{type.value}}
-          </option>
-        }
-      </select>
-      <label for="type">Art *</label>
-    </div>
-    <div class="form-group">
-      <input type="text" id="name" formControlName="name" required>
-      <label for="name">Name *</label>
-    </div>
-    <div class="form-group">
-      <select id="parentId" formControlName="parentId">
-        <option [value]="null">Nichts</option>
-        @for (quest of quests$ | async; track quest.id) {
-          <option [ngValue]="quest.id" [disabled]="quest.id === props.id">
-            {{quest.name}}
-          </option>
-        }
-      </select>
-      <label for="parentId">Teil von</label>
-    </div>
-    @if (!props.id || props.owner === userID) {
-      <div class="form-group">
-        <input type="checkbox" id="completed" formControlName="completed">
-        <label for="completed">Abgeschlossen</label>
-      </div>
-    }
-    <div class="form-group">
-      <app-rich-text-editor inputId="description" formControlName="description"></app-rich-text-editor>
-      <label for="description">Beschreibung</label>
-    </div>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="te-field">
+    <label for="quest-name">Name</label>
+    <input type="text" id="quest-name" class="te-input" formControlName="name" required />
+  </div>
+  <div class="te-field">
+    <label for="quest-type">Art</label>
+    <select id="quest-type" class="te-select" formControlName="type">
+      @for (type of questTypes; track type.key) {
+        <option [ngValue]="type.key">{{ type.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="te-field">
+    <label for="quest-parent">Teil von</label>
+    <select id="quest-parent" class="te-select" formControlName="parentId">
+      <option [ngValue]="null">Nichts</option>
+      @if (props.parent && !props.parent.name) {
+        <option [ngValue]="props.parent.id">Ein Abenteuer, das du nicht sehen kannst</option>
+      }
+      @for (quest of parents(); track quest.id) {
+        <option [ngValue]="quest.id">{{ quest.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="te-field">
+    <label for="quest-description">Beschreibung</label>
+    <app-rich-text-editor inputId="quest-description" formControlName="description" />
+  </div>
 
-    <button type="submit" class="btn" [disabled]="!questForm.valid">
-      Speichern
-    </button>
-  </form>
-</div>
+  @if (error()) { <p class="te-error" role="alert">Das Abenteuer wurde nicht gespeichert.</p> }
+  <div class="actions">
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="saving() || form.invalid">Speichern</button>
+  </div>
+</form>

@@ -22,9 +22,12 @@ export class UiTreeComponent {
   /** GM: a tick per row (done / open). */
   readonly checks = input(false);
   readonly filter = input('');
+  /** 1 in a side column; by default two on wide screens. */
+  readonly columns = input<1 | 2>(2);
   readonly toggleDone = output<TreeNode>();
 
   protected readonly sorted = computed(() => sortTree(this.nodes()));
+  protected readonly nested = computed(() => this.sorted().some(node => node.children.length));
   protected readonly shown = computed(() => filterTree(this.sorted(), this.filter()));
   private readonly filtering = computed(() => !!this.filter().trim());
 

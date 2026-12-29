@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -15,10 +16,10 @@ const LIMIT = 8;
  */
 @Component({
   selector: 'app-tag-picker',
+  imports: [AsyncPipe],
   templateUrl: './tag-picker.component.html',
   styleUrls: ['./tag-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
 })
 export class TagPickerComponent {
   private tagTargets = inject(TagTargetService);

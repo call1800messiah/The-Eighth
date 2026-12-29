@@ -67,6 +67,14 @@ describe('UiImageGridComponent', () => {
     expect(opened).toBeFalse();
   });
 
+  it('disables what cannot be selected, only while selecting', () => {
+    const inputs = { images: [image('a', 300, 200), image('b', 300, 200)], canSelect: (i: GalleryImage) => i.id === 'a' };
+    render({ ...inputs, selectable: true });
+    expect(tiles().map(t => t.disabled)).toEqual([false, true]);
+    render(inputs);
+    expect(tiles().map(t => t.disabled)).toEqual([false, false]);
+  });
+
   it('has no pressed state outside selection', () => {
     render({ images: [image('a', 300, 200)] });
     expect(tiles()[0].hasAttribute('aria-pressed')).toBeFalse();

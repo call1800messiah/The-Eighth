@@ -1,22 +1,18 @@
-import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
-import { faCheck, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import type { ImageEntityType } from '../../../core/models/image';
-import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams, KIND_LABELS, parseGalleryFilter } from '../../../core/models/gallery-filter';
+import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams, parseGalleryFilter } from '../../../core/models/gallery-filter';
 import { GALLERY_PAGE, GalleryService } from '../../../core/services/gallery.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
 import { ImageService } from '../../../core/services/image.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { TAG_TYPE_LABELS, TagTarget, TagTargetService, tagKey } from '../../../core/services/tag-target.service';
 import { UploadImagesComponent, UploadImagesProps } from '../../../shared/components/upload-images/upload-images.component';
-import { markdownToPlainText } from '../../../shared/markdown/mentions';
-
-/** Height a row of thumbnails aims at, in pixels; rows stretch to the full width. */
-const ROW_HEIGHT = 200;
 
 /**
  * Every image the viewer may see, filtered by the URL (so a filtered gallery
@@ -42,9 +38,6 @@ export class GalleryComponent implements OnInit {
   private router = inject(Router);
   private tagTargets = inject(TagTargetService);
 
-  faCheck = faCheck;
-  faEyeSlash = faEyeSlash;
-  kindLabels = KIND_LABELS;
   typeLabels = TAG_TYPE_LABELS;
   filter: GalleryFilter = DEFAULT_FILTER;
   images: GalleryImage[] = [];
@@ -59,7 +52,13 @@ export class GalleryComponent implements OnInit {
   private openImageId: string | null = null;
   /** Clicking a tile selects it instead of opening it. */
   selecting = false;
-  selected = new Set<string>();
+  /** Replaced on every change, never changed in place: the grid compares it by reference. */
+  readonly selected = signal<ReadonlySet<string>>(new Set());
+  readonly selectedIds = computed(() => [...this.selected()]);
+  /** Who uploaded each selected image: an owner sees their image without a row. */
+  readonly selectedOwners = signal<Record<string, string>>({});
+  /** "Zugriff regeln" for the selection is open. */
+  sharing = false;
   bulkBusy = false;
   bulkError: string | null = null;
   targets$: Observable<Map<string, TagTarget>> = this.tagTargets.getTargetMap();
@@ -68,6 +67,11 @@ export class GalleryComponent implements OnInit {
   /** An image to open once it is loaded (`?open=<id>`, e.g. from an entity's image strip). */
   private openId: string | null = null;
   private searched = false;
+  readonly canSelect = (image: GalleryImage) => this.canEdit(image);
+
+  constructor() {
+    inject(NavigationService).setPageLabel('Galerie');
+  }
 
 
   get isGM(): boolean {
@@ -151,23 +155,21 @@ export class GalleryComponent implements OnInit {
   }
 
 
-  /** Opens the tile in the lightbox, or selects it while selecting. */
-  tileClicked(index: number): void {
-    const image = this.images[index];
-    if (!this.selecting) {
-      this.open(index);
-    } else if (this.canEdit(image)) {
-      if (this.selected.has(image.id)) {
-        this.selected.delete(image.id);
-      } else {
-        this.selected.add(image.id);
-      }
+  /** Selects the image, or takes it out of the selection. */
+  toggle(image: GalleryImage): void {
+    if (!this.canEdit(image)) {
+      return;
     }
+    const selected = new Set(this.selected());
+    if (!selected.delete(image.id)) {
+      selected.add(image.id);
+    }
+    this.select(selected);
   }
 
 
-  open(index: number): void {
-    this.openImageId = this.images[index]?.id ?? null;
+  open(image: GalleryImage | undefined): void {
+    this.openImageId = image?.id ?? null;
   }
 
 
@@ -189,7 +191,7 @@ export class GalleryComponent implements OnInit {
 
   toggleSelecting(): void {
     this.selecting = !this.selecting;
-    this.selected.clear();
+    this.select(new Set());
     this.bulkError = null;
   }
 
@@ -198,7 +200,7 @@ export class GalleryComponent implements OnInit {
   selectedTags(targets: Map<string, TagTarget> | null): TagTarget[] {
     const keys = new Set<string>();
     for (const image of this.images) {
-      if (this.selected.has(image.id)) {
+      if (this.selected().has(image.id)) {
         image.links.filter(l => l.role === 'depicts').forEach(l => keys.add(tagKey(l.entityType, l.entityId)));
       }
     }
@@ -208,7 +210,7 @@ export class GalleryComponent implements OnInit {
 
 
   async tagSelected(target: TagTarget): Promise<void> {
-    await this.bulk(() => this.imageService.tagImages([...this.selected], [{ entityType: target.entityType, entityId: target.entityId }]));
+    await this.bulk(() => this.imageService.tagImages(this.selectedIds(), [{ entityType: target.entityType, entityId: target.entityId }]));
   }
 
 
@@ -217,7 +219,7 @@ export class GalleryComponent implements OnInit {
       return;
     }
     const [entityType, entityId] = key.split(':') as [ImageEntityType, string];
-    await this.bulk(() => this.imageService.untagImages([...this.selected], entityType, entityId));
+    await this.bulk(() => this.imageService.untagImages(this.selectedIds(), entityType, entityId));
   }
 
 
@@ -263,25 +265,18 @@ export class GalleryComponent implements OnInit {
   }
 
 
-  /** Grows with the aspect ratio, so every row is filled at about the same height. */
-  flex(image: GalleryImage): string {
-    const ratio = this.ratio(image);
-    return `${ratio} 1 ${Math.round(ratio * ROW_HEIGHT)}px`;
-  }
-
-
-  ratio(image: GalleryImage): number {
-    return image.width && image.height ? image.width / image.height : 1;
-  }
-
-
-  label(image: GalleryImage): string {
-    return image.altText || markdownToPlainText(image.caption) || this.kindLabels[image.kind];
+  private select(ids: ReadonlySet<string>): void {
+    this.selected.set(ids);
+    this.selectedOwners.set(Object.fromEntries(
+      this.images.filter(image => ids.has(image.id)).map(image => [image.id, image.owner])));
+    if (!ids.size) {
+      this.sharing = false;
+    }
   }
 
 
   private async bulk(write: () => Promise<void>): Promise<void> {
-    if (!this.selected.size || this.bulkBusy) {
+    if (!this.selected().size || this.bulkBusy) {
       return;
     }
     this.bulkBusy = true;
@@ -322,7 +317,10 @@ export class GalleryComponent implements OnInit {
       this.images = images;
       this.exhausted = exhausted;
       const ids = new Set(images.map(i => i.id));
-      [...this.selected].filter(id => !ids.has(id)).forEach(id => this.selected.delete(id));
+      const kept = this.selectedIds().filter(id => ids.has(id));
+      if (kept.length !== this.selected().size) {
+        this.select(new Set(kept));
+      }
       // The open image is gone (deleted, or out of the filter): show its neighbour
       if (this.openImageId && !ids.has(this.openImageId)) {
         this.openImageId = images.length && openBefore !== null

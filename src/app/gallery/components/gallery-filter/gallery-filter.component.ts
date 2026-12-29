@@ -1,5 +1,4 @@
 import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import type { ImageKind } from '../../../core/models/image';
 import {
@@ -22,7 +21,6 @@ export class GalleryFilterComponent {
   @Input() targets: Map<string, TagTarget> | null = null;
   @Output() filterChange = new EventEmitter<GalleryFilter>();
 
-  faXmark = faXmark;
   kinds = IMAGE_KINDS;
   kindLabels = KIND_LABELS;
   typeLabels = TAG_TYPE_LABELS;

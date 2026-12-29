@@ -29,7 +29,7 @@ describe('PersonComponent', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: TagTargetService, useValue: { getTargetMap: () => of(new Map()) } },
-        { provide: EntityImagesService, useValue: { watchAll: () => of({ images: [{ id: 'scene' }, { id: 'portrait' }], failed: false }), add: jasmine.createSpy() } },
+        { provide: EntityImagesService, useValue: { watchAll: () => of({ images: [{ id: 'scene' }, { id: 'portrait' }], failed: false }), galleryParams: () => ({}), add: jasmine.createSpy() } },
         { provide: PeopleService, useValue: { getPersonById: () => of(currentPerson), getPeople: () => of([currentPerson]) } },
         { provide: AchievementService, useValue: achievementService },
       ],
@@ -158,6 +158,13 @@ describe('PersonComponent', () => {
     expect(fixture.nativeElement.querySelector('ui-image-grid')).not.toBeNull();
   });
 
+  it('marks the images that are this person\'s portrait or banner', () => {
+    const link = (entityId: string, role: string) => ({ links: [{ entityType: 'person', entityId, role }] }) as any;
+    expect(component.roleOf(link('p1', 'portrait'))).toBe('Porträt');
+    expect(component.roleOf(link('p1', 'depicts'))).toBeNull();
+    expect(component.roleOf(link('other', 'portrait'))).toBeNull();
+  });
+
   describe('Achievement medals', () => {
     const achievement = { id: 'a1', name: 'Drachentöter', icon: null, people: [] };
 
@@ -189,10 +196,10 @@ describe('PersonComponent', () => {
     });
   });
 
-  it('offers "Bilder hinzufügen" to users who do not own the person: scenes tagged with them', () => {
+  it('offers "Bild hinzufügen" to users who do not own the person: scenes tagged with them', () => {
     fixture.nativeElement.querySelector('nav button:last-child').click();
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('.te-add').click();
+    fixture.nativeElement.querySelector('.add-photos').click();
     expect(component.images.add).toHaveBeenCalledWith('person', 'p1');
   });
 });

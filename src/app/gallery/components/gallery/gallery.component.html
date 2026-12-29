@@ -1,78 +1,66 @@
-<app-container>
-  <app-gallery-filter [filter]="filter" [isGM]="isGM" [targets]="targets$ | async" (filterChange)="setFilter($event)"></app-gallery-filter>
-
-  <div class="toolbar">
-    <button type="button" class="btn" (click)="upload()">Hochladen</button>
-    <button type="button" class="btn" [class.active]="selecting" [attr.aria-pressed]="selecting" (click)="toggleSelecting()">
-      {{ selecting ? 'Fertig' : 'Auswählen' }}
-    </button>
+<header class="head">
+  <div>
+    <h1 class="te-page">Galerie</h1>
+    <p>Alle Bilder der Kampagne: Szenen, Porträts, Orte, Kampfkarten.</p>
   </div>
-
-  @if (selecting) {
-    <div class="bulk">
-      <span class="count">{{ selected.size }} ausgewählt</span>
-      <app-tag-picker class="picker" inputId="bulk-tag" label="Markierung hinzufügen" (picked)="tagSelected($event)"></app-tag-picker>
-      @if (selectedTags(targets$ | async); as tags) {
-        @if (tags.length) {
-          <div class="form-group">
-            <select id="bulk-untag" [disabled]="bulkBusy" (change)="untagSelected($any($event.target).value); $any($event.target).value = ''">
-              <option value="">Markierung …</option>
-              @for (tag of tags; track tag.entityType + tag.entityId) {
-                <option [value]="tag.entityType + ':' + tag.entityId">{{ tag.name }} ({{ typeLabels[tag.entityType] }})</option>
-              }
-            </select>
-            <label for="bulk-untag">Markierung entfernen</label>
-          </div>
-        }
-      }
-      @if (bulkError) {
-        <p class="error" role="alert">{{ bulkError }}</p>
-      }
-    </div>
+  <button type="button" class="te-btn te-btn--primary" (click)="upload()"><app-icon name="upload" /> Hochladen</button>
+  @if (!selecting) {
+    <button type="button" class="te-btn te-btn--secondary select" (click)="toggleSelecting()">Auswählen</button>
   }
+</header>
 
-  <div class="grid" [class.selecting]="selecting">
-    @for (image of images; track image.id; let i = $index) {
-      <button
-        type="button"
-        class="btn-image tile"
-        [class.active]="selected.has(image.id)"
-        [disabled]="selecting && !canEdit(image)"
-        [attr.aria-pressed]="selecting ? selected.has(image.id) : null"
-        [style.flex]="flex(image)"
-        [title]="label(image)"
-        (click)="tileClicked(i)"
-      >
-        <img [src]="image.thumbUrl" [alt]="label(image)" [style.aspect-ratio]="ratio(image)" loading="lazy" appImageFallback />
-        @if (isGM && !image.shared) {
-          <span class="hidden-mark" title="Für niemanden freigegeben"><fa-icon [icon]="faEyeSlash"></fa-icon></span>
-        }
-        @if (selected.has(image.id)) {
-          <span class="selected-mark"><fa-icon [icon]="faCheck"></fa-icon></span>
-        }
-      </button>
+<app-gallery-filter [filter]="filter" [isGM]="isGM" [targets]="targets$ | async" (filterChange)="setFilter($event)" />
+
+@if (selecting) {
+  <div class="bulk" role="group" aria-label="Auswahl">
+    <span class="count" aria-live="polite">{{ selected().size }} ausgewählt</span>
+    @if (selected().size) {
+      <app-tag-picker class="picker" inputId="bulk-tag" label="Markierung hinzufügen" (picked)="tagSelected($event)" />
+      @let tags = selectedTags(targets$ | async);
+      @if (tags.length) {
+        <select class="te-select" aria-label="Markierung entfernen" [disabled]="bulkBusy"
+          (change)="untagSelected($any($event.target).value); $any($event.target).value = ''">
+          <option value="">Markierung entfernen …</option>
+          @for (tag of tags; track tag.entityType + tag.entityId) {
+            <option [value]="tag.entityType + ':' + tag.entityId">{{ tag.name }} ({{ typeLabels[tag.entityType] }})</option>
+          }
+        </select>
+      }
+      <button type="button" class="te-btn te-btn--secondary share" [attr.aria-expanded]="sharing" (click)="sharing = !sharing">Zugriff regeln</button>
     }
-    <span class="filler" aria-hidden="true"></span>
+    <button type="button" class="te-btn te-btn--primary done" (click)="toggleSelecting()">Fertig</button>
+    @if (bulkError) {
+      <p class="te-error" role="alert">{{ bulkError }}</p>
+    }
+    @if (sharing && selected().size) {
+      <div class="access" role="dialog" aria-label="Zugriff für die Auswahl">
+        <ui-access-popover entityType="image" [ids]="selectedIds()" [owners]="selectedOwners()" (closed)="sharing = false" />
+      </div>
+    }
   </div>
+}
 
-  @if (error) {
-    <p class="error" role="alert">Die Bilder konnten nicht geladen werden.</p>
-  } @else if (!loading && !images.length) {
-    <p class="empty">Keine Bilder gefunden.</p>
-  }
+<ui-image-grid [images]="images" [selectable]="selecting" [selected]="selected()" [canSelect]="canSelect" [showHidden]="isGM"
+  (open)="open($event)" (toggle)="toggle($event)" />
 
-  @if (!exhausted && !error && images.length) {
-    <app-loading-trigger (onVisible)="loadMore()"></app-loading-trigger>
-  }
-</app-container>
+@if (error) {
+  <p class="te-error" role="alert">Die Bilder konnten nicht geladen werden.</p>
+} @else if (!loading && !images.length) {
+  <p class="empty">Keine Bilder gefunden.</p>
+}
+
+@if (!exhausted && !error && images.length) {
+  <app-loading-trigger (onVisible)="loadMore()" />
+}
 
 @if (openIndex !== null) {
   <app-lightbox
     [images]="images"
     [index]="openIndex"
+    [more]="!exhausted"
     [targets]="targets$ | async"
-    (indexChange)="open($event)"
+    (indexChange)="open(images[$event])"
     (closed)="close()"
     (nearEnd)="loadMore()"
-  ></app-lightbox>
+  />
 }

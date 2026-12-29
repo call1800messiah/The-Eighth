@@ -1,28 +1,39 @@
-.backlinks {
-  margin-top: var(--item-padding);
-}
+@use "../../../../scss/variables.scss" as *;
 
-.heading {
-  font-weight: bold;
-  margin-bottom: 0.25em;
+h2 {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid tint(ornament, 25%);
+  color: var(--ink-soft);
 }
 
 ul {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 li {
   display: flex;
-  gap: var(--item-padding);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid tint(ink, 7%);
+
+  &:last-child { border-bottom: 0; }
 }
 
 a {
-  color: inherit;
+  color: var(--ink);
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .kind {
-  font-size: var(--detail-text-font-size);
-  opacity: 0.8;
+  color: var(--ink-muted);
+  font: var(--text-small);
 }

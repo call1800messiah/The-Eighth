@@ -1,0 +1,99 @@
+@use "variables" as *;
+
+// The places and quests: list and page (docs/design/README.md "Places and
+// quests"). A component includes the part it needs.
+
+@mixin entity-list {
+  :host {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  h1, p { margin: 0; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+
+    > div { flex: 1 1 14rem; }
+
+    input[type='search'] { flex: 0 1 15rem; }
+
+    @include phone {
+      input[type='search'] { flex: 1 1 100%; order: 1; }
+      .te-check { order: 2; }
+    }
+  }
+
+  header p,
+  .quiet { color: var(--ink-muted); }
+}
+
+@mixin entity-page {
+  :host {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  p { margin: 0; }
+  .quiet { color: var(--ink-muted); }
+
+  .edit {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--glass-item);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .main,
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  // An info widget without entries takes no gap.
+  ui-info-widget:empty,
+  ui-image-widget:empty,
+  app-backlinks:empty { display: none; }
+
+  // Beside the main column only where both have room; else below it.
+  @container (min-width: 52rem) {
+    .columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  }
+
+  .side section > h2 {
+    margin: 0 0 var(--space-3);
+    padding-bottom: 6px;
+    border-bottom: 1px solid tint(ornament, 25%);
+    color: var(--ink-soft);
+  }
+}
+
+@mixin entity-form {
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+}

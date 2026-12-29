@@ -1,37 +1,19 @@
-<app-container width="medium">
-  <app-top-bar-filter placeholder="z.B. Baronin Gareth | Entführung" (filterChanged)="onFilterChanged($event)" [text]="initialFilterText">
-    <button type="button" class="btn-icon" (click)="showAddDialog()">
-      <fa-icon [icon]="faPlus" [fixedWidth]="true"
-      title="Queste hinzufügen"></fa-icon>
-    </button>
-  </app-top-bar-filter>
-
-  <div class="form-group">
-    <input type="checkbox" id="showCompleted" [(ngModel)]="showCompleted" (ngModelChange)="onSetShowCompleted()">
-    <label for="showCompleted">Abgeschlossene Quests anzeigen</label>
+<header>
+  <div>
+    <h1 class="te-page">Abenteuer</h1>
+    <p>{{ isGM() ? 'Alle Abenteuer mit allem, was darunter hängt; nur die Spielleitung hakt ab.' : 'Alle Abenteuer, die du sehen darfst.' }}</p>
   </div>
-
-  @if (filterText.value === '') {
-    <ul class="quests unstyled-list">
-      @for (quest of quests$ | async; track quest.id) {
-        <app-quest-summary
-          [quest]="quest"
-          [showCompleted]="showCompleted"
-        ></app-quest-summary>
-      }
-    </ul>
+  <label class="te-check">
+    <input #done type="checkbox" [checked]="showDone()" (change)="setShowDone(done.checked)" /> Erledigte zeigen
+  </label>
+  <input #field type="search" class="te-input" aria-label="Abenteuer filtern" placeholder="z. B. Baronin Gareth | Entführung"
+    [value]="filter()" (input)="setFilter(field.value)" />
+  @if (isGM()) {
+    <button type="button" class="te-btn te-btn--primary" (click)="add()"><app-icon name="plus" /> Neues Abenteuer</button>
   }
+</header>
 
-
-  @if (filterText.value !== '') {
-    <ul class="filtered-quests unstyled-list">
-      @for (quest of filteredQuests$ | async; track quest.id) {
-        <app-quest-summary
-          [quest]="quest"
-          [showCompleted]="showCompleted"
-          [showSubQuests]="false"
-        ></app-quest-summary>
-      }
-    </ul>
-  }
-</app-container>
+<ui-tree [nodes]="nodes()" [filter]="filter()" [checks]="isGM()" (toggleDone)="toggleDone($event)" />
+@if (empty()) {
+  <p class="quiet">{{ emptyText() }}</p>
+}

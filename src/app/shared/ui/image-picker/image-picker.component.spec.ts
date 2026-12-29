@@ -8,7 +8,7 @@ import { EntityImagesService } from '../../services/entity-images.service';
 describe('UiImagePickerComponent', () => {
   let fixture: ComponentFixture<UiImagePickerComponent>;
   let gallery: { search: jasmine.Spy };
-  let images: { setDisplayImage: jasmine.Spy };
+  let images: { setDisplayImage: jasmine.Spy; clearDisplayImage: jasmine.Spy };
   let entityImages: { add: jasmine.Spy };
   let dismissed: number;
   const el = () => fixture.nativeElement as HTMLElement;
@@ -16,7 +16,7 @@ describe('UiImagePickerComponent', () => {
 
   async function render(role: 'portrait' | 'banner' | 'cover', tagged: any[], others: any[], currentId?: string) {
     gallery = { search: jasmine.createSpy('search').and.callFake((filter: any) => Promise.resolve(filter.tags.length ? tagged : others)) };
-    images = { setDisplayImage: jasmine.createSpy('setDisplayImage').and.resolveTo() };
+    images = { setDisplayImage: jasmine.createSpy('setDisplayImage').and.resolveTo(), clearDisplayImage: jasmine.createSpy('clearDisplayImage').and.resolveTo() };
     entityImages = { add: jasmine.createSpy('add') };
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -64,6 +64,26 @@ describe('UiImagePickerComponent', () => {
     await render('portrait', [image('mine')], [image('a')], 'mine');
     expect(tiles()[0].getAttribute('aria-current')).toBe('true');
     expect(tiles()[1].hasAttribute('aria-current')).toBeFalse();
+  });
+
+  it('names the two groups, and none when nothing is tagged', async () => {
+    const heads = () => Array.from(el().querySelectorAll('h3')).map(h => h.textContent);
+    await render('portrait', [image('mine')], [image('a')]);
+    expect(heads()).toEqual(['Schon markiert', 'Andere Bilder']);
+    await render('portrait', [], [image('a')]);
+    expect(heads()).toEqual([]);
+  });
+
+  it('removes the current image, which only unlinks it', async () => {
+    await render('cover', [], [image('a')]);
+    expect(el().querySelector('.ui-pick__remove')).toBeNull();
+    await render('cover', [image('a')], [], 'a');
+    const remove = el().querySelector('.ui-pick__remove') as HTMLButtonElement;
+    expect(remove.textContent!.trim()).toBe('Titelbild entfernen');
+    remove.click();
+    await settle();
+    expect(images.clearDisplayImage).toHaveBeenCalledWith('person', 'p1', 'cover');
+    expect(dismissed).toBe(1);
   });
 
   it('sets the picked image and closes', async () => {

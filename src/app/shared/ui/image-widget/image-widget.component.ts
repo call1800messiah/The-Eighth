@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
 import { IconComponent } from '../../icon/icon.component';
-import { EntityImagesService } from '../../services/entity-images.service';
+import { LightboxComponent } from '../../../gallery/components/lightbox/lightbox.component';
+import { TagTargetService } from '../../../core/services/tag-target.service';
+import { AllEntityImages, ENTITY_IMAGES_SHOWN, EntityImagesService } from '../../services/entity-images.service';
 import { cssUrl } from '../../utils/css-url';
 import { imageLabel } from '../../utils/image-label';
 import type { GalleryImage } from '../../../core/models/gallery-image';
@@ -12,19 +15,22 @@ import type { ImageEntityType } from '../../../core/models/image';
 
 /**
  * The images of a place, quest or note: a widget of up to 12 thumbnails with
- * a gallery link, or a strip of small ones on a note card. Empty, it shows
- * only "Bild hinzufügen" to someone who may add one, else nothing.
+ * a gallery link, or a strip of small ones on a note card. A thumbnail opens
+ * the lightbox over the page, stepping through all of the entity's images.
+ * Empty, it shows only "Bild hinzufügen" to someone who may add one, else
+ * nothing.
  * docs/design/components/ImageWidget.
  */
 @Component({
   selector: 'ui-image-widget',
-  imports: [IconComponent, RouterLink],
+  imports: [IconComponent, LightboxComponent, RouterLink],
   templateUrl: './image-widget.component.html',
   styleUrl: './image-widget.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UiImageWidgetComponent {
   private readonly entityImages = inject(EntityImagesService);
+  private readonly tagTargets = inject(TagTargetService);
 
   readonly entityType = input.required<ImageEntityType>();
   readonly entityId = input.required<string>();
@@ -36,16 +42,29 @@ export class UiImageWidgetComponent {
   private readonly entity = computed(() => [this.entityType(), this.entityId()] as const);
   protected readonly result = toSignal(
     toObservable(this.entity).pipe(
-      switchMap(([type, id]) => this.entityImages.watch(type, id)),
+      switchMap(([type, id]) => this.entityImages.watchAll(type, id)),
     ),
-    { initialValue: { images: [] as GalleryImage[], more: false } },
+    { initialValue: { images: [], failed: false } as AllEntityImages },
+  );
+  protected readonly images = computed(() => this.result().images);
+  protected readonly shown = computed(() => this.images().slice(0, ENTITY_IMAGES_SHOWN));
+
+  /** By id: a change can move the open image, and the lightbox stays on it. */
+  private readonly openId = signal<string | null>(null);
+  protected readonly openIndex = computed(() => this.images().findIndex(image => image.id === this.openId()));
+  /** Names for the tags in the lightbox, loaded once one is opened. */
+  protected readonly targets = toSignal(
+    toObservable(computed(() => this.openId() !== null)).pipe(
+      switchMap(open => open ? this.tagTargets.getTargetMap() : of(null)),
+    ),
+    { initialValue: null },
   );
   protected readonly galleryParams = computed(() => this.entityImages.galleryParams(this.entityType(), this.entityId()));
   protected readonly label = imageLabel;
   protected readonly cssUrl = cssUrl;
 
-  openParams(image: GalleryImage) {
-    return { ...this.galleryParams(), open: image.id };
+  open(image: GalleryImage | null): void {
+    this.openId.set(image?.id ?? null);
   }
 
   add(): void {
