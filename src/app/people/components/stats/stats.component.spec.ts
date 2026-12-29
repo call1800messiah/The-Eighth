@@ -2,8 +2,9 @@ import { CombatService } from '../../../combat/services/combat.service';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
+import { UiEnergyStripComponent } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { StatsComponent } from './stats.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { AuthService } from '../../../core/services/auth.service';
@@ -21,6 +22,7 @@ describe('StatsComponent', () => {
     auth = { user: { id: 'gm-1' } };
     await TestBed.configureTestingModule({
       declarations: [StatsComponent],
+      imports: [UiEnergyStripComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: AuthService, useValue: { get user() { return auth.user; }, user$: of(auth.user) } },
@@ -104,6 +106,27 @@ describe('StatsComponent', () => {
     button.dispatchEvent(new Event('roll'));
     await fixture.whenStable();
     expect(dice.rollInitiative).toHaveBeenCalledWith(null, '16+1W6');
+  });
+
+  it('offers initiative in Held only during a fight, to who may edit', async () => {
+    const fighters = new BehaviorSubject<any[]>([]);
+    TestBed.inject(CombatService).getCombatants = () => fighters;
+    auth.user = { id: 'user-2' };
+    component.mode = 'held';
+    component.person = { id: 'p1', name: 'Tau', owner: 'user-2', attributes: [{ type: 'ini', current: 11, max: 11 }] } as any;
+    component.ngOnChanges();
+    component.ngOnInit();
+    const button = async () => {
+      await fixture.whenStable();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('ui-value-button');
+    };
+    expect(await button()).toBeNull();
+    fighters.next([{ id: 'f', active: true, person: { id: 'p1' } }]);
+    expect((await button()).value).toBe('INI 11+1W6');
+    auth.user = { id: 'user-3', viewStats: true };
+    expect(await button()).toBeNull();
   });
 
   describe('attacks', () => {

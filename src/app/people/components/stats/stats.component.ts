@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnInit, inject } from '@angular/core';
 import { firstValueFrom, from, map, Observable } from 'rxjs';
 import type { EnemySchema, Stats } from '@the-eighth/stat-blocks';
 import type { Person, EditCapabilityProps } from '../../models';
@@ -9,6 +9,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import type { AllowedAttribute } from '../../../rules/models/allowed-attribute';
 import { PanelService } from '../../../core/services/panel.service';
+import type { Combatant } from '../../../combat/models/combatant';
 import { CombatService } from '../../../combat/services/combat.service';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
 import { CheckRollService } from '../../../shared/services/check-roll.service';
@@ -31,6 +32,7 @@ export class StatsComponent implements OnInit, OnChanges {
   private combat = inject(CombatService);
   private dice = inject(DiceRollerService);
   private checks = inject(CheckRollService);
+  private changes = inject(ChangeDetectorRef);
 
   @Input() person: Person;
   @Input() mode: 'combat' | 'held' | 'values' | 'energy' = 'combat';
@@ -41,6 +43,8 @@ export class StatsComponent implements OnInit, OnChanges {
   definitions: AllowedAttribute[] = [];
   values: ReturnType<typeof combatValues> = [];
   edition: number;
+  /** Held during a fight: who is in it, for the initiative button. */
+  fighters$: Observable<Combatant[]>;
   hasAttacks = false;
   editingAttacks = false;
   editingAttributes = false;
@@ -53,10 +57,15 @@ export class StatsComponent implements OnInit, OnChanges {
         this.hasAttacks = !!schema?.fields.some(field => field.key === 'attacks');
         return schema && { ...schema, fields: schema.fields.filter(field => field.key !== 'attacks') };
       }));
+    }
+    if (this.mode === 'held') this.fighters$ = this.combat.getCombatants();
+    if (this.mode !== 'energy') {
       this.rules.getRulesConfig().then(config => {
         this.edition = config.edition;
         this.definitions = config.allowedAttributes.filter(d => d.displayStyle !== 'bar');
         this.refresh();
+        // The combatant panel around it is OnPush.
+        this.changes.markForCheck();
       });
     }
   }
@@ -124,6 +133,14 @@ export class StatsComponent implements OnInit, OnChanges {
         return;
       }
     }
+  }
+
+  get initiative(): number | string | undefined {
+    return this.values.find(item => item.code === 'ini')?.value;
+  }
+
+  isFighting(fighters: Combatant[] | null): boolean {
+    return !!fighters?.some(fighter => fighter.person?.id === this.person.id);
   }
 
   initiativeDice(value: number | string): string {

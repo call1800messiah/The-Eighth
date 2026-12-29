@@ -92,6 +92,12 @@
 #        docker exec -i supabase-db psql -U postgres -d postgres -1 \
 #          -v ON_ERROR_STOP=1 < supabase/migrations/042_text_size.sql
 #
+# Updating an EXISTING install to migration 043:
+#   Apply only 043, before recreating the stack (additive; players may set initiative only
+#   on their own characters):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/043_own_initiative.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #
