@@ -89,6 +89,32 @@ describe('CombatantComponent', () => {
     expect(query('form.edit')).toBeNull();
   });
 
+  it('lists states with their sum, and treats the levels of a wound as one', async () => {
+    const at = (name: string, value: number) => ({ name, modifiers: [{ target: 'AT', value }] });
+    const states = [at('Armwunde Links 1', -2), at('Armwunde Links 2', -2), at('Liegend', -3)];
+    fixture.componentRef.setInput('allStates', [...states, at('Armwunde Links 3', -2)]);
+    combat.addState.and.resolveTo(true);
+    combat.removeState.and.resolveTo(true);
+    render({ states }, gm);
+    const lines = Array.from(fixture.nativeElement.querySelectorAll('.state') as NodeListOf<HTMLElement>)
+      .map(line => `${line.querySelector('b')!.textContent} ${line.querySelector('span')!.textContent}`);
+    expect(lines).toEqual(['Armwunde Links 2 AT −4', 'Liegend AT −3', 'Summe AT −7']);
+    query('.state button').click();
+    expect(combat.removeState.calls.allArgs()).toEqual([['c1', 'Armwunde Links 2'], ['c1', 'Armwunde Links 1']]);
+
+    combat.removeState.calls.reset();
+    await (fixture.componentInstance as any).addState('Armwunde Links 3');
+    expect(combat.addState).toHaveBeenCalledOnceWith('c1', 'Armwunde Links 3');
+    expect(combat.removeState.calls.allArgs()).toEqual([['c1', 'Armwunde Links 1'], ['c1', 'Armwunde Links 2']]);
+
+    // Healing to a level that is already stored only drops the others.
+    combat.addState.calls.reset();
+    combat.removeState.calls.reset();
+    await (fixture.componentInstance as any).addState('Armwunde Links 1');
+    expect(combat.addState).not.toHaveBeenCalled();
+    expect(combat.removeState.calls.allArgs()).toEqual([['c1', 'Armwunde Links 2']]);
+  });
+
   it('lets players change initiative and states of their own character only', async () => {
     const states = [{ name: 'Liegend', modifiers: [] }];
     fixture.componentRef.setInput('allStates', [...states, { name: 'Betäubt', modifiers: [] }]);

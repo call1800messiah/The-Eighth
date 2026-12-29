@@ -17,6 +17,7 @@
   @if (view.states.length) {
     <ul>
       @for (state of view.states; track state.name) { <li><b>{{ state.name }}</b> <span>{{ state.modifiers }}</span></li> }
+      @if (view.sum) { <li class="sum"><b>Summe</b> <span>{{ view.sum }}</span></li> }
     </ul>
   }
 

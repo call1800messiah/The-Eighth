@@ -1,4 +1,4 @@
-import { canPlay, combatantName, healthOf, kindLabel, modifierText, nextOwnTurn, seesEnergies, statsOf, turnHint } from './combatant-view';
+import { canPlay, combatantName, healthOf, kindLabel, nextOwnTurn, seesEnergies, statsOf, turnHint } from './combatant-view';
 
 describe('combatant view', () => {
   const gm = { id: 'gm', isGM: true } as any;
@@ -32,11 +32,6 @@ describe('combatant view', () => {
     expect(healthOf(enemy(), [75, 50, 25])?.label).toContain('kritisch');
     expect(healthOf(enemy({ active: false }), [75, 50, 25])?.state).toBe('down');
     expect(healthOf(enemy({ attributes: [] }), [75, 50, 25])).toBeNull();
-  });
-
-  it('writes modifiers with signs and keeps dice as they are', () => {
-    expect(modifierText({ name: 'x', modifiers: [{ target: 'AT', value: -3 }, { target: 'PA', value: 2 }, { target: 'INI', value: '-1W6' }] } as any))
-      .toBe('AT −3 · PA +2 · INI −1W6');
   });
 
   it('counts the turns until the viewer acts', () => {

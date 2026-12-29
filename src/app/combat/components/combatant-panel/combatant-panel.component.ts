@@ -17,7 +17,8 @@ import { CheckRollService } from '../../../shared/services/check-roll.service';
 import { SharedModule } from '../../../shared/shared.module';
 import type { EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { attacksOf } from '../../attack-rolls';
-import { canPlay, combatantName, healthOf, kindLabel, modifierText, portraitOf, seesEnergies, statsOf } from '../../combatant-view';
+import { canPlay, combatantName, healthOf, kindLabel, portraitOf, seesEnergies, statsOf } from '../../combatant-view';
+import { modifierText, stateRows, sumText } from '../../state-modifiers';
 import { DEFAULT_THRESHOLDS, POOL_ATTRIBUTES } from '../../health';
 import type { Combatant } from '../../models/combatant';
 import { CombatService } from '../../services/combat.service';
@@ -60,6 +61,7 @@ export class CombatantPanelComponent {
     if (!combatant) return null;
     const user = this.user();
     const numbers = seesEnergies(user, combatant);
+    const rows = stateRows(combatant.states);
     const enemy = this.enemies().find(e => e.id === combatant.enemyId) ?? null;
     return {
       combatant,
@@ -70,7 +72,8 @@ export class CombatantPanelComponent {
       canPlay: canPlay(user, combatant),
       numbers,
       health: numbers ? null : healthOf(combatant, this.thresholds()),
-      states: (combatant.states ?? []).map(state => ({ name: state.name, modifiers: modifierText(state) })),
+      states: rows.map(row => ({ name: row.name, modifiers: modifierText(row.modifiers) })),
+      sum: sumText(rows),
       attacks: canPlay(user, combatant) ? attacksOf(combatant) : [],
       stats: statsOf(user, combatant),
     };

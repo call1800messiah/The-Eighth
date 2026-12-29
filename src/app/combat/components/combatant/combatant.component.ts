@@ -11,7 +11,8 @@ import type { CombatState } from '../../../shared/models/combat-state';
 import { UiEnergyStripComponent, type EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { UiValueButtonComponent } from '../../../shared/ui/value-button/value-button.component';
 import { attacksOf } from '../../attack-rolls';
-import { canPlay, combatantName, healthOf, isFoe, isOwn, kindLabel, modifierText, portraitOf, seesEnergies } from '../../combatant-view';
+import { canPlay, combatantName, healthOf, isFoe, isOwn, kindLabel, portraitOf, seesEnergies } from '../../combatant-view';
+import { modifierText, sameWound, stateRows, sumText } from '../../state-modifiers';
 import { DEFAULT_THRESHOLDS } from '../../health';
 import { initials } from '../../map/geometry';
 import type { Combatant } from '../../models/combatant';
@@ -65,10 +66,11 @@ export class CombatantComponent {
   protected readonly canChange = computed(() => canPlay(this.user(), this.combatant()));
   protected readonly numbers = computed(() => seesEnergies(this.user(), this.combatant()));
   protected readonly health = computed(() => this.numbers() ? null : healthOf(this.combatant(), this.thresholds()));
-  protected readonly states = computed(() => (this.combatant().states ?? [])
-    .map(state => ({ name: state.name, link: state.link, modifiers: modifierText(state) })));
+  private readonly rows = computed(() => stateRows(this.combatant().states));
+  protected readonly states = computed(() => this.rows().map(row => ({ ...row, text: modifierText(row.modifiers) })));
+  protected readonly sum = computed(() => sumText(this.rows()));
   protected readonly addable = computed(() => {
-    const present = new Set((this.combatant().states ?? []).map(state => state.name));
+    const present = new Set(this.rows().map(row => row.name));
     return this.allStates().filter(state => !present.has(state.name)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   });
   protected readonly attacks = computed(() => this.isGM() && this.foe() ? attacksOf(this.combatant()) : []);
@@ -90,11 +92,18 @@ export class CombatantComponent {
   }
 
   protected async addState(name: string): Promise<void> {
-    if (name && await this.save(this.combat.addState(this.combatant().id, name))) this.editing.set(null);
+    if (!name) return;
+    const names = [...new Set((this.combatant().states ?? []).map(state => state.name))];
+    if (!names.includes(name) && !await this.save(this.combat.addState(this.combatant().id, name))) return;
+    this.editing.set(null);
+    // A wound has one level: the chosen one replaces the others.
+    await this.removeStates(names.filter(other => other !== name && sameWound(other, name)));
   }
 
-  protected removeState(name: string): void {
-    void this.save(this.combat.removeState(this.combatant().id, name));
+  /** Every stored state behind a line: all levels of a wound. */
+  protected async removeStates(names: string[]): Promise<void> {
+    const id = this.combatant().id;
+    if (names.length) await this.save(Promise.all(names.map(name => this.combat.removeState(id, name))).then(all => all.every(Boolean)));
   }
 
   protected remove(): void {

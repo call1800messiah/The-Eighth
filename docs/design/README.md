@@ -172,7 +172,7 @@ Everything else (ink, type colours, alert, LeP) is shared, so a person who plays
 - The ornaments are hand-drawn placeholders; finer vector art can replace them later at the same size and anchor points.
 - Rule data needs cleaning up: categories into a fixed list, check attributes in capitals, near-duplicate Merkmale merged, `is_custom` dropped.
 - Conditions have no duration yet; Weiter does not count anything down.
-- Wound modifiers: rules.json stores per-wound values; the app multiplies them by the wound level. Liegend and Knieend still need their signs flipped to minus.
+- Wound modifiers: rules.json stores per-wound values; the app multiplies them by the wound level. Liegend and Knieend are penalties with a minus sign, like every other state.
 - Pins need a new table (user, person), per campaign. Players have written no notes yet; the notes block on the Übersicht is there to find out whether they will.
 - Themes other than Tiefsee (Pergament, Nacht on the settings board) are placeholders.
 - No light theme is planned; say so if one is wanted, because every colour pair would need checking again.

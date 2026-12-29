@@ -2,7 +2,6 @@ import type { Stats } from '@the-eighth/stat-blocks';
 
 import type { User } from '../core/models/user';
 import { visibleName } from '../people/person-access';
-import type { CombatState } from '../shared/models/combat-state';
 import { HEALTH_LABELS, healthState, type HealthState } from './health';
 import type { Combatant } from './models/combatant';
 
@@ -57,14 +56,6 @@ export function healthOf(combatant: Combatant, thresholds: number[]): { state: H
 export function statsOf(user: User | null, combatant: Combatant): Stats | null {
   if (!canPlay(user, combatant)) return null;
   return combatant.stats ?? combatant.person?.combatStats ?? null;
-}
-
-/** "AT −3 · PA −3"; penalties get a minus sign, dice effects stay as written. */
-export function modifierText(state: CombatState): string {
-  return (state.modifiers ?? []).map(({ target, value }) => {
-    const text = typeof value === 'number' && value > 0 ? `+${value}` : String(value);
-    return `${target} ${text.replace(/^-/, '−')}`.trim();
-  }).join(' · ');
 }
 
 /** How many turns until the viewer's next character acts; null when none will this round. */
