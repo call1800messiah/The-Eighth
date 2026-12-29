@@ -1,3 +1,5 @@
+@use "../../../../scss/variables.scss" as *;
+
 :host {
   display: block;
 }
@@ -5,47 +7,48 @@
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--item-padding);
+  gap: var(--space-2);
 
   > * {
-    flex: 1 1 60px;
+    width: auto;
     min-width: 0;
   }
+}
 
-  .before {
-    flex: 0 0 auto;
-    // The global checkbox style draws its box absolutely at left: 0; anchor it here.
-    position: relative;
+.precision,
+.year { flex: 1 1 5.5rem; }
+.day { flex: 1 1 4rem; }
+.month,
+.calendar { flex: 2 1 8rem; }
+
+// Also in a form that still has the old styles, whose .form-group hides the
+// checkbox and lifts every label onto the field's border.
+.fields .before {
+  position: static;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--text-small);
+
+  input[type='checkbox'] {
+    display: inline-grid;
+    width: 20px;
+    height: 20px;
+    padding: 0;
   }
 }
 
 .legacy,
 .notice,
-.weekday,
-.error {
-  font-size: var(--detail-text-font-size);
-  font-style: italic;
-  margin: 0 0 var(--item-padding);
-  opacity: 0.7;
-}
-
 .weekday {
-  margin: var(--item-padding) 0 0;
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-small);
 }
 
-.error {
-  color: var(--error-color, #c0392b);
-  font-style: normal;
-  margin: var(--item-padding) 0 0;
-  opacity: 1;
-}
+.legacy { margin-bottom: var(--space-1); }
 
-.discard {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  padding: 0 0 0 var(--item-padding);
-  text-decoration: underline;
-}
+.weekday,
+.te-error { margin-top: var(--space-1); }

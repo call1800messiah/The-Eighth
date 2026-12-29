@@ -201,7 +201,7 @@ Created once in `src/app/core/providers/supabase.provider.ts` and injected via t
 ### Rich Text
 Every long text field is **Markdown** in its existing `TEXT` column; there is no separate rich-text format. Texts written before the editor are plain text, which reads as Markdown.
 
-- **Editing**: `<app-rich-text-editor formControlName="…" inputId="…">` (Tiptap) replaces every textarea. It is a `ControlValueAccessor` whose value is Markdown, and it only emits once the user edits, so opening a form never rewrites an old text. Tiptap is loaded on demand from `shared/markdown/editor.ts`, keeping ProseMirror out of the initial bundle; specs `await component.ready`.
+- **Editing**: `<app-rich-text-editor formControlName="…" inputId="…">` (Tiptap) replaces every textarea. It is a `ControlValueAccessor` whose value is Markdown, and it only emits once the user edits, so opening a form never rewrites an old text. Tiptap is loaded on demand from `shared/markdown/editor.ts`, keeping ProseMirror out of the initial bundle; specs `await component.ready`. The editor and `app-date-input` have the new design and also work inside an old `.form-group`.
 - **Displaying**: `<app-markdown [text]="…">` renders through `shared/markdown/markdown-renderer.ts` (marked + DOMPurify). Raw HTML in a text is shown as text, remote images are not loaded. Where a link can't go (inside an `<a>`, one-line previews), use the `plainText` pipe / `markdownToPlainText()`.
 - **Line breaks**: both sides use `breaks: true`, and the editor writes a hard break as a bare `\n`, so existing plain text round-trips byte for byte.
 - **Mentions**: `[Label](mention:<person|place|quest|note|enemy>/<uuid>)`, typed with `@` in the editor. The label is the name when written; the renderer shows the current name as a link if the viewer can see the target, the stored label as plain text if not, and the label struck through if the target was deleted (`mention_targets_exist()` tells hidden from deleted). Notes have no page, so their links go to `/notes?note=<id>`, which highlights the note.
@@ -407,7 +407,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1861 passing as of 2026-12-29). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1862 passing as of 2026-12-29). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:
