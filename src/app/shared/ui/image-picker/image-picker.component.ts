@@ -29,9 +29,15 @@ const KINDS: Record<PickerRole, ImageKind[]> = {
   cover: ['location', 'scene', 'banner'],
 };
 
-/** The kind a new upload is stored as: a place's title image is a location, any other a scene. */
+/** The title image of an enemy shows the creature itself, so it is chosen among the portraits. */
+const kindsFor = (props: ImagePickerProps): ImageKind[] =>
+  props.role === 'cover' && props.entityType === 'enemy' ? KINDS.portrait : KINDS[props.role];
+
+const COVER_KINDS: Partial<Record<ImageEntityType, ImageKind>> = { place: 'location', enemy: 'portrait' };
+
+/** The kind a new upload is stored as. */
 const uploadKind = (props: ImagePickerProps): ImageKind =>
-  props.role === 'cover' ? (props.entityType === 'place' ? 'location' : 'scene') : props.role;
+  props.role === 'cover' ? COVER_KINDS[props.entityType] ?? 'scene' : props.role;
 
 const PICK_FAILED = 'Das Bild wurde nicht gesetzt.';
 const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
@@ -149,7 +155,7 @@ export class UiImagePickerComponent implements PopoverChild {
   private filter(props: ImagePickerProps, tagged: boolean): GalleryFilter {
     return {
       ...DEFAULT_FILTER,
-      kinds: KINDS[props.role],
+      kinds: kindsFor(props),
       tags: tagged ? [{ type: props.entityType, id: props.entityId }] : [],
       children: false,
     };

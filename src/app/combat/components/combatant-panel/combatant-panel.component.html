@@ -1,0 +1,59 @@
+@if (view(); as view) {
+  <header>
+    <ui-avatar size="lg" [name]="view.name" [imageUrl]="view.image" />
+    <div>
+      @if (view.combatant.person; as person) {
+        <a [routerLink]="['/people', person.id]" (click)="leave()">{{ view.kind }} · Seite öffnen</a>
+      } @else if (view.enemy) {
+        <a [routerLink]="['/enemies', view.enemy.id]" (click)="leave()">{{ view.enemy.name }}</a>
+        @if (view.enemy.category) { <span class="te-small">{{ view.enemy.category }}</span> }
+      } @else {
+        <span class="te-small">{{ view.kind }}</span>
+      }
+      <span class="te-small">{{ view.combatant.active ? 'Initiative ' + view.combatant.initiative : 'kampfunfähig' }}</span>
+    </div>
+  </header>
+
+  @if (view.states.length) {
+    <ul>
+      @for (state of view.states; track state.name) { <li><b>{{ state.name }}</b> <span>{{ state.modifiers }}</span></li> }
+    </ul>
+  }
+
+  @if (view.canPlay) {
+    <ui-roll-modifier />
+    <ui-last-roll />
+  }
+
+  @if (view.combatant.person && view.canPlay) {
+    <app-stats mode="held" [person]="view.combatant.person" />
+  } @else {
+    @if (view.numbers) {
+      <ui-energy-strip layout="stack" [attributes]="view.combatant.attributes" [canChange]="view.canPlay"
+        (change)="changeEnergy(view.combatant, $event)" />
+    } @else if (view.health; as health) {
+      <span class="te-health te-health--{{ health.state }}">{{ health.label }}</span>
+    }
+    @if (view.attacks.length) {
+      <section><app-attacks [attacks]="view.attacks" [combatantId]="view.combatant.id" /></section>
+    }
+  }
+
+  @if (tiles().length) {
+    <section>
+      <h3 class="te-label">Eigenschaften</h3>
+      <div class="tiles">
+        @for (tile of tiles(); track tile.code) {
+          <ui-value-button layout="tile" [caption]="tile.code" [label]="tile.name" [value]="tile.value" (roll)="rollAttribute(tile)" />
+        }
+      </div>
+    </section>
+  }
+
+  @if (rest(); as schema) {
+    @if (restStats(); as stats) {
+      <section><app-stat-block [schema]="schema" [stats]="stats" /></section>
+    }
+  }
+  @if (view.combatant.enemyId) { <p class="te-small">Werte beim Hinzufügen kopiert.</p> }
+}

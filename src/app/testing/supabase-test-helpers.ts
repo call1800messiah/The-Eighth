@@ -352,7 +352,6 @@ export function createComponentTestProviders() {
       provide: CombatService,
       useValue: {
         getCombatants: () => of([]),
-        getIdsOfPeopleInFight: () => of([]),
         store: jasmine.createSpy('store').and.returnValue(Promise.resolve()),
         delete: jasmine.createSpy('delete').and.returnValue(Promise.resolve()),
         updateCombatant: jasmine.createSpy('updateCombatant').and.returnValue(Promise.resolve()),

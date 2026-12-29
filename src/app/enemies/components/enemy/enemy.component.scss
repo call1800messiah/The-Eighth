@@ -1,46 +1,35 @@
-@use '../../../../scss/mixins.scss' as *;
+@use "../../../../scss/variables.scss" as *;
 
-.enemy {
+:host { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; container-type: inline-size; }
+h1, p { margin: 0; }
+.quiet, .te-small { color: var(--ink-muted); }
+a { color: var(--ink-soft); &:hover { text-decoration: underline; text-underline-offset: 3px; } }
+
+header { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+
+.picture {
   position: relative;
+  flex: 0 1 300px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 30% 25%, var(--bg-light), transparent 70%), linear-gradient(170deg, var(--surface), var(--ground));
+  box-shadow: 0 0 0 1px tint(ornament, 50%);
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+  .te-btn { position: absolute; right: var(--space-2); bottom: var(--space-2); background: tint(ground, 80%); }
 }
 
-.action-buttons {
-  display: flex;
-  justify-content: flex-end;
-}
+.info { display: flex; flex: 1 1 20rem; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.actions { margin-top: auto; }
+.menu { position: relative; }
+.head-form { display: flex; flex-direction: column; gap: var(--space-2); }
 
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--item-padding);
-  margin-bottom: var(--item-padding);
-}
+.slash { margin: 0 var(--space-1); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
-.image img {
-  height: auto;
-  max-width: 160px;
-  width: 100%;
-}
-
-.info {
-  flex: 1;
-  min-width: 200px;
-}
-
-h1 {
-  font-size: var(--item-title-font-size);
-  margin: 0;
-}
-
-.category,
-.legend {
-  @include text-label;
-}
-
-.no-schema {
-  font-style: italic;
-}
-
-app-stat-block {
-  margin: var(--container-horizontal-padding) 0;
+.sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+@container (min-width: 50rem) {
+  .sections { grid-template-columns: repeat(2, minmax(0, 1fr)); > :not(.half) { grid-column: 1 / -1; } }
 }

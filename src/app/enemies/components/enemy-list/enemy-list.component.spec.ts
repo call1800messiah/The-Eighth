@@ -1,4 +1,4 @@
-import { NO_CATEGORY, groupByCategory } from './enemy-list.component';
+import { NO_CATEGORY, filterEnemies, groupByCategory } from './enemy-list.component';
 import type { Enemy } from '../../models/enemy';
 
 describe('enemy list groupByCategory', () => {
@@ -20,5 +20,16 @@ describe('enemy list groupByCategory', () => {
       ['Spezialgegner', ['abishai']],
       [NO_CATEGORY, ['drache']],
     ]);
+  });
+
+  it('keeps a base with only the variants that match', () => {
+    const shaman = { ...enemy('Schamane', 'Fußvolk', 'Ork') };
+    const chief = { ...enemy('Häuptling', 'Fußvolk', 'Ork') };
+    const ork = { ...enemy('Ork', 'Fußvolk'), variants: [shaman, chief] };
+    const dragon = enemy('Drache', null);
+    const found = (text: string) => filterEnemies([ork, shaman, chief, dragon], text).map(e => [e.id, e.variants.map(v => v.id)]);
+    expect(found('schamane')).toEqual([['Ork', ['Schamane']]]);
+    expect(found('fußvolk')).toEqual([['Ork', ['Schamane', 'Häuptling']]]);
+    expect(found('drache')).toEqual([['Drache', []]]);
   });
 });

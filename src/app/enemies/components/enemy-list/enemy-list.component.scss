@@ -1,39 +1,55 @@
-@use '../../../../scss/mixins.scss' as *;
+@use "../../../../scss/variables.scss" as *;
 
-h2 {
-  @include text-label;
-  margin: var(--container-horizontal-padding) 0 0;
+:host, section { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+section { gap: var(--space-3); }
+h1, h2, h3, p { margin: 0; }
+.quiet, header p { color: var(--ink-muted); }
+
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.filter { max-width: 28rem; }
+h2 { padding-bottom: var(--space-1); border-bottom: 1px solid var(--ornament-hair); color: var(--ink-soft); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: var(--space-4); }
+
+article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid tint(ink, 8%);
+  border-radius: var(--radius-lg);
+  background: var(--glass-item);
+
+  &:hover { border-color: tint(accent, 45%); }
 }
 
-.enemy {
-  border-bottom: var(--border-line-width) dotted var(--color-primary);
-  padding: var(--item-padding) 0;
+.picture {
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(ellipse at 30% 30%, var(--bg-light), transparent 70%), linear-gradient(160deg, var(--surface-active), var(--ground));
 
-  .variants & {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
+  img { width: 100%; height: 100%; object-fit: cover; }
 }
 
-.name {
-  font-size: var(--item-title-font-size);
-  font-weight: bold;
-  line-height: var(--item-title-line-height);
-}
+.body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
+h3 { display: flex; align-items: center; gap: var(--space-2); font: 600 1rem/1.3 var(--font-sans); }
+
+// The whole card opens the entry; its variants stay their own links.
+.name { flex: 1; min-width: 0; color: var(--ink); overflow-wrap: anywhere; &::after { content: ""; position: absolute; inset: 0; } }
 
 .variants {
-  padding-left: var(--item-padding);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font: var(--text-small);
 
-  .name {
-    font-weight: normal;
+  a {
+    position: relative;
+    z-index: 1;
+    padding: 1px .625rem;
+    border: 1px solid tint(ink, 14%);
+    border-radius: var(--radius-pill);
+    color: var(--ink-soft);
+    &:hover { border-color: var(--accent); color: var(--ink); }
+    @include phone { padding: var(--space-2) var(--space-3); }
   }
-}
-
-.base {
-  @include text-label;
-  margin-left: var(--item-padding);
-}
-
-.no-schema {
-  font-style: italic;
 }

@@ -50,6 +50,24 @@ describe('PanelService', () => {
     expect(panel.activeTool()).toBe('rolls');
   });
 
+  it('returns from a form to the view it was opened from', () => {
+    expect(panel.openView('Ork', DummyComponent, { combatantId: 'c1' })).toBeTrue();
+    const view = panel.content();
+    expect(view).toEqual({ kind: 'view', title: 'Ork', component: DummyComponent, props: { combatantId: 'c1' } });
+    panel.openPopover('Werte', DummyComponent);
+    expect(panel.openView('Goblin', DummyComponent)).toBeFalse();
+    panel.close();
+    expect(panel.content()).toEqual(view);
+    panel.close();
+    expect(panel.content()).toBeNull();
+  });
+
+  it('closes a view when the viewer is no longer GM', () => {
+    panel.openView('Ork', DummyComponent);
+    user$.next({ id: 'gm-1', isGM: false });
+    expect(panel.content()).toBeNull();
+  });
+
   it('lets a popover replace a tool', () => {
     panel.openTool('held');
     expect(panel.openPopover('X', DummyComponent, { a: 1 })).toBeTrue();

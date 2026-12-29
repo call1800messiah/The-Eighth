@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, inject } from '@angular/core';
-import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { AsyncPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Observable, of } from 'rxjs';
 import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
@@ -15,7 +16,7 @@ import { armorOf, proposedDamage } from '../../attack-rolls';
   templateUrl: './damage-requests.component.html',
   styleUrls: ['./damage-requests.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  imports: [AsyncPipe, FormsModule],
 })
 export class DamageRequestsComponent {
   private auth = inject(AuthService);
@@ -23,9 +24,6 @@ export class DamageRequestsComponent {
   private cdr = inject(ChangeDetectorRef);
 
   @Input() combatants: Combatant[] = [];
-
-  faCheck = faCheck;
-  faXmark = faXmark;
 
   /** Follows user$ because the GM role arrives late; players never subscribe to the requests. */
   pending$: Observable<WeaponDamageRoll[]> = this.auth.user$.pipe(

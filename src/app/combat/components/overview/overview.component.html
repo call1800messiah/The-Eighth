@@ -1,56 +1,60 @@
-<div class="top-bar clearfix">
-  <div class="form-group">
-    <input id="newCombatant" type="text" [(ngModel)]="newCombatant">
-    <label for="newCombatant">Kämpfername</label>
-  </div>
-
-  <button type="button" class="btn-icon btn-add" (click)="addCombatant()">
-    <fa-icon [icon]="faPlus" [fixedWidth]="true"
-    title="Kämpfer hinzufügen"></fa-icon>
-  </button>
-
-  <button type="button" class="btn-icon btn-people" (click)="showAddPersonDialog()">
-    <fa-icon [icon]="faUsers" [fixedWidth]="true"
-    title="Person als Kämpfer hinzufügen"></fa-icon>
-  </button>
-
-  @if (canAddEnemies$ | async) {
-    <button type="button" class="btn-icon btn-enemies" (click)="showAddEnemiesDialog()">
-      <fa-icon [icon]="faSkullCrossbones" [fixedWidth]="true"
-      title="Gegner hinzufügen"></fa-icon>
-    </button>
-  }
-
-  <button type="button" class="btn-icon" [ngClass]="{'active': showAsList && !showMap}" (click)="toggleDisplayStyle()">
-    <fa-icon [icon]="faList" [fixedWidth]="true"
-    title="Anzeigestil wechseln"></fa-icon>
-  </button>
-
-  <button type="button" class="btn-icon btn-map" [ngClass]="{'active': showMap}" (click)="toggleMap()">
-    <fa-icon [icon]="faMap" [fixedWidth]="true"
-    title="Kampfkarte"></fa-icon>
-  </button>
-</div>
-
-<app-damage-requests [combatants]="(combatants$ | async) ?? []"></app-damage-requests>
-
-@if (showMap) {
-  <app-combat-map [combatants]="combatants$ | async"></app-combat-map>
-}
-
-
-@if (!showMap && !showAsList) {
-  <app-box-grid>
-    @for (combatant of combatants$ | async; track combatant.id) {
-      <app-combatant [combatant]="combatant" [combatants]="combatants$ | async"></app-combatant>
-    }
-  </app-box-grid>
-}
-
-@if (!showMap && showAsList) {
+<header class="head">
   <div>
-    @for (combatant of combatants$ | async; track combatant.id) {
-      <app-combatant [combatant]="combatant" [combatants]="combatants$ | async" [showAsList]="true"></app-combatant>
+    <h1 class="te-page">Kampf</h1>
+    @if (session()?.placeName; as place) { <p class="te-small">Ort: {{ place }}</p> }
+  </div>
+  <div class="te-seg" role="group" aria-label="Ansicht">
+    <button type="button" class="show-cards" [title]="cardsLabel()" [attr.aria-label]="cardsLabel()" [attr.aria-pressed]="!showMap()" (click)="setShowMap(false)">
+      <app-icon name="list" /><span>{{ cardsLabel() }}</span>
+    </button>
+    <button type="button" class="show-map" title="Karte" aria-label="Karte" [attr.aria-pressed]="showMap()" (click)="setShowMap(true)">
+      <app-icon name="map" /><span>Karte</span>
+    </button>
+  </div>
+  @if (isGM()) {
+    <button type="button" class="te-btn te-btn--secondary add" title="Hinzufügen" aria-label="Hinzufügen" (click)="add()"><app-icon name="plus" /><span>Hinzufügen</span></button>
+  }
+</header>
+
+@if (combatants().length) {
+  <app-turn-bar [session]="session()" [combatants]="combatants()" />
+}
+<app-damage-requests [combatants]="combatants()" />
+
+@if (showMap()) {
+  <div class="map" [class.map--gm]="isGM()">
+    @if (isGM()) {
+      <app-initiative-order [combatants]="combatants()" [images]="images()"
+        [activeId]="session()?.activeCombatantId ?? null" [thresholds]="thresholds()" (opened)="open($event)" />
+    }
+    <app-combat-map [class.fill]="fillsPane()" [combatants]="combatants()" [activeId]="session()?.activeCombatantId ?? null" [images]="images()">
+      @if (!isGM()) {
+        <app-initiative-order layout="strip" [combatants]="combatants()"
+          [activeId]="session()?.activeCombatantId ?? null" [thresholds]="thresholds()" (opened)="open($event)" />
+      }
+    </app-combat-map>
+  </div>
+} @else if (combatants().length) {
+  <div class="cards">
+    @for (combatant of cards(); track combatant.id) {
+      <div class="slot">
+        <app-combatant [combatant]="combatant" [now]="combatant.id === session()?.activeCombatantId"
+          [image]="imageOf(combatant)" [thresholds]="thresholds()" [allStates]="states()" (opened)="open(combatant)" />
+        @if (ownFirst() && attacks(combatant).length) {
+          <section><ui-roll-modifier /><app-attacks [attacks]="attacks(combatant)" [personId]="combatant.person.id" /></section>
+        }
+      </div>
     }
   </div>
+  @if (ownFirst()) {
+    <section>
+      <h2 class="te-label">Reihenfolge</h2>
+      <app-initiative-order [combatants]="combatants()" [activeId]="session()?.activeCombatantId ?? null"
+        [thresholds]="thresholds()" (opened)="open($event)" />
+    </section>
+  }
+} @else if (loaded()) {
+  <p class="quiet">Gerade kämpft niemand. @if (isGM()) { Über „Hinzufügen“ kommen Gegner und Personen in den Kampf. }</p>
+} @else {
+  <p class="quiet">Lädt …</p>
 }

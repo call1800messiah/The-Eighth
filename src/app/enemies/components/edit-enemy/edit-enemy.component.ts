@@ -10,17 +10,15 @@ import { EnemyService } from '../../services/enemy.service';
 import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 
 export interface EditEnemyProps {
-  /** The enemy to edit; absent to create one. */
-  enemy?: Enemy;
   /** Create a variant of this base. */
   base?: Enemy;
 }
 
 /**
- * Creates or edits an enemy. The stat block form is generated from the
- * game system's schema. A variant is edited as its whole resolved stat block
- * and stored as only what differs from the base, so later corrections of the
- * base still reach it.
+ * Creates an enemy or a variant; an existing one is edited on its page. The
+ * form is generated from the game system's schema. A variant starts as a copy
+ * of its base and is stored as only what differs from it, so later
+ * corrections of the base still reach it.
  */
 @Component({
   selector: 'app-edit-enemy',
@@ -50,18 +48,16 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
 
 
   async ngOnInit(): Promise<void> {
-    const enemy = this.props?.enemy;
     const base = this.props?.base;
     // Compare against the base that supplied the form's inherited values.
     // Comparing against a newer base would turn stale form values into overrides.
-    this.baseStats = enemy ? enemy.base?.stats : base?.ownStats;
+    this.baseStats = base?.ownStats;
     this.schema = await this.enemyService.getSchema();
 
-    // A variant is edited whole: base and overrides merged.
-    this.original = enemy?.stats ?? base?.stats ?? {};
+    this.original = base?.stats ?? {};
     this.form = new UntypedFormGroup({
-      name: new UntypedFormControl(enemy?.name ?? '', Validators.required),
-      category: new UntypedFormControl(enemy?.category ?? base?.category ?? ''),
+      name: new UntypedFormControl('', Validators.required),
+      category: new UntypedFormControl(base?.category ?? ''),
       stats: buildStatsForm(this.schema ?? { fields: [] }, this.original),
     });
 
@@ -87,7 +83,7 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
 
 
   get isVariant(): boolean {
-    return !!(this.props?.base || this.props?.enemy?.parentId);
+    return !!this.props?.base;
   }
 
   get statsForm(): UntypedFormGroup {
@@ -101,17 +97,12 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
     this.errors = result.errors.map((error) => ({ label: errorLabel(this.schema, error), message: germanMessage(error.message) }));
     if (this.errors.length) return;
 
-    const enemy = this.props?.enemy;
-    const parentId = enemy ? enemy.parentId : this.props?.base?.id ?? null;
-    if (parentId && !this.baseStats) {
-      this.errors = [{ label: 'Basis', message: 'ist noch nicht geladen' }];
-      return;
-    }
+    const parentId = this.props?.base?.id ?? null;
     const stats = parentId ? overridesFrom(this.schema, this.baseStats, edited) : edited;
 
     this.saving = true;
     const { name, category } = this.form.value;
-    const { success, id } = await this.enemyService.store({ name, category, parentId, stats }, enemy?.id);
+    const { success, id } = await this.enemyService.store({ name, category, parentId, stats });
     this.saving = false;
     if (!success) {
       this.errors = [{ label: '', message: 'Speichern ist fehlgeschlagen.' }];
@@ -119,7 +110,7 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
       return;
     }
     this.dismissPopover.emit(true);
-    if (!enemy && id) {
+    if (id) {
       this.router.navigate(['/enemies', id]);
     }
   }

@@ -1,0 +1,69 @@
+@use "../variables" as *;
+
+// Small parts shared by the combat cards, the order and the turn bar
+// (docs/design/components/CombatantCard, InitiativeOrder, TurnBar).
+
+.te-ini {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--line-control);
+  border-radius: 50%;
+  background: var(--bg-top);
+  color: var(--ink);
+  font: 700 1.05rem/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.te-ini--sm { width: 34px; height: 34px; font-size: .83rem; }
+
+.te-ini--now {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.te-ini__acted {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--ground);
+
+  svg { width: 12px; height: 12px; }
+}
+
+.te-you {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--teal);
+  color: var(--ground);
+  font: 700 .7rem/1.6 var(--font-sans);
+}
+
+.te-health {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: tint(ink-muted, 18%);
+  color: var(--ink-soft);
+  font: 600 .78rem/1.4 var(--font-sans);
+}
+
+.te-health--fine { background: tint(teal, 14%); color: var(--teal); }
+.te-health--hurt { background: tint(accent, 14%); color: var(--accent); }
+.te-health--badly-hurt { background: tint(alert, 16%); color: var(--alert-ink); }
+.te-health--critical { background: tint(alert, 34%); color: var(--ink); }

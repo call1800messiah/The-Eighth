@@ -1,6 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormsModule } from '@angular/forms';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 import { DamageRequestsComponent } from './damage-requests.component';
@@ -25,7 +23,7 @@ describe('DamageRequestsComponent', () => {
   });
   const rows = () => Array.from(fixture.nativeElement.querySelectorAll('.damage-request')) as HTMLElement[];
   const button = (row: HTMLElement, label: string) =>
-    Array.from(row.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === label) as HTMLButtonElement | undefined;
+    Array.from(row.querySelectorAll('button')).find(b => b.textContent!.trim() === label) as HTMLButtonElement | undefined;
 
   beforeEach(async () => {
     user$ = new BehaviorSubject<any>({ id: 'u', isGM: true });
@@ -36,13 +34,11 @@ describe('DamageRequestsComponent', () => {
       reject: jasmine.createSpy('reject').and.resolveTo(true),
     };
     await TestBed.configureTestingModule({
-      declarations: [DamageRequestsComponent],
-      imports: [FormsModule],
+      imports: [DamageRequestsComponent],
       providers: [
         { provide: DamageRequestService, useValue: service },
         { provide: AuthService, useValue: { user$ } },
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
     fixture = TestBed.createComponent(DamageRequestsComponent);
     fixture.componentInstance.combatants = combatants;
@@ -51,7 +47,7 @@ describe('DamageRequestsComponent', () => {
 
   it('renders one row per pending request, oldest first', () => {
     expect(rows().length).toBe(2);
-    expect(rows()[0].textContent).toContain('Held → Ork: 12 TP (1W6+7) RS 3');
+    expect(rows()[0].textContent!.replace(/\s+/g, ' ')).toContain('Held → Ork · Dreizack, 12 TP (1W6+7) Ork hat RS 3');
     expect(rows()[1].textContent).toContain('5 TP');
   });
 
@@ -65,17 +61,17 @@ describe('DamageRequestsComponent', () => {
     input.value = '15';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    button(rows()[0], 'Bestätigen')!.click();
+    button(rows()[0], 'Übernehmen')!.click();
     await fixture.whenStable();
     expect(service.apply).toHaveBeenCalledOnceWith('r1', 15);
   });
 
-  it('disables Bestätigen for an invalid SP value', () => {
+  it('disables Übernehmen for an invalid SP value', () => {
     const input = rows()[0].querySelector('input') as HTMLInputElement;
     input.value = '-2';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(button(rows()[0], 'Bestätigen')!.disabled).toBeTrue();
+    expect(button(rows()[0], 'Übernehmen')!.disabled).toBeTrue();
   });
 
   it('rejects a request', async () => {
@@ -86,7 +82,7 @@ describe('DamageRequestsComponent', () => {
 
   it('shows an apply error on the row', async () => {
     service.apply.and.resolveTo('Already handled');
-    button(rows()[0], 'Bestätigen')!.click();
+    button(rows()[0], 'Übernehmen')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(rows()[0].textContent).toContain('Already handled');
@@ -96,7 +92,7 @@ describe('DamageRequestsComponent', () => {
   it('ignores a second click while a request is being applied', async () => {
     let finish!: (v: string | null) => void;
     service.apply.and.returnValue(new Promise(r => finish = r));
-    const confirm = button(rows()[0], 'Bestätigen')!;
+    const confirm = button(rows()[0], 'Übernehmen')!;
     confirm.click();
     confirm.click();
     expect(service.apply).toHaveBeenCalledTimes(1);
@@ -113,10 +109,10 @@ describe('DamageRequestsComponent', () => {
   });
 
   it('keeps a row busy after a successful apply or reject', async () => {
-    button(rows()[0], 'Bestätigen')!.click();
+    button(rows()[0], 'Übernehmen')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    button(rows()[0], 'Bestätigen')!.click();
+    button(rows()[0], 'Übernehmen')!.click();
     expect(service.apply).toHaveBeenCalledTimes(1);
     expect(button(rows()[0], 'Ablehnen')!.disabled).toBeTrue();
 
@@ -131,7 +127,7 @@ describe('DamageRequestsComponent', () => {
     pending$.next([roll('r3', { targetCombatantId: null })]);
     fixture.detectChanges();
     expect(rows()[0].textContent).toContain('Ziel nicht mehr im Kampf');
-    expect(button(rows()[0], 'Bestätigen')).toBeUndefined();
+    expect(button(rows()[0], 'Übernehmen')).toBeUndefined();
     expect(button(rows()[0], 'Ablehnen')).toBeDefined();
   });
 
@@ -139,7 +135,7 @@ describe('DamageRequestsComponent', () => {
     pending$.next([roll('r4', { targetCombatantId: 'c3' }), roll('r5', { targetCombatantId: 'zz' })]);
     fixture.detectChanges();
     expect(rows().every(r => r.textContent!.includes('Ziel nicht mehr im Kampf'))).toBeTrue();
-    expect(rows().every(r => !button(r, 'Bestätigen'))).toBeTrue();
+    expect(rows().every(r => !button(r, 'Übernehmen'))).toBeTrue();
   });
 
   it('falls back to Unbekannt for an unknown roller', () => {

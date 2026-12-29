@@ -80,6 +80,12 @@
 #        docker exec -i supabase-db psql -U postgres -d postgres -1 \
 #          -v ON_ERROR_STOP=1 < supabase/migrations/040_view_stats.sql
 #
+# Updating an EXISTING install to migration 041 (combat turns, additive):
+#   Apply only 041, before recreating the stack (the combat view reads the
+#   round and whose turn it is):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/041_combat_turns.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #

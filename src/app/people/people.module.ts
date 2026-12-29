@@ -12,6 +12,7 @@ import { EditAttacksComponent } from './components/edit-attacks/edit-attacks.com
 import { StatsComponent } from './components/stats/stats.component';
 import { PersonSelectorComponent } from './components/person-selector/person-selector.component';
 import { PersonAchievementsComponent } from './components/person-achievements/person-achievements.component';
+import { AttacksComponent } from '../combat/components/attacks/attacks.component';
 import { RulesModule } from '../rules/rules.module';
 
 
@@ -29,6 +30,7 @@ import { RulesModule } from '../rules/rules.module';
     StatsComponent,
   ],
   imports: [
+    AttacksComponent,
     CommonModule,
     PeopleRoutingModule,
     SharedModule,

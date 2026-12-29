@@ -1,57 +1,36 @@
-<div class="map-toolbar">
-  <div class="group">
-    <button type="button" class="btn-icon" title="Verkleinern" (click)="zoom(1 / 1.25)">
-      <fa-icon [icon]="icons.zoomOut" [fixedWidth]="true"></fa-icon>
-    </button>
-    <button type="button" class="btn-icon" title="Vergrößern" (click)="zoom(1.25)">
-      <fa-icon [icon]="icons.zoomIn" [fixedWidth]="true"></fa-icon>
-    </button>
-    <button type="button" class="btn-icon" title="Ganze Karte zeigen" (click)="fit()">
-      <fa-icon [icon]="icons.fit" [fixedWidth]="true"></fa-icon>
-    </button>
+@if (message) { <p class="te-error" role="alert">{{ message }}</p> }
+
+<div class="frame">
+  <div #stageHost class="stage-host"></div>
+  <div #overlay class="overlay"><ng-content /></div>
+
+  <div class="zoom">
+    <button type="button" class="te-step" title="Vergrößern" aria-label="Vergrößern" (click)="zoom(1.25)"><app-icon name="plus" /></button>
+    <button type="button" class="te-step" title="Verkleinern" aria-label="Verkleinern" (click)="zoom(1 / 1.25)"><app-icon name="minus" /></button>
+    <button type="button" class="te-step" title="Ganze Karte zeigen" aria-label="Ganze Karte zeigen" (click)="fit()"><app-icon name="maximize" /></button>
   </div>
+</div>
 
+<div class="bar">
+  <span class="te-small">{{ isGM ? 'Figur ziehen zum Bewegen' : 'Live · nur die SL bewegt Figuren' }}</span>
   @if (isGM) {
-    <div class="group">
-      <button type="button" class="btn" [disabled]="busy" (click)="chooseMap()">Karte wählen</button>
-      @if (map?.imageUrl) {
-        <button type="button" class="btn" [disabled]="busy" (click)="removeImage()">Bild entfernen</button>
-      }
-      @if (confirmingReset) {
-        <span class="confirm">Wirklich zurücksetzen?</span>
-        <button type="button" class="btn" [disabled]="busy" (click)="resetTokens()">Ja</button>
-        <button type="button" class="btn" (click)="confirmingReset = false">Abbrechen</button>
-      } @else {
-        <button type="button" class="btn" [disabled]="busy" (click)="confirmingReset = true">Aufstellung zurücksetzen</button>
-      }
-    </div>
-
-    <div class="group grid-settings">
-      <div class="form-group check">
-        <input type="checkbox" id="map-grid" [checked]="gridDraft.enabled" (change)="editGrid({ enabled: $any($event.target).checked })">
-        <label for="map-grid">Raster</label>
-      </div>
-      <div class="form-group">
-        <input type="number" id="map-grid-size" [min]="gridLimits.min" [max]="gridLimits.max" step="1"
-          [value]="gridDraft.size" (input)="editGrid({ size: $any($event.target).valueAsNumber })">
-        <label for="map-grid-size">Feld (px)</label>
-      </div>
-      <div class="form-group">
-        <input type="number" id="map-grid-x" step="1" [value]="gridDraft.offsetX"
-          (input)="editGrid({ offsetX: $any($event.target).valueAsNumber })">
-        <label for="map-grid-x">Versatz X</label>
-      </div>
-      <div class="form-group">
-        <input type="number" id="map-grid-y" step="1" [value]="gridDraft.offsetY"
-          (input)="editGrid({ offsetY: $any($event.target).valueAsNumber })">
-        <label for="map-grid-y">Versatz Y</label>
-      </div>
-    </div>
+    <label class="te-check"><input #enabled type="checkbox" id="map-grid" [checked]="gridDraft.enabled" (change)="editGrid({ enabled: enabled.checked })" /> Raster</label>
+    <button type="button" class="te-btn te-btn--ghost te-btn--sm grid-toggle" [attr.aria-expanded]="gridOpen" (click)="gridOpen = !gridOpen">Raster einstellen</button>
+    <button type="button" class="te-btn te-btn--secondary te-btn--sm choose" (click)="chooseMap()"><app-icon name="map" /> Karte wählen</button>
   }
 </div>
 
-@if (message) {
-  <p class="message" role="alert">{{ message }}</p>
+@if (isGM && gridOpen) {
+  <div class="grid-settings">
+    <label class="te-field">Feld (px)
+      <input #size class="te-input" type="number" id="map-grid-size" [min]="gridLimits.min" [max]="gridLimits.max" step="1"
+        [value]="gridDraft.size" (input)="editGrid({ size: size.valueAsNumber })" />
+    </label>
+    <label class="te-field">Versatz X
+      <input #x class="te-input" type="number" id="map-grid-x" step="1" [value]="gridDraft.offsetX" (input)="editGrid({ offsetX: x.valueAsNumber })" />
+    </label>
+    <label class="te-field">Versatz Y
+      <input #y class="te-input" type="number" id="map-grid-y" step="1" [value]="gridDraft.offsetY" (input)="editGrid({ offsetY: y.valueAsNumber })" />
+    </label>
+  </div>
 }
-
-<div #stageHost class="stage-host" [class.gm]="isGM"></div>

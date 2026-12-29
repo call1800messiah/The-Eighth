@@ -1,13 +1,7 @@
-<div>
-  <div class="form-group">
-    <input type="text" id="npc-name" [(ngModel)]="name" required>
-    <label for="npc-name">Name *</label>
-  </div>
+<form (submit)="$event.preventDefault()">
+  <label class="te-field">Name <input class="te-input" type="text" id="npc-name" [(ngModel)]="name" required /></label>
 
-  <div class="form-group">
-    <input type="checkbox" id="npc-markdown-as-info" [(ngModel)]="markdownAsInfo" (ngModelChange)="refresh()">
-    <label for="npc-markdown-as-info">Besonderheiten als Info übernehmen</label>
-  </div>
+  <label class="te-check"><input type="checkbox" id="npc-markdown-as-info" [(ngModel)]="markdownAsInfo" (ngModelChange)="refresh()" /> Besonderheiten als Info übernehmen</label>
 
   @if (split) {
     <ul>
@@ -27,19 +21,22 @@
         <li>Kampfwerte: alles Übrige ({{combatKeys.length}} Felder)</li>
       }
     </ul>
-    <p class="hint">Die Person ist eine Kopie und bleibt nicht mit dem Gegner verbunden.</p>
+    <p class="te-small">Die Person ist eine Kopie und bleibt nicht mit dem Gegner verbunden.</p>
   }
 
   @if (previewFailed) {
-    <p class="error">Die Werte für die Person konnten nicht geladen werden.</p>
-    <button type="button" class="btn" (click)="refresh()">Erneut versuchen</button>
+    <p class="te-error" role="alert">Die Werte für die Person konnten nicht geladen werden.</p>
+    <button type="button" class="te-btn te-btn--secondary" (click)="refresh()">Erneut versuchen</button>
   }
 
   @if (failed) {
-    <p class="error">Die Person konnte nicht angelegt werden.</p>
+    <p class="te-error" role="alert">Die Person konnte nicht angelegt werden.</p>
   }
 
-  <button type="button" class="btn" (click)="create()" [disabled]="!name.trim() || saving || !split">
-    NPC anlegen
+  <div class="buttons">
+    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--primary" (click)="create()" [disabled]="!name.trim() || saving || !split">
+    NSC anlegen
   </button>
-</div>
+  </div>
+</form>

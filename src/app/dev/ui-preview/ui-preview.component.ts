@@ -32,6 +32,7 @@ import { PlaceService } from '../../places/services/place.service';
 import { QuestsService } from '../../quests/services/quests.service';
 import { UiEntityViewComponent } from '../../shared/ui/entity-view/entity-view.component';
 import { UiAvatarComponent } from '../../shared/ui/avatar/avatar.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { UiImageGridComponent } from '../../shared/ui/image-grid/image-grid.component';
 import { UiImageWidgetComponent } from '../../shared/ui/image-widget/image-widget.component';
 import { UiPageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
@@ -55,7 +56,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
     UiAccessComponent, UiAvatarComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
     UiTimelineComponent, UiTreeComponent, UiAccessPopoverComponent, UiEnergyStripComponent, UiImagePickerComponent,
     UiInfoAddComponent, UiInfoWidgetComponent, UiValuesComponent, UiRollModifierComponent, UiLastRollComponent,
-    UiEntityViewComponent,
+    UiEntityViewComponent, IconComponent,
   ],
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },

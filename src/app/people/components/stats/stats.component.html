@@ -31,7 +31,7 @@
         @for (item of values; track item.code) {
           <div>
             @if (item.code === 'ini') {
-              <ui-value-button label="Initiative" [value]="'INI ' + initiativeDice(item.value)" (roll)="roll('initiative', undefined, initiativeDice(item.value))" />
+              <ui-value-button label="Initiative" [value]="'INI ' + initiativeDice(item.value)" (roll)="rollInitiative(initiativeDice(item.value))" />
             } @else {
               <span class="te-label">{{ item.code }}</span> {{ item.value }}
             }
@@ -58,30 +58,7 @@
 }
 @if ((mode === 'combat' || mode === 'held') && attacks.length && !editingAttacks) {
   <section>
-    <div class="row"><h2 class="te-label">Angriffe</h2>
-      TP <ui-stepper label="TP" [signed]="true" [value]="damageBonus" (valueChange)="damageBonus = $event" />
-    </div>
-    @if (pending; as check) {
-      <div class="row">
-        <span>{{ check.name }}: {{ check.result.label }}, noch nicht bestätigt</span>
-        <button type="button" class="te-btn te-btn--secondary te-btn--sm confirm" [disabled]="confirming" (click)="confirm()">Bestätigen</button>
-      </div>
-    }
-    @for (attack of attacks; track attack.id) {
-      <div class="row">
-        <strong>{{ attack.name }} {{ attack.kind }}</strong>
-        @if (attack.at != null) {
-          <ui-value-button label="Attacke" caption="AT" [value]="attack.at" (roll)="roll('attack', attack)" />
-        }
-        @if (attack.pa != null) {
-          <ui-value-button label="Parade" caption="PA" [value]="attack.pa" (roll)="roll('parry', attack)" />
-        }
-        @if (attack.tp) {
-          <ui-value-button label="Trefferpunkte" caption="TP" [value]="attack.tp" (roll)="roll('damage', attack)" />
-        }
-        {{ attack.notes }}
-      </div>
-    }
+    <app-attacks [attacks]="attacks" [personId]="person.id" />
   </section>
 }
 @if (mode === 'values' || mode === 'held') {

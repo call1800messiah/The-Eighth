@@ -1,96 +1,55 @@
-@use '../../../../scss/mixins.scss' as *;
+@use "../../../../scss/variables.scss" as *;
 
-:host {
-  display: block;
-}
+:host { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+h3, p, dl { margin: 0; }
 
-h3 {
-  @include text-label;
-  margin: var(--item-padding) 0 calc(var(--item-padding) / 2);
+h3, dt, th {
+  color: var(--ink-muted);
+  font: var(--text-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
+h3 { margin-bottom: var(--space-1); }
 
-.values {
-  display: grid;
-  gap: calc(var(--item-padding) / 2) var(--item-padding);
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  margin: 0;
-}
+.values { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: var(--space-2); }
 
 .value {
-  border-bottom: var(--border-line-width) dotted var(--color-primary);
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--glass-item);
   text-align: center;
 
-  dt {
-    @include text-label;
+  dd { margin: 0; font: var(--text-entry); overflow-wrap: anywhere; }
+}
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; }
+th, td { padding: var(--space-1) var(--space-3) var(--space-1) 0; border-bottom: 1px solid var(--line); }
+td { font-variant-numeric: tabular-nums; }
+
+.section {
+  p { overflow-wrap: anywhere; }
+  a { color: var(--accent); &:hover { text-decoration: underline; text-underline-offset: 3px; } }
+}
+
+.other, .removed { dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; } }
+.empty, .source { color: var(--ink-muted); }
+.source { font: var(--text-small); text-align: right; }
+.source--alone { color: var(--ink); font: inherit; text-align: left; }
+
+// What a variant changes from its base: a gold dot, the base's value as tooltip.
+.value.differs dd, .section.differs p, .section.differs app-markdown, td.differs, tr.differs td:first-child, .source.differs {
+  position: relative;
+
+  &::after {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: middle;
   }
-
-  dd {
-    font-size: var(--item-title-font-size);
-    font-weight: bold;
-    margin: 0;
-  }
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-th {
-  @include text-label;
-  text-align: left;
-}
-
-th,
-td {
-  border-bottom: var(--border-line-width) dotted var(--color-primary);
-  padding: 2px var(--item-padding) 2px 0;
-  white-space: nowrap;
-}
-
-.section p {
-  margin: 0;
-}
-
-.other,
-.removed {
-  dt {
-    font-weight: bold;
-  }
-
-  dd {
-    margin: 0 0 calc(var(--item-padding) / 2);
-  }
-}
-
-.empty {
-  font-style: italic;
-  margin: 0;
-}
-
-// "Quelle: UdS 146", under everything else.
-.source {
-  @include text-label;
-  margin: var(--item-padding) 0 0;
-  text-align: right;
-}
-
-// What a variant changes from its base: highlighted, and its label starred.
-.value.differs dd,
-.section.differs p,
-.section.differs app-markdown,
-td.differs,
-tr.differs td,
-.source.differs {
-  color: var(--color-primary);
-  font-style: italic;
-}
-
-.value.differs dt::after,
-.section.differs h3::after {
-  content: ' *';
 }

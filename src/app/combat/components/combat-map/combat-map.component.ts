@@ -14,11 +14,12 @@ import {
 import Konva from 'konva';
 import { Subject, Subscription, combineLatest } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
-import { faCompress, faMagnifyingGlassMinus, faMagnifyingGlassPlus } from '@fortawesome/free-solid-svg-icons';
 
 import type { Combatant } from '../../models/combatant';
 import type { AuthUser } from '../../../auth/models/auth-user';
 import { AuthService } from '../../../core/services/auth.service';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { combatantName, isOwn, portraitOf } from '../../combatant-view';
 import { StorageService } from '../../../core/services/storage.service';
 import { CombatMap, CombatMapService } from '../../services/combat-map.service';
 import { PopoverService } from '../../../core/services/popover.service';
@@ -61,7 +62,7 @@ interface TokenNode {
   templateUrl: './combat-map.component.html',
   styleUrls: ['./combat-map.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [IconComponent],
 })
 export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private auth = inject(AuthService);
@@ -71,16 +72,18 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private zone = inject(NgZone);
 
   @Input() combatants: Combatant[] | null = [];
+  /** Whose turn it is: gold ring. */
+  @Input() activeId: string | null = null;
+  /** Library images by enemy id (GM only). */
+  @Input() images: ReadonlyMap<string, string> = new Map();
   @ViewChild('stageHost', { static: true }) host: ElementRef<HTMLDivElement>;
+  @ViewChild('overlay', { static: true }) overlay: ElementRef<HTMLDivElement>;
 
   readonly gridLimits = GRID_SIZE_LIMITS;
-  icons = { fit: faCompress, zoomIn: faMagnifyingGlassPlus, zoomOut: faMagnifyingGlassMinus };
   map: CombatMap | null = null;
   /** Grid as shown in the GM's inputs; ahead of the database while typing. */
   gridDraft: Grid = { ...DEFAULT_GRID };
-  busy = false;
-  /** The GM clicked "Aufstellung zurücksetzen" and is asked to confirm. */
-  confirmingReset = false;
+  gridOpen = false;
   message = '';
   user: AuthUser | null = null;
 
@@ -91,8 +94,10 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private mapLook = '';
   private tokens = new Map<string, TokenNode>();
   private dragging = new Set<string>();
-  private images = new Map<string, HTMLImageElement | null>();
+  private loadedImages = new Map<string, HTMLImageElement | null>();
   private fittedSize = '';
+  /** The view fit() set last; still in place unless the viewer panned or zoomed. */
+  private fittedView: { scale: number; x: number; y: number } | null = null;
   private gridEdits = new Subject<Partial<Grid>>();
   /** Bumped per grid edit; the inputs lead the database until a save catches up. */
   private gridVersion = 0;
@@ -198,28 +203,18 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   }
 
 
-  /** Back to the staging row; asks inline first (`confirmingReset`). */
-  async resetTokens() {
-    this.confirmingReset = false;
-    await this.whileBusy(() => this.maps.resetTokens(), 'Die Aufstellung konnte nicht zurückgesetzt werden.');
-  }
-
-
-  async removeImage() {
-    if (!window.confirm('Kartenbild entfernen? Die Figuren bleiben, wo sie sind.')) {
-      return;
-    }
-    await this.whileBusy(() => this.maps.removeImage(), 'Das Kartenbild konnte nicht entfernt werden.');
-  }
-
-
   // ── View ─────────────────────────────────────────────────────────────
 
+  /** The whole map, below what floats over its top edge. */
   fit() {
     if (!this.stage) {
       return;
     }
-    const view = fitToView(this.size, { width: this.stage.width(), height: this.stage.height() });
+    const { offsetTop, offsetHeight } = this.overlay.nativeElement;
+    const covered = offsetHeight ? offsetTop + offsetHeight : 0;
+    const view = fitToView(this.size, { width: this.stage.width(), height: this.stage.height() - covered });
+    view.y += covered;
+    this.fittedView = view;
     this.applyView(view);
   }
 
@@ -235,6 +230,13 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
   private currentView() {
     return { scale: this.stage!.scaleX(), x: this.stage!.x(), y: this.stage!.y() };
+  }
+
+
+  private isFitted(): boolean {
+    const view = this.currentView();
+    const fitted = this.fittedView;
+    return !!fitted && view.scale === fitted.scale && view.x === fitted.x && view.y === fitted.y;
   }
 
 
@@ -269,10 +271,13 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
     this.resizeObserver = new ResizeObserver(() => {
       if (!this.stage) return;
+      const resized = this.stage.width() !== element.clientWidth || this.stage.height() !== element.clientHeight;
       this.stage.size({ width: element.clientWidth, height: element.clientHeight });
-      this.fit();
+      // The overlay alone changing must not undo the viewer's own pan and zoom.
+      if (resized || this.isFitted()) this.fit();
     });
     this.resizeObserver.observe(element);
+    this.resizeObserver.observe(this.overlay.nativeElement);
     this.render();
   }
 
@@ -344,7 +349,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
     this.mapLayer.add(new Konva.Rect({
       width: size.width, height: size.height,
       fill: colors.background,
-      stroke: colors.primary, strokeWidth: 1, strokeScaleEnabled: false,
+      stroke: colors.edge, strokeWidth: 1, strokeScaleEnabled: false,
     }));
     if (image) {
       this.mapLayer.add(new Konva.Image({ image, width: size.width, height: size.height }));
@@ -372,10 +377,12 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
       seen.add(combatant.id);
       const placed = this.positions.get(combatant.id);
       const position = clampToMap(placed ?? stagingPosition(staged++, grid, size), size);
-      const name = this.displayName(combatant);
-      const portrait = combatant.person?.image ? this.image(combatant.person.imageThumb) : null;
+      const name = combatantName(this.user, combatant);
+      const url = portraitOf(combatant) ?? this.images.get(combatant.enemyId ?? '');
+      const portrait = url ? this.image(url) : null;
+      const marks = { now: combatant.id === this.activeId, own: isOwn(this.user, combatant) };
       const kind: TokenKind = !combatant.person ? 'enemy' : combatant.person.pc ? 'pc' : 'npc';
-      const look = JSON.stringify([name, kind, !!portrait, combatant.active, grid.size, this.isGM]);
+      const look = JSON.stringify([name, kind, !!portrait, combatant.active, grid.size, this.isGM, marks]);
 
       let node = this.tokens.get(combatant.id);
       if (node && node.look !== look) {
@@ -383,7 +390,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
         node = undefined;
       }
       if (!node) {
-        node = { group: this.createToken(combatant.id, name, kind, portrait, combatant.active, grid.size), look };
+        node = { group: this.createToken(combatant.id, name, kind, portrait, combatant.active, grid.size, marks), look };
         node.group.position(position);
         this.tokenLayer.add(node.group);
         this.tokens.set(combatant.id, node);
@@ -405,10 +412,10 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   }
 
 
-  private createToken(id: string, name: string, kind: TokenKind, portrait: HTMLImageElement | null, active: boolean, cell: number): Konva.Group {
+  private createToken(id: string, name: string, kind: TokenKind, portrait: HTMLImageElement | null, active: boolean, cell: number, marks: { now: boolean; own: boolean }): Konva.Group {
     const colors = themeColors();
     const radius = cell * 0.42;
-    const ring = { pc: colors.primary, npc: colors.gray, enemy: colors.enemy }[kind];
+    const ring = marks.now ? colors.now : marks.own ? colors.own : { pc: colors.pc, npc: colors.npc, enemy: colors.enemy }[kind];
     const group = new Konva.Group({ id, draggable: this.isGM, opacity: active ? 1 : 0.45, name: 'token' });
 
     group.add(new Konva.Circle({ radius, fill: colors.background }));
@@ -439,12 +446,12 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
         verticalAlign: 'middle',
       }));
     }
-    group.add(new Konva.Circle({ radius, stroke: ring, strokeWidth: Math.max(2, radius * 0.12) }));
+    group.add(new Konva.Circle({ radius, stroke: ring, strokeWidth: Math.max(2, radius * (marks.now ? 0.2 : 0.12)) }));
     group.add(new Konva.Text({
       text: name,
       fontSize: Math.max(10, radius * 0.38),
-      fill: '#ffffff',
-      shadowColor: '#000000',
+      fill: colors.ink,
+      shadowColor: colors.background,
       shadowBlur: 3,
       shadowOpacity: 1,
       width: radius * 4,
@@ -479,59 +486,38 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   }
 
 
-  /** Same rule as the combatant list: first name only, unless allowed more. */
-  private displayName(combatant: Combatant): string {
-    const person = combatant.person;
-    if (!person) {
-      return combatant.name ?? '';
-    }
-    const user = this.user as (AuthUser & Record<string, unknown>) | null;
-    const full = !!user && (user.isGM || !!user['viewName'] || user.id === person.owner);
-    return full ? person.name : person.name.split(' ')[0];
-  }
-
-
   /** Loads an image once; redraws when it arrives. null until then. */
   private image(url: string): HTMLImageElement | null {
-    if (!this.images.has(url)) {
-      this.images.set(url, null);
+    if (!this.loadedImages.has(url)) {
+      this.loadedImages.set(url, null);
       const element = new Image();
       element.onload = () => {
-        this.images.set(url, element);
+        this.loadedImages.set(url, element);
         this.mapLook = '';
         this.render();
       };
       element.onerror = () => StorageService.fallBackToOriginal(element);
       element.src = url;
     }
-    return this.images.get(url) ?? null;
+    return this.loadedImages.get(url) ?? null;
   }
 
-
-  private async whileBusy(action: () => Promise<boolean>, failure: string) {
-    this.busy = true;
-    this.message = '';
-    try {
-      if (!await action()) {
-        this.message = failure;
-      }
-    } finally {
-      this.busy = false;
-      this.cdr.markForCheck();
-    }
-  }
 }
 
 
+/** Konva paints on a canvas, so the theme's tokens are read as values. */
 function themeColors() {
   const style = getComputedStyle(document.body);
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-  const primaryRgb = read('--color-primary-rgb', '239, 220, 89');
   return {
-    primary: read('--color-primary', '#efdc59'),
-    gray: read('--color-gray', '#aaaaaa'),
-    enemy: read('--color-high', '#dd0000'),
-    background: read('--color-dark', '#000000'),
-    grid: `rgba(${primaryRgb}, 0.35)`,
+    now: read('--accent', '#e3cc5a'),
+    own: read('--teal', '#7fc4b8'),
+    pc: read('--ornament', '#c9a24a'),
+    npc: read('--type-note', '#8e9aa0'),
+    enemy: read('--alert', '#e0795a'),
+    edge: read('--line-control', '#64727a'),
+    ink: read('--ink', '#e9e4d4'),
+    background: read('--ground', '#020408'),
+    grid: read('--ornament-hair', 'rgba(201, 162, 74, 0.55)'),
   };
 }

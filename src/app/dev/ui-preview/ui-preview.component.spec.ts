@@ -43,6 +43,7 @@ describe('UiPreviewComponent', () => {
     '.te-chip[aria-pressed="true"]', '.te-chip[aria-pressed="false"]',
     '.te-toggle', '.te-tool',
     '.te-field', '.te-input', '.te-select', '.te-textarea', '.te-error[role="alert"]',
+    '.te-seg [aria-pressed="true"]', '.te-ini--now', '.te-ini__acted', '.te-you', '.te-health--critical',
     '.te-switch[role="switch"]', '.te-check', '.te-checkbox', '.te-token', '.te-token__tag',
     'ui-entity-view .facts', '.te-title', '.te-page', '.te-section', '.te-entry', '.te-body', '.te-small', '.te-label',
   ];

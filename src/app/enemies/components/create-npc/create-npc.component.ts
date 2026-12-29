@@ -13,6 +13,7 @@ import { EnemyService } from '../../services/enemy.service';
 @Component({
   selector: 'app-create-npc',
   templateUrl: './create-npc.component.html',
+  styleUrl: './create-npc.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

@@ -1,89 +1,121 @@
-<div class="combatant" [ngClass]="{'box': displayAsBox, 'grid': !showAsList, 'with-health': !showsBar() && health}">
-  @if (combatant.person) {
-    <app-avatar [person]="combatant.person"></app-avatar>
+@let fighter = combatant();
+<article class="card" [class.card--now]="now()" [class.card--own]="own()" [class.card--foe]="foe()"
+  [class.card--down]="!fighter.active" [attr.aria-label]="name()" (keydown.escape)="escape($event)">
+  @if (now()) { <span class="on-turn">Am Zug</span> }
+
+  <div class="top">
+    <div class="picture">
+      @if (portrait(); as url) {
+        <img [src]="url" alt="" loading="lazy" />
+      } @else {
+        <span class="initials" aria-hidden="true">{{ initials() }}</span>
+      }
+      <ng-template #badge>
+        @if (fighter.active) { {{ fighter.initiative }} } @else { – }
+        @if (fighter.hasActed && fighter.active && !now()) {
+          <span class="te-ini__acted" title="Hat in dieser KR gehandelt"><app-icon name="check" /></span>
+        }
+      </ng-template>
+      @if (canChange()) {
+        <button type="button" class="te-ini initiative" [class.te-ini--now]="now()" title="Initiative ändern"
+          [attr.aria-label]="'Initiative ändern: ' + (fighter.active ? fighter.initiative : 'kampfunfähig')" (click)="editing.set('initiative')">
+          <ng-container [ngTemplateOutlet]="badge" />
+        </button>
+      } @else {
+        <span class="te-ini initiative" [class.te-ini--now]="now()"><ng-container [ngTemplateOutlet]="badge" /></span>
+      }
+    </div>
+
+    <div class="body">
+      <div class="head">
+        <div class="title">
+          <button type="button" class="name" (click)="opened.emit()">{{ name() }}</button>
+          <span class="te-small" [class.you]="own()">{{ kind() }}</span>
+        </div>
+        @if (isGM()) {
+          <div class="menu">
+            <button type="button" class="te-icon menu-button" [attr.aria-label]="'Aktionen für ' + name()" [attr.aria-expanded]="menuOpen()" (click)="toggleMenu($event)">
+              <app-icon name="ellipsis" />
+            </button>
+            @if (menuOpen()) {
+              <div class="te-menu">
+                @if (!fighter.person) { <button type="button" (click)="editing.set('name')">Umbenennen</button> }
+                @if (fighter.stats) { <button type="button" (click)="editStats()">Werte bearbeiten</button> }
+                <button type="button" class="te-menu__danger" (click)="editing.set('remove')">Aus dem Kampf nehmen</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      @if (numbers()) {
+        <ui-energy-strip layout="stack" [attributes]="fighter.attributes" [canChange]="canChange()" (change)="changeEnergy($event)" />
+      } @else if (health(); as health) {
+        <span class="te-health te-health--{{ health.state }}">{{ health.label }}</span>
+      }
+    </div>
+  </div>
+
+  @switch (editing()) {
+    @case ('initiative') {
+      <form class="edit" (submit)="$event.preventDefault(); saveInitiative(ini.value, down.checked)">
+        <label class="te-field">Initiative <input #ini class="te-input" type="number" step="1" [value]="fighter.initiative" /></label>
+        <label class="te-check"><input #down type="checkbox" [checked]="!fighter.active" /> Kampfunfähig</label>
+        <ng-container [ngTemplateOutlet]="buttons" />
+      </form>
+    }
+    @case ('name') {
+      <form class="edit" (submit)="$event.preventDefault(); rename(newName.value)">
+        <label class="te-field">Name <input #newName class="te-input" type="text" [value]="fighter.name ?? ''" /></label>
+        <ng-container [ngTemplateOutlet]="buttons" />
+      </form>
+    }
+    @case ('remove') {
+      <div class="edit" role="alert">
+        <span>{{ name() }} aus dem Kampf nehmen?</span>
+        <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="editing.set(null)">Abbrechen</button>
+        <button type="button" class="te-btn te-btn--primary te-btn--sm remove" (click)="remove()">Entfernen</button>
+      </div>
+    }
   }
-  @if (!combatant.person) {
-    <div class="default-avatar">
-      <fa-icon [icon]="faUserNinja" [fixedWidth]="true"></fa-icon>
+  <ng-template #buttons>
+    <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="editing.set(null)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary te-btn--sm">Speichern</button>
+  </ng-template>
+
+  @if (states().length || canChange()) {
+    <div class="states">
+      @for (state of states(); track state.name) {
+        <div class="state">
+          @if (state.link) { <a [href]="state.link" target="_blank" rel="noopener">{{ state.name }}</a> } @else { <b>{{ state.name }}</b> }
+          <span>{{ state.modifiers }}</span>
+          @if (canChange()) {
+            <button type="button" class="te-icon te-icon--info" [attr.aria-label]="state.name + ' entfernen'" (click)="removeState(state.name)"><app-icon name="x" /></button>
+          }
+        </div>
+      }
+      @if (canChange()) {
+        @if (editing() === 'state') {
+          <select #choice class="te-select" aria-label="Zustand hinzufügen" (change)="addState(choice.value)">
+            <option value="">Zustand wählen …</option>
+            @for (state of addable(); track state.name) { <option [value]="state.name">{{ state.name }}</option> }
+          </select>
+        } @else {
+          <button type="button" class="te-btn te-btn--ghost te-btn--sm add-state" (click)="editing.set('state')"><app-icon name="plus" /> Zustand</button>
+        }
+      }
     </div>
   }
 
-  <div class="initiative" [ngClass]="{'disabled': !combatant.active}" (click)="setInitiative()">
-    @if (combatant.active) {
-      <span>{{combatant.initiative}}</span>
-    }
-    @if (!combatant.active) {
-      <fa-icon [icon]="faDizzy" [fixedWidth]="true"></fa-icon>
-    }
-  </div>
-
-  <div class="name" (click)="showMenu()">
-    {{
-    combatant.person ?
-    isOwnerOrCan('viewName', combatant.person.owner) ? combatant.person.name : combatant.person.name.split(' ')[0] :
-    combatant.name
-    }}
-    <span class="name-actions">
-      @if (canExpand) {
-        <button
-          type="button"
-          class="btn-text expand"
-          [attr.aria-expanded]="expanded"
-          title="Werte"
-          (click)="toggleExpanded($event)"
-        >
-          <fa-icon [icon]="expanded ? faChevronUp : faChevronDown" [fixedWidth]="true"></fa-icon>
-        </button>
-      }
-      <!-- In the name row of the list view, in the card's top right corner of the grid view -->
-      @if (canRoll && hasAttacks) {
-        <button type="button" class="btn-icon roll-attacks" title="Würfeln" (click)="$event.stopPropagation(); rollAttacks()">
-          <fa-icon [icon]="faDice" [fixedWidth]="true"></fa-icon>
-        </button>
-      }
-    </span>
-  </div>
-
-  @if (showsBar()) {
-    <app-bar-attributes
-      [attributeValues]="combatant.attributes"
-      [altCollection]="combatant.person ? null : CombatService.combatCollection"
-      [canEdit]="isOwnerOrCan('editHitPoints', $safeNavigationMigration(combatant.person?.owner))"
-      [personId]="combatant.person ? combatant.person.id : combatant.id"
-    ></app-bar-attributes>
-  } @else if (health) {
-    <div class="health" [ngClass]="'health-' + health.state">
-      <span class="health-label">{{health.label}}</span>
-    </div>
-  }
-
-  <div class="states" (click)="setStates()">
-    @for (state of combatant.states; track state.name) {
-      <span class="state" (click)="gotoLink($event, state.link)">
-        <span [innerHTML]="state.name" class="state-name"></span>
-        @for (mod of state.modifiers; track $index) {
-          <span>
-            | {{mod.target}} {{mod.value}}
-          </span>
+  @if (attacks()[0]; as attack) {
+    <div class="attacks">
+      <span class="te-small">{{ value(attack, 'name') ?? 'Angriff' }}
+        @if (attacks().length > 1) {
+          <button type="button" class="more" (click)="opened.emit()">+ {{ attacks().length - 1 }} weitere</button>
         }
       </span>
-    }
-  </div>
-
-  @if (expanded && canExpand) {
-    <div class="details">
-      @if (combatant.person) {
-        <app-attributes
-          [attributeValues$]="personAttributes$"
-          [canEdit]="false"
-          [personId]="combatant.person.id"
-        ></app-attributes>
-      }
-      @if (stats && (enemySchema.schema$ | async); as schema) {
-        @if (schema !== 'loading' && schema !== 'error') {
-          <app-stat-block [schema]="schema" [stats]="stats"></app-stat-block>
-        }
-      }
+      @if (value(attack, 'at'); as at) { <ui-value-button label="Attacke" caption="AT" [value]="at" (roll)="check(attack, 'attack')" /> }
+      @if (value(attack, 'pa'); as pa) { <ui-value-button label="Parade" caption="PA" [value]="pa" (roll)="check(attack, 'parry')" /> }
+      @if (value(attack, 'tp'); as tp) { <ui-value-button label="Trefferpunkte" caption="TP" [value]="tp" (roll)="damage(attack)" /> }
     </div>
   }
-</div>
+</article>

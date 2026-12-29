@@ -27,12 +27,12 @@ export const formatModifier = (modifier: number): string =>
   modifier > 0 ? `+${modifier}` : modifier < 0 ? `−${-modifier}` : '';
 
 /**
- * Rolls from value buttons (the Werte tab, the Held panel) with one shared
+ * Rolls from value buttons (the Werte tab, the Held panel, combat) with one shared
  * modifier, which applies to the next roll and then resets. +N makes a check
  * easier, in both editions (the user's house rule, against DSA 4 RAW);
  * DiceRollerService applies it and decides success, Meisterlich and Patzer,
- * so the toast and the roll history agree. Combat attack rolls have their
- * own Erschwernis and do not use this.
+ * so the toast and the roll history agree. AttackRollService uses the same
+ * modifier for AT and PA.
  */
 @Injectable({ providedIn: 'root' })
 export class CheckRollService {

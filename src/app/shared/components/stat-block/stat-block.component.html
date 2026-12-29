@@ -5,7 +5,7 @@
 @if (values.length) {
   <dl class="values">
     @for (cell of values; track cell.field.key) {
-      <div class="value" [class.differs]="cell.differs">
+      <div class="value" [class.differs]="cell.differs" [title]="cell.hint ?? ''">
         <dt>{{cell.field.label || cell.field.key}}</dt>
         <dd>{{cell.text}}</dd>
       </div>
@@ -14,7 +14,7 @@
 }
 
 @for (table of tables; track table.field.key) {
-  <h3>{{table.field.label || table.field.key}}</h3>
+  @if (headings) { <h3>{{table.field.label || table.field.key}}</h3> }
   <div class="table-scroll">
     <table>
       <thead>
@@ -28,7 +28,7 @@
         @for (row of table.rows; track row.id) {
           <tr [class.differs]="row.differs">
             @for (cell of row.cells; track cell.field.key) {
-              <td [class.differs]="cell.differs">{{cell.text}}</td>
+              <td [class.differs]="cell.differs" [title]="cell.hint ?? ''">{{cell.text}}</td>
             }
           </tr>
         }
@@ -38,10 +38,12 @@
 }
 
 @for (section of sections; track section.field.key) {
-  <div class="section" [class.differs]="section.differs">
-    <h3>{{section.field.label || section.field.key}}</h3>
+  <div class="section" [class.differs]="section.differs" [title]="section.hint ?? ''">
+    @if (headings) { <h3>{{section.field.label || section.field.key}}</h3> }
     @if (section.kind === 'markdown') {
       <app-markdown [text]="section.text"></app-markdown>
+    } @else if (section.kind === 'list') {
+      <p>@for (item of section.items; track $index; let last = $last) {@if (item.rule) {<a [entityLink]="item.rule">{{item.text}}</a>} @else {{{item.text}}}{{last ? '' : ', '}}}</p>
     } @else {
       <p>{{section.text}}</p>
     }
@@ -73,5 +75,5 @@
 }
 
 @if (source) {
-  <p class="source" [class.differs]="source.differs">{{source.label}}: {{source.text}}</p>
+  <p class="source" [class.source--alone]="!headings" [class.differs]="source.differs" [title]="source.hint ?? ''">{{headings ? source.label + ': ' : ''}}{{source.text}}</p>
 }

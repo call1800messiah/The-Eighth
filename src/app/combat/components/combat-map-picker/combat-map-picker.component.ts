@@ -1,7 +1,8 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { Observable } from 'rxjs';
-import { faTimes } from '@fortawesome/free-solid-svg-icons';
 
+import { SharedModule } from '../../../shared/shared.module';
 import { CombatMapService, MAP_IMAGE_TYPES } from '../../services/combat-map.service';
 import { GalleryService, GALLERY_PAGE } from '../../../core/services/gallery.service';
 import { TagTarget, TagTargetService } from '../../../core/services/tag-target.service';
@@ -26,7 +27,7 @@ const PLACE_MAPS_LIMIT = 200;
   templateUrl: './combat-map-picker.component.html',
   styleUrls: ['./combat-map-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [SharedModule, AsyncPipe, NgTemplateOutlet],
 })
 export class CombatMapPickerComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
@@ -38,7 +39,6 @@ export class CombatMapPickerComponent implements OnInit {
   @Output() dismissPopover = new EventEmitter<boolean>();
 
   acceptedTypes = MAP_IMAGE_TYPES.join(',');
-  faTimes = faTimes;
   targets$: Observable<Map<string, TagTarget>> = this.tagTargets.getTargetMap();
 
   placeId: string | null = null;
@@ -50,6 +50,8 @@ export class CombatMapPickerComponent implements OnInit {
   loading = false;
   busy = false;
   message = '';
+  /** The GM clicked "Aufstellung zurücksetzen" and is asked to confirm. */
+  confirmingReset = false;
   /** A search failed; no further pages are loaded until the list is read again. */
   failed = false;
   private generation = 0;
@@ -112,6 +114,31 @@ export class CombatMapPickerComponent implements OnInit {
         this.dismissPopover.emit(true);
       } else {
         this.message = 'Die Karte konnte nicht gesetzt werden.';
+      }
+    });
+  }
+
+
+  /** Back to the blank area; the figures stay where they are. */
+  async removeImage(): Promise<void> {
+    await this.whileBusy(async () => {
+      if (await this.maps.removeImage()) {
+        this.dismissPopover.emit(true);
+      } else {
+        this.message = 'Das Kartenbild konnte nicht entfernt werden.';
+      }
+    });
+  }
+
+
+  /** Every figure back to the starting row. */
+  async resetTokens(): Promise<void> {
+    this.confirmingReset = false;
+    await this.whileBusy(async () => {
+      if (await this.maps.resetTokens()) {
+        this.dismissPopover.emit(true);
+      } else {
+        this.message = 'Die Aufstellung konnte nicht zurückgesetzt werden.';
       }
     });
   }

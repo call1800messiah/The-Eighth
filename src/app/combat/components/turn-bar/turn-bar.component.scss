@@ -1,0 +1,46 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: block; }
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 70px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid tint(accent, 30%);
+  border-radius: var(--radius-lg);
+  background: tint(accent, 6%);
+}
+
+.round {
+  color: var(--ink-muted);
+  font: 600 .78rem/1 var(--font-sans);
+  letter-spacing: .06em;
+
+  b { margin-left: var(--space-1); color: var(--accent); font: 600 1.45rem/1 var(--font-display); }
+}
+
+.ini {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 22px tint(accent, 35%);
+  color: var(--accent-ink);
+  font: 700 1.35rem/1 var(--font-sans);
+}
+
+.who { flex: 1 1 10rem; min-width: 0; font: 600 1.35rem/1.25 var(--font-sans); overflow-wrap: anywhere; }
+.who--none { color: var(--ink-muted); font-size: 1rem; }
+.hint { display: block; color: var(--accent); font: var(--text-small); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+@include phone {
+  .actions { flex: 1 0 100%; .te-btn { flex: 1; } }
+}

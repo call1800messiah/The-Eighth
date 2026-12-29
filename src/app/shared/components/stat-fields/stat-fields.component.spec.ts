@@ -51,23 +51,23 @@ describe('StatFieldsComponent', () => {
   });
 
   it('adds an item to a repeatable group', () => {
-    click('.btn-text');
+    click('.te-add');
     expect(el().querySelectorAll('.group-item').length).toBe(2);
     expect(el().querySelector('#enemy-attacks-1-name')).toBeTruthy();
   });
 
   it('removes an item from a repeatable group', () => {
-    click('.group-item .btn-icon');
+    click('.group-item .te-icon');
     expect(el().querySelectorAll('.group-item').length).toBe(0);
   });
 
   it('shows the dice error for an invalid expression only', () => {
-    expect(el().querySelector('.field-error')).toBeNull();
+    expect(el().querySelector('.te-error')).toBeNull();
     component.form.get('ini')!.setValue('schnell');
     fixture.detectChanges();
-    expect(el().querySelector('.field-error')!.textContent).toContain('Kein Würfelausdruck');
+    expect(el().querySelector('.te-error')!.textContent).toContain('Kein Würfelausdruck');
     component.form.get('ini')!.setValue('1W6+3');
     fixture.detectChanges();
-    expect(el().querySelector('.field-error')).toBeNull();
+    expect(el().querySelector('.te-error')).toBeNull();
   });
 });

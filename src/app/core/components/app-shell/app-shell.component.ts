@@ -75,7 +75,7 @@ export class AppShellComponent {
   });
 
   /** Converted pages bring their own header instead of the title line. */
-  protected readonly ownHeader = computed(() => /^\/(people\/[^/?#]+|flow(?![^/?#]))/.test(this.url()));
+  protected readonly ownHeader = computed(() => /^\/(people\/[^/?#]+|(flow|combat|enemies)(?![^/?#]))/.test(this.url()));
   protected readonly pageLabel = toSignal(this.navigation.pageLabel$, { initialValue: '' });
   protected readonly showBack = toSignal(this.navigation.showBackButton$, { initialValue: false });
 
