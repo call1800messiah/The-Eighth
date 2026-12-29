@@ -3,7 +3,7 @@
     <div class="ui-thumbs ui-thumbs--strip">
       @for (image of shown(); track image.id) {
         <button type="button" [attr.aria-label]="label(image)" [title]="label(image)" (click)="open(image)">
-          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+          <img appImageFallback [attr.src]="image.thumbUrl || null" alt="" loading="lazy" />
         </button>
       }
     </div>
@@ -22,7 +22,7 @@
     <div class="ui-thumbs">
       @for (image of shown(); track image.id) {
         <button type="button" [attr.aria-label]="label(image)" [title]="label(image)" (click)="open(image)">
-          <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+          <img appImageFallback [attr.src]="image.thumbUrl || null" alt="" loading="lazy" />
         </button>
       }
     </div>

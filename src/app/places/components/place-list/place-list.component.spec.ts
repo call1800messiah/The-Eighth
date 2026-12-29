@@ -15,7 +15,7 @@ describe('PlaceListComponent', () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const names = () => Array.from(el().querySelectorAll('.ui-tree__name')).map(a => a.textContent!.trim());
 
-  function render(places: any[]) {
+  function render(places: any[], loaded = true) {
     TestBed.configureTestingModule({
       declarations: [PlaceListComponent],
       imports: [UiTreeComponent],
@@ -24,7 +24,7 @@ describe('PlaceListComponent', () => {
         // The real router: the helper mocks it, and links need it.
         provideRouter([]),
         Router,
-        { provide: PlaceService, useValue: { getPlaces: () => of(places) } },
+        { provide: PlaceService, useValue: { getPlaces: () => of(places), loaded: () => loaded } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });
@@ -54,6 +54,14 @@ describe('PlaceListComponent', () => {
     expect(names()).toEqual(['Gareth', 'Myranor', 'Küste']);
     filter('nequaria');
     expect(names()).toEqual(['Myranor', 'Küste', 'Nequaria']);
+  });
+
+  it('says it is loading, not that there is nothing', () => {
+    render([], false);
+    expect(el().querySelector('.quiet')!.textContent).toContain('Lädt');
+    TestBed.resetTestingModule();
+    render([]);
+    expect(el().querySelector('.quiet')!.textContent).toContain('Noch keine Orte.');
   });
 
   it('remembers the filter', () => {

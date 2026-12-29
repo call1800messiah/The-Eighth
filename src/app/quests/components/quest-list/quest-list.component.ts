@@ -38,7 +38,8 @@ export class QuestListComponent {
   });
   protected readonly empty = computed(() => !filterTree(this.nodes(), this.filter()).length);
   protected readonly emptyText = computed(() =>
-    this.filter().trim() ? 'Kein Abenteuer passt zum Filter.'
+    !this.questsService.loaded() ? 'Lädt …'
+      : this.filter().trim() ? 'Kein Abenteuer passt zum Filter.'
       : this.quests().length ? 'Keine offenen Abenteuer.' : 'Noch keine Abenteuer.');
 
   constructor() {

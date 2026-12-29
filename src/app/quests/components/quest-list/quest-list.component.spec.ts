@@ -35,7 +35,7 @@ describe('QuestListComponent', () => {
         Router,
         { provide: AuthService, useValue: { user$: of({ id: 'user-1', isGM }) } },
         { provide: AccessStateService, useValue: { watch: () => of({ state: 'all', names: [], sharedWith: [], ownerName: '' }), edit: () => undefined } },
-        { provide: QuestsService, useValue: { getQuests: () => of(quests), setCompleted } },
+        { provide: QuestsService, useValue: { getQuests: () => of(quests), loaded: () => true, setCompleted } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });

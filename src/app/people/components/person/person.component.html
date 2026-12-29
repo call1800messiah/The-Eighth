@@ -115,7 +115,8 @@
     @if (loaded?.failed) {
       <p class="te-error" role="alert">Die Bilder konnten nicht geladen werden.</p>
       <button type="button" class="te-btn te-btn--secondary retry" (click)="loadPhotos(person.id)">Erneut versuchen</button>
-    } @else {
+    }
+    @if (!loaded?.failed || photos?.length) {
       <ui-image-grid [images]="photos ?? []" [showHidden]="!!user?.isGM" [roleOf]="roleOf" (open)="openImage($event.id)" />
     }
   }

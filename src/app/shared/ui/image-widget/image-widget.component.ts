@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
@@ -8,7 +8,7 @@ import { IconComponent } from '../../icon/icon.component';
 import { LightboxComponent } from '../../../gallery/components/lightbox/lightbox.component';
 import { TagTargetService } from '../../../core/services/tag-target.service';
 import { AllEntityImages, ENTITY_IMAGES_SHOWN, EntityImagesService } from '../../services/entity-images.service';
-import { cssUrl } from '../../utils/css-url';
+import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
 import { imageLabel } from '../../utils/image-label';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import type { ImageEntityType } from '../../../core/models/image';
@@ -23,7 +23,7 @@ import type { ImageEntityType } from '../../../core/models/image';
  */
 @Component({
   selector: 'ui-image-widget',
-  imports: [IconComponent, LightboxComponent, RouterLink],
+  imports: [ImageFallbackDirective, IconComponent, LightboxComponent, RouterLink],
   templateUrl: './image-widget.component.html',
   styleUrl: './image-widget.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,8 +49,11 @@ export class UiImageWidgetComponent {
   protected readonly images = computed(() => this.result().images);
   protected readonly shown = computed(() => this.images().slice(0, ENTITY_IMAGES_SHOWN));
 
-  /** By id: a change can move the open image, and the lightbox stays on it. */
-  private readonly openId = signal<string | null>(null);
+  /** By id: a change can move the open image, and the lightbox stays on it. Forgotten once the image is gone, or it would open again by itself. */
+  private readonly openId = linkedSignal<GalleryImage[], string | null>({
+    source: this.images,
+    computation: (images, previous) => images.find(image => image.id === previous?.value)?.id ?? null,
+  });
   protected readonly openIndex = computed(() => this.images().findIndex(image => image.id === this.openId()));
   /** Names for the tags in the lightbox, loaded once one is opened. */
   protected readonly targets = toSignal(
@@ -61,7 +64,6 @@ export class UiImageWidgetComponent {
   );
   protected readonly galleryParams = computed(() => this.entityImages.galleryParams(this.entityType(), this.entityId()));
   protected readonly label = imageLabel;
-  protected readonly cssUrl = cssUrl;
 
   open(image: GalleryImage | null): void {
     this.openId.set(image?.id ?? null);

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -24,6 +24,9 @@ export class QuestsService {
     task: 'Aufgabe',
   };
   private quests$: BehaviorSubject<Quest[]>;
+  private readonly questsLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.questsLoaded.asReadonly();
 
 
 
@@ -69,6 +72,7 @@ export class QuestsService {
         map((quests: Quest[]) => quests.sort(UtilService.orderByName)),
         map(this.createQuestTree)
       ).subscribe((quests) => {
+        this.questsLoaded.set(true);
         this.quests$.next(quests);
       });
     }

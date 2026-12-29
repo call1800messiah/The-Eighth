@@ -79,6 +79,31 @@ describe('UiTreeComponent', () => {
     expect(names()).toEqual(['Armada der Meere']);
   });
 
+  it('keeps what was opened and closed in a filtered tree when the data changes', () => {
+    const host = fixture.componentInstance;
+    host.filter.set('flotte');
+    fixture.detectChanges();
+    button('Die Flotte aufklappen').click();
+    host.nodes.update(nodes => nodes.map(node => ({ ...node })));
+    fixture.detectChanges();
+    expect(names()).toEqual(['Armada der Meere', 'Die Flotte', 'Werft']);
+    button('Armada der Meere zuklappen').click();
+    host.nodes.update(nodes => nodes.map(node => ({ ...node })));
+    fixture.detectChanges();
+    expect(names()).toEqual(['Armada der Meere']);
+  });
+
+  it('opens the path to hits that load after the filter was set', () => {
+    const host = fixture.componentInstance;
+    const nodes = host.nodes();
+    host.nodes.set([]);
+    host.filter.set('werft');
+    fixture.detectChanges();
+    host.nodes.set(nodes);
+    fixture.detectChanges();
+    expect(names()).toContain('Werft');
+  });
+
   it('opens only the path to a hit, not everything beneath it', () => {
     fixture.componentInstance.filter.set('flotte');
     fixture.detectChanges();

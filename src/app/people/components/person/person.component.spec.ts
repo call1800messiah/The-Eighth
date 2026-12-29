@@ -126,17 +126,17 @@ describe('PersonComponent', () => {
 
   it('says when a person does not exist or is not shared, but not while loading', () => {
     const people = TestBed.inject(PeopleService) as any;
-    const load = (all: any[]) => {
+    const load = (loaded: boolean) => {
+      people.loaded = () => loaded;
       people.getPersonById = () => of(undefined);
-      people.getPeople = () => of(all);
       component.ngOnDestroy();
       component.ngOnInit();
       fixture.componentRef.changeDetectorRef.markForCheck();
       fixture.detectChanges();
       return fixture.nativeElement.textContent;
     };
-    expect(load([])).not.toContain('Person nicht gefunden');
-    expect(load([person])).toContain('Person nicht gefunden');
+    expect(load(false)).not.toContain('Person nicht gefunden');
+    expect(load(true)).toContain('Person nicht gefunden');
     expect(fixture.nativeElement.querySelector('a[routerLink="/people"]')).not.toBeNull();
   });
 

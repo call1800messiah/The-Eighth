@@ -46,7 +46,7 @@ export class PlaceComponent {
 
   protected readonly place = computed(() => this.places().find(place => place.id === this.id()) ?? null);
   /** The places have loaded and this one is not among them. */
-  protected readonly missing = computed(() => !this.place() && this.places().length > 0);
+  protected readonly missing = computed(() => !this.place() && this.placeService.loaded());
   protected readonly infos = toSignal(toObservable(this.id).pipe(
     switchMap(id => id ? this.placeService.getPlaceInfos(id).pipe(startWith(null)) : of(null)),
   ), { initialValue: null });

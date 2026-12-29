@@ -21,7 +21,7 @@
 
 @if (imageUrl(); as url) {
   <div class="ui-hero">
-    <img [src]="url" alt="" />
+    <img appImageFallback [src]="url" alt="" />
     <div class="ui-hero__cap">
       <div class="ui-hero__text">
         <ng-container [ngTemplateOutlet]="crumbsTpl" />

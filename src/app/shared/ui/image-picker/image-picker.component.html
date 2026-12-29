@@ -12,7 +12,7 @@
     @for (image of images; track image.id) {
       <button type="button" [attr.aria-label]="label(image)" [title]="label(image)"
         [attr.aria-current]="image.id === current()?.currentId ? 'true' : null" [disabled]="busy()" (click)="pick(image)">
-        <i [style.background-image]="cssUrl(image.thumbUrl)"></i>
+        <img appImageFallback [attr.src]="image.thumbUrl || null" alt="" loading="lazy" />
       </button>
     }
   </div>

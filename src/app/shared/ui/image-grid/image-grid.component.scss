@@ -24,19 +24,18 @@
   background: var(--surface);
   box-shadow: 0 0 0 1px tint(ink, 10%);
 
-  > i {
+  > img {
     display: block;
     width: 100%;
     max-height: 400px;
-    background-position: center;
-    background-size: cover;
+    object-fit: cover;
   }
 
   &:hover,
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--accent);
     outline: none;
-    > i { filter: brightness(1.08); }
+    > img { filter: brightness(1.08); }
   }
 
   &:disabled {

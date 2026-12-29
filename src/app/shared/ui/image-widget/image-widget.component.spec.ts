@@ -83,6 +83,10 @@ describe('UiImageWidgetComponent', () => {
     result$.next({ images: [image('new')], failed: false });
     fixture.detectChanges();
     expect(lightbox()).toBeUndefined();
+    // Tagged again: it does not open by itself.
+    result$.next({ images: [image('new'), image('a')], failed: false });
+    fixture.detectChanges();
+    expect(lightbox()).toBeUndefined();
   });
 
   it('says so when the images cannot be loaded', () => {
@@ -99,9 +103,12 @@ describe('UiImageWidgetComponent', () => {
     expect(service.watchAll.calls.allArgs()).toEqual([['quest', 'q1']]);
   });
 
-  it('quotes the thumbnail URL', () => {
-    render({}, [{ ...image('a'), thumbUrl: 'https://example.test/a (1).webp' }]);
-    expect((el().querySelector('.ui-thumbs i') as HTMLElement).style.backgroundImage).toBe('url("https://example.test/a (1).webp")');
+  it('shows the original when a thumbnail cannot be rendered', () => {
+    const base = 'https://example.test/storage/v1/';
+    render({}, [{ ...image('a'), thumbUrl: `${base}render/image/public/bucket/a.webp?width=400` }]);
+    const img = thumbs()[0].querySelector('img')!;
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toBe(`${base}object/public/bucket/a.webp`);
   });
 
   it('counts the images and links to the gallery', () => {

@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { BehaviorSubject, combineLatest, Observable, map } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { LiveSessionService } from '../../../core/services/live-session.service';
-import { ToastService } from '../../../core/services/toast.service';
-import { FlowService } from '../../../flow/services/flow.service';
+import { FlowTargetService } from '../../../flow/services/flow-target.service';
 import { canSee, visibleName } from '../../person-access';
 import { isDead, type Person } from '../../models/person';
 import { PeopleService } from '../../services/people.service';
@@ -19,8 +18,7 @@ import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filt
 export class ListComponent {
   readonly auth = inject(AuthService);
   readonly live = inject(LiveSessionService).live;
-  private flow = inject(FlowService);
-  private toast = inject(ToastService);
+  private readonly flowTarget = inject(FlowTargetService);
   private peopleService = inject(PeopleService);
   readonly canSee = canSee;
   readonly visibleName = visibleName;
@@ -36,9 +34,9 @@ export class ListComponent {
     return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a)).slice(0, 3);
   }));
 
-  async addToFlow(flowId: string, personId: string): Promise<void> {
-    const saved = await this.flow.addItem(flowId, { type: 'person', personId });
-    this.toast.show(saved ? 'Zum Ablauf hinzugefügt.' : 'Hinzufügen ist fehlgeschlagen.');
+  /** To the running session, once however often it is clicked. */
+  addToFlow(person: Person): Promise<void> {
+    return this.flowTarget.add({ type: 'person', id: person.id, name: visibleName(this.auth.user, person) });
   }
 
   filteredPeople$: Observable<Person[]>;

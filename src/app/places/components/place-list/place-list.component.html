@@ -10,5 +10,5 @@
 
 <ui-tree [nodes]="nodes()" [filter]="filter()" />
 @if (empty()) {
-  <p class="quiet">{{ filter().trim() ? 'Kein Ort passt zum Filter.' : 'Noch keine Orte.' }}</p>
+  <p class="quiet">{{ emptyText() }}</p>
 }

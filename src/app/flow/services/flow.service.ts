@@ -102,15 +102,15 @@ export class FlowService {
   }
 
 
-  /** Asks the database, because the watched flows lag behind an insert. */
-  async hasItem(flowId: string, item: Partial<FlowItem>): Promise<boolean> {
-    const { data } = await this.api.from('flow_items' as any)
+  /** Asks the database, because the watched flows lag behind an insert; null when it could not say. */
+  async hasItem(flowId: string, item: Partial<FlowItem>): Promise<boolean | null> {
+    const { data, error } = await this.api.from('flow_items' as any)
       .select('id')
       .eq('flow_id', flowId)
       .eq('type', item.type)
       .eq('entity_id', this.getEntityId(item))
-      .limit(1) as { data: any };
-    return !!data?.length;
+      .limit(1) as { data: any; error: any };
+    return error ? null : !!data?.length;
   }
 
 

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
+import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
+
 export interface PageCrumb {
   label: string;
   link: string;
@@ -21,7 +23,7 @@ export interface PageFact {
  */
 @Component({
   selector: 'ui-page-header',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [ImageFallbackDirective, NgTemplateOutlet, RouterLink],
   templateUrl: './page-header.component.html',
   styleUrl: './page-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

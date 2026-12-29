@@ -27,7 +27,7 @@
     @if (node.thumbUrl || node.icon) {
       <span class="ui-tree__thumb">
         @if (node.thumbUrl) {
-          <img [src]="node.thumbUrl" alt="" loading="lazy" />
+          <img appImageFallback [src]="node.thumbUrl" alt="" loading="lazy" />
         } @else {
           <app-icon [name]="node.icon" />
         }

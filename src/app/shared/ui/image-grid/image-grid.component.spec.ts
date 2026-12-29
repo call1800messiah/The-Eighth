@@ -33,15 +33,17 @@ describe('UiImageGridComponent', () => {
     expect(tiles()[1].style.flex).toBe('1.5 1 300px');
   });
 
-  it('quotes the thumbnail URL, so parentheses or spaces do not break it', () => {
-    render({ images: [image('a', 300, 200, { thumbUrl: 'https://example.test/a (1).webp' })] });
-    const background = (tiles()[0].querySelector('i') as HTMLElement).style.backgroundImage;
-    expect(background).toBe('url("https://example.test/a (1).webp")');
+  it('shows the original when a thumbnail cannot be rendered (a map too large for it)', () => {
+    const base = 'https://example.test/storage/v1/';
+    render({ images: [image('a', 300, 200, { thumbUrl: `${base}render/image/public/bucket/a.webp?width=400` })] });
+    const img = tiles()[0].querySelector('img')!;
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toBe(`${base}object/public/bucket/a.webp`);
   });
 
   it('requests nothing for an image without a thumbnail', () => {
     render({ images: [image('a', 300, 200, { thumbUrl: '' })] });
-    expect((tiles()[0].querySelector('i') as HTMLElement).style.backgroundImage).toBe('');
+    expect(tiles()[0].querySelector('img')!.hasAttribute('src')).toBeFalse();
   });
 
   it('labels each tile and opens it', () => {

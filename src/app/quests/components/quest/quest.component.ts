@@ -49,7 +49,7 @@ export class QuestComponent {
 
   protected readonly quest = computed(() => this.quests().find(quest => quest.id === this.id()) ?? null);
   /** The quests have loaded and this one is not among them. */
-  protected readonly missing = computed(() => !this.quest() && this.quests().length > 0);
+  protected readonly missing = computed(() => !this.quest() && this.questsService.loaded());
   protected readonly infos = toSignal(toObservable(this.id).pipe(
     switchMap(id => id ? this.data.getInfos(id, QuestsService.collection).pipe(startWith(null)) : of(null)),
   ), { initialValue: null });

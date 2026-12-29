@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, combineLatest, combineLatestWith, Observable, withLatestFrom } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 
@@ -53,6 +53,9 @@ export class PeopleService {
     spell: 'person_spells',
   };
   private people$: BehaviorSubject<Person[]>;
+  private readonly peopleLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.peopleLoaded.asReadonly();
 
 
 
@@ -290,6 +293,7 @@ export class PeopleService {
         map(PeopleService.resolveAllRelatives),
         map((people: Person[]) => people.sort(UtilService.orderByName)),
       ).subscribe((people) => {
+        this.peopleLoaded.set(true);
         this.people$.next(people);
       });
     }

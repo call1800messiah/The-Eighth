@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { IconComponent } from '../../icon/icon.component';
-import { cssUrl } from '../../utils/css-url';
+import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
 import { imageLabel } from '../../utils/image-label';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 
@@ -17,7 +17,7 @@ const FALLBACK_RATIO = 1.5;
  */
 @Component({
   selector: 'ui-image-grid',
-  imports: [IconComponent],
+  imports: [IconComponent, ImageFallbackDirective],
   templateUrl: './image-grid.component.html',
   styleUrl: './image-grid.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +36,6 @@ export class UiImageGridComponent {
   readonly toggle = output<GalleryImage>();
 
   protected readonly label = imageLabel;
-  protected readonly cssUrl = cssUrl;
 
   flex(image: GalleryImage): string {
     const ratio = image.width && image.height ? image.width / image.height : FALLBACK_RATIO;

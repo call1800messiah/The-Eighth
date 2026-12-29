@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 
@@ -15,6 +15,7 @@ import { UiPageHeaderComponent } from '../../../shared/ui/page-header/page-heade
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('PlaceComponent', () => {
+  const loaded = signal(false);
   let fixture: ComponentFixture<PlaceComponent>;
   let params: BehaviorSubject<any>;
   let places: BehaviorSubject<any[]>;
@@ -52,7 +53,7 @@ describe('PlaceComponent', () => {
         { provide: AuthService, useValue: { user$: of({ id: 'user-1', isGM: false, ...user }) } },
         { provide: ActivatedRoute, useValue: { paramMap: params } },
         { provide: PeopleService, useValue: { getPeople: () => of(people) } },
-        { provide: PlaceService, useValue: { getPlaces: () => places, getPlaceInfos: () => infos } },
+        { provide: PlaceService, useValue: { getPlaces: () => places, loaded, getPlaceInfos: () => infos } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });
@@ -127,7 +128,9 @@ describe('PlaceComponent', () => {
   it('tells loading from a place that is gone', () => {
     render({}, 'n', []);
     expect(el().textContent).toContain('Lädt');
-    places.next([harbour]);
+    // Loaded, and there is nothing at all this viewer may see.
+    loaded.set(true);
+    places.next([]);
     fixture.detectChanges();
     expect(el().textContent).toContain('Ort nicht gefunden');
   });

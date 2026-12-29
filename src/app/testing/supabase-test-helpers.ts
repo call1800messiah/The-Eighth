@@ -46,6 +46,7 @@ export function createMockQueryBuilder(overrides?: {
     not: jasmine.createSpy('not').and.callFake(() => builder),
     order: jasmine.createSpy('order').and.callFake(() => builder),
     limit: jasmine.createSpy('limit').and.callFake(() => builder),
+    range: jasmine.createSpy('range').and.callFake(() => builder),
     single: jasmine.createSpy('single').and.callFake(() => builder),
     maybeSingle: jasmine.createSpy('maybeSingle').and.callFake(() => builder),
     // PromiseLike support
@@ -326,6 +327,7 @@ export function createComponentTestProviders() {
       provide: PeopleService,
       useValue: {
         getPeople: () => of([]),
+        loaded: () => true,
         getPersonById: () => EMPTY,
       },
     },

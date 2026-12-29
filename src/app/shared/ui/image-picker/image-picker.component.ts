@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 
 import { IconComponent } from '../../icon/icon.component';
 import { EntityImagesService } from '../../services/entity-images.service';
-import { cssUrl } from '../../utils/css-url';
+import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
 import { imageLabel } from '../../utils/image-label';
 import type { PopoverChild } from '../../models';
 import type { GalleryImage } from '../../../core/models/gallery-image';
@@ -51,7 +51,7 @@ const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
  */
 @Component({
   selector: 'ui-image-picker',
-  imports: [IconComponent, NgTemplateOutlet],
+  imports: [ImageFallbackDirective, IconComponent, NgTemplateOutlet],
   templateUrl: './image-picker.component.html',
   styleUrl: './image-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,7 +83,6 @@ export class UiImagePickerComponent implements PopoverChild {
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly portrait = computed(() => this.current()?.role === 'portrait');
   protected readonly label = imageLabel;
-  protected readonly cssUrl = cssUrl;
 
   async pick(image: GalleryImage): Promise<void> {
     const props = this.current();

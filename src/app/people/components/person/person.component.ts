@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChildren, QueryList, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { combineLatest, map, Observable, Subscription, switchMap } from 'rxjs';
+import { map, Observable, Subscription, switchMap, tap } from 'rxjs';
 import type { Achievement } from '../../../achievements/models/achievement';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import type { Person } from '../../models';
@@ -68,9 +68,9 @@ export class PersonComponent implements OnInit, OnDestroy {
       this.opened.clear();
       this.missing = false;
       this.editing = false;
-      return combineLatest([this.people.getPersonById(id), this.people.getPeople()]);
-    })).subscribe(([person, people]) => {
-      this.missing = !person && people.length > 0;
+      return this.people.getPersonById(id);
+    })).subscribe(person => {
+      this.missing = !person && this.people.loaded();
       if (person && person.id !== this.person?.id) {
         this.infos$ = this.data.getInfos(person.id, PeopleService.collection);
         this.loadPhotos(person.id);
@@ -92,7 +92,12 @@ export class PersonComponent implements OnInit, OnDestroy {
   }
 
   loadPhotos(id: string): void {
-    this.photos$ = this.images.watchAll('person', id);
+    this.photos$ = this.images.watchAll('person', id).pipe(tap(({ images }) => {
+      // Forget an open image that is gone, or it would open again by itself.
+      if (this.openId && this.imageIndex(images) < 0) {
+        this.openId = null;
+      }
+    }));
   }
 
   addInfo(type: InfoType): void {

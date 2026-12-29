@@ -25,10 +25,15 @@ export class PlaceListComponent {
   private readonly popover = inject(PopoverService);
 
   private readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => !!user?.isGM)), { initialValue: false });
-  private readonly places = toSignal(inject(PlaceService).getPlaces(), { initialValue: [] });
+  private readonly placeService = inject(PlaceService);
+  private readonly places = toSignal(this.placeService.getPlaces(), { initialValue: [] });
   protected readonly filter = signal(readSetting(FILTER));
   protected readonly nodes = computed(() => placeNodes(this.places(), this.isGM()));
   protected readonly empty = computed(() => !filterTree(this.nodes(), this.filter()).length);
+
+  protected readonly emptyText = computed(() =>
+    !this.placeService.loaded() ? 'Lädt …'
+      : this.filter().trim() ? 'Kein Ort passt zum Filter.' : 'Noch keine Orte.');
 
   constructor() {
     inject(NavigationService).setPageLabel('Orte');
