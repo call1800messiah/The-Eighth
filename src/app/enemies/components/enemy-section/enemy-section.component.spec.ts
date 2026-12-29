@@ -15,7 +15,7 @@ describe('EnemySectionComponent', () => {
   const baseStats = { ini: '10+1W6', lep: 30, rs: 2, special: 'Zäh', attacks: [{ id: 'biss', name: 'Biss', kind: 'nah', at: 12, tp: '1W6+2' }] };
   const base: Enemy = {
     id: 'krieger', name: 'Krieger', category: 'Fußvolk', image: null, parentId: null,
-    ownStats: baseStats, stats: baseStats, differs: [], status: 'published', owner: 'gm', variants: [],
+    ownStats: baseStats, stats: baseStats, collection: 'enemies', access: [], differs: [], status: 'published', owner: 'gm', variants: [],
   };
   const variant: Enemy = {
     ...base, id: 'schamane', name: 'Schamane', parentId: 'krieger', ownStats: { asp: 20 }, stats: { ...baseStats, asp: 20 },

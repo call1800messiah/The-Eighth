@@ -13,6 +13,7 @@ const ENTITY_TYPE_MAP: Record<string, string> = {
   info_boxes: 'info_box',
   scenes: 'scene',
   images: 'image',
+  enemies: 'enemy',
 };
 
 export function getEntityType(collection: string): string {

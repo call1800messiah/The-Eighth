@@ -17,7 +17,7 @@ import { RulesService } from '../../../rules/services/rules.service';
 describe('EnemyComponent', () => {
   const enemy: Enemy = {
     id: 'enemy-1', name: 'Ork', category: null, image: null, parentId: null,
-    stats: {}, ownStats: {}, differs: [], status: 'published', owner: null, variants: [],
+    stats: {}, ownStats: {}, collection: 'enemies', access: [], differs: [], status: 'published', owner: null, variants: [],
   };
 
   const openView = jasmine.createSpy('openView');

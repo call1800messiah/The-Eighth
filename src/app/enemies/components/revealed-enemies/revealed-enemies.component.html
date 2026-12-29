@@ -1,0 +1,20 @@
+<h1 class="te-page">Gegner</h1>
+@if (categories(); as categories) {
+  @for (category of categories; track category.name) {
+    <section>
+      <h2 class="te-label">{{ category.name }} · {{ category.enemies.length }}</h2>
+      <div class="cards">
+        @for (enemy of category.enemies; track enemy.id) {
+          <article>
+            <div class="picture">@if (enemy.image) { <img appImageFallback [src]="enemy.image" alt="" loading="lazy" /> }</div>
+            <div class="body"><h3>{{ enemy.name }}</h3></div>
+          </article>
+        }
+      </div>
+    </section>
+  } @empty {
+    <p class="quiet">Noch keine bekannten Gegner.</p>
+  }
+} @else if (failed()) {
+  <p class="te-error" role="alert">Die Gegner konnten nicht geladen werden.</p>
+}

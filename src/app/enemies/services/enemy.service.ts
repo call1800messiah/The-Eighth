@@ -3,7 +3,7 @@ import { Observable, combineLatest, of } from 'rxjs';
 import { catchError, distinctUntilChanged, filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, splitForPerson } from '@the-eighth/stat-blocks';
 
-import type { Enemy, RuleChoice } from '../models/enemy';
+import type { Enemy, RevealedEnemy, RuleChoice } from '../models/enemy';
 import { gmUserId } from '../../auth/models/auth-user';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -30,7 +30,8 @@ export interface EnemyInput {
 
 /**
  * The GM-only enemy library (#82). The stat block fields come from
- * rules_config.enemy_schema; RLS hides the table from players.
+ * rules_config.enemy_schema; RLS hides the table from players, who read the
+ * types shared with them from the revealed_enemies view.
  */
 @Injectable({
   providedIn: 'root',
@@ -45,7 +46,7 @@ export class EnemyService {
   private schemas = inject(EnemySchemaService);
   private storage = inject(StorageService);
 
-  static readonly collection = 'enemies';
+  static readonly collection = 'enemies' as const;
   readonly schema$ = this.schemas.schema$;
   private readonly enemies$ = this.auth.user$.pipe(
     distinctUntilChanged((previous, current) => previous?.id === current?.id && gmUserId(previous) === gmUserId(current)),
@@ -79,6 +80,23 @@ export class EnemyService {
   /** Every enemy, sorted by name, variants resolved and attached to their base. */
   getEnemies(): Observable<Enemy[]> {
     return this.enemies$.pipe(map(rows => Array.isArray(rows) ? rows : []));
+  }
+
+
+  /** The types shared with this player: name, category and image, sorted by name (migration 044). */
+  getRevealedEnemies(): Observable<RevealedEnemy[]> {
+    return this.realtime.watch<any>(
+      'revealed_enemies' as any, undefined, 'revealed-enemies', undefined,
+      // An image has its own access.
+      ['image'],
+    ).pipe(map(rows => rows
+      .map(row => ({
+        id: row.id,
+        name: row.name,
+        category: row.category ?? null,
+        image: row.image_path ? this.storage.getImageURL(row.image_path, IMAGE_WIDTH.large) : null,
+      }))
+      .sort(UtilService.orderByName)));
   }
 
 
@@ -207,6 +225,8 @@ export class EnemyService {
         differs: [],
         status: row.status ?? 'published',
         owner: row.owner_id ?? null,
+        collection: EnemyService.collection,
+        access: [],
         variants: [],
       };
     });

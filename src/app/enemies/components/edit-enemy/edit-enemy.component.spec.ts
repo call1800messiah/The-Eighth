@@ -21,7 +21,7 @@ describe('EditEnemyComponent', () => {
   };
   const base: Enemy = {
     id: 'krieger', name: 'Krieger', category: 'Fußvolk', image: null, parentId: null,
-    ownStats: baseStats, stats: baseStats, differs: [], status: 'published', owner: 'gm', variants: [],
+    ownStats: baseStats, stats: baseStats, collection: 'enemies', access: [], differs: [], status: 'published', owner: 'gm', variants: [],
   };
 
   async function create(props: any, schema = dsa4) {

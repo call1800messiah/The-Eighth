@@ -2186,6 +2186,15 @@ export type Database = {
           },
         ]
       }
+      revealed_enemies: {
+        Row: {
+          category: string | null
+          id: string | null
+          image_path: string | null
+          name: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_enemy_combatants: {

@@ -1,45 +1,49 @@
-<header>
-  <div>
-    <h1 class="te-page">Gegner</h1>
-    <p class="te-small">Nur für die Spielleitung</p>
-  </div>
-  @if (hasSchema()) {
-    <button type="button" class="te-btn te-btn--primary add" (click)="showAddDialog()"><app-icon name="plus" /> Neuer Gegner</button>
-  }
-</header>
+@if (isGM()) {
+  <header>
+    <div>
+      <h1 class="te-page">Gegner</h1>
+      <p class="te-small">Spieler sehen freigegebene Typen mit Bild und Name, ohne Werte und Varianten.</p>
+    </div>
+    @if (hasSchema()) {
+      <button type="button" class="te-btn te-btn--primary add" (click)="showAddDialog()"><app-icon name="plus" /> Neuer Gegner</button>
+    }
+  </header>
 
-@if (schema() === 'error') {
-  <p class="te-error" role="alert">Das Gegner-Schema konnte nicht geladen werden.</p>
-  <button type="button" class="te-btn te-btn--secondary" (click)="retrySchema()">Erneut versuchen</button>
-} @else if (schema() === null) {
-  <p class="quiet">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt, daher gibt es hier noch keine Gegner.</p>
-} @else {
-  <input #field type="search" class="te-input filter" aria-label="Gegner filtern" placeholder="z. B. Mholure | Fußvolk"
-    [value]="filter()" (input)="setFilter(field.value)" />
+  @if (schema() === 'error') {
+    <p class="te-error" role="alert">Das Gegner-Schema konnte nicht geladen werden.</p>
+    <button type="button" class="te-btn te-btn--secondary" (click)="retrySchema()">Erneut versuchen</button>
+  } @else if (schema() === null) {
+    <p class="quiet">Für dieses Regelsystem ist noch kein Gegner-Schema hinterlegt, daher gibt es hier noch keine Gegner.</p>
+  } @else {
+    <input #field type="search" class="te-input filter" aria-label="Gegner filtern" placeholder="z. B. Mholure | Fußvolk"
+      [value]="filter()" (input)="setFilter(field.value)" />
 
-  @for (category of categories(); track category.name) {
-    <section>
-      <h2 class="te-label">{{ category.name }} · {{ category.enemies.length }}</h2>
-      <div class="cards">
-        @for (enemy of category.enemies; track enemy.id) {
-          <article>
-            <div class="picture">@if (enemy.image) { <img appImageFallback [src]="enemy.image" alt="" loading="lazy" /> }</div>
-            <div class="body">
-              <h3>
-                <a class="name" [routerLink]="['/enemies', enemy.id]">{{ enemy.name }}</a>
-                @if (enemy.status === 'draft') { <span class="draft-tag">Entwurf</span> }
-              </h3>
-              <div class="variants">
-                @for (variant of enemy.variants; track variant.id) {
-                  <a [routerLink]="['/enemies', variant.id]">{{ variant.name }}{{ variant.status === 'draft' ? ' (Entwurf)' : '' }}</a>
-                } @empty { <span class="quiet">keine Varianten</span> }
+    @for (category of categories(); track category.name) {
+      <section>
+        <h2 class="te-label">{{ category.name }} · {{ category.enemies.length }}</h2>
+        <div class="cards">
+          @for (enemy of category.enemies; track enemy.id) {
+            <article>
+              <div class="picture">@if (enemy.image) { <img appImageFallback [src]="enemy.image" alt="" loading="lazy" /> }</div>
+              <div class="body">
+                <h3>
+                  <a class="name" [routerLink]="['/enemies', enemy.id]">{{ enemy.name }}</a>
+                  @if (enemy.status === 'draft') { <span class="draft-tag">Entwurf</span> } @else { <ui-access [item]="enemy" /> }
+                </h3>
+                <div class="variants">
+                  @for (variant of enemy.variants; track variant.id) {
+                    <a [routerLink]="['/enemies', variant.id]">{{ variant.name }}{{ variant.status === 'draft' ? ' (Entwurf)' : '' }}</a>
+                  } @empty { <span class="quiet">keine Varianten</span> }
+                </div>
               </div>
-            </div>
-          </article>
-        }
-      </div>
-    </section>
-  } @empty {
-    <p class="quiet">{{ filter() ? 'Kein Gegner passt zum Filter.' : 'Noch keine Gegner.' }}</p>
+            </article>
+          }
+        </div>
+      </section>
+    } @empty {
+      <p class="quiet">{{ filter() ? 'Kein Gegner passt zum Filter.' : 'Noch keine Gegner.' }}</p>
+    }
   }
+} @else if (isGM() === false) {
+  <app-revealed-enemies />
 }

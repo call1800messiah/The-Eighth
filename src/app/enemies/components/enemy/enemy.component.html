@@ -39,6 +39,7 @@
             @if (!editing()) {
               <button type="button" class="te-icon" aria-label="Name und Kategorie bearbeiten" (click)="editHead()"><app-icon name="pencil" /></button>
             }
+            @if (!enemy.parentId && enemy.status !== 'draft') { <ui-access [item]="enemy" /> }
           </div>
         }
         @if (enemy.base; as base) {

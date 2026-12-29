@@ -85,6 +85,20 @@ describe('EnemyService', () => {
     expect(enemy.imageId).toBe('img1');
   });
 
+  it('reads the types shared with a player from the view, sorted by name', async () => {
+    setUp([]);
+    const result = firstValueFrom(service.getRevealedEnemies());
+    expect(realtime.watch).toHaveBeenCalledOnceWith('revealed_enemies', undefined, 'revealed-enemies', undefined, ['image']);
+    realtime.emitRows('revealed-enemies', [
+      { id: '2', name: 'Riffhai', category: null, image_path: null },
+      { id: '1', name: 'Krakonier', category: 'Kulturschaffende', image_path: 'images/x/k.png' },
+    ]);
+    expect(await result).toEqual([
+      { id: '1', name: 'Krakonier', category: 'Kulturschaffende', image: 'https://example.com/render/images/x/k.png?width=1600' },
+      { id: '2', name: 'Riffhai', category: null, image: null },
+    ]);
+  });
+
   it('renders an enemy without a cover', async () => {
     setUp([{ enemy_schema: dsa4 }]);
     const result = firstValueFrom(service.getEnemies().pipe(filter(l => l.length > 0)));
