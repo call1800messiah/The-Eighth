@@ -1,17 +1,30 @@
+@use "../../../../scss/variables.scss" as *;
+
+:host { display: flex; flex-direction: column; gap: var(--space-4); max-width: 60rem; min-width: 0; }
+
 section {
-  margin-bottom: calc(var(--item-padding) * 2);
-}
-
-h2 {
-  font-size: var(--item-title-font-size);
-  font-weight: normal;
-  line-height: var(--item-title-line-height);
-  margin: 0 0 var(--item-padding);
-}
-
-.row {
-  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--item-padding);
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid tint(ink, 8%);
+  border-radius: var(--radius-lg);
+  background: var(--glass-item);
 }
+
+h2, p { margin: 0; }
+
+// docs/design/components/SettingsRow
+.setting {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 52px;
+
+  @include phone { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-2); }
+}
+
+.key, .hint { color: var(--ink-muted); font: var(--text-small); }
+small.hint { display: block; }
+.action { display: flex; flex-wrap: wrap; gap: var(--space-2); }

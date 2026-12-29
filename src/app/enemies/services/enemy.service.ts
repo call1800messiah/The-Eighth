@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, combineLatest, of } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { Observable, Subject, combineLatest, merge, of } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, scan, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, splitForPerson } from '@the-eighth/stat-blocks';
 
-import type { Enemy, RuleChoice } from '../models/enemy';
+import type { Enemy, RevealedEnemy, RuleChoice } from '../models/enemy';
 import { gmUserId } from '../../auth/models/auth-user';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -30,7 +30,8 @@ export interface EnemyInput {
 
 /**
  * The GM-only enemy library (#82). The stat block fields come from
- * rules_config.enemy_schema; RLS hides the table from players.
+ * rules_config.enemy_schema; RLS hides the table from players, who read the
+ * types shared with them from the revealed_enemies view.
  */
 @Injectable({
   providedIn: 'root',
@@ -45,8 +46,13 @@ export class EnemyService {
   private schemas = inject(EnemySchemaService);
   private storage = inject(StorageService);
 
-  static readonly collection = 'enemies';
+  static readonly collection = 'enemies' as const;
   readonly schema$ = this.schemas.schema$;
+  /**
+   * Rows just saved here. They are applied at once: a save writes the whole
+   * stat block, so an edit started before the re-fetch would undo this one.
+   */
+  private readonly saved$ = new Subject<{ id: string }>();
   private readonly enemies$ = this.auth.user$.pipe(
     distinctUntilChanged((previous, current) => previous?.id === current?.id && gmUserId(previous) === gmUserId(current)),
     switchMap(user => {
@@ -54,7 +60,14 @@ export class EnemyService {
       if (!gmUserId(user)) return of<Enemy[]>([]);
       return combineLatest([
         this.schema$.pipe(filter((schema): schema is EnemySchema | null => typeof schema !== 'string')),
-        this.realtime.watch<any>(EnemyService.collection),
+        merge(
+          this.realtime.watch<any>(EnemyService.collection).pipe(map(fetched => () => fetched)),
+          this.saved$.pipe(map(saved => (rows: any[] | undefined) =>
+            rows?.map(row => row.id === saved.id ? { ...row, ...saved } : row))),
+        ).pipe(
+          scan((rows, change) => change(rows), undefined as any[] | undefined),
+          filter(rows => rows !== undefined),
+        ),
         this.displayImages.watch('enemy'),
       ]).pipe(
         map(([schema, rows, displayImages]) => this.transform(schema ?? NO_FIELDS, rows, displayImages)),
@@ -82,6 +95,23 @@ export class EnemyService {
   }
 
 
+  /** The types shared with this player: name, category and image, sorted by name (migration 044). */
+  getRevealedEnemies(): Observable<RevealedEnemy[]> {
+    return this.realtime.watch<any>(
+      'revealed_enemies' as any, undefined, 'revealed-enemies', undefined,
+      // An image has its own access.
+      ['image'],
+    ).pipe(map(rows => rows
+      .map(row => ({
+        id: row.id,
+        name: row.name,
+        category: row.category ?? null,
+        image: row.image_path ? this.storage.getImageURL(row.image_path, IMAGE_WIDTH.large) : null,
+      }))
+      .sort(UtilService.orderByName)));
+  }
+
+
   /** undefined while loading, null once loaded if the row is unavailable. */
   getEnemyById(id: string): Observable<Enemy | null | undefined | 'error'> {
     return this.enemies$.pipe(map(rows => Array.isArray(rows)
@@ -100,7 +130,7 @@ export class EnemyService {
   }
 
 
-  store(input: EnemyInput, id?: string): Promise<{ success: boolean; id?: string }> {
+  async store(input: EnemyInput, id?: string): Promise<{ success: boolean; id?: string }> {
     const row: any = {
       name: input.name.trim(),
       category: input.category?.trim() || null,
@@ -109,7 +139,13 @@ export class EnemyService {
     if (input.parentId !== undefined) {
       row.parent_id = input.parentId;
     }
-    return this.data.store(row, EnemyService.collection, id);
+    const result = await this.data.store(row, EnemyService.collection, id);
+    if (result.success && id) {
+      this.saved$.next({ ...row, id });
+      // Players read a view, which has no change events of its own.
+      this.realtime.broadcastAccessChange('enemy');
+    }
+    return result;
   }
 
 
@@ -188,6 +224,7 @@ export class EnemyService {
       console.error(error);
       return false;
     }
+    this.realtime.broadcastAccessChange('enemy');
     return true;
   }
 
@@ -207,6 +244,8 @@ export class EnemyService {
         differs: [],
         status: row.status ?? 'published',
         owner: row.owner_id ?? null,
+        collection: EnemyService.collection,
+        access: [],
         variants: [],
       };
     });

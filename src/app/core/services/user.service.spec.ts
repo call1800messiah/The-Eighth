@@ -55,6 +55,7 @@ describe('UserService', () => {
           name: 'Alice',
           isGM: true,
           isAssistant: false,
+          textSize: 16,
           viewStats: true,
           viewLocation: true,
           viewAncestry: true,
@@ -68,6 +69,7 @@ describe('UserService', () => {
       mockRealtime.emitRows('users', [{
         id: 'u1',
         name: 'Alice',
+        text_size: 16,
         view_banner: true,
         view_stats: true,
         view_location: true,

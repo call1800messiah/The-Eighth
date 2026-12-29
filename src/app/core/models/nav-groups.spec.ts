@@ -12,11 +12,12 @@ describe('navGroups', () => {
   it('adds Spielleitung for GMs', () => {
     expect(labels(true)).toEqual(['Spieltisch', 'Welt', 'Werkzeuge', 'Spielleitung']);
     expect(entries(true, 'Spielleitung')).toEqual(['Gegner /enemies', 'Entwürfe /drafts']);
+    expect(entries(true, 'Welt')).not.toContain('Gegner /enemies');
   });
 
   it('orders each group as the design does', () => {
     expect(entries(false, 'Spieltisch')).toEqual(['Übersicht /overview', 'Sessions /flow', 'Kampf /combat']);
-    expect(entries(false, 'Welt')).toEqual(['Personen /people', 'Orte /places', 'Abenteuer /quests', 'Galerie /gallery', 'Projekte /projects']);
+    expect(entries(false, 'Welt')).toEqual(['Personen /people', 'Orte /places', 'Gegner /enemies', 'Abenteuer /quests', 'Galerie /gallery', 'Projekte /projects']);
     expect(entries(false, 'Werkzeuge')).toEqual(['Notizen /notes', 'Inventar /inventory', 'Regeln /rules', 'Achievements /achievements']);
   });
 

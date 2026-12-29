@@ -110,6 +110,16 @@ button.initiative:hover { border-color: var(--accent); }
   a:hover { text-decoration: underline; text-underline-offset: 3px; }
   span { flex: 1 1 0; min-width: 0; color: var(--alert-ink); }
 }
+.state--neutral { background: tint(ink, 4%); box-shadow: inset 3px 0 0 tint(ink, 30%); span { color: var(--ink-soft); } }
+.state--sum {
+  border-top: 1px solid tint(alert, 30%);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+
+  b { color: var(--alert-ink); }
+  span { color: var(--ink); font-weight: 600; }
+}
 
 .attacks {
   display: flex;

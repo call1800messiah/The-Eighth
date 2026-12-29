@@ -107,7 +107,46 @@ describe('UiEnergyBarComponent', () => {
     render(10, 32);
     button('Lebensenergie senken').click();
     button('Lebensenergie erhöhen').click();
-    expect(values).toEqual([9, 11]);
+    expect(values).toEqual([9, 10]);
+  });
+
+  const store = (current: number) => {
+    fixture.componentRef.setInput('attribute', { type: 'lep', current, max: 32 });
+    fixture.detectChanges();
+  };
+
+  it('counts quick taps on before the first one is stored', () => {
+    render(30, 32);
+    for (let i = 0; i < 3; i++) button('Lebensenergie senken').click();
+    expect(values).toEqual([29, 28, 27]);
+    store(29);
+    expect(el().querySelector('.te-tbar__value')!.textContent).toContain('27');
+    button('Lebensenergie senken').click();
+    expect(values.at(-1)).toBe(26);
+  });
+
+  it('counts on from a value someone else set', () => {
+    render(30, 32);
+    button('Lebensenergie senken').click();
+    store(29);
+    store(20);
+    button('Lebensenergie senken').click();
+    store(12);
+    button('Lebensenergie senken').click();
+    expect(values).toEqual([29, 19, 11]);
+  });
+
+  it('shows the stored value again when a change was never saved', () => {
+    jasmine.clock().install();
+    try {
+      render(30, 32);
+      button('Lebensenergie senken').click();
+      jasmine.clock().tick(5000);
+      fixture.detectChanges();
+      expect(el().querySelector('.te-tbar__value')!.textContent).toContain('30');
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 
   it('offers no change to someone who may not', () => {

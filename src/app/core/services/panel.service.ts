@@ -14,7 +14,8 @@ export interface RulePanel {
   title: string;
   ruleId: string;
   personId: string;
-  fromHeld: boolean;
+  /** What it was opened from inside the panel (Held, a combatant); closing returns to it. */
+  returnTo?: ToolPanel | ViewPanel;
 }
 
 export interface ToolPanel {
@@ -38,6 +39,9 @@ export type PanelContent =
   | ToolPanel
   | ViewPanel
   | { kind: 'popover'; title: string; component: Type<unknown>; props: unknown; returnTo?: ReturnTarget };
+
+const isHeldRule = (content?: PanelContent | null) =>
+  content?.kind === 'rule' && content.returnTo?.kind === 'tool' && content.returnTo.tool === 'held';
 
 const TOOL_TITLES: Record<Exclude<ToolId, 'notes'>, string> = {
   search: 'Suche',
@@ -66,8 +70,8 @@ export class PanelService {
   });
   readonly keepHeld = computed(() => {
     const current = this.state();
-    return this.activeTool() === 'held' || this.rule()?.fromHeld ||
-      (current?.kind === 'popover' && current.returnTo?.kind === 'rule' && current.returnTo.fromHeld);
+    return this.activeTool() === 'held' || isHeldRule(current) ||
+      (current?.kind === 'popover' && isHeldRule(current.returnTo));
   });
   /** Whether a form is open, updated at once (PopoverService.isPopoverVisible$). */
   readonly formOpen$ = new BehaviorSubject<boolean>(false);
@@ -99,7 +103,9 @@ export class PanelService {
       pairwise(),
       takeUntilDestroyed(),
     ).subscribe(([previousGm]) => {
-      if (previousGm && ['popover', 'view'].includes(this.state()?.kind)) {
+      const current = this.state();
+      if (previousGm && (['popover', 'view'].includes(current?.kind)
+        || (current?.kind === 'rule' && current.returnTo?.kind === 'view'))) {
         this.setState(null);
       }
     });
@@ -132,9 +138,12 @@ export class PanelService {
     return true;
   }
 
-  openRule(ruleId: string, personId: string, fromHeld: boolean): boolean {
-    if (this.state()?.kind === 'popover' && !this.canDismissForm()) return false;
-    this.setState({ kind: 'rule', title: 'Regel', ruleId, personId, fromHeld });
+  /** `fromPanel`: opened from what the panel shows, so closing the rule returns to that. */
+  openRule(ruleId: string, personId: string, fromPanel: boolean): boolean {
+    const current = this.state();
+    if (current?.kind === 'popover' && !this.canDismissForm()) return false;
+    const returnTo = fromPanel && (current?.kind === 'tool' || current?.kind === 'view') ? current : undefined;
+    this.setState({ kind: 'rule', title: 'Regel', ruleId, personId, ...(returnTo && { returnTo }) });
     return true;
   }
 
@@ -170,10 +179,8 @@ export class PanelService {
 
   close(): void {
     const current = this.state();
-    if (current?.kind === 'popover' && current.returnTo) {
+    if ((current?.kind === 'popover' || current?.kind === 'rule') && current.returnTo) {
       this.setState(current.returnTo);
-    } else if (current?.kind === 'rule' && current.fromHeld) {
-      this.setState({ kind: 'tool', tool: 'held', title: TOOL_TITLES.held });
     } else {
       this.setState(null);
     }

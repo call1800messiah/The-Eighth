@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 
+import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
@@ -8,17 +10,17 @@ import type { Enemy } from '../../models/enemy';
 import { EnemyService } from '../../services/enemy.service';
 import { EditEnemyComponent } from '../edit-enemy/edit-enemy.component';
 
-export interface EnemyCategory {
+export interface EnemyCategory<T> {
   name: string;
-  enemies: Enemy[];
+  enemies: T[];
 }
 
 export const NO_CATEGORY = 'Ohne Kategorie';
 const FILTER = 'enemies-filter';
 
 /** Bases grouped by category (uncategorised last), each with its variants. */
-export function groupByCategory(enemies: Enemy[]): EnemyCategory[] {
-  const groups = new Map<string, Enemy[]>();
+export function groupByCategory<T extends { category: string | null; parentId?: string | null }>(enemies: T[]): EnemyCategory<T>[] {
+  const groups = new Map<string, T[]>();
   for (const enemy of enemies.filter((e) => !e.parentId)) {
     const name = enemy.category || NO_CATEGORY;
     groups.set(name, [...(groups.get(name) ?? []), enemy]);
@@ -40,7 +42,7 @@ export function filterEnemies(enemies: Enemy[], text: string): Enemy[] {
   });
 }
 
-/** The enemy library (GM only): a card per base with its variants, by category. */
+/** Gegner: the library for GMs, a card per base with its variants; for players the types shared with them. */
 @Component({
   selector: 'app-enemy-list',
   templateUrl: './enemy-list.component.html',
@@ -51,6 +53,9 @@ export function filterEnemies(enemies: Enemy[], text: string): Enemy[] {
 export class EnemyListComponent {
   private readonly enemyService = inject(EnemyService);
   private readonly popover = inject(PopoverService);
+
+  /** undefined until the users table has loaded. */
+  protected readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => user?.isGM)));
 
   private readonly enemies = toSignal(this.enemyService.getEnemies(), { initialValue: [] as Enemy[] });
   protected readonly schema = toSignal(this.enemyService.schema$, { initialValue: 'loading' as const });

@@ -3,12 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { ApiService } from './api.service';
 import { ImageService } from './image.service';
 import { StorageService } from './storage.service';
-import { createMockApiService } from '../../testing/supabase-test-helpers';
+import { RealtimeService } from './supabase-realtime.service';
+import { createMockApiService, createMockRealtimeService } from '../../testing/supabase-test-helpers';
 
 describe('ImageService', () => {
   let service: ImageService;
   let api: ReturnType<typeof createMockApiService>;
   let storage: any;
+  let realtime: ReturnType<typeof createMockRealtimeService>;
   let qb: any;
 
   const row = {
@@ -31,8 +33,10 @@ describe('ImageService', () => {
       getPublicURL: (p: string) => `pub/${p}`,
       getImageURL: (p: string, w: number) => `img/${p}?w=${w}`,
     };
+    realtime = createMockRealtimeService();
     TestBed.configureTestingModule({
       providers: [
+        { provide: RealtimeService, useValue: realtime },
         { provide: ApiService, useValue: api },
         { provide: StorageService, useValue: storage },
       ],
@@ -43,6 +47,15 @@ describe('ImageService', () => {
   function png() {
     return new File([new Uint8Array([1, 2, 3])], 'Mein Bild.png', { type: 'image/png' });
   }
+
+  it('tells the players when the cover of an enemy changes', async () => {
+    api.rpc.and.returnValue(Promise.resolve({ data: null, error: null }));
+    await service.setDisplayImage('person', 'p1', 'portrait', 'img-1');
+    expect(realtime.broadcastAccessChange).not.toHaveBeenCalled();
+    await service.setDisplayImage('enemy', 'e1', 'cover', 'img-1');
+    await service.clearDisplayImage('enemy', 'e1', 'cover');
+    expect(realtime.broadcastAccessChange.calls.allArgs()).toEqual([['enemy'], ['enemy']]);
+  });
 
   it('upload inserts the row with width, height, mime, bytes and sha256 and stores the path', async () => {
     setResult({ data: row });

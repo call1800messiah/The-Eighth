@@ -542,6 +542,16 @@ describe('PeopleService', () => {
     });
   });
 
+  it('changeAttribute() writes only the changed field and reports a refused change', async () => {
+    const api = TestBed.inject(ApiService) as any;
+    const query = createMockQueryBuilder({ data: [{ type: 'lep' }] });
+    api.from.and.returnValue(query);
+    expect(await service.changeAttribute('per1', 'lep', { max: 35 })).toBeTrue();
+    expect(query.update).toHaveBeenCalledOnceWith({ max: 35 });
+    api.from.and.returnValue(createMockQueryBuilder({ data: [] }));
+    expect(await service.changeAttribute('per1', 'lep', { max: 35 })).toBeFalse();
+  });
+
   describe('updateAttribute()', () => {
     it('should upsert person attribute', async () => {
       const result = await service.updateAttribute('per1', { type: 'lep', current: 25, max: 30 });

@@ -4,6 +4,8 @@ export interface NavLink {
   label: string;
   link: string;
   icon: IconName;
+  /** GMs have their own entry for it under Spielleitung. */
+  playersOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -26,6 +28,7 @@ const GROUPS: NavGroup[] = [
     entries: [
       { label: 'Personen', link: '/people', icon: 'users' },
       { label: 'Orte', link: '/places', icon: 'map-pin' },
+      { label: 'Gegner', link: '/enemies', icon: 'skull', playersOnly: true },
       { label: 'Abenteuer', link: '/quests', icon: 'compass' },
       { label: 'Galerie', link: '/gallery', icon: 'images' },
       { label: 'Projekte', link: '/projects', icon: 'hammer' },
@@ -52,7 +55,8 @@ const GROUPS: NavGroup[] = [
 
 /** The nav rail's groups (docs/design/README.md, "Nav rail"). */
 export function navGroups(isGM: boolean): NavGroup[] {
-  return GROUPS.filter(group => isGM || !group.gmOnly);
+  return GROUPS.filter(group => isGM || !group.gmOnly)
+    .map(group => ({ ...group, entries: group.entries.filter(entry => !isGM || !entry.playersOnly) }));
 }
 
 /** The phone tab bar's links; Held and Mehr are shell buttons. */

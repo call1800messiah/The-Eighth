@@ -127,11 +127,11 @@ export class AppShellComponent {
     this.navOpen.update(open => !open);
   }
 
-  /** A tap outside an overlay closes the nav, tools or rule details. */
+  /** A tap outside an overlay closes the nav, tools, views or rule details. */
   closeSheets(): void {
     this.navOpen.set(false);
     // A form closes only through its own buttons or the ×: its input stays.
-    if (this.panel.activeTool() || this.panel.content()?.kind === 'rule' || this.panel.canDismissForm()) {
+    if (this.panel.activeTool() || ['rule', 'view'].includes(this.panel.content()?.kind) || this.panel.canDismissForm()) {
       this.panel.close();
     }
   }

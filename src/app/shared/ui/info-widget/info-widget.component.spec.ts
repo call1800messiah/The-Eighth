@@ -163,6 +163,12 @@ describe('UiInfoWidgetComponent', () => {
     const text = entries()[0].querySelector('.ui-entry__text') as HTMLElement;
     expect(text.getAttribute('role')).toBe('button');
     expect(text.tabIndex).toBe(0);
+    const link = text.appendChild(document.createElement('a'));
+    const onLink = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    link.dispatchEvent(onLink);
+    fixture.detectChanges();
+    expect(onLink.defaultPrevented).toBeFalse();
+    expect(el().querySelector('app-rich-text-editor')).toBeNull();
     text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     fixture.detectChanges();
     expect(el().querySelector('app-rich-text-editor')).not.toBeNull();

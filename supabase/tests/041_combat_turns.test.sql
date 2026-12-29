@@ -67,8 +67,8 @@ SELECT test.denied('UPDATE combatants SET has_acted = false WHERE id = ''d000000
   'a player cannot change has_acted');
 UPDATE combat_sessions SET round = 9, active_combatant_id = NULL WHERE id = :s1;
 SELECT test.eq(test.turn(), '1 c', 'a player cannot change the round or who is on turn');
-UPDATE combatants SET initiative = 19 WHERE id = :a;
-SELECT test.eq((SELECT initiative FROM combatants WHERE id = :a), 19, 'a player can still update a combatant');
+UPDATE combatants SET active = true WHERE id = :a;
+SELECT test.eq((SELECT active FROM combatants WHERE id = :a), true, 'a player can still update a combatant');
 INSERT INTO combatants (combat_session_id, name, has_acted) VALUES (:s1, 'player', false);
 SELECT test.eq((SELECT has_acted FROM combatants WHERE name = 'player'), true, 'a player cannot join as not having acted');
 -- Removing whoever is on turn is open to players and clears the turn.

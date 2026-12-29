@@ -1,6 +1,7 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
+import { applyTextSize, cachedTextSize } from '../../core/text-size';
 import { AuthService } from '../../core/services/auth.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { renderMarkdown } from '../../shared/markdown/markdown-renderer';
@@ -110,7 +111,7 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   protected readonly person = SAMPLE_PERSON as unknown as Person;
   protected readonly picked = signal<string | null>(null);
 
-  protected readonly textSize = signal<16 | 18>(18);
+  protected readonly textSize = signal<16 | 18>(cachedTextSize() ?? 18);
   protected readonly treeFilter = signal('');
   protected readonly selecting = signal(false);
   protected readonly selected = signal<ReadonlySet<string>>(new Set(['3']));
@@ -132,13 +133,13 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    document.documentElement.style.fontSize = '';
+    applyTextSize(cachedTextSize());
   }
 
   /** The user's text size (16 or 18 px), for checking both. */
   setTextSize(size: 16 | 18): void {
     this.textSize.set(size);
-    document.documentElement.style.fontSize = size === 18 ? '' : `${size}px`;
+    applyTextSize(size);
   }
 
   /** The sample keeps what a page would save. */

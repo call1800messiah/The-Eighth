@@ -85,14 +85,15 @@
   @if (states().length || canChange()) {
     <div class="states">
       @for (state of states(); track state.name) {
-        <div class="state">
+        <div class="state" [class.state--neutral]="state.neutral">
           @if (state.link) { <a [href]="state.link" target="_blank" rel="noopener">{{ state.name }}</a> } @else { <b>{{ state.name }}</b> }
-          <span>{{ state.modifiers }}</span>
+          <span>{{ state.text }}</span>
           @if (canChange()) {
-            <button type="button" class="te-icon te-icon--info" [attr.aria-label]="state.name + ' entfernen'" (click)="removeState(state.name)"><app-icon name="x" /></button>
+            <button type="button" class="te-icon te-icon--info" [attr.aria-label]="state.name + ' entfernen'" (click)="removeStates(state.names)"><app-icon name="x" /></button>
           }
         </div>
       }
+      @if (sum(); as sum) { <div class="state state--sum"><b>Summe</b> <span>{{ sum }}</span></div> }
       @if (canChange()) {
         @if (editing() === 'state') {
           <select #choice class="te-select" aria-label="Zustand hinzufügen" (change)="addState(choice.value)">

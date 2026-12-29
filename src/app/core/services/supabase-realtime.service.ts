@@ -14,7 +14,7 @@ type TableName = keyof Database['public']['Tables'];
  * Watches for unlisted tables (rules, timelines, etc.) are unaffected by
  * access changes and will not re-fetch when document_access changes.
  */
-const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_images', string>> = {
+const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_images' | 'revealed_enemies', string>> = {
   people:          'person',
   places:          'place',
   quests:          'quest',
@@ -30,6 +30,8 @@ const ACCESS_CONTROLLED_TABLES: Partial<Record<TableName | 'entity_display_image
   // A view, not in TableName. Its rows also depend on who sees the entity;
   // DisplayImageService passes that entity type as an extra access type.
   entity_display_images: 'image',
+  // A view: the enemy types shared with a player (migration 044).
+  revealed_enemies: 'enemy',
 };
 
 /**
@@ -42,7 +44,7 @@ export interface TriggerTable {
 }
 
 /** Views watched like tables; they have no change events of their own. */
-const VIEWS = new Set<string>(['entity_display_images']);
+const VIEWS = new Set<string>(['entity_display_images', 'revealed_enemies']);
 
 @Injectable({
   providedIn: 'root'

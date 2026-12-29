@@ -3,7 +3,7 @@ import type { Enemy } from '../../models/enemy';
 
 describe('enemy list groupByCategory', () => {
   const enemy = (id: string, category: string | null, parentId: string | null = null): Enemy => ({
-    id, name: id, category, parentId, image: null, ownStats: {}, stats: {}, differs: [],
+    id, name: id, category, parentId, image: null, ownStats: {}, stats: {}, collection: 'enemies', access: [], differs: [],
     status: 'published', owner: null, variants: [],
   });
 

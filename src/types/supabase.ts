@@ -2128,6 +2128,7 @@ export type Database = {
           firebase_uid: string | null
           id: string
           name: string
+          text_size: number
           view_ancestry: boolean | null
           view_banner: boolean | null
           view_location: boolean | null
@@ -2140,6 +2141,7 @@ export type Database = {
           firebase_uid?: string | null
           id: string
           name: string
+          text_size?: number
           view_ancestry?: boolean | null
           view_banner?: boolean | null
           view_location?: boolean | null
@@ -2152,6 +2154,7 @@ export type Database = {
           firebase_uid?: string | null
           id?: string
           name?: string
+          text_size?: number
           view_ancestry?: boolean | null
           view_banner?: boolean | null
           view_location?: boolean | null
@@ -2182,6 +2185,15 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      revealed_enemies: {
+        Row: {
+          category: string | null
+          id: string | null
+          image_path: string | null
+          name: string | null
+        }
+        Relationships: []
       }
     }
     Functions: {

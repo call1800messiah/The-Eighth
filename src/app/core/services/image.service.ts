@@ -6,6 +6,7 @@ import type { InGameDate } from '@the-eighth/fantasy-calendar';
 
 import { ApiService } from './api.service';
 import { IMAGE_WIDTH, StorageService } from './storage.service';
+import { RealtimeService } from './supabase-realtime.service';
 
 const EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
@@ -27,6 +28,7 @@ const HIDDEN_IMAGE_ERROR = 'Ein verborgenes Bild ist hier bereits gesetzt. Bitte
 export class ImageService {
   private api = inject(ApiService);
   private storage = inject(StorageService);
+  private realtime = inject(RealtimeService);
 
 
   /**
@@ -224,12 +226,14 @@ export class ImageService {
       console.error('Set display image error:', error);
       throw error;
     }
+    this.announceCover(entityType);
   }
 
 
   /** Unlinks only; the image stays. */
   async clearDisplayImage(entityType: ImageEntityType, entityId: string, role: DisplayRole): Promise<void> {
     await this.removeRole(entityType, entityId, role);
+    this.announceCover(entityType);
   }
 
 
@@ -287,6 +291,8 @@ export class ImageService {
       console.error('Image delete error:', deleteError);
       throw deleteError;
     }
+    // It may have been the cover of an enemy players see (announceCover).
+    this.realtime.broadcastAccessChange('image');
   }
 
 
@@ -309,6 +315,14 @@ export class ImageService {
     if (error) {
       console.error('Image update error:', error);
       throw error;
+    }
+  }
+
+
+  /** Players read enemies from a view (migration 044), which has no change events of its own. */
+  private announceCover(entityType: ImageEntityType): void {
+    if (entityType === 'enemy') {
+      this.realtime.broadcastAccessChange('enemy');
     }
   }
 

@@ -367,6 +367,16 @@ export class PeopleService {
     return !error;
   }
 
+  /** Changes only the given fields of an attribute the person has, so a value changed meanwhile stays. */
+  async changeAttribute(personId: string, type: string, changes: { current?: number; max?: number }): Promise<boolean> {
+    const { data, error } = await this.api.from('person_attributes' as any)
+      .update(changes)
+      .eq('person_id', personId)
+      .eq('type', type)
+      .select('type') as { data: any; error: any };
+    return !error && !!data?.length;
+  }
+
   /** Replaces the attacks inside combat_stats and keeps every other stat; no attacks removes the key. */
   async updateAttacks(personId: string, current: Stats | null, attacks: Stats[]): Promise<boolean> {
     const { attacks: _previous, ...rest } = current ?? {};

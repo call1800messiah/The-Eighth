@@ -86,6 +86,24 @@
 #        docker exec -i supabase-db psql -U postgres -d postgres -1 \
 #          -v ON_ERROR_STOP=1 < supabase/migrations/041_combat_turns.sql
 #
+# Updating an EXISTING install to migration 042:
+#   Apply only 042, before recreating the stack (users.text_size, additive; without it
+#   the text size cannot be saved):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/042_text_size.sql
+#
+# Updating an EXISTING install to migration 043:
+#   Apply only 043, before recreating the stack (additive; players may set initiative only
+#   on their own characters):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/043_own_initiative.sql
+#
+# Updating an EXISTING install to migration 044:
+#   Apply only 044, before recreating the stack (additive; the players' Gegner page reads
+#   its view):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/044_revealed_enemies.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #

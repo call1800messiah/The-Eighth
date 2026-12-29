@@ -1,8 +1,18 @@
 import type { Stats } from '@the-eighth/stat-blocks';
 
+import type { AccessControlledItem } from '../../core/models/access-controlled-item';
+
 export type EnemyStatus = 'draft' | 'published';
 
-export interface Enemy {
+/** An enemy type as players see it (the revealed_enemies view). */
+export interface RevealedEnemy {
+  id: string;
+  name: string;
+  category: string | null;
+  image: string | null;
+}
+
+export interface Enemy extends AccessControlledItem {
   id: string;
   name: string;
   category: string | null;
@@ -20,6 +30,9 @@ export interface Enemy {
   differs: string[];
   status: EnemyStatus;
   owner: string | null;
+  /** For the access indicator; the rows are in document_access. */
+  collection: 'enemies';
+  access: string[];
   base?: Pick<Enemy, 'id' | 'name' | 'stats'>;
   variants: Enemy[];
 }
