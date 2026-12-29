@@ -128,9 +128,9 @@ export class UiInfoWidgetComponent {
     }
   }
 
-  /** Enter or Space on an entry opens it, as a click does. */
+  /** Enter or Space on an entry opens it, as a click does; on a link or button inside it they work as usual. */
   key(event: Event, info: Info): void {
-    if (!this.canEdit()(info)) {
+    if (event.target !== event.currentTarget || !this.canEdit()(info)) {
       return;
     }
     event.preventDefault();

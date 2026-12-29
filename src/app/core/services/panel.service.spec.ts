@@ -62,6 +62,25 @@ describe('PanelService', () => {
     expect(panel.content()).toBeNull();
   });
 
+  it('returns from a rule to the view it was opened from, also after editing the rule', () => {
+    panel.openView('Ork', DummyComponent, { combatantId: 'c1' });
+    const view = panel.content();
+    panel.openRule('r', 'p', true);
+    expect(panel.keepHeld()).toBeFalsy();
+    panel.openPopover('Bearbeiten', DummyComponent, {}, panel.rule());
+    panel.close();
+    expect(panel.content()?.kind).toBe('rule');
+    panel.close();
+    expect(panel.content()).toEqual(view);
+  });
+
+  it('just closes a rule opened from a page', () => {
+    panel.openTool('held');
+    panel.openRule('r', 'p', false);
+    panel.close();
+    expect(panel.content()).toBeNull();
+  });
+
   it('closes a view when the viewer is no longer GM', () => {
     panel.openView('Ork', DummyComponent);
     user$.next({ id: 'gm-1', isGM: false });

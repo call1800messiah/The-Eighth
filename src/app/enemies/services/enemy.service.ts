@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, combineLatest, of } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { Observable, Subject, combineLatest, merge, of } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, scan, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { EnemySchema, PersonSplit, SplitOptions, Stats, diffStats, mergeStats, splitForPerson } from '@the-eighth/stat-blocks';
 
 import type { Enemy, RevealedEnemy, RuleChoice } from '../models/enemy';
@@ -48,6 +48,11 @@ export class EnemyService {
 
   static readonly collection = 'enemies' as const;
   readonly schema$ = this.schemas.schema$;
+  /**
+   * Rows just saved here. They are applied at once: a save writes the whole
+   * stat block, so an edit started before the re-fetch would undo this one.
+   */
+  private readonly saved$ = new Subject<{ id: string }>();
   private readonly enemies$ = this.auth.user$.pipe(
     distinctUntilChanged((previous, current) => previous?.id === current?.id && gmUserId(previous) === gmUserId(current)),
     switchMap(user => {
@@ -55,7 +60,14 @@ export class EnemyService {
       if (!gmUserId(user)) return of<Enemy[]>([]);
       return combineLatest([
         this.schema$.pipe(filter((schema): schema is EnemySchema | null => typeof schema !== 'string')),
-        this.realtime.watch<any>(EnemyService.collection),
+        merge(
+          this.realtime.watch<any>(EnemyService.collection).pipe(map(fetched => () => fetched)),
+          this.saved$.pipe(map(saved => (rows: any[] | undefined) =>
+            rows?.map(row => row.id === saved.id ? { ...row, ...saved } : row))),
+        ).pipe(
+          scan((rows, change) => change(rows), undefined as any[] | undefined),
+          filter(rows => rows !== undefined),
+        ),
         this.displayImages.watch('enemy'),
       ]).pipe(
         map(([schema, rows, displayImages]) => this.transform(schema ?? NO_FIELDS, rows, displayImages)),
@@ -118,7 +130,7 @@ export class EnemyService {
   }
 
 
-  store(input: EnemyInput, id?: string): Promise<{ success: boolean; id?: string }> {
+  async store(input: EnemyInput, id?: string): Promise<{ success: boolean; id?: string }> {
     const row: any = {
       name: input.name.trim(),
       category: input.category?.trim() || null,
@@ -127,7 +139,13 @@ export class EnemyService {
     if (input.parentId !== undefined) {
       row.parent_id = input.parentId;
     }
-    return this.data.store(row, EnemyService.collection, id);
+    const result = await this.data.store(row, EnemyService.collection, id);
+    if (result.success && id) {
+      this.saved$.next({ ...row, id });
+      // Players read a view, which has no change events of its own.
+      this.realtime.broadcastAccessChange('enemy');
+    }
+    return result;
   }
 
 
@@ -206,6 +224,7 @@ export class EnemyService {
       console.error(error);
       return false;
     }
+    this.realtime.broadcastAccessChange('enemy');
     return true;
   }
 

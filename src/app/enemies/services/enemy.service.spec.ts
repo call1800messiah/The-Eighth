@@ -220,6 +220,25 @@ describe('EnemyService', () => {
       { name: 'Abishai', category: null, stats: { lep: 1 }, parent_id: 'krieger' }, 'enemies', undefined);
   });
 
+  it('shows a saved change before the re-fetch and tells the players', async () => {
+    setUp([{ enemy_schema: dsa4 }]);
+    let list: Enemy[] = [];
+    const sub = service.getEnemies().subscribe(rows => list = rows);
+    realtime.emitRows('enemies', [schamane, krieger]);
+    await service.getSchema();
+    data.store.and.resolveTo({ success: true, id: 'krieger' });
+    await service.store({ name: 'Krieger', category: 'Fußvolk', stats: { ...krieger.stats, lep: 40 } }, 'krieger');
+    expect(list.find(enemy => enemy.id === 'krieger')!.stats['lep']).toBe(40);
+    expect(list.find(enemy => enemy.id === 'schamane')!.stats['lep']).toBe(40);
+    expect(realtime.broadcastAccessChange).toHaveBeenCalledOnceWith('enemy');
+
+    data.store.and.resolveTo({ success: false });
+    await service.store({ name: 'Krieger', category: null, stats: { lep: 1 } }, 'krieger');
+    expect(list.find(enemy => enemy.id === 'krieger')!.stats['lep']).toBe(40);
+    expect(realtime.broadcastAccessChange).toHaveBeenCalledTimes(1);
+    sub.unsubscribe();
+  });
+
   it('deletes a base and its variants in one call', async () => {
     setUp([{ enemy_schema: dsa4 }]);
     const [base, variant] = await enemies();
@@ -229,6 +248,7 @@ describe('EnemyService', () => {
       p_id: 'krieger', p_variants: [{ id: 'schamane' }], p_flatten: false,
     });
     expect(data.delete).not.toHaveBeenCalled();
+    expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('enemy');
   });
 
   it('flattens variants with their resolved stats', async () => {

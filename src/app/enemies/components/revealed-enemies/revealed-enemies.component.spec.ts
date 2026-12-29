@@ -1,5 +1,5 @@
-import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Observable, concat, defer, of, throwError } from 'rxjs';
 
 import { EnemyService } from '../../services/enemy.service';
 import type { RevealedEnemy } from '../../models/enemy';
@@ -33,4 +33,17 @@ describe('RevealedEnemiesComponent', () => {
     spyOn(console, 'error');
     expect(render(throwError(() => new Error('no'))).querySelector('[role=alert]')).not.toBeNull();
   });
+
+  it('keeps the list when a re-fetch fails, and tries again', fakeAsync(() => {
+    spyOn(console, 'error');
+    const enemy = (name: string): RevealedEnemy => ({ id: '1', name, category: null, image: null });
+    let calls = 0;
+    const element = render(defer(() => ++calls === 1
+      ? concat(of([enemy('Krakonier')]), throwError(() => new Error('offline')))
+      : of([enemy('Riffhai')])));
+    expect(element.querySelector('h3')!.textContent).toBe('Krakonier');
+    tick(5000);
+    TestBed.tick();
+    expect(element.querySelector('h3')!.textContent).toBe('Riffhai');
+  }));
 });

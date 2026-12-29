@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { timer } from 'rxjs';
+import { retry, tap } from 'rxjs/operators';
 
 import { EnemyService } from '../../services/enemy.service';
 import { groupByCategory } from '../enemy-list/enemy-list.component';
@@ -18,10 +18,14 @@ import { groupByCategory } from '../enemy-list/enemy-list.component';
 export class RevealedEnemiesComponent {
   protected readonly failed = signal(false);
   private readonly enemies = toSignal(inject(EnemyService).getRevealedEnemies().pipe(
-    catchError(error => {
-      console.error(error);
-      this.failed.set(true);
-      return of(undefined);
+    tap(() => this.failed.set(false)),
+    // The list already shown stays while it tries again.
+    retry({
+      delay: error => {
+        console.error(error);
+        this.failed.set(true);
+        return timer(5000);
+      },
     }),
   ));
   protected readonly categories = computed(() => {

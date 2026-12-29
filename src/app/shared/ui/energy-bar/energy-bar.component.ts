@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 
 import { NgTemplateOutlet } from '@angular/common';
 
@@ -10,6 +10,9 @@ const COLOUR_FOR: Record<string, string> = { kep: 'kap' };
 
 /** The short name shown inside the bar; the full name stays the accessible one. */
 const SHORT: Record<string, string> = { lep: 'LeP', aup: 'AuP', asp: 'AsP', kep: 'KaP', kap: 'KaP', erp: 'ErP' };
+
+/** How long a reported value is shown without being stored, e.g. because saving failed. */
+const PENDING_MS = 5000;
 
 const percent = (value: number) => `${Math.round(Math.min(Math.max(value, 0), 1) * 1000) / 10}%`;
 
@@ -38,27 +41,48 @@ export class UiEnergyBarComponent {
 
   private readonly injector = inject(Injector);
   private readonly entryInput = viewChild<ElementRef<HTMLInputElement>>('entryInput');
+  /** Values reported and not stored yet, oldest first: the next tap counts on from the last one. */
+  private readonly pending = signal<number[]>([]);
+  private pendingTimer?: ReturnType<typeof setTimeout>;
+  private readonly stored = computed(() => this.attribute().current);
+  protected readonly current = computed(() => this.pending().at(-1) ?? this.stored());
   protected readonly short = computed(() => SHORT[this.attribute().type] ?? this.label());
   protected readonly colour = computed(() => COLOUR_FOR[this.attribute().type] ?? this.attribute().type);
   protected readonly entering = signal(false);
   protected readonly entry = signal('');
-  protected readonly result = computed(() => parseQuickEntry(this.entry(), this.attribute().current));
+  protected readonly result = computed(() => parseQuickEntry(this.entry(), this.current()));
 
   protected readonly fill = computed(() => {
-    const { current, max } = this.attribute();
+    const max = this.attribute().max;
+    const current = this.current();
     return max > 0 ? percent(current / max) : '0%';
   });
   protected readonly over = computed(() => {
-    const { current, max } = this.attribute();
+    const max = this.attribute().max;
+    const current = this.current();
     return max > 0 && current > max ? percent((current - max) / max) : null;
   });
   protected readonly under = computed(() => {
-    const { current, max } = this.attribute();
+    const max = this.attribute().max;
+    const current = this.current();
     return max > 0 && current < 0 ? percent(-current / max) : null;
   });
 
+  constructor() {
+    effect(() => {
+      const stored = this.stored();
+      untracked(() => {
+        // One of ours arrived: later ones are still under way. Any other
+        // value is someone else's change, and counts instead of ours.
+        const index = this.pending().indexOf(stored);
+        this.pending.update(values => index < 0 ? [] : values.slice(index + 1));
+      });
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.pendingTimer));
+  }
+
   step(by: number): void {
-    this.valueChange.emit(this.attribute().current + by);
+    this.report(this.current() + by);
   }
 
   openEntry(): void {
@@ -73,10 +97,17 @@ export class UiEnergyBarComponent {
       return;
     }
     this.entering.set(false);
-    this.valueChange.emit(result);
+    this.report(result);
   }
 
   cancel(): void {
     this.entering.set(false);
+  }
+
+  private report(value: number): void {
+    this.pending.update(values => [...values, value]);
+    clearTimeout(this.pendingTimer);
+    this.pendingTimer = setTimeout(() => this.pending.set([]), PENDING_MS);
+    this.valueChange.emit(value);
   }
 }

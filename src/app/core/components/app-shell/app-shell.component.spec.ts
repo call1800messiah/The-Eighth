@@ -235,6 +235,9 @@ describe('AppShellComponent', () => {
     tool('Würfe')!.click();
     (element.querySelector('.shell__scrim') as HTMLElement).click();
     expect(panel.content()).toBeNull();
+    panel.openView('Ork', PageComponent);
+    (element.querySelector('.shell__scrim') as HTMLElement).click();
+    expect(panel.content()).toBeNull();
     panel.openPopover('Notiz bearbeiten', PageComponent);
     (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();
     (element.querySelector('.shell__scrim') as HTMLElement).click();

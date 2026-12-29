@@ -1,8 +1,11 @@
 @let edit = isOwnerOrCan('editStats');
 @if (mode === 'held' || mode === 'energy') {
-  <ui-energy-strip [attributes]="person.attributes ?? []" [layout]="mode === 'held' ? 'stack' : 'row'"
-    [canChange]="isOwnerOrCan('editHitPoints')" [canEdit]="mode === 'energy' && edit"
-    (change)="change($event)" (remove)="remove($event)" (add)="change({ type: $event })" />
+  <!-- A new strip per person: the bars hold values that are still being saved. -->
+  @for (shown of [person]; track shown.id) {
+    <ui-energy-strip [attributes]="shown.attributes ?? []" [layout]="mode === 'held' ? 'stack' : 'row'"
+      [canChange]="isOwnerOrCan('editHitPoints')" [canEdit]="mode === 'energy' && edit"
+      (change)="change($event)" (remove)="remove($event)" (add)="change({ type: $event })" />
+  }
 }
 @if (mode === 'held' && edit && initiative != null && isFighting(fighters$ | async)) {
   <ui-value-button label="Initiative" [value]="'INI ' + initiativeDice(initiative)" (roll)="rollInitiative(initiativeDice(initiative))" />

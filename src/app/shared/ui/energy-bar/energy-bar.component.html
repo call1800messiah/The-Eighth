@@ -9,12 +9,12 @@
         <span class="te-tbar__under" [style.width]="width"></span>
       }
       <span class="te-tbar__label" aria-hidden="true">{{ short() }}</span>
-      <span class="te-tbar__value" aria-hidden="true">{{ attribute().current }} <small>/ {{ attribute().max }}</small></span>
+      <span class="te-tbar__value" aria-hidden="true">{{ current() }} <small>/ {{ attribute().max }}</small></span>
     </ng-template>
 
     @if (canChange()) {
       <button type="button" class="te-tbar__track" title="Antippen: Wert direkt eingeben"
-        [attr.aria-label]="label() + ' direkt eingeben, ' + attribute().current + ' von ' + attribute().max"
+        [attr.aria-label]="label() + ' direkt eingeben, ' + current() + ' von ' + attribute().max"
         (click)="openEntry()">
         <ng-container [ngTemplateOutlet]="inside" />
       </button>
@@ -22,7 +22,7 @@
       <button type="button" class="te-step" [attr.aria-label]="label() + ' erhöhen'" (click)="step(1)">+</button>
     } @else {
       <div class="te-tbar__track" role="meter" [attr.aria-label]="label()" aria-valuemin="0"
-        [attr.aria-valuenow]="attribute().current" [attr.aria-valuemax]="attribute().max">
+        [attr.aria-valuenow]="current()" [attr.aria-valuemax]="attribute().max">
         <ng-container [ngTemplateOutlet]="inside" />
       </div>
     }

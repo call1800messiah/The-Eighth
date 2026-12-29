@@ -91,9 +91,11 @@ export class StatsComponent implements OnInit, OnChanges {
   }
 
   async change(change: EnergyChange): Promise<void> {
-    const existing = this.attribute(change.type);
-    const attribute = { current: 1, max: 1, ...existing, ...change };
-    if (!await this.people.updateAttribute(this.person.id, attribute)) this.failed();
+    const { type, ...changes } = change;
+    const saved = this.attribute(type)
+      ? await this.people.changeAttribute(this.person.id, type, changes)
+      : await this.people.updateAttribute(this.person.id, { current: 1, max: 1, ...change });
+    if (!saved) this.failed();
   }
 
   async remove(type: string): Promise<void> {
