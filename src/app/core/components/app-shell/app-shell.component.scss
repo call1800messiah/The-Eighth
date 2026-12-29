@@ -274,7 +274,11 @@
       z-index: 8;
     }
 
-    .shell__tools { z-index: 1101; }
+    // Above the scrim, so another tool can be picked while the panel is open,
+    // but under a full-screen overlay like the lightbox.
+    .shell__tools { z-index: 9; }
+    .shell--form-open .shell__tools { z-index: 1101; }
+    :host-context(body:has(> app-lightbox)) .shell--form-open .shell__tools { z-index: 9; }
   }
 }
 
