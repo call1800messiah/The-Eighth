@@ -6,7 +6,7 @@ import { SettingsRoutingModule } from './settings-routing.module';
 import { SettingsComponent } from './components/settings/settings.component';
 import { SpotifyCallbackComponent } from './components/spotify-callback/spotify-callback.component';
 
-/** GM settings page and the Spotify OAuth callback. */
+/** Settings page (the user's own, Spotify for GMs) and the Spotify OAuth callback. */
 @NgModule({
   declarations: [SettingsComponent, SpotifyCallbackComponent],
   imports: [CommonModule, SharedModule, SettingsRoutingModule],

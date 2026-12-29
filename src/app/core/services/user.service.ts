@@ -3,11 +3,13 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import type { User } from '../models/user';
+import { isTextSize } from '../text-size';
 import { RealtimeService } from './supabase-realtime.service';
 
 interface UserRow {
   id: string;
   name: string;
+  text_size?: number;
   view_stats?: boolean;
   view_location: boolean;
   view_ancestry: boolean;
@@ -32,6 +34,7 @@ export class UserService {
       name: row.name,
       isGM: row.user_roles?.some(r => r.role === 'gm') ?? false,
       isAssistant: row.user_roles?.some(r => r.role === 'assistant') ?? false,
+      ...(isTextSize(row.text_size) && { textSize: row.text_size }),
       viewStats: !!row.view_stats,
       viewLocation: !!row.view_location,
       viewAncestry: !!row.view_ancestry,

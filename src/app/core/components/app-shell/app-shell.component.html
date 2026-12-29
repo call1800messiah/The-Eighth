@@ -37,12 +37,10 @@
 
         <div class="shell__account">
           <span class="shell__user">{{ user()?.name }}</span>
-          @if (user()?.isGM) {
-            <a class="shell__link" routerLink="/settings" routerLinkActive="shell__link--active" ariaCurrentWhenActive="page">
-              <app-icon name="settings" />
-              <span>Einstellungen</span>
-            </a>
-          }
+          <a class="shell__link" routerLink="/settings" routerLinkActive="shell__link--active" ariaCurrentWhenActive="page">
+            <app-icon name="settings" />
+            <span>Einstellungen</span>
+          </a>
           <a class="shell__link" routerLink="/auth/logout">
             <app-icon name="log-out" />
             <span>Abmelden</span>

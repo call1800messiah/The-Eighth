@@ -64,12 +64,12 @@ describe('AppShellComponent', () => {
   const tool = (label: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('.shell__tools button'))
     .find(button => button.textContent?.trim() === label);
 
-  it('shows the player groups and no GM entries', async () => {
+  it('shows the player groups, Einstellungen and no GM entries', async () => {
     await render();
     const groups = Array.from(element.querySelectorAll('.shell__rail .te-label')).map(label => label.textContent?.trim());
     expect(groups).toEqual(['Spieltisch', 'Welt', 'Werkzeuge']);
-    expect(text()).not.toContain('Gegner');
-    expect(text()).not.toContain('Einstellungen');
+    expect(text()).not.toContain('Entwürfe');
+    expect(text()).toContain('Einstellungen');
   });
 
   it('shows Spielleitung and Einstellungen to GMs', async () => {

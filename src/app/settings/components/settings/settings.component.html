@@ -1,21 +1,40 @@
-<app-container width="medium">
-  @if (isGM$ | async) {
-    <section class="box">
-      <h2>Spotify</h2>
-      @if (!enabled) {
-        <p class="empty">Spotify ist für diese Kampagne nicht eingerichtet.</p>
-      } @else if (connected$ | async) {
-        <div class="row">
-          <span>Verbunden</span>
-          <button type="button" class="btn" [disabled]="busy" (click)="connect()">Neu verbinden</button>
-          <button type="button" class="btn" [disabled]="busy" (click)="disconnect()">Trennen</button>
-        </div>
-        <p class="hint">Um den Zugriff ganz zu entziehen, entferne die App auf spotify.com unter Konto → Apps.</p>
-      } @else {
-        <div class="row">
-          <button type="button" class="btn" [disabled]="busy" (click)="connect()">Spotify verbinden</button>
-        </div>
+<section>
+  <h2 class="te-section">Konto</h2>
+  <div class="setting">
+    <span class="key" id="text-size">Textgröße</span>
+    <span class="hint">Gilt auf allen deinen Geräten.</span>
+    <div class="action" role="group" aria-labelledby="text-size">
+      @for (size of sizes; track size.px) {
+        <button type="button" class="te-chip" [attr.aria-pressed]="textSize() === size.px" (click)="setTextSize(size.px)">{{ size.label }}</button>
       }
-    </section>
-  }
-</app-container>
+    </div>
+  </div>
+</section>
+
+@if (isGM$ | async) {
+  <section>
+    <h2 class="te-section">Spotify</h2>
+    @if (!enabled) {
+      <p class="hint">Spotify ist für diese Kampagne nicht eingerichtet.</p>
+    } @else if (connected$ | async) {
+      <div class="setting">
+        <span class="key">Verbindung</span>
+        <span>Verbunden
+          <small class="hint">Um den Zugriff ganz zu entziehen, entferne die App auf spotify.com unter Konto → Apps.</small>
+        </span>
+        <div class="action">
+          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy" (click)="connect()">Neu verbinden</button>
+          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy" (click)="disconnect()">Trennen</button>
+        </div>
+      </div>
+    } @else {
+      <div class="setting">
+        <span class="key">Verbindung</span>
+        <span>Nicht verbunden</span>
+        <div class="action">
+          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy" (click)="connect()">Spotify verbinden</button>
+        </div>
+      </div>
+    }
+  </section>
+}
