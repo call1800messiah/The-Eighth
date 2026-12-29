@@ -8,7 +8,7 @@ describe('placeNodes', () => {
     const [myranor] = placeNodes([
       place('m', 'Myranor', 'landmass'), place('s', 'Meer der schwimmenden Inseln', 'ocean', 'm'),
       place('n', 'Nequaria', 'city', 's'), place('h', 'Hafen', 'place', 'n'), place('t', 'Teres', 'island', 's'),
-    ]);
+    ], false);
     expect([myranor.type, myranor.meta, myranor.link]).toEqual(['Landmasse', '1 Ort', '/places/m']);
     const [sea] = myranor.children;
     expect(sea.meta).toBe('2 Orte');
@@ -17,6 +17,13 @@ describe('placeNodes', () => {
   });
 
   it('marks drafts', () => {
-    expect(placeNodes([{ ...place('a', 'A', 'city'), status: 'draft' }])[0].draft).toBeTrue();
+    expect(placeNodes([{ ...place('a', 'A', 'city'), status: 'draft' }], true)[0].draft).toBeTrue();
+  });
+
+  it('shows who can see a place to GMs only, and not on drafts', () => {
+    const gareth = place('a', 'A', 'city');
+    expect(placeNodes([gareth], true)[0].access).toBe(gareth);
+    expect(placeNodes([gareth], false)[0].access).toBeUndefined();
+    expect(placeNodes([{ ...gareth, status: 'draft' }], true)[0].access).toBeUndefined();
   });
 });

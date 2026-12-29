@@ -7,6 +7,7 @@ import { QuestListComponent } from './quest-list.component';
 import { QuestsService } from '../../services/quests.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { AccessStateService } from '../../../shared/services/access-state.service';
 import { UiTreeComponent } from '../../../shared/ui/tree/tree.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
@@ -33,6 +34,7 @@ describe('QuestListComponent', () => {
         provideRouter([]),
         Router,
         { provide: AuthService, useValue: { user$: of({ id: 'user-1', isGM }) } },
+        { provide: AccessStateService, useValue: { watch: () => of({ state: 'all', names: [], sharedWith: [], ownerName: '' }), edit: () => undefined } },
         { provide: QuestsService, useValue: { getQuests: () => of(quests), setCompleted } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -64,11 +66,13 @@ describe('QuestListComponent', () => {
     expect(el().querySelector('.ui-tree__progress')).toBeNull();
     expect(el().querySelector('ui-tree')!.textContent).not.toMatch(/\d/);
     expect(el().querySelector('.te-btn--primary')).toBeNull();
+    expect(el().querySelector('ui-access')).toBeNull();
     expect(el().querySelectorAll('.ui-tree__row--done').length).toBe(1);
   });
 
-  it('gives the GM ticks and progress', () => {
+  it('gives the GM ticks and progress, and shows who can see each quest', () => {
     render(true);
+    expect(el().querySelectorAll('.ui-tree .ui-access--all').length).toBe(2);
     expect(el().querySelector('.ui-tree__meta')!.textContent).toContain('1 von 2');
     (el().querySelectorAll('[role=checkbox]')[1] as HTMLButtonElement).click();
     expect(setCompleted).toHaveBeenCalledWith('c', true);

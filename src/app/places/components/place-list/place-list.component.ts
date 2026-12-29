@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 
+import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { filterTree } from '../../../shared/ui/tree/tree-node';
@@ -22,9 +24,10 @@ const FILTER = 'places-filter';
 export class PlaceListComponent {
   private readonly popover = inject(PopoverService);
 
+  private readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => !!user?.isGM)), { initialValue: false });
   private readonly places = toSignal(inject(PlaceService).getPlaces(), { initialValue: [] });
   protected readonly filter = signal(readSetting(FILTER));
-  protected readonly nodes = computed(() => placeNodes(this.places()));
+  protected readonly nodes = computed(() => placeNodes(this.places(), this.isGM()));
   protected readonly empty = computed(() => !filterTree(this.nodes(), this.filter()).length);
 
   constructor() {

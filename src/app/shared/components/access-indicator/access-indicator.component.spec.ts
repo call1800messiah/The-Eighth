@@ -39,7 +39,8 @@ describe('AccessIndicatorComponent', () => {
   };
 
   function setupQueryBuilder(data: any[], error: any = null) {
-    queryBuilder = createMockQueryBuilder({ data, error });
+    // Rows of the item under test unless they say otherwise.
+    queryBuilder = createMockQueryBuilder({ data: data.map(row => ({ entity_id: 'doc-1', ...row })), error });
     mockApi.from.and.returnValue(queryBuilder);
   }
 
@@ -158,7 +159,7 @@ describe('AccessIndicatorComponent', () => {
     expect(component.usersWithAccess).toEqual(['GM', 'Owner']);
     expect(mockApi.from).toHaveBeenCalledWith('document_access');
     expect(queryBuilder.eq).toHaveBeenCalledWith('entity_type', 'person');
-    expect(queryBuilder.eq).toHaveBeenCalledWith('entity_id', 'doc-1');
+    expect(queryBuilder.in).toHaveBeenCalledWith('entity_id', ['doc-1']);
   }));
 
   it('should show "some" state when some non-GM/non-owner users have grants', fakeAsync(() => {
@@ -200,7 +201,7 @@ describe('AccessIndicatorComponent', () => {
     expect(mockApi.from).toHaveBeenCalledTimes(1);
 
     const newItem: AccessControlledItem = { id: 'doc-2', collection: 'quests', owner: 'owner-1', access: [] };
-    setupQueryBuilder([{ user_id: 'player-a' }]);
+    setupQueryBuilder([{ entity_id: 'doc-2', user_id: 'player-a' }]);
     component.item = newItem;
     component.ngOnChanges({
       item: new SimpleChange(item, newItem, false),
@@ -209,7 +210,7 @@ describe('AccessIndicatorComponent', () => {
 
     expect(mockApi.from).toHaveBeenCalledTimes(2);
     expect(queryBuilder.eq).toHaveBeenCalledWith('entity_type', 'quest');
-    expect(queryBuilder.eq).toHaveBeenCalledWith('entity_id', 'doc-2');
+    expect(queryBuilder.in).toHaveBeenCalledWith('entity_id', ['doc-2']);
     expect(component.accessState).toBe('some');
   }));
 

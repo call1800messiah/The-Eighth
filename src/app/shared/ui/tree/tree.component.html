@@ -50,6 +50,9 @@
         {{ node.meta }}
       </span>
     }
+    @if (node.access) {
+      <ui-access class="ui-tree__access" [item]="node.access" />
+    }
   </div>
   @if (node.children.length && isOpen(node)) {
     <ul>

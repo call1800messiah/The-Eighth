@@ -12,6 +12,7 @@ import { DataService } from '../../../core/services/data.service';
 import { MentionService } from '../../../core/services/mention.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { UiPageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { AccessStateService } from '../../../shared/services/access-state.service';
 import { UiTreeComponent } from '../../../shared/ui/tree/tree.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
@@ -56,6 +57,7 @@ describe('QuestComponent', () => {
             ]),
           },
         },
+        { provide: AccessStateService, useValue: { watch: () => of({ state: 'all', names: [], sharedWith: [], ownerName: '' }), edit: () => undefined } },
         { provide: QuestsService, useValue: { getQuests: () => of(quests), setCompleted } },
       ],
       schemas: [NO_ERRORS_SCHEMA],

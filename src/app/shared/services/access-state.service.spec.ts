@@ -26,7 +26,7 @@ describe('AccessStateService', () => {
   let service: AccessStateService;
 
   function rows(data: any[], error: any = null) {
-    api.from.and.returnValue(createMockQueryBuilder({ data, error }));
+    api.from.and.returnValue(createMockQueryBuilder({ data: data.map(row => ({ entity_id: 'doc-1', ...row })), error }));
   }
 
   beforeEach(() => {
@@ -77,7 +77,25 @@ describe('AccessStateService', () => {
     const query = api.from.calls.mostRecent().returnValue;
     expect(api.from).toHaveBeenCalledWith('document_access');
     expect(query.eq).toHaveBeenCalledWith('entity_type', 'person');
-    expect(query.eq).toHaveBeenCalledWith('entity_id', 'doc-1');
+    expect(query.in).toHaveBeenCalledWith('entity_id', ['doc-1']);
+  }));
+
+  it('reads the items of a list in one query per type, and gives each its own rows', fakeAsync(() => {
+    rows([{ user_id: 'player-a' }]);
+    const states: Record<string, string> = {};
+    for (const id of ['doc-1', 'doc-2']) {
+      service.watch({ ...item, id }).subscribe(s => states[id] = s.state);
+    }
+    service.watch({ ...item, id: 'place-1', collection: 'places' }).subscribe();
+    tick();
+    expect(api.from).toHaveBeenCalledTimes(2);
+    expect(states).toEqual({ 'doc-1': 'some', 'doc-2': 'none' });
+  }));
+
+  it('splits a long list, so no request gets too long', fakeAsync(() => {
+    for (let i = 0; i < 101; i++) service.watch({ ...item, id: `doc-${i}` }).subscribe();
+    tick();
+    expect(api.from).toHaveBeenCalledTimes(2);
   }));
 
   it('reads again when access changes anywhere, through one shared watch', fakeAsync(() => {

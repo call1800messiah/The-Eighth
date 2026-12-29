@@ -324,6 +324,7 @@ Design in `docs/superpowers/specs/2026-12-28-redesign-session-flow-design.md`.
 Design in `docs/superpowers/specs/2026-12-29-redesign-places-quests-images-design.md`.
 
 - `/places` and `/quests` are `ui-tree` lists built by `placeNodes()` / `questNodes()` with `buildTree()` (`shared/ui/tree/tree-node.ts`): any depth, an item whose parent the viewer cannot see stands at the top, parents in a circle do not hang it. The filter uses the list query language on name and `search` texts and shows hits with their path. Both pages share the mixins in `src/scss/_entity-page.scss`.
+- GMs get `ui-access` on every row (`TreeNode.access`, set by `placeNodes()` / `questNodes()`). `AccessStateService` reads the access of all indicators that ask at the same moment in one query per entity type.
 - **Players get no ticks, progress or counts of quests**, because a number would give hidden quests away: `questNodes(quests, isGM)` and the quest page leave them out. Anything new that counts quests must do the same. Done quests are only faded, and hidden in the list until "Erledigte zeigen".
 - Only GMs mark a quest done, through `QuestsService.setCompleted()`; the edit form never sends `completed`. This is the UI only: RLS still lets an owner write it.
 - "Personen hier" goes through `canSee(…, 'viewLocation')` and `visibleName`, since RLS hides neither. `TagTargetService` cuts person names the same way.
@@ -408,7 +409,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1863 passing as of 2026-12-29). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1867 passing as of 2026-12-29). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

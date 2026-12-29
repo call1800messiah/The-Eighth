@@ -24,6 +24,7 @@ export function questNodes(quests: Quest[], isGM: boolean): TreeNode[] {
       done: quest.completed,
       draft: quest.status === 'draft',
       search: [QuestsService.questTypes[quest.type] ?? '', markdownToPlainText(quest.description)],
+      ...(isGM && quest.status !== 'draft' && { access: quest }),
       ...(progress && { progress, meta: `${progress.done} von ${progress.total}` }),
       children,
     };

@@ -1,6 +1,13 @@
 import { questNodes, withoutDone } from './quest-nodes';
 
 describe('questNodes', () => {
+  it('shows who can see a quest to GMs only, and not on drafts', () => {
+    const open = quest('x', false);
+    expect(questNodes([open], true)[0].access).toBe(open);
+    expect(questNodes([open], false)[0].access).toBeUndefined();
+    expect(questNodes([{ ...open, status: 'draft' }], true)[0].access).toBeUndefined();
+  });
+
   const quest = (id: string, completed = false, parent?: string, subQuests?: any[]) =>
     ({ id, name: id, type: 'main', description: 'Rettet die **Baronin**', completed, subQuests, ...(parent && { parent: { id: parent } }) }) as any;
   const b = quest('b', true, 'a');

@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { IconComponent } from '../../icon/icon.component';
+import { UiAccessComponent } from '../access/access.component';
 import { TreeNode, ancestorIds, filterPathIds, filterTree, sortTree, treeIds } from './tree-node';
 
 /**
@@ -11,7 +12,7 @@ import { TreeNode, ancestorIds, filterPathIds, filterTree, sortTree, treeIds } f
  */
 @Component({
   selector: 'ui-tree',
-  imports: [IconComponent, NgTemplateOutlet, RouterLink],
+  imports: [IconComponent, NgTemplateOutlet, RouterLink, UiAccessComponent],
   templateUrl: './tree.component.html',
   styleUrl: './tree.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

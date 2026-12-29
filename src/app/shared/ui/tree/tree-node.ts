@@ -1,3 +1,4 @@
+import type { AccessControlledItem } from '../../../core/models/access-controlled-item';
 import type { IconName } from '../../icon/icons';
 import { FilterQuery, matchesFilterQuery, parseFilterQuery } from '../../utils/filter-query';
 
@@ -19,6 +20,8 @@ export interface TreeNode {
   done?: boolean;
   /** One of Claude's drafts, still to be reviewed. */
   draft?: boolean;
+  /** Shows who can see it and opens the access form; GM only, and not for drafts, which no player sees. */
+  access?: AccessControlledItem;
   /** Further text the filter looks at, beside the name. */
   search?: string[];
   children: TreeNode[];
