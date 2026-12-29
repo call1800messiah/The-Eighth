@@ -3,6 +3,7 @@
 // docs/design/components/bundle.css "Tree list"
 :host {
   display: block;
+  container: tree / inline-size;
 }
 
 .ui-tree__tools {
@@ -22,7 +23,8 @@
 .ui-tree {
   columns: 1;
 
-  @include tablet-up {
+  // Two columns only where the list itself has room, whatever the window's width.
+  @container tree (width > 900px) {
     columns: 2;
     column-gap: 1.75rem;
   }
