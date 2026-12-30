@@ -12,8 +12,8 @@
   <span class="name" lang="de" [class.none]="amount() === 0">{{ item().name }}</span>
   @if (canEdit()) {
     <span class="acts">
-      <button type="button" class="te-icon" [attr.aria-label]="item().name + ': eins weniger'" [disabled]="amount() <= 0" (click)="set(amount() - 1)"><app-icon name="minus" /></button>
-      <button type="button" class="te-icon" [attr.aria-label]="item().name + ': eins mehr'" (click)="set(amount() + 1)"><app-icon name="plus" /></button>
+      <button type="button" class="te-icon step" [attr.aria-label]="item().name + ': eins weniger'" [disabled]="amount() <= 0" (click)="set(amount() - 1)"><app-icon name="minus" /></button>
+      <button type="button" class="te-icon step" [attr.aria-label]="item().name + ': eins mehr'" (click)="set(amount() + 1)"><app-icon name="plus" /></button>
       <button type="button" class="te-icon" [attr.aria-label]="item().name + ' bearbeiten'" (click)="edit.emit()"><app-icon name="pencil" /></button>
     </span>
   }

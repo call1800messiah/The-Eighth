@@ -27,6 +27,7 @@ Six pages that share one job: a list the table looks something up in and changes
 | Who sees pencil, − and +? | Whom RLS lets write: the owner and GMs; for achievements only GMs, as before. |
 | What if something being edited changes or is deleted elsewhere? | The card stays as it was when the edit began, through filters too (`EditedItems`). Saving then writes the typed text, or says that it was not saved. |
 | What about quick clicks on +? | They add up at once and are saved one after the other, so an older amount never arrives last. A failed save goes back to the stored amount with a toast. |
+| Where are − and +? | On hover, always visible on touch tablets, not on phones: there they left no room for the name, and tapping the amount does the same. |
 | May an amount be 0? | Yes. − stops there and the name goes grey; deleting is a step of its own in the form. The board's "…" menu became the pencil, which holds both. |
 | Who is a carrier? | Free text, as before, trimmed: "Thalio " and "Thalio" are one block. A portrait shows when the viewer sees a person with that full or first name, a player character before others; else a box. |
 | When is a project finished? | When every check has its points. A project without points to gather is open; the old list treated it as finished. |

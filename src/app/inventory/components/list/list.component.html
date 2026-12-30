@@ -1,7 +1,7 @@
 <header>
   <div>
     <h1 class="te-page">Inventar</h1>
-    <p>Nach Träger; − und + ändern um eins, die Anzahl selbst nimmt eine direkte Eingabe.</p>
+    <p>Nach Träger; ein Klick auf die Anzahl ändert sie direkt.</p>
   </div>
   <input #field type="search" class="te-input" aria-label="Inventar filtern" placeholder="z. B. Heiltrank | Katun"
     [value]="filter()" (input)="setFilter(field.value)" />

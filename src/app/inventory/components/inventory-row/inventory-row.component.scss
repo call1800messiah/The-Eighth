@@ -74,6 +74,9 @@ button.amount:hover {
 }
 
 @include phone {
+  // No room beside the name; the amount itself takes a direct entry.
+  .step { display: none; }
+
   .amount {
     min-width: var(--touch-min);
     height: var(--touch-min);

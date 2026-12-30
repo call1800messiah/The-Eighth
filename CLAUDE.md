@@ -338,7 +338,7 @@ Design in `docs/superpowers/specs/2026-12-30-redesign-tools-design.md`.
 - The six pages share the `tool-*` mixins in `src/scss/_entity-page.scss` and `ui-filter-chips`. New things are created in the panel, existing ones edited in place by the same form component (`EditNoteComponent`, `EditItemComponent`, `EditProjectComponent`, `EditAchievementComponent`).
 - A card being edited is held in `EditedItems` (`shared/utils/`): the list shows it as it was when the edit began, whatever the filter, a realtime change or a deletion does. Any new list with in-place editing should use it.
 - `linkedItem()` handles `?note=<id>` and `?achievement=<id>`: marks the card (found by `data-id`), scrolls to it and clears the filter without storing that.
-- Inventory carriers are free text (`inventory/carriers.ts`); the − / + buttons queue their saves in `InventoryRowComponent`.
+- Inventory carriers are free text (`inventory/carriers.ts`); the − / + buttons (not on phones) queue their saves in `InventoryRowComponent`.
 - `ProjectService.setPoints()` writes one requirement's points; `store()` replaces all milestones and requirements. A project is finished when every requirement has its points (`projects/progress.ts`).
 - `NotesService.getNotesWithImages()` is one watch for all notes; only those cards mount `ui-image-widget`.
 - Rules open in the panel through `LookupService`, `/rules?rule=<id>` included. The edit form is still the old one (#121).
