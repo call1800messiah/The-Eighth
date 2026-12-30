@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 import type { PopoverChild } from '../../models/popover-child';
 import type { User } from '../../../core/models/user';
@@ -8,70 +9,76 @@ import { ApiService } from '../../../core/services/api.service';
 import { RealtimeService } from '../../../core/services/supabase-realtime.service';
 import { getEntityType } from '../../utils/entity-type';
 
-
-
+/** Who may see one item, in the panel. For several items see UiAccessPopoverComponent. */
 @Component({
   selector: 'app-edit-access',
   templateUrl: './edit-access.component.html',
   styleUrls: ['./edit-access.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
 export class EditAccessComponent implements OnInit, PopoverChild {
-  private api = inject(ApiService);
-  private realtime = inject(RealtimeService);
-  private userService = inject(UserService);
+  private readonly api = inject(ApiService);
+  private readonly realtime = inject(RealtimeService);
+  private readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] as User[] });
 
   @Input() props: EditAccessProps;
   @Output() dismissPopover = new EventEmitter<boolean>();
-  selected: {[id: string]: boolean};
-  users: User[];
 
-  constructor() {
-    this.userService.getUsers().subscribe(users => {
-      // Agents (Claude) get what their role allows, never access through sharing.
-      this.users = users.filter(u => !u.isAssistant);
+  /**
+   * Who can be given access. GMs see everything through RLS, and agents
+   * (Claude) get what their role allows, never access through sharing.
+   */
+  readonly members = computed(() => this.users().filter(user => !user.isGM && !user.isAssistant));
+  /** The ticked users; null until the access is read, and then nothing may be saved. */
+  readonly granted = signal<ReadonlySet<string> | null>(null);
+  readonly error = signal<string | null>(null);
+  protected readonly saving = signal(false);
+
+  async ngOnInit(): Promise<void> {
+    const { data, error } = await this.api.from('document_access' as any)
+      .select('user_id')
+      .eq('entity_type', getEntityType(this.props.collection))
+      .eq('entity_id', this.props.documentId) as { data: any[] | null; error: any };
+    if (error) {
+      console.error('Reading access failed', error);
+      this.error.set('Der Zugriff konnte nicht gelesen werden. Bitte später noch einmal versuchen.');
+      return;
+    }
+    this.granted.set(new Set((data ?? []).map(row => row.user_id)));
+  }
+
+  toggle(id: string): void {
+    this.granted.update(granted => {
+      const next = new Set(granted);
+      if (!next.delete(id)) next.add(id);
+      return next;
     });
   }
 
-  ngOnInit(): void {
-    this.api.from('document_access' as any)
-      .select('user_id')
-      .eq('entity_type', getEntityType(this.props.collection))
-      .eq('entity_id', this.props.documentId)
-      .then(({ data, error }) => {
-        const accessUserIds = (data || []).map((row: any) => row.user_id);
-        this.selected = this.users.reduce((all, user) => {
-          // GMs and the owner always have access via RLS, not stored in document_access
-          all[user.id] = user.isGM || user.id === this.props.ownerId || accessUserIds.includes(user.id);
-          return all;
-        }, {});
-      });
+  setAll(access: boolean): void {
+    this.granted.set(new Set(access ? this.members().map(member => member.id) : []));
   }
 
+  async save(): Promise<void> {
+    const granted = this.granted();
+    if (!granted || this.saving()) return;
+    // The owner has access through RLS, not through document_access.
+    const userIds = this.members().map(member => member.id).filter(id => granted.has(id) && id !== this.props.ownerId);
 
-
-  accessChanged(event, user: User) {
-    this.selected[user.id] = event.target.checked;
-  }
-
-
-  async save() {
-    // GMs and the owner have access through RLS, not through document_access.
-    const gmIds = new Set(this.users.filter(u => u.isGM).map(u => u.id));
-    const selectedUserIds = Object.entries(this.selected)
-      .filter(([id, selected]) => selected && !gmIds.has(id) && id !== this.props.ownerId)
-      .map(([id]) => id);
-
+    this.saving.set(true);
+    this.error.set(null);
     // One transaction: the entity's sharing, and the same grants and revokes
     // on the display images the user may share.
     const { data, error } = await this.api.rpc('set_entity_access', {
       p_entity_type: getEntityType(this.props.collection),
       p_entity_id: this.props.documentId,
-      p_user_ids: selectedUserIds,
+      p_user_ids: userIds,
     });
+    this.saving.set(false);
     if (error) {
       console.error('Saving access failed', error);
+      this.error.set('Der Zugriff wurde nicht geändert.');
       return;
     }
 
@@ -81,12 +88,5 @@ export class EditAccessComponent implements OnInit, PopoverChild {
     }
 
     this.dismissPopover.emit(true);
-  }
-
-
-  allowAccessForAll() {
-    Object.keys(this.selected).forEach((id) => {
-      this.selected[id] = true;
-    });
   }
 }

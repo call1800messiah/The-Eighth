@@ -1,14 +1,13 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { EditAccessComponent } from './edit-access.component';
+import type { EditAccessProps } from '../../models/edit-access-props';
 import { ApiService } from '../../../core/services/api.service';
 import { UserService } from '../../../core/services/user.service';
 import { RealtimeService } from '../../../core/services/supabase-realtime.service';
-import {
-  createMockQueryBuilder,
-  createMockRealtimeService,
-} from '../../../testing/supabase-test-helpers';
+import { UiAvatarComponent } from '../../ui/avatar/avatar.component';
+import { createMockQueryBuilder, createMockRealtimeService } from '../../../testing/supabase-test-helpers';
 import type { User } from '../../../core/models/user';
 
 describe('EditAccessComponent', () => {
@@ -16,176 +15,149 @@ describe('EditAccessComponent', () => {
   let fixture: ComponentFixture<EditAccessComponent>;
   let mockApi: any;
   let queryBuilder: any;
+  let realtime: any;
+  let closed: boolean[];
 
-  const users: User[] = [
-    { id: 'user-1', name: 'Alice', isGM: false, viewBanner: true, viewName: true, viewTitle: true },
-    { id: 'user-2', name: 'Bob', isGM: false, viewBanner: true, viewName: true, viewTitle: true },
-    { id: 'user-3', name: 'GM', isGM: true, viewBanner: true, viewName: true, viewTitle: true },
-    { id: 'claude', name: 'Claude', isGM: false, isAssistant: true, viewBanner: true, viewName: true, viewTitle: true },
+  const user = (id: string, name: string, more: Partial<User> = {}): User =>
+    ({ id, name, isGM: false, viewBanner: true, viewName: true, viewTitle: true, ...more });
+  const users = [
+    user('user-1', 'Alice'), user('user-2', 'Bob'),
+    user('user-3', 'Gamemaster', { isGM: true }), user('claude', 'Claude', { isAssistant: true }),
   ];
 
-  function setupQueryBuilder(data: any[], error: any = null) {
-    queryBuilder = createMockQueryBuilder({ data, error });
+  /** Opens the form on what the database answers. */
+  async function open(granted: string[], props: Partial<EditAccessProps> = {}, error: any = null) {
+    queryBuilder = createMockQueryBuilder({ data: error ? null : granted.map(user_id => ({ user_id })), error });
     mockApi.from.and.returnValue(queryBuilder);
+    component.props = { collection: 'people', documentId: 'doc-1', ...props };
+    await settle();
   }
 
-  beforeEach(async () => {
-    queryBuilder = createMockQueryBuilder({ data: [], error: null });
+  async function settle() {
+    fixture.detectChanges();
+    // Past every promise of the mocked API.
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+  }
 
+  const root = () => fixture.nativeElement as HTMLElement;
+  const rows = () => [...root().querySelectorAll('li')].map(row => {
+    const box = row.querySelector('input')!;
+    return [row.querySelector('.name')!.textContent, box.checked, box.disabled];
+  });
+  const button = (label: string) =>
+    [...root().querySelectorAll('button')].find(b => b.textContent!.trim() === label) as HTMLButtonElement;
+  const box = (name: string) =>
+    [...root().querySelectorAll('li')].find(row => row.querySelector('.name')!.textContent === name)!.querySelector('input')!;
+  const savedIds = () => mockApi.rpc.calls.mostRecent().args[1].p_user_ids;
+
+  beforeEach(async () => {
     mockApi = {
-      from: jasmine.createSpy('from').and.returnValue(queryBuilder),
-      rpc: jasmine.createSpy('rpc').and.returnValue(Promise.resolve({ data: ['person'], error: null })),
+      from: jasmine.createSpy('from'),
+      rpc: jasmine.createSpy('rpc').and.resolveTo({ data: ['person'], error: null }),
     };
+    realtime = createMockRealtimeService();
 
     await TestBed.configureTestingModule({
       declarations: [EditAccessComponent],
+      imports: [UiAvatarComponent],
       providers: [
         { provide: ApiService, useValue: mockApi },
-        {
-          provide: UserService,
-          useValue: {
-            getUsers: () => of(users),
-          },
-        },
-        // The component injects RealtimeService (for broadcastAccessChange),
-        // which injects SUPABASE_CLIENT.
-        { provide: RealtimeService, useValue: createMockRealtimeService() },
+        { provide: UserService, useValue: { getUsers: () => of(users) } },
+        { provide: RealtimeService, useValue: realtime },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EditAccessComponent);
     component = fixture.componentInstance;
-    component.props = { collection: 'people', documentId: 'doc-1' };
+    closed = [];
+    component.dismissPopover.subscribe(value => closed.push(value));
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should query document_access with mapped entity_type on init', fakeAsync(() => {
-    setupQueryBuilder([{ user_id: 'user-1' }]);
-    fixture.detectChanges();
-    tick();
-
+  it('reads the access of the entity type behind the collection', async () => {
+    await open([], { collection: 'places', documentId: 'doc-2' });
     expect(mockApi.from).toHaveBeenCalledWith('document_access');
-    expect(queryBuilder.eq).toHaveBeenCalledWith('entity_type', 'person');
-    expect(queryBuilder.eq).toHaveBeenCalledWith('entity_id', 'doc-1');
-  }));
-
-  it('should map places collection to place entity_type', fakeAsync(() => {
-    component.props = { collection: 'places', documentId: 'doc-2' };
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
-
     expect(queryBuilder.eq).toHaveBeenCalledWith('entity_type', 'place');
-  }));
+    expect(queryBuilder.eq).toHaveBeenCalledWith('entity_id', 'doc-2');
+  });
 
-  it('should populate selected checkboxes from existing grants', fakeAsync(() => {
-    setupQueryBuilder([{ user_id: 'user-1' }]);
-    fixture.detectChanges();
-    tick();
+  it('ticks who has access; the GM always does and agents are not offered', async () => {
+    await open(['user-1']);
+    expect(rows()).toEqual([['Spielleitung', true, true], ['Alice', true, false], ['Bob', false, false]]);
+  });
 
-    expect(component.selected['user-1']).toBe(true);
-    expect(component.selected['user-2']).toBe(false);
-    // GM is always checked (implicit access via RLS)
-    expect(component.selected['user-3']).toBe(true);
-  }));
+  it('shows the owner as fixed and saves no row for them', async () => {
+    await open(['user-2'], { ownerId: 'user-1' });
+    expect(rows()[1]).toEqual(['Alice', true, true]);
 
-  it('does not offer agents for sharing', fakeAsync(() => {
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
+    button('Speichern').click();
+    await settle();
+    expect(savedIds()).toEqual(['user-2']);
+  });
 
-    // The template lists exactly `users`.
-    expect(component.users.map(u => u.name)).toEqual(['Alice', 'Bob', 'GM']);
-    expect(component.selected['claude']).toBeUndefined();
-  }));
+  it('saves the ticked users in one call and broadcasts every returned type', async () => {
+    mockApi.rpc.and.resolveTo({ data: ['person', 'image'], error: null });
+    await open(['user-1']);
+    box('Alice').click();
+    box('Bob').click();
+    button('Speichern').click();
+    await settle();
 
-  it('save() calls set_entity_access and broadcasts every returned type', fakeAsync(() => {
-    component.props = { collection: 'people', documentId: 'id1', ownerId: 'u1' };
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
-
-    // GM (user-3) and the owner are checked but have access without a row.
-    component.selected = { 'u1': true, 'u2': true, 'user-1': false, 'user-3': true };
-    mockApi.rpc.and.returnValue(Promise.resolve({ data: ['person', 'image'], error: null }));
-    const realtime = TestBed.inject(RealtimeService) as any;
-
-    component.save();
-    tick();
-
-    expect(mockApi.rpc).toHaveBeenCalledWith('set_entity_access', {
-      p_entity_type: 'person', p_entity_id: 'id1', p_user_ids: ['u2'],
+    expect(mockApi.rpc).toHaveBeenCalledOnceWith('set_entity_access', {
+      p_entity_type: 'person', p_entity_id: 'doc-1', p_user_ids: ['user-2'],
     });
     expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('person');
     expect(realtime.broadcastAccessChange).toHaveBeenCalledWith('image');
-  }));
+    expect(closed).toEqual([true]);
+  });
 
-  it('does not touch document_access directly on save', fakeAsync(() => {
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
+  it('does not touch document_access directly on save', async () => {
+    await open([]);
+    await component.save();
+    expect(queryBuilder.delete).not.toHaveBeenCalled();
+    expect(queryBuilder.insert).not.toHaveBeenCalled();
+  });
 
-    component.selected = { 'user-1': true };
-    const saveBuilder = createMockQueryBuilder({ data: null, error: null });
-    mockApi.from.and.returnValue(saveBuilder);
+  it('gives access to all or to nobody', async () => {
+    await open(['user-1']);
+    button('Allen geben').click();
+    await settle();
+    expect(rows().map(row => row[1])).toEqual([true, true, true]);
 
-    component.save();
-    tick();
+    button('Niemandem').click();
+    await settle();
+    expect(rows().map(row => row[1])).toEqual([true, false, false]);
+    await component.save();
+    expect(savedIds()).toEqual([]);
+  });
 
-    expect(saveBuilder.delete).not.toHaveBeenCalled();
-    expect(saveBuilder.insert).not.toHaveBeenCalled();
-    expect(mockApi.rpc).toHaveBeenCalledWith('set_entity_access', {
-      p_entity_type: 'person', p_entity_id: 'doc-1', p_user_ids: ['user-1'],
-    });
-  }));
-
-  it('keeps the popover open when saving fails', fakeAsync(() => {
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
-
-    component.selected = { 'user-1': true };
-    mockApi.rpc.and.returnValue(Promise.resolve({ data: null, error: { message: 'denied' } }));
-    const realtime = TestBed.inject(RealtimeService) as any;
+  it('cannot save when the access could not be read, which would revoke it from everyone', async () => {
     spyOn(console, 'error');
-    spyOn(component.dismissPopover, 'emit');
+    await open([], {}, { message: 'offline' });
+    expect(root().textContent).toContain('konnte nicht gelesen werden');
+    expect(button('Speichern').disabled).toBeTrue();
+    expect(button('Allen geben').disabled).toBeTrue();
+    await component.save();
+    expect(mockApi.rpc).not.toHaveBeenCalled();
+  });
 
-    component.save();
-    tick();
+  it('stays open with a message when saving fails', async () => {
+    mockApi.rpc.and.resolveTo({ data: null, error: { message: 'denied' } });
+    spyOn(console, 'error');
+    await open(['user-1']);
+    button('Speichern').click();
+    await settle();
 
+    expect(root().textContent).toContain('Der Zugriff wurde nicht geändert.');
     expect(realtime.broadcastAccessChange).not.toHaveBeenCalled();
-    expect(component.dismissPopover.emit).not.toHaveBeenCalled();
-  }));
+    expect(closed).toEqual([]);
+    expect(button('Speichern').disabled).toBeFalse();
+  });
 
-  it('should dismiss popover after save', fakeAsync(() => {
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
-
-    component.selected = { 'user-1': false };
-    const saveBuilder = createMockQueryBuilder({ data: null, error: null });
-    mockApi.from.and.returnValue(saveBuilder);
-
-    spyOn(component.dismissPopover, 'emit');
-    component.save();
-    tick();
-
-    expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
-  }));
-
-  it('should allow access for all users', fakeAsync(() => {
-    setupQueryBuilder([]);
-    fixture.detectChanges();
-    tick();
-
-    component.selected = { 'user-1': false, 'user-2': false, 'user-3': false };
-    component.allowAccessForAll();
-
-    expect(component.selected['user-1']).toBe(true);
-    expect(component.selected['user-2']).toBe(true);
-    expect(component.selected['user-3']).toBe(true);
-  }));
+  it('closes without saving on Abbrechen', async () => {
+    await open(['user-1']);
+    button('Abbrechen').click();
+    expect(closed).toEqual([false]);
+    expect(mockApi.rpc).not.toHaveBeenCalled();
+  });
 });

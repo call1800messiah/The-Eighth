@@ -1,20 +1,34 @@
-<div>
-  @if (users && selected) {
-    <div class="users">
-      @for (user of users; track user.id) {
-        <div class="form-group">
-          <input type="checkbox" [checked]="selected[user.id]" id="user-{{user.id}}" (change)="accessChanged($event, user)" [disabled]="user.isGM" />
-          <label for="user-{{user.id}}">{{user.name}}</label>
-        </div>
-      }
-    </div>
-  }
+<div class="quick">
+  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="!granted() || saving()" (click)="setAll(true)">Allen geben</button>
+  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="!granted() || saving()" (click)="setAll(false)">Niemandem</button>
+</div>
 
-  <button type="button" class="btn spacer" (click)="allowAccessForAll()">
-    Allen Zugriff geben
-  </button>
+@if (granted(); as ids) {
+  <ul>
+    <li>
+      <label class="te-check">
+        <input type="checkbox" checked disabled />
+        <span class="name">Spielleitung</span>
+        <span class="note">sieht alles</span>
+      </label>
+    </li>
+    @for (member of members(); track member.id) {
+      @let owner = member.id === props.ownerId;
+      <li>
+        <label class="te-check">
+          <input type="checkbox" [checked]="owner || ids.has(member.id)" [disabled]="owner || saving()" (change)="toggle(member.id)" />
+          <ui-avatar [name]="member.name" />
+          <span class="name">{{ member.name }}</span>
+          @if (owner) { <span class="note">hat es angelegt</span> }
+        </label>
+      </li>
+    }
+  </ul>
+}
 
-  <button type="button" class="btn" (click)="save()">
-    Speichern
-  </button>
+@if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
+
+<div class="actions">
+  <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+  <button type="button" class="te-btn te-btn--primary" [disabled]="!granted() || saving()" (click)="save()">Speichern</button>
 </div>
