@@ -7,7 +7,6 @@ import { faBolt, faHandSparkles, faHandsPraying, faPersonSwimming, faThumbsDown,
 import type { AddableRule, Rules } from '../models';
 import { environment } from '../../../environments/environment';
 import { DataService } from '../../core/services/data.service';
-import { UtilService } from '../../core/services/util.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
 
@@ -125,6 +124,6 @@ export class RulesService {
       type: row.category,
       rules: row.description,
       ...(row.metadata || {}),
-    })).sort(UtilService.orderByName);
+    })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 }
