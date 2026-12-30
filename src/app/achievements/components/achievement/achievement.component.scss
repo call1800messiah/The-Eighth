@@ -17,15 +17,15 @@ app-edit-achievement { flex: 1; min-width: 0; }
 
 .medal {
   display: flex;
-  flex: 0 0 52px;
+  flex: 0 0 110px;
   align-items: center;
   justify-content: center;
-  height: 52px;
+  height: 110px;
   overflow: hidden;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--ornament-light), var(--ornament-deep));
   color: var(--accent-ink);
-  font-size: 1.4rem;
+  font-size: 48px;
 
   img {
     width: 100%;

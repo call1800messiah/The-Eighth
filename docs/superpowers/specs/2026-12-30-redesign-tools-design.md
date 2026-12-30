@@ -34,6 +34,7 @@ Six pages that share one job: a list the table looks something up in and changes
 | Is a quote's text touched? | No. The quote card only sets it in italics; what was typed is what shows. |
 | Which notes load images? | Those that have any. One watch asks for all of them, because a search per card would be one request per note. |
 | Where does a rule open? | In the panel, through Suche. `/rules?rule=<id>` opens it over the list instead of replacing the list. |
+| How large are achievements? | The medal is 110 px and a card at least 360 px wide, so a laptop shows two columns instead of the board's three with a small medal. |
 | Whose are "meine Charaktere"? | Every person the viewer owns, as in Held. |
 | How are drafts discarded? | With a second click on the same button instead of a browser dialog, like everywhere else in the redesign. |
 
