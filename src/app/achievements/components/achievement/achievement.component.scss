@@ -1,84 +1,66 @@
 @use "../../../../scss/variables.scss" as *;
+@use "../../../../scss/entity-page" as *;
 
+// docs/design/components/bundle.css "Achievement card"
 :host {
-  --achievement-image-size: 130px;
-  --avatar-size: 28px;
-}
-
-.box {
+  @include tool-card;
   display: flex;
-  flex-wrap: wrap;
-
-  &.highlighted {
-    outline: 2px solid var(--color-primary);
-  }
+  gap: .875rem;
+  padding: .875rem;
 }
 
-.image {
-  flex: 0 0 auto;
-  font-size: 40px;
-  height: var(--achievement-image-size);
-  line-height: var(--achievement-image-size);
-  margin-right: var(--item-padding);
-  text-align: center;
-  width: var(--achievement-image-size);
+@include tool-card-head;
+
+:host(.linked) { @include tool-linked; }
+
+app-edit-achievement { flex: 1; min-width: 0; }
+
+.medal {
+  display: flex;
+  flex: 0 0 52px;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--ornament-light), var(--ornament-deep));
+  color: var(--accent-ink);
+  font-size: 1.4rem;
 
   img {
-    display: block;
+    width: 100%;
     height: 100%;
     object-fit: cover;
-    width: 100%;
   }
 }
 
-// Title and description at the top, the unlock date and the people at the
-// bottom, at least as tall as the image.
 .text {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  margin-bottom: var(--item-padding);
-  min-height: var(--achievement-image-size);
-  width: calc(100% - var(--achievement-image-size) - var(--item-padding));
-
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-// On phones the avatars get their own row below the date; from the tablet breakpoint on
-// they share one row with it.
+app-markdown {
+  color: var(--ink-soft);
+  font: var(--text-small);
+}
+
 .meta {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   margin-top: auto;
-  padding-top: 5px;
-
-  .label {
-    flex: 0 0 auto;
-    font-size: var(--detail-text-font-size);
-  }
-
-  @include tablet-up {
-    align-items: flex-end;
-    flex-direction: row;
-    gap: var(--item-padding);
-    justify-content: space-between;
-  }
-}
-
-.title {
-  font-size: var(--item-title-font-size);
-  line-height: var(--item-title-line-height);
-  margin-bottom: 5px;
+  padding-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: .75rem;
 }
 
 .people {
-  line-height: 0;
-  text-align: right;
-}
+  display: flex;
+  flex-wrap: wrap;
 
-app-avatar {
-  display: inline-block;
-  margin-left: 5px;
-  overflow: hidden;
-  line-height: var(--avatar-size);
-  width: var(--avatar-size);
+  ui-avatar + ui-avatar { margin-left: -6px; }
 }

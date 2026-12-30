@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -20,6 +20,9 @@ export class ProjectService {
 
   static readonly collection = 'projects';
   private projects$: BehaviorSubject<Project[]>;
+  private readonly projectsLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.projectsLoaded.asReadonly();
 
 
 
@@ -41,6 +44,7 @@ export class ProjectService {
         map(rows => this.transformProjects(rows))
       ).subscribe((projects: Project[]) => {
         this.projects$.next(projects);
+        this.projectsLoaded.set(true);
       });
     }
     return this.projects$;
@@ -73,6 +77,20 @@ export class ProjectService {
       return { success: false };
     }
     return { success: true, id: data };
+  }
+
+
+  /**
+   * Points of one requirement, without touching the rest of the project. RLS
+   * turns a forbidden update into one that changes no row, hence the select.
+   */
+  async setPoints(requirementId: string, points: number): Promise<boolean> {
+    const { data, error } = await this.api.from('project_requirements')
+      .update({ current_points: points })
+      .eq('id', requirementId)
+      .select('id');
+    if (error) console.error(error);
+    return !error && !!data?.length;
   }
 
 

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -19,6 +19,9 @@ export class NotesService {
 
   static readonly collection = 'notes';
   private notes$: BehaviorSubject<Note[]>;
+  private readonly notesLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.notesLoaded.asReadonly();
 
 
 
@@ -34,9 +37,25 @@ export class NotesService {
         map(notes => notes.sort(UtilService.orderByTitle)),
       ).subscribe(notes => {
         this.notes$.next(notes);
+        this.notesLoaded.set(true);
       });
     }
     return this.notes$;
+  }
+
+
+  /**
+   * Which notes have images, in one watch: most have none, and asking for
+   * the images of every note would be a search per card.
+   */
+  getNotesWithImages(): Observable<ReadonlySet<string>> {
+    return this.realtime.watch<{ entity_id: string }>(
+      'image_links',
+      query => query.select('entity_id').eq('entity_type', 'note'),
+      'image_links:notes',
+    ).pipe(
+      map(rows => new Set(rows.map(row => row.entity_id))),
+    );
   }
 
 

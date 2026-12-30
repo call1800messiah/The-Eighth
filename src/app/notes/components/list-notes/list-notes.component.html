@@ -1,26 +1,28 @@
-<app-container width="medium">
-  <app-top-bar-filter placeholder="z.B. Gerücht Gareth -Baronin" (filterChanged)="onFilterChanged($event)" [text]="initialFilterText">
-    <button type="button" class="btn-icon" (click)="showAddDialog()">
-      <fa-icon [icon]="faPlus" [fixedWidth]="true"
-      title="Notiz hinzufügen"></fa-icon>
-    </button>
-  </app-top-bar-filter>
+<header>
+  <div>
+    <h1 class="te-page">Notizen</h1>
+    <p>Nach Kategorie; jede Notiz steht vollständig da und wird dort bearbeitet, wo sie steht.</p>
+  </div>
+  <input #field type="search" class="te-input" aria-label="Notizen filtern" placeholder="z. B. Gerücht Gareth -Baronin"
+    [value]="filter()" (input)="setFilter(field.value)" />
+  <button type="button" class="te-btn te-btn--primary" (click)="add()"><app-icon name="plus" /> Neue Notiz</button>
+</header>
 
-  @for (group of filteredNotes$ | async | keyvalue; track group.key) {
-    <div>
-      <div class="category">{{group.key}}</div>
-      <div>
-        @for (note of group.value; track note.id) {
-          <div class="note box" [class.highlighted]="note.id === highlightedNoteId" [attr.data-note-id]="note.id" (click)="editNote(note)">
-            <app-access-indicator [item]="note"></app-access-indicator>
-            @if (note.title) {
-              <div class="title">{{note.title}}</div>
-            }
-            <app-markdown class="content" [text]="note.content"></app-markdown>
-          </div>
-        }
-      </div>
+@if (chips().length > 1) {
+  <ui-filter-chips label="Kategorie" [chips]="chips()" [total]="notes().length" [selected]="category()" (selectedChange)="category.set($event)" />
+}
+
+@for (section of sections(); track section.category) {
+  <section>
+    <h2 class="te-label">{{ section.category }} <small>{{ section.items.length }}</small></h2>
+    <div class="cards">
+      @for (note of section.items; track note.id) {
+        <app-note-card [note]="note" [attr.data-id]="note.id" [linked]="note.id === linked()" [canEdit]="canEdit(note)"
+          [hasImages]="withImages().has(note.id)" [editing]="edited.has(note.id)"
+          (edit)="edited.start(note)" (done)="edited.stop(note.id)" />
+      }
     </div>
-  }
-
-</app-container>
+  </section>
+} @empty {
+  <p class="quiet">{{ emptyText() }}</p>
+}

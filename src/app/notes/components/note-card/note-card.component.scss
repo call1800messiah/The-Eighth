@@ -1,0 +1,29 @@
+@use "../../../../scss/variables.scss" as *;
+@use "../../../../scss/entity-page" as *;
+
+// docs/design/components/bundle.css "Note card"
+:host {
+  @include tool-card;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@include tool-card-head;
+
+:host(.linked) { @include tool-linked; }
+
+:host(.quote) {
+  border-color: tint(accent, 18%);
+  background: tint(accent, 4%);
+
+  app-markdown {
+    font: italic 1.05rem/1.5 var(--font-display);
+  }
+}
+
+.mark {
+  height: 1.5rem;
+  color: var(--ornament);
+  font: 600 2.6rem/1 var(--font-display);
+}

@@ -1,105 +1,65 @@
-<div>
-  <form [formGroup]="projectForm" (ngSubmit)="save()">
-    <div class="form-group">
-      <input type="text" id="name" formControlName="name" required>
-      <label for="name">Name *</label>
-    </div>
-    <div class="form-group">
-      <input type="text" id="benefit" formControlName="benefit" required>
-      <label for="benefit">Nutzen *</label>
-    </div>
-    <div class="form-group">
-      <input type="text" id="interval" formControlName="interval" required>
-      <label for="interval">Interval *</label>
-    </div>
-    <div class="form-optionals">
-      <div class="form-optional-heading">
-        Notwendige Talente
-        <button type="button" (click)="addRequirement()" class="btn-icon">
-          <fa-icon [icon]="faPlus" [fixedWidth]="true"></fa-icon>
-        </button>
-      </div>
-      @for (requirement of requirements; track requirement.id) {
-        <div class="form-group multiple-inputs">
-          <input
-            class="flex-width"
-            type="text"
-            id="req-{{requirement.id}}-skill"
-            formControlName="req-{{requirement.id}}-skill"
-            required
-            >
-          <input
-            class="fixed-width"
-            type="number"
-            id="req-{{requirement.id}}-thr"
-            formControlName="req-{{requirement.id}}-thr"
-            step="1"
-            appSelectOnFocus
-            required
-            >
-          <input
-            class="fixed-width"
-            type="number"
-            id="req-{{requirement.id}}-cur"
-            formControlName="req-{{requirement.id}}-cur"
-            min="0"
-            step="1"
-            appSelectOnFocus
-            required
-            >
-          <input
-            class="fixed-width"
-            type="number"
-            id="req-{{requirement.id}}-req"
-            formControlName="req-{{requirement.id}}-req"
-            min="0"
-            step="1"
-            appSelectOnFocus
-            required
-            >
-          <button type="button" (click)="removeRequirement(requirement)" class="btn-icon">
-            <fa-icon [icon]="faMinus" [fixedWidth]="true"></fa-icon>
-          </button>
+<form [formGroup]="projectForm" (ngSubmit)="save()">
+  <div class="te-field">
+    <label [attr.for]="uid + '-name'">Name</label>
+    <input type="text" class="te-input" [id]="uid + '-name'" formControlName="name" />
+  </div>
+  <div class="te-field">
+    <label [attr.for]="uid + '-benefit'">Ziel</label>
+    <input type="text" class="te-input" [id]="uid + '-benefit'" formControlName="benefit" />
+  </div>
+  <div class="te-field">
+    <label [attr.for]="uid + '-interval'">Intervall</label>
+    <input type="text" class="te-input" [id]="uid + '-interval'" formControlName="interval" />
+  </div>
+
+  <fieldset>
+    <legend class="te-label">Proben</legend>
+    @for (requirement of requirements; track requirement.id; let index = $index) {
+      <div class="row check">
+        <div class="te-field wide">
+          <label [attr.for]="uid + '-skill-' + requirement.id">Talent</label>
+          <input type="text" class="te-input" [id]="uid + '-skill-' + requirement.id" formControlName="req-{{requirement.id}}-skill" />
         </div>
-      }
-    </div>
-    <div class="form-optionals">
-      <div class="form-optional-heading">
-        Meilensteine
-        <button type="button" (click)="addMilestone()" class="btn-icon">
-          <fa-icon [icon]="faPlus" [fixedWidth]="true"></fa-icon>
-        </button>
-      </div>
-      @for (milestone of milestones; track milestone.id) {
-        <div class="form-group multiple-inputs">
-          <input
-            class="flex-width"
-            type="text"
-            id="mile-{{milestone.id}}-desc"
-            formControlName="mile-{{milestone.id}}-desc"
-            required
-            >
-          <input
-            class="fixed-width"
-            type="number"
-            id="mile-{{milestone.id}}-req"
-            formControlName="mile-{{milestone.id}}-req"
-            min="1"
-            step="1"
-            appSelectOnFocus
-            required
-            >
-          <button type="button" (click)="removeMilestone(milestone)" class="btn-icon">
-            <fa-icon [icon]="faMinus" [fixedWidth]="true"></fa-icon>
-          </button>
+        <button type="button" class="te-icon" [attr.aria-label]="'Probe ' + (index + 1) + ' entfernen'" (click)="removeRequirement(requirement)"><app-icon name="x" /></button>
+        <div class="te-field">
+          <label [attr.for]="uid + '-thr-' + requirement.id">Schwelle</label>
+          <input type="number" step="1" class="te-input" [id]="uid + '-thr-' + requirement.id" formControlName="req-{{requirement.id}}-thr" appSelectOnFocus />
         </div>
-      }
-    </div>
-    @if (error) {
-      <p class="error" role="alert">{{ error }}</p>
+        <div class="te-field">
+          <label [attr.for]="uid + '-cur-' + requirement.id">TaP*</label>
+          <input type="number" min="0" step="1" class="te-input" [id]="uid + '-cur-' + requirement.id" formControlName="req-{{requirement.id}}-cur" appSelectOnFocus />
+        </div>
+        <div class="te-field">
+          <label [attr.for]="uid + '-req-' + requirement.id">Nötig</label>
+          <input type="number" min="0" step="1" class="te-input" [id]="uid + '-req-' + requirement.id" formControlName="req-{{requirement.id}}-req" appSelectOnFocus />
+        </div>
+      </div>
     }
-    <button type="submit" class="btn" [disabled]="!projectForm.valid || saving">
-      Speichern
-    </button>
-  </form>
-</div>
+    <p class="hint">Mit 0 nötigen TaP* ist die Schwelle der TaW, den das Projekt voraussetzt.</p>
+    <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="addRequirement()"><app-icon name="plus" /> Probe</button>
+  </fieldset>
+
+  <fieldset>
+    <legend class="te-label">Meilensteine</legend>
+    @for (milestone of milestones; track milestone.id; let index = $index) {
+      <div class="row">
+        <div class="te-field wide">
+          <label [attr.for]="uid + '-desc-' + milestone.id">Meilenstein</label>
+          <input type="text" class="te-input" [id]="uid + '-desc-' + milestone.id" formControlName="mile-{{milestone.id}}-desc" />
+        </div>
+        <div class="te-field">
+          <label [attr.for]="uid + '-at-' + milestone.id">Ab TaP*</label>
+          <input type="number" min="1" step="1" class="te-input" [id]="uid + '-at-' + milestone.id" formControlName="mile-{{milestone.id}}-req" appSelectOnFocus />
+        </div>
+        <button type="button" class="te-icon" [attr.aria-label]="'Meilenstein ' + (index + 1) + ' entfernen'" (click)="removeMilestone(milestone)"><app-icon name="x" /></button>
+      </div>
+    }
+    <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="addMilestone()"><app-icon name="plus" /> Meilenstein</button>
+  </fieldset>
+
+  @if (error()) { <p class="te-error" role="alert">{{ error() }}</p> }
+  <div class="actions">
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="!projectForm.valid || saving()">Speichern</button>
+  </div>
+</form>

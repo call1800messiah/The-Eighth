@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -17,6 +17,9 @@ export class InventoryService {
 
   public static readonly collection = 'inventory';
   private inventory$: BehaviorSubject<InventoryItem[]>;
+  private readonly inventoryLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.inventoryLoaded.asReadonly();
 
 
 
@@ -31,6 +34,7 @@ export class InventoryService {
         map(InventoryService.transformInventory),
       ).subscribe(inventory => {
         this.inventory$.next(inventory);
+        this.inventoryLoaded.set(true);
       });
     }
     return this.inventory$;
@@ -48,7 +52,6 @@ export class InventoryService {
       id: row.id,
       amount: row.amount,
       character: row.character,
-      isPrivate: false,
       name: row.name,
       owner: row.owner_id,
     })).sort((a, b) => a.name.localeCompare(b.name));

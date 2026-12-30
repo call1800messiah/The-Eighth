@@ -1,44 +1,163 @@
-.name {
-  margin-bottom: 10px;
-  font-size: var(--item-title-font-size);
-  line-height: var(--item-title-line-height)
+@use "../../../../scss/variables.scss" as *;
+@use "../../../../scss/entity-page" as *;
+
+// docs/design/components/bundle.css "Project card"
+:host {
+  @include tool-card;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: .875rem;
+}
+
+:host(.finished) {
+  opacity: .55;
+  transition: opacity .12s;
+
+  &:hover,
+  &:focus-within { opacity: 1; }
+}
+
+@include tool-card-head;
+
+p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+small { font-size: .75rem; color: var(--ink-muted); }
+
+.title {
+  flex: 1;
+  min-width: 0;
+
+  p { color: var(--ink-muted); font: var(--text-small); }
+}
+
+.bar {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: tint(ink, 8%);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ornament), var(--accent));
+}
+
+.mark {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  // Centred on its points, but never past the end of the bar.
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--line-control);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--line-control);
+  font-size: 10px;
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+}
+
+.numbers {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+
+  b { color: var(--ink); }
 }
 
 .milestones {
-  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: var(--text-small);
+
+  li {
+    display: flex;
+    gap: 10px;
+    color: var(--ink-muted);
+
+    span { flex: 1; min-width: 0; }
+    small { font-variant-numeric: tabular-nums; }
+  }
+
+  app-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--line-control);
+  }
+
+  .on {
+    color: var(--ink);
+
+    app-icon { color: var(--accent); }
+  }
+
+  .goal { color: var(--ink); font-weight: 600; }
 }
 
-.milestone {
-  border-bottom: var(--border-line-width) dotted rgba(var(--color-primary-rgb), 0.5);
-  margin-bottom: calc(var(--item-padding) / 2);
-  padding-bottom: calc(var(--item-padding) / 2);
-  padding-left: 25px;
-  position: relative;
+.requirements {
+  font: var(--text-small);
 
-  &.open {
-    opacity: 0.5;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) 10px;
+    min-height: 40px;
+    padding: 6px 0;
+    border-top: 1px solid tint(ink, 6%);
   }
 
-  &:last-of-type {
-    border-bottom: none;
-    margin-bottom: 0;
-    padding-bottom: 0;
-  }
+  small { display: block; }
+}
 
-  fa-icon {
-    left: 0;
-    position: absolute;
-    z-index: 1;
-  }
+.skill { flex: 1 1 8rem; min-width: 0; }
 
-  .index {
-    color: var(--color-dark);
-    font-size: var(--detail-text-font-size);
-    font-weight: bold;
-    left: 0;
-    position: absolute;
-    text-align: center;
-    width: 20px;
-    z-index: 2;
+.mini {
+  flex: 0 0 5rem;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: tint(ink, 8%);
+
+  span {
+    display: block;
+    max-width: 100%;
+    height: 100%;
+    background: var(--teal);
   }
+}
+
+.value {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+
+  .te-input { width: 5rem; min-height: 32px; }
+}
+
+// Too narrow for four columns in a row.
+@container (max-width: 26rem) {
+  .skill { flex-basis: 100%; }
+  .mini { flex: 1 1 4rem; }
 }

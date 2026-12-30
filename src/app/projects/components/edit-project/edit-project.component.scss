@@ -1,6 +1,41 @@
-.error {
-  border: var(--border-line-width, 1px) solid var(--color-high);
-  color: var(--color-high);
-  margin: 0 0 var(--item-padding);
-  padding: calc(var(--item-padding) / 2);
+@use "../../../../scss/entity-page" as *;
+
+@include tool-form;
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--ink-soft);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  align-items: end;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+// The skill over its three numbers.
+.check {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+
+  .wide { grid-column: 1 / 4; }
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-small);
 }

@@ -1,66 +1,59 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
-import { ListComponent } from './list.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
+import { AchievementService } from '../../services/achievement.service';
+import { ListComponent } from './list.component';
 
-describe('ListComponent', () => {
-  let component: ListComponent;
-  let fixture: ComponentFixture<ListComponent>;
+describe('Achievements ListComponent', () => {
+  const alrik = { id: 'p1', name: 'Alrik', owner: 'user-1' };
+  const berta = { id: 'p2', name: 'Berta', owner: 'other' };
+  const slayer = { id: 'a', name: 'Drachentöter', description: 'Einen Drachen besiegt', people: [berta, alrik], unlocked: new Date() };
+  const digger = { id: 'b', name: 'Goldgräber', description: 'Drachengold gefunden', people: [alrik], unlocked: new Date() };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  function create(params: Record<string, string> = {}): any {
+    TestBed.configureTestingModule({
       declarations: [ListComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: AchievementService, useValue: { getAchievements: () => new BehaviorSubject([slayer, digger]) } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(params)) } },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ListComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('filters by query across name and description', () => {
-    const slayer = { id: 'a', name: 'Drachentöter', description: 'Einen Drachen besiegt' };
-    const digger = { id: 'b', name: 'Goldgräber', description: 'Drachengold gefunden' };
-    const ids = (text: string) => (component as any).filterAchievements([[slayer, digger], text]).map((a: any) => a.id);
-    expect(ids('drachen besiegt')).toEqual(['a']);
-    expect(ids('drachen -gold')).toEqual(['a']);
-  });
-});
-
-
-describe('ListComponent opened from a person page', () => {
-  it('highlights the achievement and clears the stored filter', async () => {
-    localStorage.setItem('achievements-filter', 'etwas');
-    const providers = createComponentTestProviders().map((provider: any) =>
-      provider?.provide === ActivatedRoute
-        ? { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ achievement: 'a1' })) } }
-        : provider
-    );
-    await TestBed.configureTestingModule({
-      declarations: [ListComponent],
-      providers,
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-
+    });
     const fixture = TestBed.createComponent(ListComponent);
     fixture.detectChanges();
-    expect(fixture.componentInstance.highlightedAchievementId).toBe('a1');
-    expect(fixture.componentInstance.initialFilterText).toBe('');
+    return fixture.componentInstance;
+  }
+  const ids = (list: any) => list.shown().map((achievement: any) => achievement.id);
 
-    // The filter's first emission is the cleared text: shown, not stored
-    fixture.componentInstance.onFilterChanged('');
+  beforeEach(() => localStorage.removeItem('achievements-filter'));
+  afterEach(() => localStorage.removeItem('achievements-filter'));
+
+  it('filters by name and description', () => {
+    const list = create();
+    list.setFilter('drachen besiegt');
+    expect(ids(list)).toEqual(['a']);
+    list.setFilter('drachen -gold');
+    expect(ids(list)).toEqual(['a']);
+  });
+
+  it('offers everyone who earned something, with counts, and filters by them', () => {
+    const list = create();
+    expect(list.chips().map((chip: any) => [chip.label, chip.count])).toEqual([['Alrik', 2], ['Berta', 1]]);
+    list.person.set('p2');
+    expect(ids(list)).toEqual(['a']);
+  });
+
+  it('marks a linked achievement and clears the filter for this visit only', () => {
+    localStorage.setItem('achievements-filter', 'etwas');
+    const list = create({ achievement: 'a' });
+    expect(list.linked()).toBe('a');
+    expect(ids(list)).toEqual(['a', 'b']);
     expect(localStorage.getItem('achievements-filter')).toBe('etwas');
-    // Typing stores again
-    fixture.componentInstance.onFilterChanged('Drache');
+    list.setFilter('Drache');
     expect(localStorage.getItem('achievements-filter')).toBe('Drache');
-    localStorage.removeItem('achievements-filter');
   });
 });

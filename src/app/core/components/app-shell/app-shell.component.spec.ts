@@ -185,6 +185,13 @@ describe('AppShellComponent', () => {
     expect(element.querySelector('.shell__title button[aria-label="Zurück"]')).not.toBeNull();
   });
 
+  for (const url of ['/notes?note=n1', '/inventory', '/projects', '/achievements', '/rules', '/drafts']) {
+    it(`leaves the title to the page on ${url}`, async () => {
+      await render({ url });
+      expect(element.querySelector('.shell__title')).toBeNull();
+    });
+  }
+
   it('opens the nav as a sheet from the menu button', async () => {
     await render();
     (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();

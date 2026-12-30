@@ -1,0 +1,18 @@
+@if (editing()) {
+  <app-edit-note [props]="note()" (dismissPopover)="done.emit()" />
+} @else {
+  <div class="head">
+    @if (quote()) { <span class="mark" aria-hidden="true">“</span> }
+    <h3>{{ note().title }}</h3>
+    <ui-access [item]="note()" />
+    @if (canEdit()) {
+      <button type="button" class="te-icon" [attr.aria-label]="(note().title || (quote() ? 'Zitat' : 'Notiz')) + ' bearbeiten'" (click)="edit.emit()">
+        <app-icon name="pencil" />
+      </button>
+    }
+  </div>
+  <app-markdown [text]="note().content" />
+  @if (hasImages()) {
+    <ui-image-widget entityType="note" [entityId]="note().id" layout="strip" />
+  }
+}

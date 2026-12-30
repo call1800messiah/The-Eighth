@@ -1,20 +1,26 @@
-<app-top-bar-filter placeholder="z.B. Schmiede Metall | Bibliothek" (filterChanged)="onFilterChanged($event)" [text]="initialFilterText">
-  <button type="button" class="btn-icon" (click)="showAddDialog()">
-    <fa-icon [icon]="faPlus" [fixedWidth]="true"
-    title="Projekt hinzufügen"></fa-icon>
-  </button>
-</app-top-bar-filter>
+<header>
+  <div>
+    <h1 class="te-page">Projekte</h1>
+    <p>Langzeitproben: die Schwelle erschwert die Probe, ein Patzer setzt alle Punkte zurück.</p>
+  </div>
+  <label class="te-check">
+    <input #finished type="checkbox" [checked]="showCompleted()" (change)="showCompleted.set(finished.checked)" /> Abgeschlossene zeigen
+  </label>
+  <input #field type="search" class="te-input" aria-label="Projekte filtern" placeholder="z. B. Schiff | Mechanik"
+    [value]="filter()" (input)="setFilter(field.value)" />
+  <button type="button" class="te-btn te-btn--primary" (click)="add()"><app-icon name="plus" /> Neues Projekt</button>
+</header>
 
-<div class="form-group">
-  <input type="checkbox" id="showCompleted" [formControl]="showCompleted">
-  <label for="showCompleted">Abgeschlossene Projekte anzeigen</label>
-</div>
-
-<app-box-grid>
-  @for (project of filteredProjects$ | async; track project.id) {
-    <app-project-summary
-      [project]="project"
-      >
-    </app-project-summary>
-  }
-</app-box-grid>
+@for (group of groups(); track group.label) {
+  <section>
+    @if (group.label) { <h2 class="te-label">{{ group.label }} <small>{{ group.items.length }}</small></h2> }
+    <div class="cards">
+      @for (project of group.items; track project.id) {
+        <app-project-summary [project]="project" [canEdit]="canEdit(project)" [editing]="edited.has(project.id)"
+          (edit)="edited.start(project)" (done)="edited.stop(project.id)" />
+      }
+    </div>
+  </section>
+} @empty {
+  <p class="quiet">{{ emptyText() }}</p>
+}

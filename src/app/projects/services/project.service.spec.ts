@@ -32,6 +32,22 @@ describe('ProjectService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('setPoints()', () => {
+    it('writes only the points of that requirement', async () => {
+      const builder = createMockQueryBuilder({ data: [{ id: 'r1' }], error: null });
+      mockApi.from.and.returnValue(builder);
+      expect(await service.setPoints('r1', 12)).toBeTrue();
+      expect(mockApi.from).toHaveBeenCalledWith('project_requirements');
+      expect(builder.update).toHaveBeenCalledOnceWith({ current_points: 12 });
+      expect(builder.eq).toHaveBeenCalledOnceWith('id', 'r1');
+    });
+
+    it('reports an update that changed no row', async () => {
+      mockApi.from.and.returnValue(createMockQueryBuilder({ data: [], error: null }));
+      expect(await service.setPoints('r1', 12)).toBeFalse();
+    });
+  });
+
   describe('getProjects()', () => {
     it('should call realtime.watch with nested select for milestones and requirements', () => {
       service.getProjects().subscribe();

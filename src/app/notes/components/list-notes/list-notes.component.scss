@@ -1,23 +1,20 @@
-.category {
-  font-size: var(--item-title-font-size);
-  font-weight: bold;
-  line-height: var(--item-title-line-height);
-  margin: calc(var(--item-padding) * 2) 0 var(--item-padding);
-}
+@use "../../../../scss/entity-page" as *;
 
-.note {
-  cursor: pointer;
-  margin-top: var(--item-padding);
-  position: relative;
-  white-space: pre-line;
+@include tool-page;
+@include tool-section;
 
-  &.highlighted {
-    outline: 2px solid var(--color-primary);
+// Columns rather than a grid: notes differ a lot in length.
+.cards {
+  column-gap: 1.125rem;
+
+  app-note-card {
+    break-inside: avoid;
+    margin-bottom: 1.125rem;
+
+    &:last-child { margin-bottom: 0; }
   }
 }
 
-.title {
-  font-size: var(--item-title-font-size);
-  line-height: var(--item-title-line-height);
-  margin-bottom: 5px;
+@container (min-width: 44rem) {
+  .cards { columns: 2; }
 }

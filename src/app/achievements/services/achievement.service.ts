@@ -61,7 +61,8 @@ export class AchievementService {
   }
 
 
-  async store(achievement: Partial<Achievement>, achievementId?: string) {
+  /** `people` may be given as ids. */
+  async store(achievement: Partial<Omit<Achievement, 'people'>> & { people?: (Person | string)[] }, achievementId?: string) {
     const peopleIds: string[] = (achievement.people as any[] || [])
       .map(p => typeof p === 'string' ? p : p?.id)
       .filter(Boolean);

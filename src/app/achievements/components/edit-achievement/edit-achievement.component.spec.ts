@@ -82,14 +82,14 @@ describe('EditAchievementComponent', () => {
     it('inserts a new achievement only once when the image button is clicked twice', async () => {
       const first = component.editImage();
       const second = component.editImage();
-      expect(component.saving).toBe(true);
+      expect(component.saving()).toBe(true);
 
       resolveStore({ success: true, id: 'new-id' });
       await Promise.all([first, second]);
 
       expect(achievementService.store).toHaveBeenCalledTimes(1);
       expect(popover.showPopover).toHaveBeenCalledTimes(1);
-      expect(component.saving).toBe(false);
+      expect(component.saving()).toBe(false);
     });
 
     it('ignores Speichern while the image button is still saving', async () => {
@@ -101,6 +101,15 @@ describe('EditAchievementComponent', () => {
 
       expect(achievementService.store).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('keeps the form open and says so when saving fails', async () => {
+    achievementService.store.and.returnValue(Promise.resolve({ success: false }));
+    create({});
+    component.achievementForm.patchValue({ name: 'Neu' });
+    await component.save();
+    expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+    expect((component as any).error()).toContain('nicht gespeichert');
   });
 
   describe('editImage()', () => {

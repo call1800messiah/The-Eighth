@@ -1,7 +1,6 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 
 import { ProjectService } from '../../services/project.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -9,14 +8,17 @@ import { Project } from '../../models/project';
 import { ProjectRequirement } from '../../models/project-requirement';
 import { ProjectMilestone } from '../../models/project-milestone';
 import { ConfigService } from '../../../core/services/config.service';
+import { int4 } from '../../../shared/utils/int4';
 
 
+let count = 0;
 
+/** A project's fields: on its card, or in the panel for a new one. */
 @Component({
   selector: 'app-edit-project',
   templateUrl: './edit-project.component.html',
-  styleUrls: ['./edit-project.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './edit-project.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
 export class EditProjectComponent implements OnInit, OnDestroy {
@@ -25,16 +27,15 @@ export class EditProjectComponent implements OnInit, OnDestroy {
 
   @Input() props: Project;
   @Output() dismissPopover = new EventEmitter<boolean>();
-  error: string | null = null;
-  saving = false;
-  faMinus = faMinus;
-  faPlus = faPlus;
+  /** Several projects can be open at once, so their field ids must differ. */
+  protected readonly uid = `project-${++count}`;
+  readonly error = signal<string | null>(null);
+  readonly saving = signal(false);
   milestones: ProjectMilestone[];
-  // TODO: Add form validation to check for at least one requirement
   projectForm = new UntypedFormGroup({
-    benefit: new UntypedFormControl(''),
-    interval: new UntypedFormControl(''),
-    name: new UntypedFormControl(''),
+    benefit: new UntypedFormControl('', Validators.required),
+    interval: new UntypedFormControl('', Validators.required),
+    name: new UntypedFormControl('', Validators.required),
   });
   requirements: ProjectRequirement[];
   userID: string;
@@ -49,7 +50,7 @@ export class EditProjectComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    if (this.props.id) {
+    if (this.props?.id) {
       const project = this.props as Project;
       this.milestones = [...this.props.milestones];
       this.requirements = [...this.props.requirements];
@@ -76,7 +77,6 @@ export class EditProjectComponent implements OnInit, OnDestroy {
     };
     this.milestones.push(milestone);
     this.addMilestoneControls(milestone);
-    // TODO: Fix broken change detection after adding new required inputs
   }
 
 
@@ -90,7 +90,6 @@ export class EditProjectComponent implements OnInit, OnDestroy {
     };
     this.requirements.push(requirement);
     this.addRequirementControls(requirement);
-    // TODO: Fix broken change detection after adding new required inputs
   }
 
 
@@ -117,7 +116,7 @@ export class EditProjectComponent implements OnInit, OnDestroy {
 
 
   async save() {
-    if (this.projectForm.invalid || this.saving) {
+    if (this.projectForm.invalid || this.saving()) {
       return;
     }
     const value = this.projectForm.value;
@@ -138,19 +137,19 @@ export class EditProjectComponent implements OnInit, OnDestroy {
         threshold: value[`req-${requirement.id}-thr`],
       })),
     };
-    if (this.props.id) {
+    if (this.props?.id) {
       project.owner = this.props.owner;
     } else {
       project.owner = this.userID;
     }
-    this.error = null;
-    this.saving = true;
-    const result = await this.projectService.store(project, this.props.id);
-    this.saving = false;
+    this.error.set(null);
+    this.saving.set(true);
+    const result = await this.projectService.store(project, this.props?.id);
+    this.saving.set(false);
     if (result.success) {
       this.dismissPopover.emit(true);
     } else {
-      this.error = 'Das Projekt wurde nicht gespeichert. Bitte versuche es noch einmal.';
+      this.error.set('Das Projekt wurde nicht gespeichert.');
     }
   }
 
@@ -159,24 +158,14 @@ export class EditProjectComponent implements OnInit, OnDestroy {
   // NULL in the database, but the form has always asked for one.
   private addMilestoneControls(milestone: ProjectMilestone) {
     this.projectForm.addControl(`mile-${milestone.id}-desc`, new UntypedFormControl(milestone.description, Validators.required));
-    this.projectForm.addControl(`mile-${milestone.id}-req`, new UntypedFormControl(milestone.requiredPoints, points(1)));
+    this.projectForm.addControl(`mile-${milestone.id}-req`, new UntypedFormControl(milestone.requiredPoints, int4(1)));
   }
 
 
   private addRequirementControls(requirement: ProjectRequirement) {
     this.projectForm.addControl(`req-${requirement.id}-skill`, new UntypedFormControl(requirement.skill, Validators.required));
-    this.projectForm.addControl(`req-${requirement.id}-cur`, new UntypedFormControl(requirement.currentPoints, points(0)));
-    this.projectForm.addControl(`req-${requirement.id}-req`, new UntypedFormControl(requirement.requiredPoints, points(0)));
-    this.projectForm.addControl(`req-${requirement.id}-thr`, new UntypedFormControl(requirement.threshold, points()));
+    this.projectForm.addControl(`req-${requirement.id}-cur`, new UntypedFormControl(requirement.currentPoints, int4(0)));
+    this.projectForm.addControl(`req-${requirement.id}-req`, new UntypedFormControl(requirement.requiredPoints, int4(0)));
+    this.projectForm.addControl(`req-${requirement.id}-thr`, new UntypedFormControl(requirement.threshold, int4()));
   }
-}
-
-
-
-const INT4_MIN = -2147483648;
-const INT4_MAX = 2147483647;
-
-/** A required whole number that fits an int4 column, optionally with a higher lower bound. */
-function points(min = INT4_MIN): ValidatorFn[] {
-  return [Validators.required, Validators.pattern(/^-?\d+$/), Validators.min(min), Validators.max(INT4_MAX)];
 }

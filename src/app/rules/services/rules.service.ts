@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -58,6 +58,9 @@ export class RulesService {
   };
   private rulesConfig: Rules;
   private dynamicRules$: BehaviorSubject<AddableRule[]>;
+  private readonly rulesLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.rulesLoaded.asReadonly();
 
 
   getRulesConfig(): Promise<Rules> {
@@ -88,6 +91,7 @@ export class RulesService {
         map(RulesService.transformRules),
       ).subscribe(addableRules => {
         this.dynamicRules$.next(addableRules);
+        this.rulesLoaded.set(true);
       });
     }
 

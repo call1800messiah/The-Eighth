@@ -1,68 +1,81 @@
+@use "../../../../scss/variables.scss" as *;
+@use "../../../../scss/entity-page" as *;
+
+@include tool-page;
+@include tool-section;
+
 section {
-  margin-bottom: calc(var(--item-padding) * 2);
+  @include tool-card;
+  display: flex;
+  flex-direction: column;
+
+  h2 { margin-bottom: var(--space-2); }
 }
 
-h2 {
-  font-size: var(--item-title-font-size);
-  font-weight: normal;
-  line-height: var(--item-title-line-height);
-  margin: 0 0 var(--item-padding);
-}
+.what small,
+.hint { color: var(--ink-muted); font: var(--text-small); }
 
-.items {
-  margin: 0;
-}
+.hint { margin-bottom: var(--space-2); }
 
-.item {
-  align-items: center;
-  border-top: var(--border-line-width) solid rgba(var(--color-primary-rgb), 0.3);
+.row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--item-padding);
-  justify-content: space-between;
-  padding: var(--item-padding) 0;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid tint(ink, 7%);
 
-  &.revoked {
-    opacity: 0.6;
-  }
+  &.revoked { opacity: .55; }
 }
 
 .what {
   display: flex;
-  flex-direction: column;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
+  overflow-wrap: anywhere;
 
   a {
-    color: inherit;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover { color: var(--accent); text-decoration: underline; }
   }
+
+  small { flex-basis: 100%; }
 }
 
-.meta,
-.hint,
-.empty {
-  font-size: var(--detail-text-font-size);
-  line-height: var(--detail-text-line-height);
-}
-
-.meta {
-  opacity: 0.8;
-}
-
-.hint {
-  margin: var(--item-padding) 0 0;
-  opacity: 0.8;
-
-  code {
-    word-break: break-all;
-  }
+.kind {
+  padding: 2px var(--space-2);
+  border: 1px solid tint(teal, 35%);
+  border-radius: var(--radius-pill);
+  color: var(--teal);
+  font-size: .75rem;
 }
 
 .actions {
   display: flex;
-  gap: var(--item-padding);
+  gap: var(--space-2);
+  margin-left: auto;
+}
 
-  .btn {
-    margin: 0;
-    width: auto;
+.copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: tint(ground, 30%);
+
+  code {
+    flex: 1;
+    min-width: 0;
+    font: .875rem/1.45 var(--font-mono);
+    overflow-wrap: anywhere;
   }
 }

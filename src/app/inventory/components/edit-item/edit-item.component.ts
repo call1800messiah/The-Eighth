@@ -1,81 +1,79 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { PopoverChild } from '../../../shared/models/popover-child';
+import type { PopoverChild } from '../../../shared/models/popover-child';
 import { AuthService } from '../../../core/services/auth.service';
-import { InventoryService } from '../../services/inventory.service';
-import { InventoryItem } from '../../models/inventory-item';
 import { DataService } from '../../../core/services/data.service';
+import { int4 } from '../../../shared/utils/int4';
+import { InventoryService } from '../../services/inventory.service';
+import type { InventoryItem } from '../../models/inventory-item';
 
+let count = 0;
 
-
+/** An item's fields: in its row, or in the panel for a new one. */
 @Component({
   selector: 'app-edit-item',
   templateUrl: './edit-item.component.html',
-  styleUrls: ['./edit-item.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './edit-item.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditItemComponent implements OnInit, OnDestroy, PopoverChild {
-  private auth = inject(AuthService);
-  private dataService = inject(DataService);
-  private inventory = inject(InventoryService);
+export class EditItemComponent implements OnInit, PopoverChild {
+  private readonly auth = inject(AuthService);
+  private readonly dataService = inject(DataService);
+  private readonly inventory = inject(InventoryService);
 
-  @Input() props: any;
+  @Input() props: Partial<InventoryItem>;
   @Output() dismissPopover = new EventEmitter<boolean>();
-  deleteDisabled = true;
-  itemForm = new UntypedFormGroup({
-    amount: new UntypedFormControl(1),
-    character: new UntypedFormControl(''),
-    name: new UntypedFormControl(''),
-    isPrivate: new UntypedFormControl(false),
-  });
-  userID: string;
-  private subscription = new Subscription();
 
-  constructor() {
-    this.subscription.add(
-      this.auth.user$.subscribe((user) => {
-        this.userID = user.id;
-      })
-    );
-  }
+  /** Several items can be open at once, so their field ids must differ. */
+  protected readonly uid = `item-${++count}`;
+  private readonly items = toSignal(this.inventory.getInventory(), { initialValue: [] as InventoryItem[] });
+  protected readonly carriers = computed(() =>
+    [...new Set(this.items().map(item => item.character?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')));
+  protected readonly busy = signal(false);
+  protected readonly confirmDelete = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  readonly itemForm = new FormGroup({
+    amount: new FormControl<number | null>(1, int4(0)),
+    // Not only spaces: they are trimmed away.
+    character: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] }),
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] }),
+  });
 
   ngOnInit(): void {
-    if (this.props.id) {
-      const item = this.props as InventoryItem;
-      this.itemForm.patchValue(item);
+    const { amount = 1, character = '', name = '' } = this.props ?? {};
+    this.itemForm.setValue({ amount, character: character ?? '', name });
+  }
+
+  async delete(): Promise<void> {
+    if (!this.props?.id || this.busy()) return;
+    if (!this.confirmDelete()) {
+      this.confirmDelete.set(true);
+      return;
     }
+    this.busy.set(true);
+    const deleted = await this.dataService.delete(this.props.id, InventoryService.collection);
+    this.busy.set(false);
+    if (deleted) this.dismissPopover.emit(true);
+    else this.error.set('Der Gegenstand wurde nicht gelöscht.');
   }
 
-  ngOnDestroy() {
-    this.subscription.unsubscribe();
-  }
-
-  delete() {
-    if (this.props.id) {
-      this.dataService.delete(this.props.id, InventoryService.collection).then(() => {
-        this.dismissPopover.emit(true);
-      });
-    }
-  }
-
-  save() {
-    const item: InventoryItem = {
-      ...this.itemForm.value,
-    };
-    if (this.props.id) {
-      item.owner = this.props.owner;
-    } else {
-      item.owner = this.userID;
-    }
-    this.inventory.store(item, this.props.id).then(() => {
-      this.dismissPopover.emit(true);
-    });
-  }
-
-  toggleDelete() {
-    this.deleteDisabled = !this.deleteDisabled;
+  async save(): Promise<void> {
+    if (this.busy() || this.itemForm.invalid) return;
+    const { amount, character, name } = this.itemForm.getRawValue();
+    this.busy.set(true);
+    this.error.set(null);
+    const { success } = await this.inventory.store({
+      amount: amount!,
+      character: character.trim(),
+      name: name.trim(),
+      owner: this.props?.id ? this.props.owner : this.auth.user?.id,
+    }, this.props?.id);
+    this.busy.set(false);
+    if (success) this.dismissPopover.emit(true);
+    else this.error.set('Der Gegenstand wurde nicht gespeichert.');
   }
 }

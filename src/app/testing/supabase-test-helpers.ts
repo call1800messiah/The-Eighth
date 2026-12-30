@@ -348,7 +348,7 @@ export function createComponentTestProviders() {
     },
     {
       provide: ProjectService,
-      useValue: { getProjects: () => of([]) },
+      useValue: { getProjects: () => of([]), loaded: () => true },
     },
     {
       provide: CombatService,
@@ -370,6 +370,7 @@ export function createComponentTestProviders() {
       provide: InventoryService,
       useValue: {
         getInventory: () => of([]),
+        loaded: () => true,
         store: jasmine.createSpy('store').and.returnValue(Promise.resolve()),
       },
     },
@@ -377,6 +378,8 @@ export function createComponentTestProviders() {
       provide: NotesService,
       useValue: {
         getNotes: () => of([]),
+        getNotesWithImages: () => of(new Set()),
+        loaded: () => true,
         store: jasmine.createSpy('store').and.returnValue(Promise.resolve()),
       },
     },
@@ -384,6 +387,7 @@ export function createComponentTestProviders() {
       provide: RulesService,
       useValue: {
         getDynamicRules: () => of([]),
+        loaded: () => true,
         getRulesConfig: () => Promise.resolve<Rules>({
           addableRuleTypes: {},
           allowedAttributes: [],
