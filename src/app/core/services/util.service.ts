@@ -36,8 +36,9 @@ export class UtilService {
   }
 
 
-  static orderByTitle(a: { title?: string }, b: { title?: string }): 1 | -1 | 0 {
-    return UtilService.orderByObjectProperty(a, b, 'title', true);
+  /** In German order; without a title first. */
+  static orderByTitle(a: { title?: string | null }, b: { title?: string | null }): number {
+    return (a.title ?? '').localeCompare(b.title ?? '', 'de');
   }
 
 

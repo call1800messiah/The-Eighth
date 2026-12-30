@@ -1,66 +1,75 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 
-import { InventoryService } from '../../services/inventory.service';
-import { InventoryItem } from '../../models/inventory-item';
+import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
 import { PopoverService } from '../../../core/services/popover.service';
-import { EditItemComponent } from '../edit-item/edit-item.component';
+import type { Person } from '../../../people/models/person';
+import { visibleName } from '../../../people/person-access';
+import { PeopleService } from '../../../people/services/people.service';
+import { EditedItems } from '../../../shared/utils/edited-items';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
+import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
+import { carrierBlocks } from '../../carriers';
+import type { InventoryItem } from '../../models/inventory-item';
+import { InventoryService } from '../../services/inventory.service';
+import { EditItemComponent } from '../edit-item/edit-item.component';
 
+const FILTER = 'inventory-filter';
 
-
+/** Inventar: a block per carrier with everything they have. */
 @Component({
   selector: 'app-list',
   templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class ListComponent implements OnInit {
-  private inventory = inject(InventoryService);
-  private popover = inject(PopoverService);
+export class ListComponent {
+  private readonly inventory = inject(InventoryService);
+  private readonly popover = inject(PopoverService);
+  private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
+  private readonly people = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
 
-  faPlus = faPlus;
-  filteredItems$: Observable<InventoryItem[]>;
-  filterText: BehaviorSubject<string>;
-  initialFilterText: string;
+  protected readonly edited = new EditedItems<InventoryItem>();
+  private readonly live = toSignal(this.inventory.getInventory(), { initialValue: [] as InventoryItem[] });
+  private readonly items = computed(() => this.edited.hold(this.live()));
+  protected readonly filter = signal(readSetting(FILTER));
+  protected readonly blocks = computed(() => {
+    const query = parseFilterQuery(this.filter());
+    return carrierBlocks(this.items().filter(item =>
+      this.edited.has(item.id) || matchesFilterQuery(query, [item.name, item.character])));
+  });
+  /** The person behind a carrier, by the full or first name the viewer may see. */
+  protected readonly carriers = computed(() => {
+    const people = new Map<string, Person>();
+    for (const person of this.people()) {
+      const name = visibleName(this.user(), person);
+      const first = name.split(' ')[0];
+      people.set(name, person);
+      // Of several with the same first name, the player character is meant.
+      if (!people.has(first) || (person.pc && !people.get(first)!.pc)) people.set(first, person);
+    }
+    return people;
+  });
+  protected readonly emptyText = computed(() =>
+    !this.inventory.loaded() ? 'Lädt …' : this.items().length ? 'Kein Gegenstand passt zum Filter.' : 'Noch keine Gegenstände.');
 
   constructor() {
-    this.initialFilterText = localStorage.getItem('inventory-filter') || '';
-    this.filterText = new BehaviorSubject<string>(this.initialFilterText);
-    this.filteredItems$ = combineLatest([
-      this.inventory.getInventory(),
-      this.filterText,
-    ]).pipe(
-      map(this.filterItems)
-    );
+    inject(NavigationService).setPageLabel('Inventar');
   }
 
-  ngOnInit(): void {
+  protected canEdit(item: InventoryItem): boolean {
+    const user = this.user();
+    return !!user && (user.isGM || user.id === item.owner);
   }
 
-
-  onFilterChanged(text: string) {
-    localStorage.setItem('inventory-filter', text);
-    this.filterText.next(text);
+  setFilter(text: string): void {
+    this.filter.set(text);
+    storeSetting(FILTER, text);
   }
 
-
-  showAddDialog() {
-    this.popover.showPopover('Neuer Gegenstand', EditItemComponent);
-  }
-
-
-  showEditDialog(item: InventoryItem) {
-    this.popover.showPopover('Gegenstand bearbeiten', EditItemComponent, item);
-  }
-
-
-  private filterItems(data): InventoryItem[] {
-    const [items, text] = data;
-    const query = parseFilterQuery(text);
-    return items.filter((item: InventoryItem) => matchesFilterQuery(query, [item.name, item.character]));
+  add(character?: string): void {
+    this.popover.showPopover('Neuer Gegenstand', EditItemComponent, character ? { character } : {});
   }
 }

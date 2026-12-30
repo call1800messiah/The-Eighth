@@ -1,33 +1,30 @@
-<div>
-  <form [formGroup]="achievementForm" (ngSubmit)="save()">
-    <div class="form-group">
-      <input type="text" id="name" formControlName="name" required>
-      <label for="name">Name *</label>
-    </div>
-    <div class="form-group">
-      <input type="date" id="unlocked" formControlName="unlocked" required>
-      <label for="unlocked">Freigeschaltet *</label>
-    </div>
-    <div class="form-group">
-      <select id="people" formControlName="people" multiple [compareWith]="comparePCs">
-        @for (pc of playerCharacter$ | async; track pc.id) {
-          <option [ngValue]="pc">
-            {{pc.name}}
-          </option>
-        }
-      </select>
-      <label for="people">Charaktere</label>
-    </div>
-    <div class="form-group">
-      <app-rich-text-editor inputId="description" formControlName="description" required></app-rich-text-editor>
-      <label for="description">Beschreibung *</label>
-    </div>
+<form [formGroup]="achievementForm" (ngSubmit)="save()">
+  <div class="te-field">
+    <label [attr.for]="uid + '-name'">Name</label>
+    <input type="text" class="te-input" [id]="uid + '-name'" formControlName="name" />
+  </div>
+  <div class="te-field">
+    <label [attr.for]="uid + '-unlocked'">Freigeschaltet</label>
+    <input type="date" class="te-input" [id]="uid + '-unlocked'" formControlName="unlocked" />
+  </div>
+  <fieldset>
+    <legend>Charaktere</legend>
+    @for (person of choices(); track person.id) {
+      <label class="te-check"><input type="checkbox" [checked]="has(person.id)" (change)="toggle(person.id)" /> {{ person.name }}</label>
+    }
+  </fieldset>
+  <div class="te-field">
+    <label [attr.for]="uid + '-description'">Beschreibung</label>
+    <app-rich-text-editor [inputId]="uid + '-description'" formControlName="description" />
+  </div>
 
-    <button type="submit" class="btn" [disabled]="!achievementForm.valid || saving">
-      Speichern
+  @if (error()) { <p class="te-error" role="alert">{{ error() }}</p> }
+  <div class="actions">
+    <button type="button" class="te-btn te-btn--ghost" [disabled]="!achievementForm.valid || saving()" (click)="editImage()">
+      {{ props?.id ? 'Bild ändern' : 'Speichern und Bild wählen' }}
     </button>
-    <button type="button" class="btn" (click)="editImage()" [disabled]="!achievementForm.valid || saving">
-      {{ props.id ? 'Bild ändern' : 'Speichern & Bild wählen' }}
-    </button>
-  </form>
-</div>
+    <span class="gap"></span>
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="!achievementForm.valid || saving()">Speichern</button>
+  </div>
+</form>

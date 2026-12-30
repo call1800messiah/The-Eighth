@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -7,7 +7,6 @@ import { faBolt, faHandSparkles, faHandsPraying, faPersonSwimming, faThumbsDown,
 import type { AddableRule, Rules } from '../models';
 import { environment } from '../../../environments/environment';
 import { DataService } from '../../core/services/data.service';
-import { UtilService } from '../../core/services/util.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
 
@@ -58,6 +57,9 @@ export class RulesService {
   };
   private rulesConfig: Rules;
   private dynamicRules$: BehaviorSubject<AddableRule[]>;
+  private readonly rulesLoaded = signal(false);
+  /** They have arrived once; before, an empty list says nothing. */
+  readonly loaded = this.rulesLoaded.asReadonly();
 
 
   getRulesConfig(): Promise<Rules> {
@@ -88,6 +90,7 @@ export class RulesService {
         map(RulesService.transformRules),
       ).subscribe(addableRules => {
         this.dynamicRules$.next(addableRules);
+        this.rulesLoaded.set(true);
       });
     }
 
@@ -121,6 +124,6 @@ export class RulesService {
       type: row.category,
       rules: row.description,
       ...(row.metadata || {}),
-    })).sort(UtilService.orderByName);
+    })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 }

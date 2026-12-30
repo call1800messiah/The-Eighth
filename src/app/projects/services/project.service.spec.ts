@@ -32,6 +32,43 @@ describe('ProjectService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('addPoints()', () => {
+    const answers = (...data: any[][]) =>
+      mockApi.from.and.returnValues(...data.map(rows => createMockQueryBuilder({ data: rows, error: null })));
+    const updates = () => mockApi.from.calls.all().map(call => call.returnValue)
+      .filter(builder => builder.update.calls.any())
+      .map(builder => [builder.update.calls.mostRecent().args[0], builder.eq.calls.allArgs()]);
+
+    it('adds to the stored points, on the condition that they are still the same', async () => {
+      answers([{ current_points: 10 }], [{ id: 'r1' }]);
+      expect(await service.addPoints('r1', 5)).toBeTrue();
+      expect(updates()).toEqual([[{ current_points: 15 }, [['id', 'r1'], ['current_points', 10]]]]);
+    });
+
+    it('adds to the new points when someone else was faster', async () => {
+      answers([{ current_points: 10 }], [], [{ current_points: 15 }], [{ id: 'r1' }]);
+      expect(await service.addPoints('r1', 3)).toBeTrue();
+      expect(updates().map(([value]) => value)).toEqual([{ current_points: 13 }, { current_points: 18 }]);
+    });
+
+    it('never goes below 0', async () => {
+      answers([{ current_points: 10 }], [{ id: 'r1' }]);
+      await service.addPoints('r1', -80);
+      expect(updates()[0][0]).toEqual({ current_points: 0 });
+    });
+
+    it('gives up when no update goes through or the requirement is gone', async () => {
+      mockApi.from.and.callFake(() => {
+        const builder = createMockQueryBuilder({ data: [{ current_points: 1 }], error: null });
+        builder.update.and.callFake(() => createMockQueryBuilder({ data: [], error: null }));
+        return builder;
+      });
+      expect(await service.addPoints('r1', 1)).toBeFalse();
+      mockApi.from.and.returnValue(createMockQueryBuilder({ data: [], error: null }));
+      expect(await service.addPoints('r1', 1)).toBeFalse();
+    });
+  });
+
   describe('getProjects()', () => {
     it('should call realtime.watch with nested select for milestones and requirements', () => {
       service.getProjects().subscribe();

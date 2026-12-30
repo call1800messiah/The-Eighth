@@ -211,6 +211,11 @@
   </section>
 
   <section>
+    <h2 class="te-label">Filter-Chips</h2>
+    <ui-filter-chips label="Kategorie" [chips]="chips" [total]="9" [(selected)]="chip" />
+  </section>
+
+  <section>
     <h2 class="te-label">Energien</h2>
     <ui-energy-strip [attributes]="energies()" [canChange]="true" [canEdit]="true"
       (change)="changeEnergy($event)" (remove)="removeEnergy($event)" (add)="addEnergy($event)" />

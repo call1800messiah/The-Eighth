@@ -1,0 +1,85 @@
+@use "../../../../scss/variables.scss" as *;
+
+// docs/design/components/bundle.css "Inventory block"
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: .875rem;
+}
+
+:host(:not(.editing):hover) { background: tint(ink, 4%); }
+
+:host(.editing) { padding: var(--space-3) 0; }
+
+app-edit-item { flex: 1; min-width: 0; }
+
+.amount {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: tint(ink, 6%);
+  color: var(--ink);
+  font: 600 .8rem/28px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+button.amount:hover {
+  background: var(--surface-hover);
+  box-shadow: inset 0 0 0 1px var(--ornament);
+}
+
+.te-input {
+  flex: 0 0 5rem;
+  width: 5rem;
+  min-height: 32px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.none { color: var(--ink-muted); }
+
+.acts {
+  display: flex;
+  flex-shrink: 0;
+}
+
+// Over the end of the row when needed, so names keep the full width;
+// always beside the name where nothing hovers.
+@media (hover: hover) and (min-width: 43.75em) {
+  .acts {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+  }
+
+  :host(:not(:hover):not(:focus-within)) .acts { opacity: 0; }
+}
+
+@include phone {
+  // No room beside the name; the amount itself takes a direct entry.
+  .step { display: none; }
+
+  .amount {
+    min-width: var(--touch-min);
+    height: var(--touch-min);
+    line-height: var(--touch-min);
+  }
+}

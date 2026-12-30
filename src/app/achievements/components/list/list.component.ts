@@ -1,113 +1,79 @@
-import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, ElementRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { delay, filter, map, take } from 'rxjs/operators';
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 
-
-import type { Achievement } from '../../models/achievement';
-import type { AuthUser } from '../../../auth/models/auth-user';
-import { AchievementService } from '../../services/achievement.service';
-import { PopoverService } from '../../../core/services/popover.service';
-import { EditAchievementComponent } from '../edit-achievement/edit-achievement.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
+import { PopoverService } from '../../../core/services/popover.service';
+import { visibleName } from '../../../people/person-access';
+import type { FilterChip } from '../../../shared/ui/filter-chips/filter-chips.component';
+import { EditedItems } from '../../../shared/utils/edited-items';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
+import { linkedItem } from '../../../shared/utils/linked-item';
+import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
+import type { Achievement } from '../../models/achievement';
+import { AchievementService } from '../../services/achievement.service';
+import { EditAchievementComponent } from '../edit-achievement/edit-achievement.component';
 
+const FILTER = 'achievements-filter';
 
-
+/** Achievements, newest first, for everyone or one character. */
 @Component({
   selector: 'app-list',
   templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class ListComponent implements OnInit {
-  private achievementService = inject(AchievementService);
-  private auth = inject(AuthService);
-  private destroyRef = inject(DestroyRef);
-  private element = inject<ElementRef<HTMLElement>>(ElementRef);
-  private popover = inject(PopoverService);
-  private route = inject(ActivatedRoute);
+export class ListComponent {
+  private readonly popover = inject(PopoverService);
+  protected readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
-  /** Achievement a person page linked to (`/achievements?achievement=<id>`). */
-  highlightedAchievementId: string | null = null;
-  filteredAchievements$: Observable<Achievement[]>;
-  faPlus = faPlus;
-  filterText: BehaviorSubject<string>;
-  initialFilterText: string;
-  user: AuthUser;
-  /**
-   * While set, the filter shows this text for one visit only and is not
-   * stored: a link cleared the stored filter. Typing ends it.
-   */
-  private transientFilterText: string | null = null;
+  protected readonly edited = new EditedItems<Achievement>();
+  private readonly live = toSignal(inject(AchievementService).getAchievements(), { initialValue: null });
+  protected readonly achievements = computed(() => this.edited.hold(this.live() ?? []));
+  protected readonly filter = signal(readSetting(FILTER));
+
+  /** Everyone who earned something, by name. */
+  protected readonly chips = computed<FilterChip[]>(() => {
+    const chips = new Map<string, FilterChip>();
+    for (const { people } of this.achievements()) {
+      for (const person of people) {
+        const chip = chips.get(person.id) ?? { key: person.id, label: visibleName(this.user(), person), count: 0 };
+        chips.set(person.id, { ...chip, count: chip.count + 1 });
+      }
+    }
+    return [...chips.values()].sort((a, b) => a.label.localeCompare(b.label, 'de'));
+  });
+  protected readonly person = linkedSignal<FilterChip[], string | null>({
+    source: this.chips,
+    computation: (chips, previous) => chips.find(chip => chip.key === previous?.value)?.key ?? null,
+  });
+  protected readonly shown = computed(() => {
+    const query = parseFilterQuery(this.filter());
+    const person = this.person();
+    return this.achievements().filter(achievement => this.edited.has(achievement.id) || (
+      (person === null || achievement.people.some(({ id }) => id === person))
+      && matchesFilterQuery(query, [achievement.name, achievement.description])
+    ));
+  });
+  protected readonly emptyText = computed(() =>
+    !this.live() ? 'Lädt …' : this.achievements().length ? 'Kein Achievement passt zum Filter.' : 'Noch keine Achievements.');
+  /** Cleared for this visit only: the stored filter stays. */
+  protected readonly linked = linkedItem('achievement', this.achievements, () => {
+    this.filter.set('');
+    this.person.set(null);
+  });
 
   constructor() {
-    this.user = this.auth.user;
-    this.initialFilterText = localStorage.getItem('achievements-filter') || '';
-    this.filterText = new BehaviorSubject<string>(this.initialFilterText);
-    this.filteredAchievements$ = combineLatest([
-      this.achievementService.getAchievements(),
-      this.filterText,
-    ]).pipe(
-      map(this.filterAchievements)
-    );
-
-    this.route.queryParamMap.pipe(
-      map(params => params.get('achievement')),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(achievementId => this.highlightAchievement(achievementId));
+    inject(NavigationService).setPageLabel('Achievements');
   }
 
-  ngOnInit(): void {
+  setFilter(text: string): void {
+    this.filter.set(text);
+    storeSetting(FILTER, text);
   }
 
-
-  onFilterChanged(text: string) {
-    if (text !== this.transientFilterText) {
-      this.transientFilterText = null;
-      localStorage.setItem('achievements-filter', text);
-    }
-    this.filterText.next(text);
-  }
-
-
-  /**
-   * Achievements have no page of their own, so a link to one lands here. The
-   * stored filter could hide it, so it is cleared for this visit.
-   */
-  private highlightAchievement(achievementId: string | null) {
-    this.highlightedAchievementId = achievementId;
-    if (!achievementId) {
-      return;
-    }
-    this.transientFilterText = '';
-    this.initialFilterText = '';
-    this.filterText.next('');
-    this.filteredAchievements$.pipe(
-      filter(achievements => achievements.some(achievement => achievement.id === achievementId)),
-      take(1),
-      delay(0),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.element.nativeElement.querySelector(`[data-achievement-id="${CSS.escape(achievementId)}"]`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
-
-
-  showAddDialog() {
-    this.popover.showPopover('Neues Achievement', EditAchievementComponent);
-  }
-
-
-  private filterAchievements(data): Achievement[] {
-    const [achievements, text] = data;
-    const query = parseFilterQuery(text);
-    return achievements.filter((achievement: Achievement) => (
-      matchesFilterQuery(query, [achievement.name, achievement.description])
-    ));
+  add(): void {
+    this.popover.showPopover('Neues Achievement', EditAchievementComponent, {});
   }
 }

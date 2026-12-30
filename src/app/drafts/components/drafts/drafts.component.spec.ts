@@ -4,11 +4,14 @@ import { BehaviorSubject, of } from 'rxjs';
 
 import { DraftsComponent } from './drafts.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { DraftsService } from '../../../core/services/drafts.service';
 
 describe('DraftsComponent', () => {
   let fixture: ComponentFixture<DraftsComponent>;
   let drafts: any;
+  let toast: jasmine.SpyObj<ToastService>;
   let user$: BehaviorSubject<any>;
 
   const draft = { type: 'person', id: 'p1', name: 'Hesindiane', createdAt: new Date(), route: { path: '/people/p1' } };
@@ -23,11 +26,14 @@ describe('DraftsComponent', () => {
       discard: jasmine.createSpy('discard').and.returnValue(Promise.resolve(true)),
       revoke: jasmine.createSpy('revoke').and.returnValue(Promise.resolve(true)),
     };
+    toast = jasmine.createSpyObj('ToastService', ['show']);
     await TestBed.configureTestingModule({
       declarations: [DraftsComponent],
       providers: [
         { provide: AuthService, useValue: { user$ } },
         { provide: DraftsService, useValue: drafts },
+        { provide: ToastService, useValue: toast },
+        { provide: NavigationService, useValue: { setPageLabel: () => {} } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -52,21 +58,33 @@ describe('DraftsComponent', () => {
     expect(drafts.publish).toHaveBeenCalledWith('person', 'p1');
   });
 
-  it('discards only after confirming', async () => {
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+  it('discards only at the second click, and another button takes the first one back', async () => {
     buttons('Verwerfen')[0].click();
+    fixture.detectChanges();
+    buttons('Trennen')[0].click();
+    fixture.detectChanges();
+    buttons('Verwerfen')[0].click();
+    fixture.detectChanges();
     expect(drafts.discard).not.toHaveBeenCalled();
-    confirm.and.returnValue(true);
-    buttons('Verwerfen')[0].click();
+    expect(drafts.revoke).not.toHaveBeenCalled();
+    buttons('Wirklich verwerfen')[0].click();
     await fixture.whenStable();
-    expect(drafts.discard).toHaveBeenCalledWith('person', 'p1');
+    expect(drafts.discard).toHaveBeenCalledOnceWith('person', 'p1');
   });
 
-  it('revokes a connection after confirming', async () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('revokes a connection at the second click', async () => {
     buttons('Trennen')[0].click();
+    fixture.detectChanges();
+    buttons('Wirklich trennen')[0].click();
     await fixture.whenStable();
     expect(drafts.revoke).toHaveBeenCalledWith('g1');
+  });
+
+  it('says so when a draft could not be published', async () => {
+    drafts.publish.and.resolveTo(false);
+    buttons('Freigeben')[0].click();
+    await fixture.whenStable();
+    expect(toast.show).toHaveBeenCalledOnceWith('„Hesindiane“ wurde nicht freigegeben.');
   });
 
   it('shows nothing of it to players', () => {

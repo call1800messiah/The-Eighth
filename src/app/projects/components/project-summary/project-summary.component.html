@@ -1,32 +1,63 @@
-<div
-  class="wrapper box"
-  [ngClass]="{'completed': currentPoints >= requiredPoints}"
-  (click)="editProject(project)"
-  >
-  <div class="name">{{project.name}}</div>
-  <app-progress-bar [percentage]="percentage" [markers]="markers"></app-progress-bar>
-  <div class="milestones">
-    @for (milestone of project.milestones; track milestone; let i = $index) {
-      <div class="milestone"
-        [ngClass]="{'open': currentPoints < milestone.requiredPoints}"
-        >
-        <fa-icon [icon]="faStar" [fixedWidth]="true"></fa-icon>
-        <div class="index">{{i+1}}</div>
-        {{milestone.description}}
-      </div>
-    }
-    <div class="milestone" [ngClass]="{'open': currentPoints < requiredPoints}">
-      <fa-icon [icon]="faAward" [fixedWidth]="true"></fa-icon>
-      {{project.benefit}}
+@if (editing()) {
+  <app-edit-project [props]="project()" (dismissPopover)="done.emit()" />
+} @else {
+  <div class="head">
+    <div class="title">
+      <h3>{{ project().name }}</h3>
+      <p>Intervall: {{ project().interval }}</p>
     </div>
-  </div>
-  <div class="requirements">
-    @for (requirement of project.requirements; track requirement.id) {
-      <div class="requirement">
-        {{getRequirementString(requirement)}}
-      </div>
+    <ui-access [item]="project()" />
+    @if (canEdit()) {
+      <button type="button" class="te-icon" [attr.aria-label]="project().name + ' bearbeiten'" (click)="edit.emit()"><app-icon name="pencil" /></button>
     }
-    Interval: {{project.interval}}
   </div>
-  <app-access-indicator [item]="project"></app-access-indicator>
-</div>
+
+  @if (progress().required > 0) {
+    <div>
+      <div class="bar" role="progressbar" [attr.aria-label]="'Fortschritt ' + project().name" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress().percent">
+        <span class="fill" [style.width.%]="progress().percent"></span>
+        @for (milestone of milestones(); track milestone.id) {
+          <span class="mark" [class.on]="milestone.reached" [style.left.%]="milestone.at" [title]="milestone.description"><app-icon name="star" /></span>
+        }
+      </div>
+      <p class="numbers"><span><b>{{ progress().current }}</b> von {{ progress().required }} TaP*</span><span>{{ progress().percent }} %</span></p>
+    </div>
+  }
+
+  <ul class="milestones">
+    @for (milestone of milestones(); track milestone.id) {
+      <li [class.on]="milestone.reached"><app-icon name="star" /> <span>{{ milestone.description }}</span> <small>{{ milestone.requiredPoints }}</small></li>
+    }
+    <li class="goal" [class.on]="progress().done"><app-icon name="award" /> <span>{{ project().benefit }}</span>
+      @if (progress().required > 0) { <small>{{ progress().required }}</small> }
+    </li>
+  </ul>
+
+  @if (project().requirements.length) {
+    <ul class="requirements">
+      @for (requirement of project().requirements; track requirement.id) {
+        <li>
+          @if (requirement.requiredPoints === 0) {
+            <span class="skill">{{ requirement.skill }} <small>Voraussetzung</small></span>
+            <span class="value">TaW {{ requirement.threshold }}</span>
+          } @else {
+            <span class="skill">{{ requirement.skill }} <small>{{ requirement.threshold ? 'Schwelle ' + requirement.threshold : 'keine Schwelle' }}</small></span>
+            <span class="mini" aria-hidden="true"><span [style.width.%]="requirement.currentPoints / requirement.requiredPoints * 100"></span></span>
+            <span class="value">{{ requirement.currentPoints }} / {{ requirement.requiredPoints }} TaP*</span>
+            @if (canEdit()) {
+              @if (adding() === requirement.id) {
+                <form class="add" (submit)="$event.preventDefault(); addPoints(requirement, field.value)">
+                  <input #field type="number" step="1" class="te-input" [attr.aria-label]="'TaP* für ' + requirement.skill" (keydown.escape)="adding.set(null); $event.stopPropagation()" />
+                  <button type="submit" class="te-icon" aria-label="Eintragen" [disabled]="saving()"><app-icon name="check" /></button>
+                  <button type="button" class="te-icon" aria-label="Abbrechen" [disabled]="saving()" (click)="adding.set(null)"><app-icon name="x" /></button>
+                </form>
+              } @else {
+                <button type="button" class="te-btn te-btn--ghost te-btn--sm" [attr.aria-label]="'TaP* für ' + requirement.skill + ' eintragen'" (click)="startAdding(requirement)">+ TaP*</button>
+              }
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+}

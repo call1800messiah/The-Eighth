@@ -1,30 +1,68 @@
-.category {
-  border-bottom: var(--border-line-width) dotted var(--color-primary);
-  font-size: var(--item-title-font-size);
-  font-weight: bold;
-  line-height: var(--item-title-line-height);
-  margin-bottom: var(--item-padding);
-  margin-top: var(--item-padding);
-  padding-bottom: var(--item-padding);
+@use "../../../../scss/variables.scss" as *;
+@use "../../../../scss/entity-page" as *;
+
+@include tool-page;
+@include tool-section;
+
+// Room for the long checkbox beside it.
+header input[type='search'] { flex-basis: 11rem; }
+
+// docs/design/components/bundle.css "Rule browser"
+ul {
+  margin: 0;
+  padding: 0;
+  column-gap: 1.75rem;
+  list-style: none;
 }
 
-.rules {
-  padding-left: var(--item-padding);
+li { break-inside: avoid; }
+
+a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--space-1) 10px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover { background: tint(ink, 4%); }
+
+  &[aria-current='true'] {
+    background: tint(accent, 8%);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
 }
 
-.rule {
-  cursor: pointer;
-  &:hover { background: var(--surface-hover); }
-  margin-bottom: var(--item-padding);
-  margin-top: var(--item-padding);
-  padding-right: 100px;
-  position: relative;
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: var(--ink-muted);
+    font-size: .75rem;
+  }
 }
 
-.details {
-  position: absolute;
-  right: 0;
-  text-align: right;
-  top: 0;
-  width: 100px;
+.pill {
+  flex-shrink: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid tint(ornament, 40%);
+  border-radius: var(--radius-pill);
+  color: var(--ornament);
+  font-size: .7rem;
+}
+
+.te-attribute-check { flex-shrink: 0; color: var(--ink-muted); }
+
+@container (min-width: 40rem) {
+  ul { columns: 2; }
+}
+
+@container (min-width: 52rem) {
+  ul { columns: 3; }
 }

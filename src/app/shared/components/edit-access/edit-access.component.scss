@@ -1,3 +1,48 @@
-.spacer {
-  margin-bottom: var(--item-padding);
+@use "../../../../scss/variables.scss" as *;
+
+// The rows of docs/design/components/AccessPopover, for one item.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.quick,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actions { justify-content: flex-end; }
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.te-check {
+  display: flex;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+
+  &:hover:not(:has(input:disabled)) { background: tint(ink, 4%); }
+}
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: .8rem;
 }

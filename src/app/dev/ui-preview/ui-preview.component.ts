@@ -38,6 +38,7 @@ import { UiImageGridComponent } from '../../shared/ui/image-grid/image-grid.comp
 import { UiImageWidgetComponent } from '../../shared/ui/image-widget/image-widget.component';
 import { UiPageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { TagTargetService } from '../../core/services/tag-target.service';
+import { UiFilterChipsComponent } from '../../shared/ui/filter-chips/filter-chips.component';
 import { UiTimelineComponent } from '../../shared/ui/timeline/timeline.component';
 import { UiTreeComponent } from '../../shared/ui/tree/tree.component';
 import type { GalleryImage } from '../../core/models/gallery-image';
@@ -55,7 +56,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
 @Component({
   selector: 'app-ui-preview',
   imports: [
-    UiAccessComponent, UiAvatarComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
+    UiAccessComponent, UiAvatarComponent, UiFilterChipsComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
     UiTimelineComponent, UiTreeComponent, UiAccessPopoverComponent, UiEnergyStripComponent, UiImagePickerComponent,
     UiInfoAddComponent, UiInfoWidgetComponent, UiValuesComponent, UiRollModifierComponent, UiLastRollComponent,
     UiEntityViewComponent, IconComponent,
@@ -114,6 +115,8 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   protected readonly picked = signal<string | null>(null);
 
   protected readonly textSize = signal<16 | 18>(cachedTextSize() ?? 18);
+  protected readonly chips = [{ key: 'a', label: 'Artefakte', count: 6 }, { key: 'z', label: 'Zitat', count: 3 }];
+  protected readonly chip = signal<string | null>(null);
   protected readonly treeFilter = signal('');
   protected readonly selecting = signal(false);
   protected readonly selected = signal<ReadonlySet<string>>(new Set(['3']));

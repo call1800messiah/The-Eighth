@@ -1,60 +1,59 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { faAward, faStar } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 
-import { Project } from '../../models/project';
-import { PopoverService } from '../../../core/services/popover.service';
-import { EditProjectComponent } from '../edit-project/edit-project.component';
-import { ProjectRequirement } from '../../models/project-requirement';
+import { ToastService } from '../../../core/services/toast.service';
+import type { Project } from '../../models/project';
+import type { ProjectRequirement } from '../../models/project-requirement';
+import { projectProgress } from '../../progress';
+import { ProjectService } from '../../services/project.service';
 
-
-
+/** One long-term project, edited in place. docs/design/components/ProjectCard. */
 @Component({
   selector: 'app-project-summary',
   templateUrl: './project-summary.component.html',
-  styleUrls: ['./project-summary.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './project-summary.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
+  host: { '[class.finished]': 'progress().done && !editing()' },
 })
-export class ProjectSummaryComponent implements OnInit {
-  private popover = inject(PopoverService);
+export class ProjectSummaryComponent {
+  private readonly injector = inject(Injector);
+  private readonly projects = inject(ProjectService);
+  private readonly toast = inject(ToastService);
 
-  @Input() project: Project;
-  faAward = faAward;
-  faStar = faStar;
-  percentage: number;
-  currentPoints = 0;
-  requiredPoints = 0;
-  markers: number[] = [];
+  readonly project = input.required<Project>();
+  readonly canEdit = input(false);
+  readonly editing = input(false);
+  readonly edit = output<void>();
+  readonly done = output<void>();
 
-  ngOnInit(): void {
-    const points: { current: number, required: number } = this.project.requirements.reduce((all, requirement) => {
-      all.required += requirement.requiredPoints;
-      all.current += requirement.currentPoints;
-      return all;
-    }, { current: 0, required: 0 });
-    this.currentPoints = points.current;
-    this.requiredPoints = points.required;
-    this.markers = this.project.milestones.reduce((all, milestone) => {
-      all.push(milestone.requiredPoints / this.requiredPoints * 100);
-      return all;
-    }, []);
-    this.percentage = this.requiredPoints > 0 ? Math.min(this.currentPoints / this.requiredPoints * 100, 100) : 0;
+  /** The requirement whose points from the table are being typed in. */
+  protected readonly adding = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+
+  protected readonly progress = computed(() => projectProgress(this.project()));
+  protected readonly milestones = computed(() => {
+    const { current, required } = this.progress();
+    return this.project().milestones.map(milestone => ({
+      ...milestone,
+      reached: current >= milestone.requiredPoints,
+      at: required > 0 ? Math.min(100, milestone.requiredPoints / required * 100) : 0,
+    }));
+  });
+
+  startAdding(requirement: ProjectRequirement): void {
+    this.adding.set(requirement.id);
+    afterNextRender(() => this.field()?.nativeElement.focus(), { injector: this.injector });
   }
 
-
-
-  editProject(project: Project) {
-    this.popover.showPopover('Projekt bearbeiten', EditProjectComponent, project);
-  }
-
-
-  getRequirementString(requirement: ProjectRequirement): string {
-    if (requirement.requiredPoints === 0) {
-      return `${requirement.skill}: TaW ${requirement.threshold}`;
-    }
-
-    const prefix = requirement.threshold > 0 ? '+' : '';
-    const threshold = requirement.threshold !== 0 ? ` (${prefix}${requirement.threshold})` : '';
-    return `${requirement.skill}${threshold}: ${requirement.currentPoints} / ${requirement.requiredPoints} TaP`;
+  /** Points rolled at the table; a negative number takes back a wrong entry. */
+  async addPoints(requirement: ProjectRequirement, text: string): Promise<void> {
+    const points = Number(text);
+    if (this.saving() || !text.trim() || !Number.isInteger(points)) return;
+    this.saving.set(true);
+    const saved = await this.projects.addPoints(requirement.id, points);
+    this.saving.set(false);
+    if (saved) this.adding.set(null);
+    else this.toast.show(`Die TaP* für ${requirement.skill} wurden nicht gespeichert.`);
   }
 }

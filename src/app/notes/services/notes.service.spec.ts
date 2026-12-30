@@ -76,6 +76,13 @@ describe('NotesService', () => {
       }]);
     });
 
+    it('should sort notes the German way, those without a title first', () => {
+      let titles: (string | undefined)[] = [];
+      service.getNotes().subscribe(notes => titles = notes.map(note => note.title));
+      mockRealtime.emitRows('notes', ['Zorgan', null, 'Öl', 'brief', 'Artefakt'].map((title, i) => ({ id: `n${i}`, title })));
+      expect(titles as unknown[]).toEqual([null, 'Artefakt', 'brief', 'Öl', 'Zorgan']);
+    });
+
     it('should sort notes by title', (done) => {
       service.getNotes().subscribe(notes => {
         if (notes.length === 0) return;

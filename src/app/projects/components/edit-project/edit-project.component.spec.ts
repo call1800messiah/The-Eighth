@@ -19,7 +19,9 @@ describe('EditProjectComponent', () => {
   }
 
   beforeEach(async () => {
-    projectService = jasmine.createSpyObj('ProjectService', { store: Promise.resolve({ success: true, id: 'new-id' }) });
+    projectService = jasmine.createSpyObj('ProjectService', {
+      store: Promise.resolve({ success: true, id: 'new-id' }), getPoints: Promise.resolve([]),
+    });
     await TestBed.configureTestingModule({
       declarations: [EditProjectComponent],
       providers: [
@@ -48,12 +50,12 @@ describe('EditProjectComponent', () => {
       requirements: [{ id: requirementId, skill: 'Schmieden', currentPoints: 2, requiredPoints: 10, threshold: 1 }],
     };
 
-    it('stores milestones and requirements as arrays, not as form keys', () => {
+    it('stores milestones and requirements as arrays, not as form keys', async () => {
       create(existing);
       component.projectForm.get(`req-${requirementId}-cur`).setValue(7);
       component.projectForm.get(`mile-${milestoneId}-desc`).setValue('Große Esse');
 
-      component.save();
+      await component.save();
 
       const [stored, id] = (projectService.store as jasmine.Spy).calls.mostRecent().args;
       expect(id).toBe('project-1');
@@ -67,19 +69,52 @@ describe('EditProjectComponent', () => {
       } as any);
     });
 
-    it('includes added and leaves out removed entries', () => {
+    it('includes added and leaves out removed entries', async () => {
       create(existing);
       component.removeMilestone(existing.milestones[0]);
       component.addRequirement();
       const added = component.requirements[1];
       component.projectForm.get(`req-${added.id}-skill`).setValue('Feuer');
 
-      component.save();
+      await component.save();
 
       const [stored] = (projectService.store as jasmine.Spy).calls.mostRecent().args;
       expect(stored.milestones).toEqual([]);
       expect(stored.requirements.map((r) => r.skill)).toEqual(['Schmieden', 'Feuer']);
       expect(Object.keys(stored).some((key) => key.startsWith('req-') || key.startsWith('mile-'))).toBeFalse();
+    });
+
+    describe('points added elsewhere while the form was open', () => {
+      const stored = () => (projectService.store as jasmine.Spy).calls.mostRecent().args[0].requirements[0].currentPoints;
+
+      it('are kept, also when the requirement got a new id', async () => {
+        for (const id of [requirementId, 'new']) {
+          (projectService.getPoints as jasmine.Spy).and.resolveTo([{ id, skill: 'Schmieden', currentPoints: 7 }]);
+          create(existing);
+          component.projectForm.patchValue({ name: 'Neue Schmiede' });
+          await component.save();
+          expect(stored()).toBe(7);
+        }
+      });
+
+      it('give way to points typed into the form', async () => {
+        (projectService.getPoints as jasmine.Spy).and.resolveTo([{ id: requirementId, skill: 'Schmieden', currentPoints: 7 }]);
+        create(existing);
+        const control = component.projectForm.get(`req-${requirementId}-cur`);
+        control.setValue(4);
+        control.markAsDirty();
+        await component.save();
+        expect(stored()).toBe(4);
+      });
+
+      it('stop the save when they cannot be read', async () => {
+        (projectService.getPoints as jasmine.Spy).and.resolveTo(null);
+        create(existing);
+        await component.save();
+        expect(projectService.store).not.toHaveBeenCalled();
+        expect(component.error()).toContain('nicht gespeichert');
+        expect(component.saving()).toBeFalse();
+      });
     });
 
     it('closes the popover after a successful save', async () => {
@@ -117,6 +152,7 @@ describe('EditProjectComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBeTrue();
 
+      await Promise.resolve(); await Promise.resolve();
       finish({ success: false });
       await Promise.all([first, second]);
       fixture.componentRef.changeDetectorRef.markForCheck();

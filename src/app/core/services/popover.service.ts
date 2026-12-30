@@ -16,6 +16,12 @@ export class PopoverService {
   readonly isPopoverVisible$ = this.panel.formOpen$;
 
 
+  /** False while another form is open, which showPopover() would not replace. */
+  canShow(): boolean {
+    return this.panel.canOpenForm();
+  }
+
+
   dismissPopover() {
     if (this.panel.content()?.kind === 'popover') {
       this.panel.close();

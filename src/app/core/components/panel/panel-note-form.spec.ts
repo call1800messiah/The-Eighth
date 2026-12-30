@@ -28,7 +28,7 @@ describe('PanelComponent with the note form', () => {
       providers: [
         { provide: AuthService, useValue: { user$: new BehaviorSubject<any>({ id: 'u1', isGM: false }) } },
         { provide: DataService, useValue: { delete: () => Promise.resolve(true) } },
-        { provide: NotesService, useValue: { store: () => Promise.resolve({ success: true }) } },
+        { provide: NotesService, useValue: { getNotes: () => of([]), store: () => Promise.resolve({ success: true }) } },
         { provide: MentionService, useValue: { getTargets: () => of([]), search: () => [] } },
         { provide: SpotifyService, useValue: { lookup: () => Promise.resolve(null) } },
       ],
@@ -59,7 +59,7 @@ describe('PanelComponent with the note form', () => {
   it('prefills the form with the note', async () => {
     const { form } = await open();
     expect(form.noteForm.value).toEqual({ title: 'Hafen', category: 'Orte', content: 'Am **Kai**.' });
-    expect((element.querySelector('#title') as HTMLInputElement).value).toBe('Hafen');
+    expect((element.querySelector('[formcontrolname="title"]') as HTMLInputElement).value).toBe('Hafen');
   });
 
   it('shows the content editor with the note text', async () => {

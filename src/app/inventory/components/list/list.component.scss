@@ -1,17 +1,56 @@
-.item {
+@use "../../../../scss/variables.scss" as *;
+@use "../../../../scss/entity-page" as *;
+
+@include tool-page;
+
+.blocks { column-gap: 1.125rem; }
+
+section {
+  @include tool-card;
+  break-inside: avoid;
+  margin-bottom: 1.125rem;
+  padding: var(--space-3) .875rem;
+
+  > .te-btn { margin-top: var(--space-1); }
+}
+
+.carrier {
   display: flex;
-  margin-bottom: var(--item-padding);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid tint(ink, 7%);
+
+  h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font: 600 1.05rem/1.25 var(--font-display);
+  }
+
+  small {
+    color: var(--ink-muted);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-.amount {
-  width: 50px;
+.thing {
+  display: inline-flex;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-radius: 50%;
+  background: tint(ink, 6%);
+  color: var(--ink-muted);
 }
 
-.name {
-  padding: 0 var(--item-padding);
-  width: 100%;
+@container (min-width: 40rem) {
+  .blocks { columns: 2; }
 }
 
-.owner {
-  width: 100px;
+@container (min-width: 52rem) {
+  .blocks { columns: 3; }
 }

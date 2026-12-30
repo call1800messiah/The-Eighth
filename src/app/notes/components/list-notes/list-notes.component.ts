@@ -1,119 +1,81 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { delay, filter, map, take } from 'rxjs/operators';
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 import type { Note } from '../../models/note';
 import { NotesService } from '../../services/notes.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { NavigationService } from '../../../core/services/navigation.service';
 import { PopoverService } from '../../../core/services/popover.service';
-import { EditNoteComponent } from '../edit-note/edit-note.component';
+import { NO_CATEGORY, groupByCategory } from '../../../shared/ui/values/rule-rows';
+import type { FilterChip } from '../../../shared/ui/filter-chips/filter-chips.component';
+import { EditedItems } from '../../../shared/utils/edited-items';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
+import { linkedItem } from '../../../shared/utils/linked-item';
+import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
+import { EditNoteComponent } from '../edit-note/edit-note.component';
 
+const FILTER = 'notes-filter';
 
-
+/** Notizen: every note the viewer can see, a section per category. */
 @Component({
   selector: 'app-list-notes',
   templateUrl: './list-notes.component.html',
   styleUrl: './list-notes.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
 export class ListNotesComponent {
-  private destroyRef = inject(DestroyRef);
-  private element = inject<ElementRef<HTMLElement>>(ElementRef);
-  private noteService = inject(NotesService);
-  private popover = inject(PopoverService);
-  private route = inject(ActivatedRoute);
+  private readonly noteService = inject(NotesService);
+  private readonly popover = inject(PopoverService);
+  private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
-  faPlus = faPlus;
-  /** Note a mention link pointed at (`/notes?note=<id>`). */
-  highlightedNoteId: string | null = null;
-  filteredNotes$: Observable<Record<string, Note[]>>;
-  filterText$: BehaviorSubject<string>;
-  initialFilterText: string;
+  protected readonly edited = new EditedItems<Note>();
+  private readonly live = toSignal(this.noteService.getNotes(), { initialValue: [] as Note[] });
+  protected readonly notes = computed(() => this.edited.hold(this.live()));
+  protected readonly withImages = toSignal(this.noteService.getNotesWithImages(), { initialValue: new Set<string>() as ReadonlySet<string> });
+
+  protected readonly filter = signal(readSetting(FILTER));
+  /** The largest categories first, "Ohne Kategorie" last. */
+  protected readonly chips = computed<FilterChip[]>(() => groupByCategory(this.notes())
+    .map(({ category, items }) => ({ key: category, label: category, count: items.length }))
+    .sort((a, b) => Number(a.key === NO_CATEGORY) - Number(b.key === NO_CATEGORY) || b.count - a.count));
+  /** Back to "Alle" when the last note of the category is gone. */
+  protected readonly category = linkedSignal<FilterChip[], string | null>({
+    source: this.chips,
+    computation: (chips, previous) => chips.find(chip => chip.key === previous?.value)?.key ?? null,
+  });
+  protected readonly sections = computed(() => {
+    const query = parseFilterQuery(this.filter());
+    const category = this.category();
+    return groupByCategory(this.notes().filter(note => this.edited.has(note.id) || (
+      (category === null || (note.category?.trim() || NO_CATEGORY) === category)
+      && matchesFilterQuery(query, [note.title, note.category, note.content])
+    )));
+  });
+  protected readonly emptyText = computed(() =>
+    !this.noteService.loaded() ? 'Lädt …' : this.notes().length ? 'Keine Notiz passt zum Filter.' : 'Noch keine Notizen.');
+  /** Cleared for this visit only: the stored filter stays. */
+  protected readonly linked = linkedItem('note', this.live, () => {
+    this.filter.set('');
+    this.category.set(null);
+  });
 
   constructor() {
-    this.initialFilterText = localStorage.getItem('notes-filter') || '';
-    this.filterText$ = new BehaviorSubject<string>(this.initialFilterText);
-    this.filteredNotes$ = combineLatest([
-      this.noteService.getNotes(),
-      this.filterText$,
-    ]).pipe(
-      map(this.filterNotesByText),
-      map(this.groupByCategory)
-    );
-
-    this.route.queryParamMap.pipe(
-      map(params => params.get('note')),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(noteId => this.highlightNote(noteId));
+    inject(NavigationService).setPageLabel('Notizen');
   }
 
-
-  editNote(note: Note) {
-    this.popover.showPopover('Notiz bearbeiten', EditNoteComponent, note);
+  protected canEdit(note: Note): boolean {
+    const user = this.user();
+    return !!user && (user.isGM || user.id === note.owner);
   }
 
-
-  /**
-   * Notes have no page of their own, so a mention of one lands here. The
-   * stored filter could hide it, so it is cleared for this visit.
-   */
-  private highlightNote(noteId: string | null) {
-    this.highlightedNoteId = noteId;
-    if (!noteId) {
-      return;
-    }
-    this.initialFilterText = '';
-    this.filterText$.next('');
-    this.filteredNotes$.pipe(
-      filter(groups => Object.values(groups).some(notes => notes.some(note => note.id === noteId))),
-      take(1),
-      delay(0),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.element.nativeElement.querySelector(`[data-note-id="${CSS.escape(noteId)}"]`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+  setFilter(text: string): void {
+    this.filter.set(text);
+    storeSetting(FILTER, text);
   }
 
-
-  onFilterChanged(text: string) {
-    localStorage.setItem('notes-filter', text);
-    this.filterText$.next(text);
-  }
-
-
-  showAddDialog() {
-    this.popover.showPopover('Neue Notiz', EditNoteComponent);
-  }
-
-
-
-  private filterNotesByText([notes, text]: [Note[], string]): Note[] {
-    const query = parseFilterQuery(text);
-    return notes.filter((note) => matchesFilterQuery(query, [note.title, note.category, note.content]));
-  }
-
-
-  private groupByCategory(notes: Note[]): Record<string, Note[]> {
-    const categories = {
-      'Allgemein': [],
-    };
-
-    notes.forEach((note) => {
-      if (note.category) {
-        if (!categories[note.category]) {
-          categories[note.category] = [];
-        }
-        categories[note.category].push(note);
-      } else {
-        categories['Allgemein'].push(note);
-      }
-    })
-
-    return categories;
+  add(): void {
+    const category = this.category();
+    this.popover.showPopover('Neue Notiz', EditNoteComponent, category && category !== NO_CATEGORY ? { category } : {});
   }
 }

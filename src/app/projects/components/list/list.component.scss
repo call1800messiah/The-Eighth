@@ -1,0 +1,15 @@
+@use "../../../../scss/entity-page" as *;
+
+@include tool-page;
+@include tool-section;
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.125rem;
+}
+
+@container (min-width: 48rem) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

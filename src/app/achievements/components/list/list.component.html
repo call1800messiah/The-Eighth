@@ -1,20 +1,26 @@
-<app-container width="medium">
-  <app-top-bar-filter placeholder="z.B. Drache | Oger -Gold" (filterChanged)="onFilterChanged($event)" [text]="initialFilterText">
-    @if (user && user.isGM) {
-      <button type="button" class="btn-icon" (click)="showAddDialog()">
-        <fa-icon [icon]="faPlus" [fixedWidth]="true"
-        title="Achievement hinzufügen"></fa-icon>
-      </button>
-    }
-  </app-top-bar-filter>
-
-  <div class="achievements">
-    @for (achievement of filteredAchievements$ | async; track achievement.id) {
-      <app-achievement
-        [achievement]="achievement"
-        [highlighted]="achievement.id === highlightedAchievementId"
-        [attr.data-achievement-id]="achievement.id"
-      ></app-achievement>
-    }
+<header>
+  <div>
+    <h1 class="te-page">Achievements</h1>
+    <p>Neueste zuerst; der Filter zeigt, was ein Charakter errungen hat.</p>
   </div>
-</app-container>
+  <input #field type="search" class="te-input" aria-label="Achievements filtern" placeholder="z. B. Drache | Oger -Gold"
+    [value]="filter()" (input)="setFilter(field.value)" />
+  @if (user()?.isGM) {
+    <button type="button" class="te-btn te-btn--primary" (click)="add()"><app-icon name="plus" /> Neues Achievement</button>
+  }
+</header>
+
+@if (chips().length) {
+  <ui-filter-chips label="Charakter" [chips]="chips()" [total]="achievements().length" [selected]="person()" (selectedChange)="person.set($event)" />
+}
+
+<div class="cards" [class.editing]="edited.any()">
+  @for (achievement of shown(); track achievement.id) {
+    <app-achievement [achievement]="achievement" [attr.data-id]="achievement.id" [linked]="achievement.id === linked()"
+      [user]="user()" [canEdit]="!!user()?.isGM" [editing]="edited.has(achievement.id)"
+      (edit)="edited.start(achievement)" (done)="edited.stop(achievement.id)" />
+  }
+</div>
+@if (!shown().length) {
+  <p class="quiet">{{ emptyText() }}</p>
+}

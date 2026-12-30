@@ -1,0 +1,20 @@
+@use "../../../../scss/entity-page" as *;
+
+@include tool-form;
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--ink-soft);
+  font: var(--text-small);
+}

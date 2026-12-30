@@ -42,7 +42,6 @@ describe('InventoryService', () => {
           id: 'inv1',
           amount: 5,
           character: 'char1',
-          isPrivate: false,
           name: 'Healing Potion',
           owner: 'u1',
         });
@@ -55,18 +54,6 @@ describe('InventoryService', () => {
         character: 'char1',
         name: 'Healing Potion',
         owner_id: 'u1',
-      }]);
-    });
-
-    it('should always set isPrivate to false', (done) => {
-      service.getInventory().subscribe(items => {
-        if (items.length === 0) return;
-        expect(items[0].isPrivate).toBe(false);
-        done();
-      });
-
-      mockRealtime.emitRows('inventory', [{
-        id: 'inv1', amount: 1, character: null, name: 'Item', owner_id: 'u1',
       }]);
     });
 

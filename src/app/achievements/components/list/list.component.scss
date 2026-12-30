@@ -1,4 +1,13 @@
-app-achievement {
-  display: block;
-  margin-bottom: 10px;
+@use "../../../../scss/entity-page" as *;
+
+@include tool-page;
+
+.cards {
+  display: grid;
+  // As many columns as fit; one full-width column where not even 360px do.
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: .875rem;
 }
+
+// Cards in a row are equally tall, but not as tall as a form.
+.editing { align-items: start; }

@@ -69,6 +69,14 @@ describe('RulesService', () => {
       ]);
     });
 
+    it('should sort rules the German way', () => {
+      let names: string[] = [];
+      service.getDynamicRules().subscribe(rules => names = rules.map(rule => rule.name));
+      mockRealtime.emitRows('rules', ['Zechen', 'Überreden', 'alchimie', 'Tanzen', 'Ackerbau']
+        .map((name, i) => ({ id: `r${i}`, name, category: 'skill' })));
+      expect(names).toEqual(['Ackerbau', 'alchimie', 'Tanzen', 'Überreden', 'Zechen']);
+    });
+
     it('should spread type-specific fields out of the metadata column', (done) => {
       service.getDynamicRules().subscribe(rules => {
         if (rules.length === 0) return;

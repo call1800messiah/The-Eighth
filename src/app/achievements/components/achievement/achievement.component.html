@@ -1,26 +1,29 @@
-<div class="box" [class.highlighted]="highlighted">
-  <app-access-indicator [item]="achievement"></app-access-indicator>
-
-  <div class="image">
-    @if (achievement.icon) {
-      <img appImageFallback [src]="achievement.icon" [alt]="achievement.name" />
+@if (editing()) {
+  <app-edit-achievement [props]="achievement()" (dismissPopover)="done.emit()" />
+} @else {
+  <span class="medal">
+    @if (achievement().icon; as icon) {
+      <img appImageFallback [src]="icon" alt="" loading="lazy" />
     } @else {
-      <fa-icon [icon]="faTrophy" size="lg" [fixedWidth]="true"></fa-icon>
+      <app-icon name="trophy" />
     }
-  </div>
+  </span>
   <div class="text">
-    <div class="title" (click)="showEditDialog()">{{achievement.name}}</div>
-    <app-markdown [text]="achievement.description"></app-markdown>
+    <div class="head">
+      <h3>{{ achievement().name }}</h3>
+      <ui-access [item]="achievement()" />
+      @if (canEdit()) {
+        <button type="button" class="te-icon" [attr.aria-label]="achievement().name + ' bearbeiten'" (click)="edit.emit()"><app-icon name="pencil" /></button>
+      }
+    </div>
+    <app-markdown [text]="achievement().description" />
     <div class="meta">
-      <div class="label">
-        <fa-icon [icon]="faUnlock" [fixedWidth]="true"></fa-icon>
-        {{achievement.unlocked | date: 'dd.MM.yy'}}
-      </div>
-      <div class="people">
-        @for (person of achievement.people; track person.id) {
-          <app-avatar [person]="person"></app-avatar>
+      <span>{{ date() }}</span>
+      <span class="people">
+        @for (person of people(); track person.id) {
+          <a [routerLink]="['/people', person.id]"><ui-avatar [name]="person.name" [imageUrl]="person.image" /></a>
         }
-      </div>
+      </span>
     </div>
   </div>
-</div>
+}

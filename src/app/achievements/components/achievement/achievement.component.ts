@@ -1,49 +1,33 @@
-import { Component, OnInit, Input, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { faTrophy, faUnlock } from '@fortawesome/free-solid-svg-icons';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { DateTime } from 'luxon';
 
+import type { User } from '../../../core/models/user';
+import { visibleName } from '../../../people/person-access';
 import type { Achievement } from '../../models/achievement';
-import type { AuthUser } from '../../../auth/models/auth-user';
-import { EditAchievementComponent } from '../edit-achievement/edit-achievement.component';
-import { PopoverService } from '../../../core/services/popover.service';
-import { AuthService } from '../../../core/services/auth.service';
 
-
-
-
+/** One achievement, edited in place by the GM. docs/design/components/AchievementCard. */
 @Component({
   selector: 'app-achievement',
   templateUrl: './achievement.component.html',
-  styleUrls: ['./achievement.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  styleUrl: './achievement.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
+  host: { '[class.linked]': 'linked()' },
 })
-export class AchievementComponent implements OnInit, OnDestroy {
-  private auth = inject(AuthService);
-  private popover = inject(PopoverService);
+export class AchievementComponent {
+  readonly achievement = input.required<Achievement>();
+  /** The viewer, for the names they may see. */
+  readonly user = input<User | null>(null);
+  readonly canEdit = input(false);
+  readonly editing = input(false);
+  /** A link pointed at this achievement. */
+  readonly linked = input(false);
+  readonly edit = output<void>();
+  readonly done = output<void>();
 
-  @Input() achievement: Achievement;
-  @Input() highlighted = false;
-  faTrophy = faTrophy;
-  faUnlock = faUnlock;
-  private readonly user: AuthUser;
-  private subscription = new Subscription();
-
-  constructor() {
-    this.user = this.auth.user;
-  }
-
-  ngOnInit(): void {}
-
-
-  ngOnDestroy(): void {
-    this.subscription.unsubscribe();
-  }
-
-
-  showEditDialog() {
-    if (this.user && this.user.isGM) {
-      this.popover.showPopover(this.achievement.name, EditAchievementComponent, this.achievement);
-    }
-  }
+  protected readonly date = computed(() =>
+    DateTime.fromJSDate(this.achievement().unlocked).setLocale('de').toLocaleString(DateTime.DATE_MED));
+  protected readonly people = computed(() => this.achievement().people.map(person => ({
+    id: person.id, name: visibleName(this.user(), person), image: person.imageThumb,
+  })));
 }

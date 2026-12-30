@@ -1,31 +1,31 @@
-<div>
-  <form [formGroup]="noteForm" (ngSubmit)="save()">
-    <div class="form-group">
-      <input type="text" id="title" formControlName="title">
-      <label for="title">Titel</label>
+<form [formGroup]="noteForm" (ngSubmit)="save()">
+  <div class="pair">
+    <div class="te-field">
+      <label [attr.for]="uid + '-title'">Titel</label>
+      <input type="text" class="te-input" [id]="uid + '-title'" formControlName="title" />
     </div>
-
-    <div class="form-group">
-      <input type="text" id="category" formControlName="category">
-      <label for="category">Kategorie</label>
+    <div class="te-field">
+      <label [attr.for]="uid + '-category'">Kategorie</label>
+      <input type="text" class="te-input" [id]="uid + '-category'" formControlName="category" autocomplete="off" [attr.list]="uid + '-categories'" />
+      <datalist [id]="uid + '-categories'">
+        @for (category of categories(); track category) { <option [value]="category"></option> }
+      </datalist>
     </div>
+  </div>
+  <div class="te-field">
+    <label [attr.for]="uid + '-content'">Inhalt</label>
+    <app-rich-text-editor [inputId]="uid + '-content'" formControlName="content" />
+  </div>
 
-    <div class="form-group note-content">
-      <app-rich-text-editor inputId="content" formControlName="content" required></app-rich-text-editor>
-      <label for="content">Inhalt *</label>
-    </div>
-
-    <button type="submit" class="btn" [disabled]="!noteForm.valid">
-      Speichern
-    </button>
-
-    @if (props.id) {
-      <div class="locked-input">
-        <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
-        <button type="button" class="btn" (click)="delete()" [disabled]="deleteDisabled">
-          Löschen
-        </button>
-      </div>
+  @if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
+  <div class="actions">
+    @if (props?.id) {
+      <button type="button" class="te-btn te-btn--ghost" [disabled]="busy()" (click)="delete()">
+        {{ confirmDelete() ? 'Wirklich löschen' : 'Löschen' }}
+      </button>
+      <span class="gap"></span>
     }
-  </form>
-</div>
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="busy() || !noteForm.valid">Speichern</button>
+  </div>
+</form>

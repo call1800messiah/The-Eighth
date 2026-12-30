@@ -1,7 +1,6 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
-import { Observable, Subscription } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { DateTime } from 'luxon';
 
 import type { Achievement } from '../../models/achievement';
@@ -10,95 +9,89 @@ import type { PopoverChild } from '../../../shared/models/popover-child';
 import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfigService } from '../../../core/services/config.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { AchievementService } from '../../services/achievement.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
 
+let count = 0;
 
-
+/** An achievement's fields: on its card, or in the panel for a new one. */
 @Component({
   selector: 'app-edit-achievement',
   templateUrl: './edit-achievement.component.html',
-  styleUrls: ['./edit-achievement.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './edit-achievement.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild {
-  private achievementService = inject(AchievementService);
-  private auth = inject(AuthService);
-  private peopleService = inject(PeopleService);
-  private popover = inject(PopoverService);
+export class EditAchievementComponent implements OnInit, PopoverChild {
+  private readonly achievementService = inject(AchievementService);
+  private readonly auth = inject(AuthService);
+  private readonly popover = inject(PopoverService);
+  private readonly toast = inject(ToastService);
+  private readonly allPeople = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
 
-  @Input() props: Achievement;
+  @Input() props: Partial<Achievement>;
   @Output() dismissPopover = new EventEmitter<boolean>();
-  achievementForm = new UntypedFormGroup({
-    description: new UntypedFormControl(''),
-    name: new UntypedFormControl('', Validators.required),
-    people: new UntypedFormControl([]),
+
+  /** Several achievements can be open at once, so their field ids must differ. */
+  protected readonly uid = `achievement-${++count}`;
+  readonly achievementForm = new FormGroup({
+    description: new FormControl('', { nonNullable: true }),
+    name: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    /** Ids of who earned it. */
+    people: new FormControl<string[]>([], { nonNullable: true }),
     // An ISO date like the <input type="date"> writes; save() parses it with fromISO.
-    unlocked: new UntypedFormControl(DateTime.now().toISODate(), Validators.required),
+    unlocked: new FormControl(DateTime.now().toISODate()!, { nonNullable: true, validators: Validators.required }),
   });
   /** True while a save runs, so a second click can't insert the achievement twice. */
-  saving = false;
-  userID: string;
-  playerCharacter$: Observable<Person[]>;
-  private subscription = new Subscription();
-
-  constructor() {
-    this.playerCharacter$ = this.peopleService.getPeople().pipe(
-      map((people) => people.filter((person) => person.pc))
-    );
-    this.subscription.add(
-      this.auth.user$.subscribe((user) => {
-        this.userID = user.id;
-      })
-    );
-  }
+  readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** Who had it when the form opened, so an NPC among them can be unticked. */
+  private readonly earned = signal<readonly string[]>([]);
+  protected readonly choices = computed(() =>
+    this.allPeople().filter(person => person.pc || this.earned().includes(person.id)));
 
   ngOnInit(): void {
-    if (this.props.id) {
-      const {
-        description,
-        name,
-        people,
-        unlocked,
-      } = this.props;
-      this.achievementForm.patchValue({
-        description,
-        name,
-        people,
-        unlocked: DateTime.fromJSDate(unlocked).toISODate(),
-      });
-    }
+    if (!this.props?.id) return;
+    const { description, name, people, unlocked } = this.props;
+    const ids = (people ?? []).map(person => person.id);
+    this.earned.set(ids);
+    this.achievementForm.setValue({
+      description: description ?? '',
+      name: name ?? '',
+      people: ids,
+      unlocked: DateTime.fromJSDate(unlocked!).toISODate()!,
+    });
   }
 
-  ngOnDestroy(): void {
-    this.subscription.unsubscribe();
+  protected has(id: string): boolean {
+    return this.achievementForm.controls.people.value.includes(id);
   }
 
-
-
-  comparePCs(pc1: Person, pc2: Person) {
-    return pc1 && pc2 ? pc1.name === pc2.name : pc1 === pc2;
+  protected toggle(id: string): void {
+    const { people } = this.achievementForm.controls;
+    people.setValue(this.has(id) ? people.value.filter(other => other !== id) : [...people.value, id]);
+    people.markAsDirty();
   }
-
 
   /**
-   * Switches the popover to the image cropper. A new achievement is saved
-   * first, since the upload path and `updateRef` need its id; unsaved edits
-   * to an existing one are saved too, so they aren't lost with the dialog.
+   * Switches to the image cropper in the panel. A new achievement is saved
+   * first, since the image needs its id; unsaved edits to an existing one
+   * are saved too, so they aren't lost with the form.
    */
-  async editImage() {
-    if (this.saving) {
+  async editImage(): Promise<void> {
+    if (this.saving()) return;
+    let id = this.props?.id;
+    // An existing one is edited on its card, so the panel may hold another form.
+    if (id && !this.popover.canShow()) {
+      this.toast.show('Erst das Formular im Panel speichern oder abbrechen.');
       return;
     }
-    let id = this.props.id;
     if (!id || this.achievementForm.dirty) {
       const result = await this.persist();
-      if (!result?.success || !result.id) {
-        return;
-      }
+      if (!result.success || !result.id) return;
       id = result.id;
     }
 
@@ -106,43 +99,27 @@ export class EditAchievementComponent implements OnInit, OnDestroy, PopoverChild
     this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
       target: { entityType: 'achievement', entityId: id, role: 'icon', kind: 'icon' },
       cropperSettings: ConfigService.imageSettings.achievement,
-      imageUrl: this.props.icon ?? undefined,
-      imageId: this.props.iconId,
+      imageUrl: this.props?.icon ?? undefined,
+      imageId: this.props?.iconId,
     });
   }
 
-
-  save() {
-    if (this.saving) {
-      return;
-    }
-    this.persist().then(() => {
-      this.dismissPopover.emit(true);
-    });
+  async save(): Promise<void> {
+    if (this.saving() || this.achievementForm.invalid) return;
+    if ((await this.persist()).success) this.dismissPopover.emit(true);
   }
-
 
   private async persist(): Promise<{ success: boolean; id?: string }> {
-    this.saving = true;
-    try {
-      return await this.store();
-    } finally {
-      this.saving = false;
-    }
-  }
-
-
-  private store(): Promise<{ success: boolean; id?: string }> {
-    const achievement: Partial<Achievement> = {
-      ...this.achievementForm.value,
-      people: this.achievementForm.value.people.map((person) => person.id),
-      unlocked: DateTime.fromISO(this.achievementForm.value.unlocked).toJSDate(),
-    };
-    if (this.props.id) {
-      achievement.owner = this.props.owner;
-    } else {
-      achievement.owner = this.userID;
-    }
-    return this.achievementService.store(achievement, this.props.id);
+    const { unlocked, ...value } = this.achievementForm.getRawValue();
+    this.saving.set(true);
+    this.error.set(null);
+    const result = await this.achievementService.store({
+      ...value,
+      unlocked: DateTime.fromISO(unlocked).toJSDate(),
+      owner: this.props?.id ? this.props.owner : this.auth.user?.id,
+    }, this.props?.id);
+    this.saving.set(false);
+    if (!result.success) this.error.set('Das Achievement wurde nicht gespeichert.');
+    return result;
   }
 }
