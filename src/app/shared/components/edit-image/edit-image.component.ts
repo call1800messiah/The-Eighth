@@ -32,7 +32,8 @@ export class EditImageComponent implements OnInit, PopoverChild {
   @ViewChild('cropper') cropper: ImageCropperComponent;
   croppedImageData: any = {};
   cropperSettings: CropperSettings;
-  deleteDisabled = true;
+  /** "Bild entfernen" was clicked once. */
+  confirmRemove = false;
   /** A stored image with the same content as the one being saved. */
   duplicate: ImageRecord | null = null;
   error: string | null = null;
@@ -102,8 +103,12 @@ export class EditImageComponent implements OnInit, PopoverChild {
   }
 
 
-  /** Removes the display image from the entity; the image itself stays. */
+  /** Removes the display image from the entity on the second click; the image itself stays. */
   async delete(): Promise<void> {
+    if (!this.confirmRemove) {
+      this.confirmRemove = true;
+      return;
+    }
     const { entityType, entityId, role } = this.props.target;
     await this.run(() => this.images.clearDisplayImage(entityType, entityId, role));
   }
@@ -183,6 +188,7 @@ export class EditImageComponent implements OnInit, PopoverChild {
       return;
     }
     this.imageName = file.name;
+    this.confirmRemove = false;
     // A duplicate found for the previous pick no longer applies
     this.duplicate = null;
     this.pendingFile = null;
@@ -194,9 +200,5 @@ export class EditImageComponent implements OnInit, PopoverChild {
     };
 
     myReader.readAsDataURL(file);
-  }
-
-  toggleDelete() {
-    this.deleteDisabled = !this.deleteDisabled;
   }
 }

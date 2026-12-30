@@ -116,7 +116,16 @@ describe('EditImageComponent', () => {
     expect(save.disabled).toBeTrue();
   });
 
-  it('removing clears the display image and keeps the image', async () => {
+  it('closes without saving on Abbrechen', () => {
+    click('Abbrechen');
+    expect(dismissed).toEqual([false]);
+    expect(images.upload).not.toHaveBeenCalled();
+  });
+
+  it('removing takes a second click, clears the display image and keeps the image', async () => {
+    await component.delete();
+    expect(images.clearDisplayImage).not.toHaveBeenCalled();
+
     await component.delete();
 
     expect(images.clearDisplayImage).toHaveBeenCalledWith('person', 'per1', 'portrait');
