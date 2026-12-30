@@ -1,189 +1,75 @@
-@if (addableRuleTypes) {
+@if (addableRuleTypes()) {
   <form [formGroup]="ruleForm" (ngSubmit)="save()">
-    @if (props.id) {
-      <input type="hidden" formControlName="type" required>
-    } @else {
-      <div class="form-group">
-        <select id="type" formControlName="type" required (change)="onTypeChanged()">
-          @for (type of addableRuleTypes | keyvalue; track type; let i = $index) {
-            <option [ngValue]="type.key">
-              {{ruleTypes[type.key].label}}
-            </option>
+    @if (!props.id) {
+      <div class="te-field">
+        <label for="rule-type">Art</label>
+        <select id="rule-type" class="te-select" formControlName="type" (change)="onTypeChanged()">
+          @for (option of typeOptions(); track option.type) {
+            <option [value]="option.type">{{ option.label }}</option>
           }
         </select>
-        <label for="type">Art *</label>
       </div>
     }
-
-    <div class="form-group">
-      <input type="text" id="name" formControlName="name" required>
-      <label for="name">Name *</label>
+    <div class="te-field">
+      <label for="rule-name">Name</label>
+      <input type="text" class="te-input" id="rule-name" formControlName="name" />
     </div>
 
-    <div class="form-group">
-      <app-rich-text-editor inputId="rules" formControlName="rules"></app-rich-text-editor>
-      <label for="rules">Regeln</label>
+    @if (has('attributeOne')) {
+      <fieldset>
+        <legend>Probe</legend>
+        <div class="check">
+          @for (field of ['attributeOne', 'attributeTwo', 'attributeThree']; track field; let index = $index) {
+            <input type="text" class="te-input" [formControlName]="field" [attr.aria-label]="'Eigenschaft ' + (index + 1)" />
+          }
+        </div>
+      </fieldset>
+    }
+
+    @if (shortFields().length) {
+      <div class="pair">
+        @for (field of shortFields(); track field.key) {
+          <div class="te-field">
+            <label [attr.for]="'rule-' + field.key">{{ field.label }}</label>
+            <input type="text" class="te-input" [id]="'rule-' + field.key" [formControlName]="field.key" />
+          </div>
+        }
+        @if (has('usage')) {
+          <div class="te-field">
+            <label for="rule-usage">Manöverart</label>
+            <select id="rule-usage" class="te-select" formControlName="usage">
+              <option value="">–</option>
+              @for (usage of usages; track usage[0]) { <option [value]="usage[0]">{{ usage[1] }}</option> }
+            </select>
+          </div>
+        }
+      </div>
+    }
+    @for (field of longFields(); track field.key) {
+      <div class="te-field">
+        <label [attr.for]="'rule-' + field.key">{{ field.label }}</label>
+        <input type="text" class="te-input" [id]="'rule-' + field.key" [formControlName]="field.key" />
+      </div>
+    }
+
+    @if (has('hasLevels')) {
+      <label class="te-check"><input type="checkbox" formControlName="hasLevels" /> Hat mehrere Stufen</label>
+    }
+    @if (has('requiresDetails')) {
+      <label class="te-check"><input type="checkbox" formControlName="requiresDetails" /> Braucht eine Auswahl, z. B. ein Talent</label>
+    }
+
+    @for (field of textFields(); track field.key) {
+      <div class="te-field">
+        <label [attr.for]="'rule-' + field.key">{{ field.label }}</label>
+        <app-rich-text-editor [inputId]="'rule-' + field.key" [formControlName]="field.key" />
+      </div>
+    }
+
+    @if (error()) { <p class="te-error" role="alert">{{ error() }}</p> }
+    <div class="actions">
+      <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+      <button type="submit" class="te-btn te-btn--primary" [disabled]="saving() || !ruleForm.valid">Speichern</button>
     </div>
-
-    @if (hasField('alternatives')) {
-      <div class="form-group">
-        <input type="text" id="alternatives" formControlName="alternatives">
-        <label for="alternatives">Ausweichtalente</label>
-      </div>
-    }
-    @if (hasField('applications')) {
-      <div class="form-group">
-        <input type="text" id="applications" formControlName="applications">
-        <label for="applications">Anwendungsgebiete</label>
-      </div>
-    }
-    @if (hasField('attributeOne')) {
-      <div class="form-group">
-        <input type="text" id="attributeOne" formControlName="attributeOne">
-        <label for="attributeOne">Attribut 1</label>
-      </div>
-    }
-    @if (hasField('attributeTwo')) {
-      <div class="form-group">
-        <input type="text" id="attributeTwo" formControlName="attributeTwo">
-        <label for="attributeTwo">Attribut 2</label>
-      </div>
-    }
-    @if (hasField('attributeThree')) {
-      <div class="form-group">
-        <input type="text" id="attributeThree" formControlName="attributeThree">
-        <label for="attributeThree">Attribut 3</label>
-      </div>
-    }
-    @if (hasField('castingTime')) {
-      <div class="form-group">
-        <input type="text" id="castingTime" formControlName="castingTime">
-        <label for="castingTime">Zauberdauer/Liturgiedauer</label>
-      </div>
-    }
-    @if (hasField('category')) {
-      <div class="form-group">
-        <input type="text" id="category" formControlName="category">
-        <label for="category">Kategorie/Merkmal</label>
-      </div>
-    }
-    @if (hasField('combatTechniques')) {
-      <div class="form-group">
-        <input type="text" id="combatTechniques" formControlName="combatTechniques">
-        <label for="combatTechniques">Kampftechniken (nur Kampfsonderfertigkeiten)</label>
-      </div>
-    }
-    @if (hasField('cost')) {
-      <div class="form-group">
-        <input type="text" id="cost" formControlName="cost">
-        <label for="cost">Kosten</label>
-      </div>
-    }
-    @if (hasField('description')) {
-      <div class="form-group">
-        <app-rich-text-editor inputId="description" formControlName="description"></app-rich-text-editor>
-        <label for="description">Beschreibung</label>
-      </div>
-    }
-    @if (hasField('duration')) {
-      <div class="form-group">
-        <input type="text" id="duration" formControlName="duration">
-        <label for="duration">Wirkungsdauer</label>
-      </div>
-    }
-    @if (hasField('encumbrance')) {
-      <div class="form-group">
-        <input type="text" id="encumbrance" formControlName="encumbrance">
-        <label for="encumbrance">Behinderung</label>
-      </div>
-    }
-    @if (hasField('hasLevels')) {
-      <div class="form-group">
-        <input type="checkbox" id="hasLevels" formControlName="hasLevels">
-        <label for="hasLevels">Hat mehrere Stufen</label>
-      </div>
-    }
-    @if (hasField('increaseFactor')) {
-      <div class="form-group">
-        <input type="text" id="increaseFactor" formControlName="increaseFactor">
-        <label for="increaseFactor">Steigerungsfaktor</label>
-      </div>
-    }
-    @if (hasField('level')) {
-      <div class="form-group">
-        <input type="text" id="level" formControlName="level">
-        <label for="level">Grad</label>
-      </div>
-    }
-    @if (hasField('modifier')) {
-      <div class="form-group">
-        <input type="text" id="modifier" formControlName="modifier">
-        <label for="modifier">Aufschlag (z.B. MR,SK,ZK)</label>
-      </div>
-    }
-    @if (hasField('prevalence')) {
-      <div class="form-group">
-        <input type="text" id="prevalence" formControlName="prevalence">
-        <label for="prevalence">Verbreitung</label>
-      </div>
-    }
-    @if (hasField('range')) {
-      <div class="form-group">
-        <input type="text" id="range" formControlName="range">
-        <label for="range">Reichweite</label>
-      </div>
-    }
-    @if (hasField('requirements')) {
-      <div class="form-group">
-        <input type="text" id="requirements" formControlName="requirements">
-        <label for="requirements">Vorraussetzungen</label>
-      </div>
-    }
-    @if (hasField('requiresDetails')) {
-      <div class="form-group">
-        <input type="checkbox" id="requiresDetails" formControlName="requiresDetails">
-        <label for="requiresDetails">muss konfiguriert werden</label>
-      </div>
-    }
-    @if (hasField('specializations')) {
-      <div class="form-group">
-        <input type="text" id="specializations" formControlName="specializations">
-        <label for="specializations">Spezialisierungen</label>
-      </div>
-    }
-    @if (hasField('target')) {
-      <div class="form-group">
-        <input type="text" id="target" formControlName="target">
-        <label for="target">Zielgruppe/Zielobjekt</label>
-      </div>
-    }
-    @if (hasField('reversalis')) {
-      <div class="form-group">
-        <app-rich-text-editor inputId="reversalis" formControlName="reversalis"></app-rich-text-editor>
-        <label for="reversalis">Reversalis</label>
-      </div>
-    }
-    @if (hasField('variants')) {
-      <div class="form-group">
-        <app-rich-text-editor inputId="variants" formControlName="variants"></app-rich-text-editor>
-        <label for="variants">Varianten/Zauberereweiterungen</label>
-      </div>
-    }
-    @if (hasField('usage')) {
-      <div class="form-group">
-        <select id="usage" formControlName="usage">
-          <option value="passive">Passiv</option>
-          <option value="basic">Basismanöver</option>
-          <option value="special">Spezialmanöver</option>
-        </select>
-        <label for="usage">Manöverart (nur Kampfsonderfertigkeiten)</label>
-      </div>
-    }
-
-
-    @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
-    <button type="submit" class="te-btn te-btn--primary" [disabled]="saving || !ruleForm.valid">
-      Speichern
-    </button>
   </form>
 }

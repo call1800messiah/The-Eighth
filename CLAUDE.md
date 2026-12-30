@@ -341,7 +341,7 @@ Design in `docs/superpowers/specs/2026-12-30-redesign-tools-design.md`.
 - Inventory carriers are free text (`inventory/carriers.ts`); the − / + buttons (not on phones) queue their saves in `InventoryRowComponent`.
 - `ProjectService.setPoints()` writes one requirement's points; `store()` replaces all milestones and requirements. A project is finished when every requirement has its points (`projects/progress.ts`).
 - `NotesService.getNotesWithImages()` is one watch for all notes; only those cards mount `ui-image-widget`.
-- Rules open in the panel through `LookupService`, `/rules?rule=<id>` included. The edit form is still the old one (#121).
+- Rules open in the panel through `LookupService`, `/rules?rule=<id>` included. The edit form has the new look; attribute dropdowns, category suggestions and deleting are #121.
 - Single-campaign assumption: the lists and the carrier matching cover everything the viewer can see; multi-campaign support must scope them.
 
 ### People and Held (#111)
@@ -422,7 +422,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1917 passing as of 2026-12-30). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1919 passing as of 2026-12-30). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

@@ -16,7 +16,7 @@ Six pages that share one job: a list the table looks something up in and changes
 ## Non-goals
 
 - No migration, and no change to who may read or write what.
-- The "Probe" button on projects (#120) and the rule edit form (#121).
+- The "Probe" button on projects (#120), and what the rule edit form gains with #121 (attribute dropdowns, category suggestions, deleting, the data cleanup). The form only got the new look.
 - No deleting of projects and achievements in the app, as before.
 - No sharing of inventory items in the app, as before.
 
