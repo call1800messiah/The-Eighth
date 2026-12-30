@@ -23,7 +23,7 @@
         <li>
           <a [entityLink]="rule.ref" [attr.aria-current]="rule.id === openId() ? 'true' : null">
             <span class="name">{{ rule.name }} @if (rule.category) { <small>{{ rule.category }}</small> }</span>
-            @if (rule.hasLevels) { <span class="levels">Stufen</span> }
+            @for (pill of rule.pills; track pill) { <span class="pill">{{ pill }}</span> }
             @if (rule.check) { <span class="te-attribute-check">{{ rule.check }}</span> }
           </a>
         </li>

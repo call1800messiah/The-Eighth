@@ -26,7 +26,11 @@ const toRow = (rule: AddableRule) => ({
   id: rule.id,
   name: rule.name,
   category: ('category' in rule && rule.category) || '',
-  hasLevels: 'hasLevels' in rule && !!rule.hasLevels,
+  /** What has to be chosen when a character takes the rule. */
+  pills: [
+    ...('hasLevels' in rule && rule.hasLevels ? ['Stufen'] : []),
+    ...('requiresDetails' in rule && rule.requiresDetails ? ['Auswahl'] : []),
+  ],
   check: 'attributeOne' in rule ? attributeCheck(rule) : '',
   ref: { type: 'rule', id: rule.id, name: rule.name } as LookupRef,
 });

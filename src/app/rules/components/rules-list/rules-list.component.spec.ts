@@ -63,6 +63,13 @@ describe('RulesListComponent', () => {
     expect(list.sections()[0].rules[0].check).toBe('KL|IN|CH');
   });
 
+  it('marks rules that need a level or a choice', () => {
+    const list = create();
+    rules$.next([luck, { ...luck, id: 'd', requiresDetails: true }, { ...spark, requiresDetails: true }, heal]);
+    const pills = list.sections().flatMap((section: any) => section.rules.map((rule: any) => [rule.id, rule.pills]));
+    expect(pills).toEqual([['a', ['Stufen']], ['d', ['Stufen', 'Auswahl']], ['c', []], ['b', ['Auswahl']]]);
+  });
+
   it('narrows to what the viewer\'s own characters have', () => {
     const list = create();
     list.onlyMine.set(true);
