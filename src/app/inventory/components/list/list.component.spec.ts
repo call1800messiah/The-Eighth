@@ -58,5 +58,7 @@ describe('Inventory ListComponent', () => {
     expect([list.canEdit(sword), list.canEdit(rope)]).toEqual([true, false]);
     list.add('Bosper');
     expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Neuer Gegenstand', EditItemComponent, { character: 'Bosper' });
+    list.add('');
+    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Neuer Gegenstand', EditItemComponent, {});
   });
 });

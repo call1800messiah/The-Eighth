@@ -69,6 +69,38 @@ describe('InventoryRowComponent', () => {
     expect(store).toHaveBeenCalledOnceWith({ amount: 0 }, 'i1');
   });
 
+  it('hands the amount shown to the form, also before it is stored', () => {
+    store.and.returnValue(new Promise(() => {}));
+    const edited: any[] = [];
+    fixture.componentInstance.edit.subscribe(item => edited.push(item));
+    button('Heiltrank: eins mehr').click();
+    fixture.detectChanges();
+    button('Heiltrank bearbeiten').click();
+    expect(edited).toEqual([{ ...potion, amount: 4 }]);
+  });
+
+  it('keeps what is being typed when the amount changes elsewhere', () => {
+    const field = () => fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    const change = (amount: number) => {
+      fixture.componentRef.setInput('item', { ...potion, amount });
+      fixture.detectChanges();
+    };
+    fixture.componentInstance.type();
+    fixture.detectChanges();
+    field().value = '7';
+    change(4);
+    expect(field().value).toBe('7');
+    fixture.componentInstance.enter(field().value);
+    expect(store).toHaveBeenCalledOnceWith({ amount: 7 }, 'i1');
+  });
+
+  it('leaves a change from elsewhere alone when nothing was typed', () => {
+    fixture.componentInstance.type();
+    fixture.componentRef.setInput('item', { ...potion, amount: 4 });
+    fixture.componentInstance.enter('3');
+    expect(store).not.toHaveBeenCalled();
+  });
+
   it('offers no buttons to someone who may not edit', () => {
     fixture.componentRef.setInput('canEdit', false);
     fixture.detectChanges();

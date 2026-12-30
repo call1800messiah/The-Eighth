@@ -30,8 +30,10 @@ export class EditAccessComponent implements OnInit, PopoverChild {
    * (Claude) get what their role allows, never access through sharing.
    */
   readonly members = computed(() => this.users().filter(user => !user.isGM && !user.isAssistant));
-  /** The ticked users; null until the access is read, and then nothing may be saved. */
+  /** The ticked users; null until the access is read. */
   readonly granted = signal<ReadonlySet<string> | null>(null);
+  /** Saving before both the access and the users are there would revoke it from everyone. */
+  protected readonly ready = computed(() => !!this.granted() && this.members().length > 0);
   readonly error = signal<string | null>(null);
   protected readonly saving = signal(false);
 
@@ -62,7 +64,7 @@ export class EditAccessComponent implements OnInit, PopoverChild {
 
   async save(): Promise<void> {
     const granted = this.granted();
-    if (!granted || this.saving()) return;
+    if (!granted || !this.ready() || this.saving()) return;
     // The owner has access through RLS, not through document_access.
     const userIds = this.members().map(member => member.id).filter(id => granted.has(id) && id !== this.props.ownerId);
 

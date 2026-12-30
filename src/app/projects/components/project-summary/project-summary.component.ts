@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 
 import { ToastService } from '../../../core/services/toast.service';
-import { INT4_MAX } from '../../../shared/utils/int4';
 import type { Project } from '../../models/project';
 import type { ProjectRequirement } from '../../models/project-requirement';
 import { projectProgress } from '../../progress';
@@ -52,8 +51,7 @@ export class ProjectSummaryComponent {
     const points = Number(text);
     if (this.saving() || !text.trim() || !Number.isInteger(points)) return;
     this.saving.set(true);
-    const total = Math.min(INT4_MAX, Math.max(0, requirement.currentPoints + points));
-    const saved = await this.projects.setPoints(requirement.id, total);
+    const saved = await this.projects.addPoints(requirement.id, points);
     this.saving.set(false);
     if (saved) this.adding.set(null);
     else this.toast.show(`Die TaP* für ${requirement.skill} wurden nicht gespeichert.`);

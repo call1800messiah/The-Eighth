@@ -7,7 +7,7 @@ import { ProjectSummaryComponent } from './project-summary.component';
 
 describe('ProjectSummaryComponent', () => {
   let fixture: ComponentFixture<ProjectSummaryComponent>;
-  let setPoints: jasmine.Spy;
+  let addPoints: jasmine.Spy;
   let toast: jasmine.SpyObj<ToastService>;
   const craft = { id: 'r1', skill: 'Mechanik', currentPoints: 50, requiredPoints: 100, threshold: 20 };
   const project = {
@@ -18,11 +18,11 @@ describe('ProjectSummaryComponent', () => {
   const text = () => fixture.nativeElement.textContent.replace(/\s+/g, ' ');
 
   beforeEach(() => {
-    setPoints = jasmine.createSpy('setPoints').and.resolveTo(true);
+    addPoints = jasmine.createSpy('addPoints').and.resolveTo(true);
     toast = jasmine.createSpyObj('ToastService', ['show']);
     TestBed.configureTestingModule({
       declarations: [ProjectSummaryComponent],
-      providers: [{ provide: ProjectService, useValue: { setPoints } }, { provide: ToastService, useValue: toast }],
+      providers: [{ provide: ProjectService, useValue: { addPoints } }, { provide: ToastService, useValue: toast }],
       schemas: [NO_ERRORS_SCHEMA],
     });
     fixture = TestBed.createComponent(ProjectSummaryComponent);
@@ -38,25 +38,37 @@ describe('ProjectSummaryComponent', () => {
     expect([...fixture.nativeElement.querySelectorAll('.milestones li')].map((li: any) => li.classList.contains('on'))).toEqual([true, false, false]);
   });
 
-  it('adds points from the table, never below 0', async () => {
+  it('adds points from the table, only whole numbers', async () => {
     fixture.componentInstance.startAdding(craft);
     await fixture.componentInstance.addPoints(craft, '7');
-    expect(setPoints).toHaveBeenCalledWith('r1', 57);
+    expect(addPoints).toHaveBeenCalledWith('r1', 7);
     await fixture.componentInstance.addPoints(craft, '-80');
-    expect(setPoints).toHaveBeenCalledWith('r1', 0);
-    setPoints.calls.reset();
+    expect(addPoints).toHaveBeenCalledWith('r1', -80);
+    addPoints.calls.reset();
     await fixture.componentInstance.addPoints(craft, '');
     await fixture.componentInstance.addPoints(craft, '1.5');
-    expect(setPoints).not.toHaveBeenCalled();
+    expect(addPoints).not.toHaveBeenCalled();
   });
 
   it('keeps the field open when saving fails', async () => {
-    setPoints.and.resolveTo(false);
+    addPoints.and.resolveTo(false);
     fixture.componentInstance.startAdding(craft);
     await fixture.componentInstance.addPoints(craft, '7');
     fixture.detectChanges();
     expect(toast.show).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.add')).not.toBeNull();
+  });
+
+  it('keeps Escape in the field from closing the panel', () => {
+    const outside = jasmine.createSpy('keydown');
+    document.addEventListener('keydown', outside);
+    fixture.componentInstance.startAdding(craft);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.add input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    document.removeEventListener('keydown', outside);
+    expect(fixture.nativeElement.querySelector('.add')).toBeNull();
+    expect(outside).not.toHaveBeenCalled();
   });
 
   it('offers no changes to someone who may not edit', () => {

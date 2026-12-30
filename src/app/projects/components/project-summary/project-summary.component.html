@@ -47,7 +47,7 @@
             @if (canEdit()) {
               @if (adding() === requirement.id) {
                 <form class="add" (submit)="$event.preventDefault(); addPoints(requirement, field.value)">
-                  <input #field type="number" step="1" class="te-input" [attr.aria-label]="'TaP* für ' + requirement.skill" (keydown.escape)="adding.set(null)" />
+                  <input #field type="number" step="1" class="te-input" [attr.aria-label]="'TaP* für ' + requirement.skill" (keydown.escape)="adding.set(null); $event.stopPropagation()" />
                   <button type="submit" class="te-icon" aria-label="Eintragen" [disabled]="saving()"><app-icon name="check" /></button>
                   <button type="button" class="te-icon" aria-label="Abbrechen" [disabled]="saving()" (click)="adding.set(null)"><app-icon name="x" /></button>
                 </form>

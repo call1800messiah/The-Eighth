@@ -339,7 +339,7 @@ Design in `docs/superpowers/specs/2026-12-30-redesign-tools-design.md`.
 - A card being edited is held in `EditedItems` (`shared/utils/`): the list shows it as it was when the edit began, whatever the filter, a realtime change or a deletion does. Any new list with in-place editing should use it.
 - `linkedItem()` handles `?note=<id>` and `?achievement=<id>`: marks the card (found by `data-id`), scrolls to it and clears the filter without storing that.
 - Inventory carriers are free text (`inventory/carriers.ts`); the − / + buttons (not on phones) queue their saves in `InventoryRowComponent`.
-- `ProjectService.setPoints()` writes one requirement's points; `store()` replaces all milestones and requirements. A project is finished when every requirement has its points (`projects/progress.ts`).
+- `ProjectService.addPoints()` adds to one requirement's stored points and tries again when someone else was faster; the project form keeps points it did not change as they are stored (`getPoints()`); `store()` replaces all milestones and requirements. A project is finished when every requirement has its points (`projects/progress.ts`).
 - `NotesService.getNotesWithImages()` is one watch for all notes; only those cards mount `ui-image-widget`.
 - Rules open in the panel through `LookupService`, `/rules?rule=<id>` included. The edit form has the new look; attribute dropdowns, category suggestions and deleting are #121.
 - Single-campaign assumption: the lists and the carrier matching cover everything the viewer can see; multi-campaign support must scope them.
@@ -422,7 +422,7 @@ Until a page is converted it keeps the old styles below. Don't mix old and new c
 - Jasmine + Karma, Chrome by default
 - Coverage: `./coverage/The-Eighth/`
 - Tests live beside sources as `*.spec.ts`
-- **The suite is green** (1919 passing as of 2026-12-30). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
+- **The suite is green** (1930 passing as of 2026-12-30). Keep it that way — a red suite gets ignored, which is how capability add/delete stayed broken in production.
 
 ### Writing specs against Supabase
 Use the helpers in `src/app/testing/supabase-test-helpers.ts` rather than hand-rolling mocks. Two failure modes account for most breakage:

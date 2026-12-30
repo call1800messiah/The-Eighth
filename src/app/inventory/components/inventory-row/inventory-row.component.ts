@@ -22,10 +22,13 @@ export class InventoryRowComponent {
   readonly item = input.required<InventoryItem>();
   readonly canEdit = input(false);
   readonly editing = input(false);
-  readonly edit = output<void>();
+  /** The item with the amount shown, which may not be stored yet. */
+  readonly edit = output<InventoryItem>();
   readonly done = output<void>();
 
   protected readonly typing = signal(false);
+  /** What the field began with; a change from elsewhere must not replace what is being typed. */
+  protected readonly start = signal(0);
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   private readonly saving = signal(false);
   /**
@@ -39,6 +42,7 @@ export class InventoryRowComponent {
   protected readonly amount = computed(() => this.wanted() ?? this.item().amount);
 
   type(): void {
+    this.start.set(this.amount());
     this.typing.set(true);
     afterNextRender(() => this.field()?.nativeElement.select(), { injector: this.injector });
   }
@@ -48,7 +52,8 @@ export class InventoryRowComponent {
     if (!this.typing()) return;
     this.typing.set(false);
     const amount = Number(text);
-    if (text.trim() && Number.isInteger(amount)) void this.set(amount);
+    // Left as it was: nothing was meant to change, whatever happened elsewhere.
+    if (text.trim() && Number.isInteger(amount) && amount !== this.start()) void this.set(amount);
   }
 
   async set(amount: number): Promise<void> {

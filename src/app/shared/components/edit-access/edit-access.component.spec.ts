@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { EditAccessComponent } from './edit-access.component';
 import type { EditAccessProps } from '../../models/edit-access-props';
@@ -17,6 +17,7 @@ describe('EditAccessComponent', () => {
   let queryBuilder: any;
   let realtime: any;
   let closed: boolean[];
+  let users$: BehaviorSubject<User[]>;
 
   const user = (id: string, name: string, more: Partial<User> = {}): User =>
     ({ id, name, isGM: false, viewBanner: true, viewName: true, viewTitle: true, ...more });
@@ -57,13 +58,14 @@ describe('EditAccessComponent', () => {
       rpc: jasmine.createSpy('rpc').and.resolveTo({ data: ['person'], error: null }),
     };
     realtime = createMockRealtimeService();
+    users$ = new BehaviorSubject(users);
 
     await TestBed.configureTestingModule({
       declarations: [EditAccessComponent],
       imports: [UiAvatarComponent],
       providers: [
         { provide: ApiService, useValue: mockApi },
-        { provide: UserService, useValue: { getUsers: () => of(users) } },
+        { provide: UserService, useValue: { getUsers: () => users$ } },
         { provide: RealtimeService, useValue: realtime },
       ],
     }).compileComponents();
@@ -139,6 +141,20 @@ describe('EditAccessComponent', () => {
     expect(button('Allen geben').disabled).toBeTrue();
     await component.save();
     expect(mockApi.rpc).not.toHaveBeenCalled();
+  });
+
+  it('cannot save before the users are there, which would revoke it from everyone', async () => {
+    users$.next([]);
+    await open(['user-1']);
+    expect(button('Speichern').disabled).toBeTrue();
+    await component.save();
+    expect(mockApi.rpc).not.toHaveBeenCalled();
+
+    users$.next(users);
+    await settle();
+    button('Speichern').click();
+    await settle();
+    expect(savedIds()).toEqual(['user-1']);
   });
 
   it('stays open with a message when saving fails', async () => {

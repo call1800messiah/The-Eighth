@@ -9,6 +9,7 @@ import type { PopoverChild } from '../../../shared/models/popover-child';
 import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfigService } from '../../../core/services/config.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { AchievementService } from '../../services/achievement.service';
 import { PeopleService } from '../../../people/services/people.service';
@@ -28,6 +29,7 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
   private readonly achievementService = inject(AchievementService);
   private readonly auth = inject(AuthService);
   private readonly popover = inject(PopoverService);
+  private readonly toast = inject(ToastService);
   private readonly allPeople = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
 
   @Input() props: Partial<Achievement>;
@@ -82,6 +84,11 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
   async editImage(): Promise<void> {
     if (this.saving()) return;
     let id = this.props?.id;
+    // An existing one is edited on its card, so the panel may hold another form.
+    if (id && !this.popover.canShow()) {
+      this.toast.show('Erst das Formular im Panel speichern oder abbrechen.');
+      return;
+    }
     if (!id || this.achievementForm.dirty) {
       const result = await this.persist();
       if (!result.success || !result.id) return;

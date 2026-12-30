@@ -22,9 +22,9 @@
       </div>
       @for (item of block.items; track item.id) {
         <app-inventory-row [item]="item" [canEdit]="canEdit(item)" [editing]="edited.has(item.id)"
-          (edit)="edited.start(item)" (done)="edited.stop(item.id)" />
+          (edit)="edited.start($event)" (done)="edited.stop(item.id)" />
       }
-      <button type="button" class="te-btn te-btn--ghost te-btn--sm" [attr.aria-label]="'Gegenstand für ' + block.name + ' hinzufügen'" (click)="add(block.name)">
+      <button type="button" class="te-btn te-btn--ghost te-btn--sm" [attr.aria-label]="'Gegenstand für ' + block.name + ' hinzufügen'" (click)="add(block.carrier)">
         <app-icon name="plus" /> Gegenstand
       </button>
     </section>

@@ -1,6 +1,6 @@
 <div class="quick">
-  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="!granted() || saving()" (click)="setAll(true)">Allen geben</button>
-  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="!granted() || saving()" (click)="setAll(false)">Niemandem</button>
+  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="!ready() || saving()" (click)="setAll(true)">Allen geben</button>
+  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="!ready() || saving()" (click)="setAll(false)">Niemandem</button>
 </div>
 
 @if (granted(); as ids) {
@@ -30,5 +30,5 @@
 
 <div class="actions">
   <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
-  <button type="button" class="te-btn te-btn--primary" [disabled]="!granted() || saving()" (click)="save()">Speichern</button>
+  <button type="button" class="te-btn te-btn--primary" [disabled]="!ready() || saving()" (click)="save()">Speichern</button>
 </div>

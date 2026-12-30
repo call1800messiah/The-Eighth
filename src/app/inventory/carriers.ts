@@ -2,6 +2,8 @@ import type { InventoryItem } from './models/inventory-item';
 
 export interface CarrierBlock {
   name: string;
+  /** As stored on a new item; empty for the block without one. */
+  carrier: string;
   items: InventoryItem[];
   /** All its items together. */
   pieces: number;
@@ -19,6 +21,7 @@ export function carrierBlocks(items: readonly InventoryItem[]): CarrierBlock[] {
   return [...blocks.entries()]
     .map(([name, own]) => ({
       name,
+      carrier: own[0].character?.trim() ?? '',
       items: own.sort((a, b) => a.name.localeCompare(b.name, 'de')),
       pieces: own.reduce((sum, item) => sum + item.amount, 0),
     }))

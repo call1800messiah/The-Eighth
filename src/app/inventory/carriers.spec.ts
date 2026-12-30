@@ -12,6 +12,7 @@ describe('carrierBlocks', () => {
   });
 
   it('keeps items without a carrier', () => {
+    expect(carrierBlocks([item('Seil', ''), item('Zelt', 'Schiff')]).map(block => block.carrier)).toEqual(['', 'Schiff']);
     expect(carrierBlocks([item('Seil', '')])[0].name).toBe('Ohne Träger');
     expect(carrierBlocks([item('Seil', null as any)])[0].name).toBe('Ohne Träger');
   });

@@ -4,6 +4,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { EditAchievementComponent } from './edit-achievement.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { AchievementService } from '../../services/achievement.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { PopoverService } from '../../../core/services/popover.service';
 import { ConfigService } from '../../../core/services/config.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
@@ -32,6 +33,7 @@ describe('EditAchievementComponent', () => {
     achievementService = TestBed.inject(AchievementService);
     achievementService.store.and.returnValue(Promise.resolve({ success: true, id: 'new-id' }));
     popover = TestBed.inject(PopoverService);
+    popover.canShow = jasmine.createSpy('canShow').and.returnValue(true);
   });
 
   it('should create', () => {
@@ -137,6 +139,20 @@ describe('EditAchievementComponent', () => {
         imageUrl: existing.icon,
         imageId: 'img-a1',
       });
+    });
+
+    it('stays open, saves nothing and says so while the panel holds another form', async () => {
+      const toast = spyOn(TestBed.inject(ToastService), 'show');
+      popover.canShow.and.returnValue(false);
+      create(existing);
+      component.achievementForm.markAsDirty();
+
+      await component.editImage();
+
+      expect(toast).toHaveBeenCalled();
+      expect(achievementService.store).not.toHaveBeenCalled();
+      expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+      expect(popover.showPopover).not.toHaveBeenCalled();
     });
 
     it('saves unsaved edits of an existing achievement before opening the cropper', async () => {

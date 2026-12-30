@@ -81,6 +81,8 @@ export class PanelService {
     const content = this.state();
     return content?.kind === 'popover' && content.component === EditNoteComponent && !this.formDirty();
   });
+  /** Whether a form can open now: another one with input in it is never replaced. */
+  readonly canOpenForm = computed(() => this.state()?.kind !== 'popover' || this.canDismissForm());
   readonly activeTool = computed(() => {
     const content = this.state();
     if (content?.kind === 'tool') return content.tool;
@@ -165,7 +167,7 @@ export class PanelService {
   }
 
   private showPopover(title: string, component: Type<unknown>, props: unknown, returnTo?: ReturnTarget): boolean {
-    if (this.state()?.kind === 'popover' && !this.canDismissForm()) {
+    if (!this.canOpenForm()) {
       console.error('Can\'t open multiple popovers at once.');
       return false;
     }

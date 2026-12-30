@@ -119,6 +119,14 @@ export class EditProjectComponent implements OnInit, OnDestroy {
     if (this.projectForm.invalid || this.saving()) {
       return;
     }
+    this.error.set(null);
+    this.saving.set(true);
+    const points = await this.livePoints();
+    if (!points) {
+      this.saving.set(false);
+      this.error.set('Das Projekt wurde nicht gespeichert.');
+      return;
+    }
     const value = this.projectForm.value;
     const project: Partial<Project> = {
       name: value.name,
@@ -132,7 +140,7 @@ export class EditProjectComponent implements OnInit, OnDestroy {
       requirements: this.requirements.map((requirement) => ({
         id: requirement.id,
         skill: value[`req-${requirement.id}-skill`],
-        currentPoints: value[`req-${requirement.id}-cur`],
+        currentPoints: points.get(requirement.id) ?? value[`req-${requirement.id}-cur`],
         requiredPoints: value[`req-${requirement.id}-req`],
         threshold: value[`req-${requirement.id}-thr`],
       })),
@@ -142,8 +150,6 @@ export class EditProjectComponent implements OnInit, OnDestroy {
     } else {
       project.owner = this.userID;
     }
-    this.error.set(null);
-    this.saving.set(true);
     const result = await this.projectService.store(project, this.props?.id);
     this.saving.set(false);
     if (result.success) {
@@ -151,6 +157,27 @@ export class EditProjectComponent implements OnInit, OnDestroy {
     } else {
       this.error.set('Das Projekt wurde nicht gespeichert.');
     }
+  }
+
+
+  /**
+   * The points as stored now, of every requirement whose points were not
+   * changed here: "+ TaP*" may have added some since the form was opened, and
+   * saving writes them all. Saving also gives requirements new ids, so one
+   * that was saved elsewhere is found by its skill. Null when unreadable.
+   */
+  private async livePoints(): Promise<Map<string, number> | null> {
+    const untouched = this.requirements.filter(({ id }) =>
+      this.props?.requirements?.some(own => own.id === id) && this.projectForm.get(`req-${id}-cur`).pristine);
+    if (!this.props?.id || !untouched.length) return new Map();
+    const stored = await this.projectService.getPoints(this.props.id);
+    if (!stored) return null;
+    const points = new Map<string, number>();
+    for (const { id, skill } of untouched) {
+      const live = stored.find(row => row.id === id) ?? stored.find(row => row.skill === skill);
+      if (live) points.set(id, live.currentPoints);
+    }
+    return points;
   }
 
 

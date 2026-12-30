@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { INT4_MAX } from '../../shared/utils/int4';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -81,16 +82,38 @@ export class ProjectService {
 
 
   /**
-   * Points of one requirement, without touching the rest of the project. RLS
-   * turns a forbidden update into one that changes no row, hence the select.
+   * Adds to the points of one requirement, never below 0. The update only goes
+   * through on the points just read, so of two entries at once the later one
+   * tries again instead of overwriting the first. RLS turns a forbidden update
+   * into one that changes no row, so that ends as a failure too.
    */
-  async setPoints(requirementId: string, points: number): Promise<boolean> {
+  async addPoints(requirementId: string, points: number): Promise<boolean> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const read = await this.api.from('project_requirements').select('current_points').eq('id', requirementId);
+      if (read.error) console.error(read.error);
+      if (read.error || !read.data?.length) return false;
+
+      const current = read.data[0].current_points;
+      const { data, error } = await this.api.from('project_requirements')
+        .update({ current_points: Math.min(INT4_MAX, Math.max(0, current + points)) })
+        .eq('id', requirementId)
+        .eq('current_points', current)
+        .select('id');
+      if (error) console.error(error);
+      if (error) return false;
+      if (data?.length) return true;
+    }
+    return false;
+  }
+
+
+  /** The points of a project's requirements as they are now; null when they cannot be read. */
+  async getPoints(projectId: string): Promise<{ id: string; skill: string; currentPoints: number }[] | null> {
     const { data, error } = await this.api.from('project_requirements')
-      .update({ current_points: points })
-      .eq('id', requirementId)
-      .select('id');
+      .select('id, skill, current_points')
+      .eq('project_id', projectId);
     if (error) console.error(error);
-    return !error && !!data?.length;
+    return error ? null : (data ?? []).map((row: any) => ({ id: row.id, skill: row.skill, currentPoints: row.current_points }));
   }
 
 

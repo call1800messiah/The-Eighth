@@ -2,7 +2,7 @@
   <app-edit-item [props]="item()" (dismissPopover)="done.emit()" />
 } @else {
   @if (typing()) {
-    <input #field type="number" min="0" step="1" class="te-input" [value]="amount()" [attr.aria-label]="'Anzahl ' + item().name"
+    <input #field type="number" min="0" step="1" class="te-input" [value]="start()" [attr.aria-label]="'Anzahl ' + item().name"
       (keydown.enter)="enter(field.value)" (keydown.escape)="typing.set(false); $event.stopPropagation()" (blur)="enter(field.value)" />
   } @else if (canEdit()) {
     <button type="button" class="amount" [attr.aria-label]="'Anzahl ' + item().name + ': ' + amount() + ', ändern'" (click)="type()">{{ amount() }}</button>
@@ -14,7 +14,7 @@
     <span class="acts">
       <button type="button" class="te-icon step" [attr.aria-label]="item().name + ': eins weniger'" [disabled]="amount() <= 0" (click)="set(amount() - 1)"><app-icon name="minus" /></button>
       <button type="button" class="te-icon step" [attr.aria-label]="item().name + ': eins mehr'" (click)="set(amount() + 1)"><app-icon name="plus" /></button>
-      <button type="button" class="te-icon" [attr.aria-label]="item().name + ' bearbeiten'" (click)="edit.emit()"><app-icon name="pencil" /></button>
+      <button type="button" class="te-icon" [attr.aria-label]="item().name + ' bearbeiten'" (click)="edit.emit({ ...item(), amount: amount() })"><app-icon name="pencil" /></button>
     </span>
   }
 }
