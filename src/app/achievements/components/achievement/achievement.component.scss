@@ -62,5 +62,14 @@ app-markdown {
   display: flex;
   flex-wrap: wrap;
 
-  ui-avatar + ui-avatar { margin-left: -6px; }
+  a {
+    display: flex;
+    border-radius: 50%;
+
+    + a { margin-left: -6px; }
+
+    // Whole above its neighbours, which overlap it.
+    &:hover,
+    &:focus-visible { z-index: 1; }
+  }
 }

@@ -21,7 +21,7 @@
       <span>{{ date() }}</span>
       <span class="people">
         @for (person of people(); track person.id) {
-          <ui-avatar [name]="person.name" [imageUrl]="person.image" />
+          <a [routerLink]="['/people', person.id]"><ui-avatar [name]="person.name" [imageUrl]="person.image" /></a>
         }
       </span>
     </div>
