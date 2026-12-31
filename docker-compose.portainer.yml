@@ -112,6 +112,12 @@
 #   Then clean up the rule data once: run-migrations.sh --rules (dry run, lists every
 #   change), back up, then --rules --apply.
 #
+# Updating an EXISTING install to migration 046:
+#   Apply only 046, before recreating the stack (additive; without it nobody can be pinned
+#   to the Übersicht):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/046_person_pins.sql
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #

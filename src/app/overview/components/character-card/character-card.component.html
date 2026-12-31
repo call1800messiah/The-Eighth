@@ -1,0 +1,22 @@
+@let link = ['/people', person().id];
+<a class="picture" [routerLink]="link" tabindex="-1" aria-hidden="true">
+  @if (person().image) {
+    <img [src]="person().image" alt="" />
+  } @else {
+    {{ person().name.slice(0, 2).toUpperCase() }}
+  }
+</a>
+<div class="text">
+  <h3><a [routerLink]="link">{{ person().name }}</a></h3>
+  @if (person().profession || person().title) {
+    <p>{{ person().profession }}{{ person().profession && person().title ? ' · ' : '' }}{{ person().title }}</p>
+  }
+  @if (player(); as player) { <p class="player">{{ player }}</p> }
+  <ui-energy-strip layout="stack" [attributes]="person().attributes ?? []" [canChange]="true" (change)="change($event)" />
+  @if (player() === null) {
+    <div class="links">
+      <a class="te-btn te-btn--secondary te-btn--sm" [routerLink]="link" [queryParams]="{ tab: 'Werte' }">Werte</a>
+      <a class="te-btn te-btn--secondary te-btn--sm" [routerLink]="link" [queryParams]="{ tab: 'Kampf' }">Kampf</a>
+    </div>
+  }
+</div>

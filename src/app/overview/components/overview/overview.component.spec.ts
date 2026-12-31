@@ -1,26 +1,103 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BehaviorSubject, of } from 'rxjs';
 
-import { OverviewComponent } from './overview.component';
+import { AuthService } from '../../../core/services/auth.service';
+import { NotesService } from '../../../notes/services/notes.service';
+import { PeopleService } from '../../../people/services/people.service';
+import { PersonPinsService } from '../../../people/services/person-pins.service';
+import { QuestsService } from '../../../quests/services/quests.service';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
+import { CampaignService } from '../../services/campaign.service';
+import { OverviewComponent } from './overview.component';
 
 describe('OverviewComponent', () => {
-  let component: OverviewComponent;
   let fixture: ComponentFixture<OverviewComponent>;
+  let user$: BehaviorSubject<any>;
+  let pins$: BehaviorSubject<string[]>;
+  let toggle: jasmine.Spy;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const headings = () => Array.from(el().querySelectorAll('h2')).map(h => h.firstChild!.textContent!.trim());
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  const quest = (id: string, values = {}) => ({ id, name: id, type: 'main', description: '', completed: false, status: 'published', ...values });
+  const quests = [
+    quest('Offen'), quest('Teil', { parent: { id: 'Offen' } }), quest('Teil fertig', { parent: { id: 'Offen' }, completed: true }),
+    quest('Fertig', { completed: true }), quest('Entwurf', { status: 'draft' }),
+  ];
+  const note = (id: string, owner: string, created: string) => ({ id, owner, title: id, content: '', category: 'Brief ', created: new Date(created) });
+
+  beforeEach(() => {
+    user$ = new BehaviorSubject<any>({ id: 'p1', isGM: false });
+    pins$ = new BehaviorSubject(['npc', 'verborgen']);
+    toggle = jasmine.createSpy('toggle').and.resolveTo(true);
+    TestBed.configureTestingModule({
       declarations: [OverviewComponent],
-      providers: createComponentTestProviders(),
+      providers: [
+        ...createComponentTestProviders(),
+        { provide: AuthService, useValue: { user$ } },
+        { provide: CampaignService, useValue: { getCampaignInfo: () => of({ id: 'c', date: { day: 1, precision: 'day' }, ship: 'Isidas Hoffnung', crewcount: 89, xp: 1200, timelineId: 't' }) } },
+        { provide: PeopleService, useValue: { getPeople: () => of([{ id: 'npc', name: 'Meral', owner: 'gm' }, { id: 'pc', name: 'Katun', owner: 'p1', pc: true }]) } },
+        { provide: PersonPinsService, useValue: { watch: () => pins$, toggle } },
+        { provide: QuestsService, useValue: { getQuests: () => of(quests) } },
+        { provide: NotesService, useValue: {
+          getNotes: () => of([note('alt', 'p1', '2026-01-01'), note('neu', 'p1', '2026-02-01'), note('fremd', 'p2', '2026-03-01')]),
+          getNotesWithImages: () => of(new Set()), loaded: () => true,
+        } },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-
+    });
     fixture = TestBed.createComponent(OverviewComponent);
-    component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('gives a player their characters, quests, pins and notes, but no AP and no pencil', () => {
+    expect(headings()).toEqual(['Deine Charaktere', 'Offene Abenteuer', 'Angepinnt', 'Deine Notizen']);
+    expect(el().querySelector('.facts')!.textContent).toContain('Isidas Hoffnung');
+    expect(el().querySelector('.facts')!.textContent).not.toContain('AP');
+    expect(el().querySelector('.facts button')).toBeNull();
+    expect((el().querySelector('app-timeline') as any).timelineId).toBe('t');
+  });
+
+  it('gives a GM AP and the pencil, and no notes', () => {
+    user$.next({ id: 'gm', isGM: true });
+    fixture.detectChanges();
+    expect(headings()).not.toContain('Deine Notizen');
+    expect(el().querySelector('.facts')!.textContent).toContain('AP');
+    el().querySelector<HTMLButtonElement>('.facts button')!.click();
+    fixture.detectChanges();
+    expect(el().querySelector('app-edit-campaign')).not.toBeNull();
+  });
+
+  it('shows neither notes nor GM tools before the role is known', () => {
+    user$.next({ id: 'gm' });
+    fixture.detectChanges();
+    expect(el().querySelector('app-quick-note, .facts button')).toBeNull();
+  });
+
+  it('shows only open quests, without counts, drafts or access, for a GM too', () => {
+    for (const isGM of [false, true]) {
+      user$.next({ id: 'x', isGM });
+      fixture.detectChanges();
+      const tree = el().querySelector('ui-tree') as any;
+      expect(tree.expanded).toBeTrue();
+      expect(tree.checks).toBeFalsy();
+      expect(tree.nodes.map((node: any) => [node.name, node.children.map((child: any) => child.name)])).toEqual([['Offen', ['Teil']]]);
+      expect(tree.nodes[0].progress ?? tree.nodes[0].meta ?? tree.nodes[0].access).toBeUndefined();
+    }
+  });
+
+  it('shows pinned people the viewer can see, and unpins them', () => {
+    const cards = el().querySelectorAll('app-pin-card');
+    expect(Array.from(cards).map((card: any) => card.person.name)).toEqual(['Meral']);
+    cards[0].dispatchEvent(new Event('unpin'));
+    expect(toggle).toHaveBeenCalledOnceWith('npc', false);
+    pins$.next([]);
+    fixture.detectChanges();
+    expect(headings()).not.toContain('Angepinnt');
+  });
+
+  it('lists the viewer\'s own notes, newest first', () => {
+    expect(Array.from(el().querySelectorAll('app-note-card')).map((card: any) => card.note.id)).toEqual(['neu', 'alt']);
+    expect((el().querySelector('app-quick-note') as any).categories).toEqual(['Brief']);
   });
 });

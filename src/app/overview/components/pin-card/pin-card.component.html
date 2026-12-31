@@ -1,0 +1,6 @@
+<ui-avatar [name]="name()" [imageUrl]="person().imageThumb" size="lg" />
+<div>
+  <a [routerLink]="['/people', person().id]">{{ name() }}</a>
+  @if (details()) { <small>{{ details() }}</small> }
+</div>
+<button type="button" class="te-toggle" aria-pressed="true" [attr.aria-label]="name() + ' lösen'" title="Lösen" (click)="unpin.emit()"><app-icon name="pin" /></button>

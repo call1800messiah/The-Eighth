@@ -1,3 +1,6 @@
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ToastService } from '../../../core/services/toast.service';
+import { PersonPinsService } from '../../services/person-pins.service';
 import { TagTargetService } from '../../../core/services/tag-target.service';
 import { EntityImagesService } from '../../../shared/services/entity-images.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -201,5 +204,30 @@ describe('PersonComponent', () => {
     fixture.detectChanges();
     fixture.nativeElement.querySelector('.add-photos').click();
     expect(component.images.add).toHaveBeenCalledWith('person', 'p1');
+  });
+
+  it('pins the person to the Übersicht, and says when that failed', async () => {
+    const pins = TestBed.inject(PersonPinsService) as any;
+    const toast = spyOn(TestBed.inject(ToastService), 'show');
+    const pin: HTMLButtonElement = fixture.nativeElement.querySelector('.pin');
+    expect(pin.getAttribute('aria-pressed')).toBe('false');
+    pin.click();
+    expect(pins.toggle).toHaveBeenCalledOnceWith('p1', true);
+    pins.toggle.and.resolveTo(false);
+    await component.togglePin('p1', true);
+    expect(toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the tab a link asks for, and only the ones that exist', () => {
+    fixture.destroy();
+    const open = (tab: string) => {
+      TestBed.inject(ActivatedRoute).snapshot = { queryParamMap: convertToParamMap({ tab }) } as any;
+      const other = TestBed.createComponent(PersonComponent);
+      other.componentInstance.auth.user.isGM = true;
+      other.detectChanges();
+      return other.componentInstance.tab;
+    };
+    expect(open('Kampf')).toBe('Kampf');
+    expect(open('Unsinn')).toBe('Informationen');
   });
 });

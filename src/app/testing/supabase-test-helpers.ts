@@ -10,6 +10,7 @@ import { PopoverService } from '../core/services/popover.service';
 import { UserService } from '../core/services/user.service';
 import { UtilService } from '../core/services/util.service';
 import { PeopleService } from '../people/services/people.service';
+import { PersonPinsService } from '../people/services/person-pins.service';
 import { PlaceService } from '../places/services/place.service';
 import { QuestsService } from '../quests/services/quests.service';
 import { ProjectService } from '../projects/services/project.service';
@@ -332,6 +333,10 @@ export function createComponentTestProviders() {
       },
     },
     {
+      provide: PersonPinsService,
+      useValue: { watch: () => of([]), toggle: jasmine.createSpy('toggle').and.resolveTo(true) },
+    },
+    {
       provide: PlaceService,
       useValue: {
         getPlaces: () => of([]),
@@ -417,7 +422,6 @@ export function createComponentTestProviders() {
       useValue: {
         getEvents: () => of([]),
         getTimeline: () => EMPTY,
-        loadMoreEvents: jasmine.createSpy('loadMoreEvents'),
         store: jasmine.createSpy('store').and.returnValue(Promise.resolve()),
       },
     },

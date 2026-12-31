@@ -3,40 +3,63 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { EditCampaignComponent } from './edit-campaign.component';
 import { CampaignService } from '../../services/campaign.service';
-import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
 describe('EditCampaignComponent', () => {
   let component: EditCampaignComponent;
   let fixture: ComponentFixture<EditCampaignComponent>;
-  let campaignService: { store: jasmine.Spy };
+  let store: jasmine.Spy;
+  let closed: jasmine.Spy;
 
-  beforeEach(async () => {
-    campaignService = { store: jasmine.createSpy('store').and.resolveTo({ success: true }) };
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    store = jasmine.createSpy('store').and.resolveTo({ success: true });
+    closed = jasmine.createSpy('closed');
+    TestBed.configureTestingModule({
       declarations: [EditCampaignComponent],
-      providers: [...createComponentTestProviders(), { provide: CampaignService, useValue: campaignService }],
+      providers: [{ provide: CampaignService, useValue: { store } }],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
-
+    });
     fixture = TestBed.createComponent(EditCampaignComponent);
     component = fixture.componentInstance;
-    component.props = { id: 'c1' } as any;
+    component.props = { id: 'c1', date: { day: 1, precision: 'day' }, ship: 'Isidas Hoffnung', captain: 'Niothia', crewcount: 89, xp: 0 } as any;
+    component.dismissPopover.subscribe(closed);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  const type = (name: string, value: any) => {
+    component.campaignForm.get(name)!.setValue(value);
+    component.campaignForm.get(name)!.markAsDirty();
+  };
+
+  it('stores only what was edited; an emptied field is cleared', async () => {
+    type('date', { day: 5, precision: 'day' });
+    type('ship', ' ');
+    type('captain', ' Neu ');
+    await component.save();
+    expect(store).toHaveBeenCalledOnceWith({ date: { day: 5, precision: 'day' }, ship: null, captain: 'Neu' }, 'c1');
+    expect(closed).toHaveBeenCalledOnceWith(true);
   });
 
-  it('should save the date as an in-game date', () => {
-    component.campaignForm.patchValue({ name: 'x', date: { day: 5, precision: 'day' } });
-    component.save();
-    expect(campaignService.store.calls.mostRecent().args[0].date).toEqual({ day: 5, precision: 'day' });
+  it('writes nothing when nothing was edited', async () => {
+    await component.save();
+    expect(store).not.toHaveBeenCalled();
+    expect(closed).toHaveBeenCalledOnceWith(false);
   });
 
-  it('should not save while the date is invalid', () => {
-    component.campaignForm.controls['date'].setErrors({ invalidDate: true });
-    component.save();
-    expect(campaignService.store).not.toHaveBeenCalled();
+  it('does not save an invalid date or a broken number', async () => {
+    component.campaignForm.controls.date.setErrors({ invalidDate: true });
+    await component.save();
+    component.campaignForm.controls.date.setErrors(null);
+    type('xp', 1.5);
+    await component.save();
+    fixture.detectChanges();
+    expect(store).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.te-error').textContent).toContain('ganze Zahlen');
+  });
+
+  it('stays open when saving failed', async () => {
+    store.and.resolveTo({ success: false });
+    type('xp', 100);
+    await component.save();
+    expect(closed).not.toHaveBeenCalled();
   });
 });

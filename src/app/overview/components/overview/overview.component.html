@@ -1,42 +1,73 @@
-<app-container width="medium">
-  @if (campaignInfo; as campaign) {
-    <dl (click)="editCampaign()">
-      <dt>Aktuelles Datum</dt>
-      <dd><app-in-game-date [date]="campaign.date" [legacy]="campaign.dateLegacy"></app-in-game-date></dd>
-      @if (campaign.xp) {
-        <dt>Abenteuerpunkte</dt>
-        <dd>{{campaign.xp}}</dd>
+<header>
+  <h1 class="te-page">Übersicht</h1>
+  @if (editing(); as values) {
+    <app-edit-campaign class="edit" [props]="values" (dismissPopover)="editing.set(null)" />
+  } @else if (campaign(); as campaign) {
+    <div class="facts">
+      <dl>
+        @if (campaign.date || campaign.dateLegacy) {
+          <div><dt>Datum</dt><dd><app-in-game-date [date]="campaign.date" [legacy]="campaign.dateLegacy" /></dd></div>
+        }
+        @if (campaign.ship) { <div><dt>Schiff</dt><dd>{{ campaign.ship }}</dd></div> }
+        @if (campaign.captain) { <div><dt>Kapitän</dt><dd>{{ campaign.captain }}</dd></div> }
+        @if (campaign.crewcount) { <div><dt>Besatzung</dt><dd>{{ campaign.crewcount }}</dd></div> }
+        @if (campaign.staminaReduction) {
+          <div><dt>Ausdauer-Malus</dt><dd>{{ campaign.staminaReduction > 0 ? '−' : '' }}{{ campaign.staminaReduction }}</dd></div>
+        }
+        @if (money()) { <div><dt>Vermögen</dt><dd>{{ money() | number }} Dukaten</dd></div> }
+        @if (isGM() && campaign.xp) { <div><dt>AP</dt><dd>{{ campaign.xp | number }}</dd></div> }
+      </dl>
+      @if (isGM()) {
+        <button type="button" class="te-icon" aria-label="Kampagnenwerte bearbeiten" title="Kampagnenwerte bearbeiten" (click)="editing.set(campaign)"><app-icon name="pencil" /></button>
       }
-      @if (campaign.staminaReduction) {
-        <dt>Ausdauer Malus</dt>
-        <dd>
-          @if (campaign.staminaReduction > 0) {
-            <span>-</span>
+    </div>
+  }
+</header>
+
+@if (characters().length) {
+  <section>
+    <h2 class="te-label">{{ isGM() ? 'Die Gruppe' : 'Deine Charaktere' }}</h2>
+    <div class="characters" [class.group]="isGM()">
+      @for (character of characters(); track character.person.id) {
+        <app-character-card [person]="character.person" [player]="character.player" />
+      }
+    </div>
+  </section>
+}
+
+<div class="columns" [class.single]="isGM() && !pinned().length">
+  @if (openQuests().length) {
+    <section class="quests">
+      <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
+      <ui-tree [nodes]="openQuests()" [columns]="isGM() && !pinned().length ? 2 : 1" [expanded]="true" />
+    </section>
+  }
+  <div class="side">
+    @if (pinned().length) {
+      <section class="pins">
+        <h2 class="te-label">Angepinnt</h2>
+        <div class="cards">
+          @for (person of pinned(); track person.id) {
+            <app-pin-card [person]="person" [viewer]="user()" (unpin)="unpin(person)" />
           }
-          {{campaign.staminaReduction}}
-        </dd>
-      }
-      @if (campaign.ship) {
-        <dt>Schiff</dt>
-        <dd>{{campaign.ship}}</dd>
-      }
-      @if (campaign.captain) {
-        <dt>Kapitän</dt>
-        <dd>{{campaign.captain}}</dd>
-      }
-      @if (campaign.crewcount) {
-        <dt>Besatzung</dt>
-        <dd>{{campaign.crewcount}}</dd>
-      }
-      @if ((money$ | async); as money) {
-        <dt>Vermögen</dt>
-        <dd>{{money | number}} Dukaten</dd>
-      }
-    </dl>
-  }
+        </div>
+      </section>
+    }
+    @if (isPlayer()) {
+      <section class="notes">
+        <h2 class="te-label">Deine Notizen <a class="te-small" routerLink="/notes">Alle Notizen</a></h2>
+        <app-quick-note [categories]="categories()" />
+        @for (note of notes(); track note.id) {
+          <app-note-card [note]="note" [canEdit]="true" [hasImages]="withImages().has(note.id)" [editing]="edited.has(note.id)"
+            (edit)="edited.start(note)" (done)="edited.stop(note.id)" />
+        } @empty {
+          @if (notesLoaded()) { <p class="quiet">Noch keine eigenen Notizen.</p> }
+        }
+      </section>
+    }
+  </div>
+</div>
 
-
-  @if (campaignInfo?.timelineId) {
-    <app-timeline [timelineId]="campaignInfo.timelineId"></app-timeline>
-  }
-</app-container>
+@if (campaign()?.timelineId; as timelineId) {
+  <app-timeline [timelineId]="timelineId" />
+}

@@ -1,6 +1,6 @@
 @use "../../../../scss/variables.scss" as *;
 
-:host { display: flex; flex-direction: column; gap: var(--space-4); max-width: 60rem; min-width: 0; }
+:host { display: flex; flex-direction: column; gap: var(--space-4); max-width: 72rem; min-width: 0; }
 
 section {
   display: flex;
@@ -12,7 +12,17 @@ section {
   background: var(--glass-item);
 }
 
-h2, p { margin: 0; }
+h1, h2, p { margin: 0; }
+
+h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+p a { color: var(--accent); }
 
 // docs/design/components/SettingsRow
 .setting {
@@ -21,10 +31,34 @@ h2, p { margin: 0; }
   align-items: center;
   gap: var(--space-2) var(--space-4);
   min-height: 52px;
+  overflow-wrap: anywhere;
 
-  @include phone { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-2); }
+  & + & { border-top: 1px solid tint(ink, 7%); }
+
+  // The name above, a pencil beside the value, other buttons below it.
+  @include phone {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--space-2);
+
+    > :not(.te-icon) { grid-column: 1 / -1; }
+    > :has(+ .te-icon) { grid-column: 1; }
+    > .te-btn { justify-self: start; }
+  }
 }
 
 .key, .hint { color: var(--ink-muted); font: var(--text-small); }
 small.hint { display: block; }
 .action { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+// A form takes the place of the value and its button.
+.name, .wide { grid-column: 2 / -1; }
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  input { flex: 1 1 12rem; min-width: 0; }
+  p { flex-basis: 100%; }
+}

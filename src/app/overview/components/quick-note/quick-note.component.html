@@ -1,0 +1,26 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="te-field">
+    <label for="quick-note">Neue Notiz</label>
+    <app-rich-text-editor inputId="quick-note" formControlName="content" />
+  </div>
+  <div class="pair">
+    <div class="te-field">
+      <label for="quick-note-category">Kategorie</label>
+      <input type="text" class="te-input" id="quick-note-category" formControlName="category" autocomplete="off" list="quick-note-categories" />
+      <datalist id="quick-note-categories">
+        @for (category of categories(); track category) { <option [value]="category"></option> }
+      </datalist>
+    </div>
+    <div class="te-field">
+      <label for="quick-note-access">Sichtbar für</label>
+      <select class="te-select" id="quick-note-access" formControlName="shared">
+        <option [ngValue]="false">Nur dich und die Spielleitung</option>
+        <option [ngValue]="true">Alle</option>
+      </select>
+    </div>
+  </div>
+  @if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
+  <div class="actions">
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="busy() || !form.controls.content.value.trim()">Speichern</button>
+  </div>
+</form>

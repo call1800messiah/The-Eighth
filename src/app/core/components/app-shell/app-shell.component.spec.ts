@@ -306,7 +306,7 @@ describe('AppShellComponent', () => {
 
   it('leaves the title to the pages that bring their own header', async () => {
     await render();
-    for (const [url, own] of [['/flow', true], ['/flow/f1', true], ['/people/p1', true], ['/people', false]] as const) {
+    for (const [url, own] of [['/overview', true], ['/settings', true], ['/flow', true], ['/flow/f1', true], ['/people/p1', true], ['/people', false]] as const) {
       await router.navigateByUrl(url);
       fixture.detectChanges();
       expect(!element.querySelector('.shell__title')).withContext(url).toBe(own);

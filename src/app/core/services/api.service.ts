@@ -50,6 +50,12 @@ export class ApiService {
   }
 
 
+  /** Of the signed-in user. */
+  updatePassword(password: string) {
+    return this.supabase.auth.updateUser({ password });
+  }
+
+
   logout() {
     return this.supabase.auth.signOut();
   }

@@ -1,0 +1,23 @@
+<form [formGroup]="eventForm" (ngSubmit)="save()">
+  <div class="te-field">
+    <label [attr.for]="uid + '-date'">Datum</label>
+    <app-date-input [inputId]="uid + '-date'" formControlName="date" [legacy]="props.event?.dateLegacy"
+      (legacyDiscarded)="discardedLegacy = true" />
+  </div>
+  <div class="te-field">
+    <label [attr.for]="uid + '-content'">Inhalt</label>
+    <app-rich-text-editor [inputId]="uid + '-content'" formControlName="content" />
+  </div>
+
+  @if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
+  <div class="actions">
+    @if (props.event) {
+      <button type="button" class="te-btn te-btn--ghost" [disabled]="busy()" (click)="delete()">
+        {{ confirmDelete() ? 'Wirklich löschen' : 'Löschen' }}
+      </button>
+      <span class="gap"></span>
+    }
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary" [disabled]="busy() || !eventForm.controls.content.value.trim()">Speichern</button>
+  </div>
+</form>

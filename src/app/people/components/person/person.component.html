@@ -25,6 +25,9 @@
     <div>
       <div class="row">
         <a class="te-small" routerLink="/people">Personen</a>
+        @let pinned = !!(pinned$ | async)?.includes(person.id);
+        <button type="button" class="te-toggle pin" [attr.aria-pressed]="pinned" [attr.aria-label]="name + ' auf der Übersicht anheften'"
+          [title]="pinned ? 'Von der Übersicht lösen' : 'Auf der Übersicht anheften'" (click)="togglePin(person.id, !pinned)"><app-icon name="pin" /></button>
         @if (owner) {
           <button type="button" class="te-btn te-btn--secondary te-btn--sm" (click)="editing = true">
             <app-icon name="pencil" /> Stammdaten

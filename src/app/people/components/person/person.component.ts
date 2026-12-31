@@ -12,6 +12,8 @@ import { DataService } from '../../../core/services/data.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import { ConfigService } from '../../../core/services/config.service';
 import { PeopleService } from '../../services/people.service';
+import { PersonPinsService } from '../../services/person-pins.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TagTargetService } from '../../../core/services/tag-target.service';
 import { EntityImagesService } from '../../../shared/services/entity-images.service';
@@ -34,6 +36,10 @@ export class PersonComponent implements OnInit, OnDestroy {
   private popover = inject(PopoverService);
   private route = inject(ActivatedRoute);
   private readonly tags = inject(TagTargetService);
+  private readonly pins = inject(PersonPinsService);
+  private readonly toast = inject(ToastService);
+  /** Whom the viewer pinned to their Übersicht. */
+  readonly pinned$ = this.pins.watch();
   targets$: ReturnType<TagTargetService['getTargetMap']>;
   openId: string | null = null;
   readonly images = inject(EntityImagesService);
@@ -72,6 +78,7 @@ export class PersonComponent implements OnInit, OnDestroy {
     })).subscribe(person => {
       this.missing = !person && this.people.loaded();
       if (person && person.id !== this.person?.id) {
+        this.openLinkedTab();
         this.infos$ = this.data.getInfos(person.id, PeopleService.collection);
         this.loadPhotos(person.id);
       }
@@ -89,6 +96,16 @@ export class PersonComponent implements OnInit, OnDestroy {
   selectTab(tab: string): void {
     this.tab = tab;
     this.opened.add(tab);
+  }
+
+  /** `?tab=Werte` and `?tab=Kampf`, linked from the Übersicht. */
+  private openLinkedTab(): void {
+    const tab = this.route.snapshot.queryParamMap?.get('tab');
+    if (tab === 'Werte' || tab === 'Kampf') this.selectTab(tab);
+  }
+
+  async togglePin(id: string, pinned: boolean): Promise<void> {
+    if (!await this.pins.toggle(id, pinned)) this.toast.show('Anheften ist fehlgeschlagen.');
   }
 
   loadPhotos(id: string): void {
