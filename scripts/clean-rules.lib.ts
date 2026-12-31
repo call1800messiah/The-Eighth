@@ -41,7 +41,6 @@ export const MERGES: Record<string, Merges> = {
       'Handwerk Talent': 'Handwerkliche Talente',
       'Handwerkstalent': 'Handwerkliche Talente',
       'Handwerkstalente': 'Handwerkliche Talente',
-      'Gesellschaft': 'Gesellschaftliche Talente',
       'Kampf': 'Kampftechniken',
       'Kampftalent': 'Kampftechniken',
     },

@@ -27,7 +27,7 @@ Issues #120 and #121. Part of the UI redesign (branch `redesign`).
 
 ## Data cleanup
 
-`npm run rules:clean` (server: `run-migrations.sh --rules`) lists every change; `--apply` writes. The merges are the `MERGES` table in `scripts/clean-rules.lib.ts`, only for `the-eighth`. The run ends with the values in use afterwards, to spot what is still double. Not merged, because they may be meant: Sprache, Schrift and "Sprache / Schrift"; Fernkampf; the "Element / Technik / Schwierigkeit" spells.
+`npm run rules:clean` (server: `run-migrations.sh --rules`) lists every change; `--apply` writes. The merges are the `MERGES` table in `scripts/clean-rules.lib.ts`, only for `the-eighth`. The run ends with the values in use afterwards, to spot what is still double. Not merged, because they may be meant: Sprache, Schrift and "Sprache / Schrift"; Fernkampf (kept apart from Kampftechniken on purpose); the "Element / Technik / Schwierigkeit" spells.
 
 ## Single-campaign assumption
 
