@@ -104,6 +104,14 @@
 #        docker exec -i supabase-db psql -U postgres -d postgres -1 \
 #          -v ON_ERROR_STOP=1 < supabase/migrations/044_revealed_enemies.sql
 #
+# Updating an EXISTING install to migration 045:
+#   Apply only 045, before recreating the stack (additive; without it no rule can be
+#   deleted in the app):
+#        docker exec -i supabase-db psql -U postgres -d postgres -1 \
+#          -v ON_ERROR_STOP=1 < supabase/migrations/045_delete_unused_rule.sql
+#   Then clean up the rule data once: run-migrations.sh --rules (dry run, lists every
+#   change), back up, then --rules --apply.
+#
 # Optional env vars:
 #   APP_PORT (default: 8082)
 #

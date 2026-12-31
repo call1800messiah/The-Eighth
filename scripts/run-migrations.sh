@@ -12,10 +12,13 @@
 #   bash scripts/run-migrations.sh --dates --apply  # ... and write it
 #   bash scripts/run-migrations.sh --images       # image size/checksum backfill (migration 034), dry run
 #   bash scripts/run-migrations.sh --images --apply # ... and write it
+#   bash scripts/run-migrations.sh --rules        # rule data cleanup, dry run (lists every change)
+#   bash scripts/run-migrations.sh --rules --apply  # ... and write it (back up first)
 #
 # Requires:
 #   - .env file with SUPABASE_URL and SERVICE_ROLE_KEY (or SUPABASE_SERVICE_ROLE_KEY)
-#   - NG_APP_TENANT in .env for --dates (the tenant's calendar) and --images (the storage bucket); the-eighth if unset
+#   - NG_APP_TENANT in .env for --dates (the tenant's calendar) and --images (the storage bucket)
+#     and --rules (which categories are merged); the-eighth if unset
 #   - data/export/ directory with Firebase export (for --data-only / default)
 #   - SUPABASE_DB_URL set in .env (for --schema), e.g.
 #     postgres://postgres:PASSWORD@supabase-host:5432/postgres
@@ -52,6 +55,7 @@ RUN_STORAGE=true
 RUN_VALIDATE=true
 RUN_DATES=false
 RUN_IMAGES=false
+RUN_RULES=false
 DATES_APPLY=""
 
 for arg in "$@"; do
@@ -62,6 +66,7 @@ for arg in "$@"; do
     --no-storage)   RUN_STORAGE=false ;;
     --dates)        RUN_DATES=true; RUN_DATA=false; RUN_STORAGE=false; RUN_VALIDATE=false ;;
     --images)       RUN_IMAGES=true; RUN_DATA=false; RUN_STORAGE=false; RUN_VALIDATE=false ;;
+    --rules)        RUN_RULES=true; RUN_DATA=false; RUN_STORAGE=false; RUN_VALIDATE=false ;;
     --apply)        DATES_APPLY="--apply" ;;
     *) warn "Unknown argument: $arg" ;;
   esac
@@ -150,8 +155,8 @@ if [ "$RUN_SCHEMA" = true ]; then
   exit 0
 fi
 
-if [ -n "$DATES_APPLY" ] && [ "$RUN_DATES" = false ] && [ "$RUN_IMAGES" = false ]; then
-  error "--apply only goes with --dates or --images"
+if [ -n "$DATES_APPLY" ] && [ "$RUN_DATES" = false ] && [ "$RUN_IMAGES" = false ] && [ "$RUN_RULES" = false ]; then
+  error "--apply only goes with --dates, --images or --rules"
   exit 1
 fi
 
@@ -185,6 +190,35 @@ if [ "$RUN_IMAGES" = true ]; then
     node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/backfill-images.ts $DATES_APPLY"
 
   log "Image backfill done."
+  echo ""
+  log "All done."
+  exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Rule data cleanup (#121): attributes in capitals, near-duplicate categories
+# ---------------------------------------------------------------------------
+
+if [ "$RUN_RULES" = true ]; then
+  if [ -n "$DATES_APPLY" ]; then
+    log "Cleaning up rule data (writing)..."
+  else
+    log "Cleaning up rule data (dry run; nothing is written - add --apply to write)..."
+  fi
+  # libs/: clean-rules.ts reuses fetchAll from convert-dates.lib.ts, which imports the calendar.
+  $DOCKER_RUN \
+    -e SUPABASE_URL="${SUPABASE_URL}" \
+    -e SUPABASE_SERVICE_ROLE_KEY="$SRK" \
+    -e NG_APP_TENANT="${NG_APP_TENANT:-}" \
+    -v "$PROJECT_DIR/scripts":/app/scripts:ro \
+    -v "$PROJECT_DIR/libs":/app/libs:ro \
+    -v "$PROJECT_DIR/package.json":/app/package.json:ro \
+    -v "$PROJECT_DIR/package-lock.json":/app/package-lock.json:ro \
+    -v "$PROJECT_DIR/tsconfig.json":/app/tsconfig.json:ro \
+    -w /app \
+    node:24-alpine sh -c "npm ci --ignore-scripts && npx tsx scripts/clean-rules.ts $DATES_APPLY"
+
+  log "Rule cleanup done."
   echo ""
   log "All done."
   exit 0

@@ -1,11 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { PersonSelectorComponent } from './person-selector.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { AuthService } from '../../../core/services/auth.service';
+import { HeldService } from '../../services/held.service';
 import { PeopleService } from '../../services/people.service';
+import { RulesService } from '../../../rules/services/rules.service';
 import type { Person } from '../../models';
 
 describe('PersonSelectorComponent', () => {
@@ -18,21 +20,26 @@ describe('PersonSelectorComponent', () => {
   let component: PersonSelectorComponent;
   let fixture: ComponentFixture<PersonSelectorComponent>;
   let user$: BehaviorSubject<any>;
+  let held: HeldService;
+  const rulesLoaded = signal(true);
 
   async function setup(user: { id: string; isGM?: boolean }) {
+    localStorage.removeItem('sidebar-selected-person');
     user$ = new BehaviorSubject<any>(user);
     await TestBed.configureTestingModule({
       declarations: [PersonSelectorComponent],
       providers: [
         ...createComponentTestProviders(),
         { provide: AuthService, useValue: { user, user$ } },
-        { provide: PeopleService, useValue: { getPeople: () => of(people) } },
+        { provide: PeopleService, useValue: { getPeople: () => of(people), loaded: signal(true) } },
+        { provide: RulesService, useValue: { loaded: rulesLoaded } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PersonSelectorComponent);
     component = fixture.componentInstance;
+    held = TestBed.inject(HeldService);
     fixture.detectChanges();
   }
 
@@ -46,13 +53,13 @@ describe('PersonSelectorComponent', () => {
 
   it('lists only their own characters for a player', async () => {
     await setup({ id: 'user-1', isGM: false });
-    const listed = await firstValueFrom(component.people$);
+    const listed = held.options();
     expect(listed.map(p => p.id)).toEqual(['p1']);
   });
 
   it('lists every character for a GM, in the order the service gives', async () => {
     await setup({ id: 'gm-1', isGM: true });
-    const listed = await firstValueFrom(component.people$);
+    const listed = held.options();
     expect(listed.map(p => p.id)).toEqual(['p1', 'p2', 'p3']);
   });
 
@@ -61,23 +68,33 @@ describe('PersonSelectorComponent', () => {
     // so isGM is missing at first, and the sidebar exists from app start.
     await setup({ id: 'gm-1' });
     user$.next({ id: 'gm-1', isGM: true });
-    const listed = await firstValueFrom(component.people$);
+    const listed = held.options();
     expect(listed.map(p => p.id)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('counts as loaded only with the role, the people and the rules', async () => {
+    await setup({ id: 'user-1' });
+    expect(held.loaded()).toBeFalse();
+    user$.next({ id: 'user-1', isGM: false });
+    expect(held.loaded()).toBeTrue();
+    rulesLoaded.set(false);
+    expect(held.loaded()).toBeFalse();
+    rulesLoaded.set(true);
   });
 
   it('only keeps shared choices while viewStats is granted, without revealing surnames', async () => {
     await setup({ id: 'user-1' });
     user$.next({ id: 'user-1', viewStats: true });
-    expect(component.groups[1].options.map(p => p.id)).toEqual(['p2', 'p3']);
-    expect(component.groups[1].options[0].name).toBe('Boronian');
+    expect(component.groups()[1].options.map(p => p.id)).toEqual(['p2', 'p3']);
+    expect(component.groups()[1].options[0].name).toBe('Boronian');
     spyOn(Storage.prototype, 'setItem');
-    component.select('p2');
-    expect(component.hero.id).toBe('p2');
+    held.pick('p2');
+    expect(held.shown().id).toBe('p2');
     user$.next({ id: 'user-1', viewStats: false });
-    expect(component.groups.length).toBe(1);
-    expect(component.selected).toBe('p1');
-    expect(component.hero.id).toBe('p1');
+    expect(component.groups().length).toBe(1);
+    expect(held.picked()).toBeNull();
+    expect(held.shown().id).toBe('p1');
     user$.next(null);
-    expect(component.hero).toBeNull();
+    expect(held.shown()).toBeNull();
   });
 });

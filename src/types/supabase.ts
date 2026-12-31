@@ -2246,6 +2246,7 @@ export type Database = {
         Returns: string
       }
       current_user_id: { Args: never; Returns: string }
+      delete_rule: { Args: { p_rule_id: string }; Returns: boolean }
       delete_enemy: {
         Args: {
           p_base_stats?: Json
@@ -2352,6 +2353,7 @@ export type Database = {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: undefined
       }
+      rule_usage: { Args: { p_rule_id: string }; Returns: Json }
       restart_turns: { Args: { p_session_id: string }; Returns: undefined }
       save_project: {
         Args: {

@@ -88,6 +88,21 @@ describe('CheckRollService', () => {
     expect(toast.show).toHaveBeenCalledWith('Mut · 1 · Meisterlich');
   });
 
+  it('makes one check harder on top of the modifier, and hands back what it left', () => {
+    setup(4);
+    service.setModifier(3);
+    const result = service.rollSkill('Mechanik', [15, 15, 15], 23, 8)!;
+    expect(dice.skillCheck).toHaveBeenCalledWith(15, 15, 15, 23, -5, 'Mechanik');
+    expect(result.title).toBe('Mechanik −5');
+    expect(result.points).toBe(14);
+    expect(result.fumble).toBeFalse();
+    dice.skillCheck.and.returnValue(outcome({ dice: [1, 1, 20], result: -6, special: 1, success: true }));
+    expect(service.rollSkill('Mechanik', [9, 9, 9], 2)!.points).toBe(1);
+    dice.skillCheck.and.returnValue(outcome({ dice: [20, 20, 3], result: 5, special: -1, success: false }));
+    const fumble = service.rollSkill('Mechanik', [15, 15, 15], 23)!;
+    expect([fumble.fumble, fumble.points]).toEqual([true, 0]);
+  });
+
   it('writes a negative modifier with a minus sign', () => {
     setup(4);
     service.setModifier(-2);

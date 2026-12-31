@@ -216,6 +216,14 @@
   </section>
 
   <section>
+    <h2 class="te-label">Merkmale</h2>
+    <div class="te-field">
+      <label for="sample-traits">Merkmale</label>
+      <ui-token-field inputId="sample-traits" unit="Zauber" newLabel="neues Merkmal" [multiple]="true" [suggestions]="traitsInUse" [formControl]="traits" />
+    </div>
+  </section>
+
+  <section>
     <h2 class="te-label">Energien</h2>
     <ui-energy-strip [attributes]="energies()" [canChange]="true" [canEdit]="true"
       (change)="changeEnergy($event)" (remove)="removeEnergy($event)" (add)="addEnergy($event)" />

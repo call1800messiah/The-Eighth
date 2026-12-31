@@ -6,15 +6,25 @@ import { faBolt, faHandSparkles, faHandsPraying, faPersonSwimming, faThumbsDown,
 
 import type { AddableRule, Rules } from '../models';
 import { environment } from '../../../environments/environment';
+import { ApiService } from '../../core/services/api.service';
 import { DataService } from '../../core/services/data.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
 
 
+/** The numbers are only for GMs, null for everyone else. */
+export interface RuleUsage {
+  used: boolean;
+  people: number | null;
+  enemies: number | null;
+  combatants: number | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class RulesService {
+  private api = inject(ApiService);
   private data = inject(DataService);
   private http = inject(HttpClient);
   private realtime = inject(RealtimeService);
@@ -114,6 +124,23 @@ export class RulesService {
     }
     // rules has no owner_id column
     return this.data.store(dbRule, RulesService.collection, id, { owned: false });
+  }
+
+
+  /** Whether a person, an enemy or a combatant has the rule, hidden ones included. Null when unknown. */
+  async getUsage(id: string): Promise<RuleUsage | null> {
+    const { data, error } = await this.api.rpc('rule_usage', { p_rule_id: id });
+    if (error) console.error(error);
+    return error ? null : data as unknown as RuleUsage;
+  }
+
+
+  /** Deletes a rule nobody has; the database checks that again. */
+  async delete(id: string): Promise<'deleted' | 'used' | 'failed'> {
+    const { data, error } = await this.api.rpc('delete_rule', { p_rule_id: id });
+    if (error) console.error(error);
+    if (error) return 'failed';
+    return data ? 'deleted' : 'used';
   }
 
 

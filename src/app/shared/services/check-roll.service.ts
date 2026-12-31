@@ -11,6 +11,10 @@ export interface CheckResult {
   modifier: number;
   dice: number[];
   success: boolean;
+  /** Two 20s of a talent check, or a 20 on an attribute. */
+  fumble?: boolean;
+  /** What a successful talent check left (TaP* or FP), else 0. */
+  points?: number;
   /** "Mechanik +3" */
   title: string;
   /** "Gelungen, 14 TaP* übrig", "Misslungen", "Meisterlich", "Patzer" */
@@ -76,9 +80,12 @@ export class CheckRollService {
     return this.finish(name, modifier, '', () => this.dice.attributeCheck(value, modifier, name));
   }
 
-  /** Three d20 against the attributes, with the talent value; null when it could not be rolled. */
-  rollSkill(name: string, attributes: [number, number, number], skill: number): CheckResult | null {
-    const modifier = this.modifier();
+  /**
+   * Three d20 against the attributes, with the talent value; null when it could
+   * not be rolled. `difficulty` makes this check harder, on top of the modifier.
+   */
+  rollSkill(name: string, attributes: [number, number, number], skill: number, difficulty = 0): CheckResult | null {
+    const modifier = this.modifier() - difficulty;
     const points = this.dice.edition === 5 ? 'FP' : 'TaP*';
     return this.finish(name, modifier, points, () =>
       this.dice.skillCheck(attributes[0], attributes[1], attributes[2], skill, modifier, name));
@@ -100,7 +107,12 @@ export class CheckRollService {
       : 'Misslungen';
     const title = [name, formatModifier(modifier)].filter(Boolean).join(' ');
     const text = [title, ...check.dice, outcome].join(' · ');
-    const result: CheckResult = { name, modifier, dice: check.dice, success: check.success, title, outcome, text };
+    const result: CheckResult = {
+      name, modifier, dice: check.dice, success: check.success, fumble: check.special === -1,
+      // A success always leaves at least 1 in edition 4, two 1s included.
+      points: points && check.success ? Math.max(check.result, this.dice.edition === 5 ? 0 : 1) : 0,
+      title, outcome, text,
+    };
     // The dice were rolled: the modifier is used up even if saving fails.
     this.modifierState.set(0);
     this.showResult(result);

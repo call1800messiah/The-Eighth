@@ -19,15 +19,35 @@
       <fieldset>
         <legend>Probe</legend>
         <div class="check">
-          @for (field of ['attributeOne', 'attributeTwo', 'attributeThree']; track field; let index = $index) {
-            <input type="text" class="te-input" [formControlName]="field" [attr.aria-label]="'Eigenschaft ' + (index + 1)" />
+          @for (field of checkFields; track field; let index = $index) {
+            <select class="te-select" [formControlName]="field" [attr.aria-label]="'Eigenschaft ' + (index + 1)">
+              <option value="">–</option>
+              @for (code of attributeOptions()[index]; track code) { <option [value]="code">{{ code }}</option> }
+            </select>
           }
         </div>
       </fieldset>
     }
 
+    @if (has('category')) {
+      <div class="te-field">
+        <label for="rule-category">{{ hasTraits() ? 'Merkmale' : 'Kategorie' }}</label>
+        <ui-token-field inputId="rule-category" formControlName="category" [multiple]="hasTraits()" [suggestions]="categories()"
+          [unit]="typeLabel()" [newLabel]="hasTraits() ? 'neues Merkmal' : 'neue Kategorie'" />
+      </div>
+    }
+
     @if (shortFields().length) {
       <div class="pair">
+        @if (has('increaseFactor')) {
+          <div class="te-field">
+            <label for="rule-increaseFactor">Steigerung</label>
+            <select id="rule-increaseFactor" class="te-select" formControlName="increaseFactor">
+              <option value="">–</option>
+              @for (factor of factorOptions(); track factor) { <option [value]="factor">{{ factor }}</option> }
+            </select>
+          </div>
+        }
         @for (field of shortFields(); track field.key) {
           <div class="te-field">
             <label [attr.for]="'rule-' + field.key">{{ field.label }}</label>
@@ -67,7 +87,14 @@
     }
 
     @if (error()) { <p class="te-error" role="alert">{{ error() }}</p> }
+    @if (usageText()) { <p class="usage">{{ usageText() }}</p> }
     <div class="actions">
+      @if (props.id) {
+        <button type="button" class="te-btn te-btn--ghost" [disabled]="saving() || usage()?.used !== false" (click)="delete()">
+          {{ confirmingDelete() ? 'Wirklich löschen' : 'Löschen' }}
+        </button>
+        <span class="gap"></span>
+      }
       <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
       <button type="submit" class="te-btn te-btn--primary" [disabled]="saving() || !ruleForm.valid">Speichern</button>
     </div>

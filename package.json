@@ -13,6 +13,7 @@
     "migrate:verify": "npx tsx scripts/validate-migration.ts",
     "dates:convert": "tsx scripts/convert-dates.ts",
     "images:backfill": "tsx scripts/backfill-images.ts",
+    "rules:clean": "tsx scripts/clean-rules.ts",
     "db:reset": "npx supabase db reset && npm run migrate:transform && npm run migrate:storage && npm run dates:convert -- --apply",
     "docker:build": "docker compose build",
     "docker:up": "docker compose up -d",

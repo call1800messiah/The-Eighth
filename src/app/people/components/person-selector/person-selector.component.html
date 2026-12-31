@@ -1,6 +1,6 @@
 <label class="te-small" for="held-select">Werte für</label>
-<select id="held-select" class="te-select" [ngModel]="selected" (ngModelChange)="select($event)" [disabled]="!selected">
-  @for (group of groups; track group.label) {
+<select id="held-select" class="te-select" [ngModel]="held.shown()?.id ?? ''" (ngModelChange)="held.pick($event)" [disabled]="!held.shown()">
+  @for (group of groups(); track group.label) {
     <optgroup [label]="group.label">
       @for (option of group.options; track option.id) {
         <option [value]="option.id">{{ option.name }}</option>
@@ -10,7 +10,7 @@
     <option value="">Keine Charaktere</option>
   }
 </select>
-@for (person of hero ? [hero] : []; track person.id) {
+@for (person of held.shown() ? [held.shown()] : []; track person.id) {
   @if (person.xp || person.xpSpent) {
     <dl>
       @if (person.xp) {

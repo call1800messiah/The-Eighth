@@ -107,6 +107,17 @@ export class ProjectService {
   }
 
 
+  /** A Patzer costs the project all points of all its requirements (house rule). */
+  async resetPoints(projectId: string): Promise<boolean> {
+    const { data, error } = await this.api.from('project_requirements')
+      .update({ current_points: 0 })
+      .eq('project_id', projectId)
+      .select('id');
+    if (error) console.error(error);
+    return !error && !!data?.length;
+  }
+
+
   /** The points of a project's requirements as they are now; null when they cannot be read. */
   async getPoints(projectId: string): Promise<{ id: string; skill: string; currentPoints: number }[] | null> {
     const { data, error } = await this.api.from('project_requirements')
