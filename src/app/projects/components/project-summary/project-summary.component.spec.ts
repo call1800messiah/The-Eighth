@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PanelService } from '../../../core/services/panel.service';
@@ -13,7 +13,7 @@ describe('ProjectSummaryComponent', () => {
   let addPoints: jasmine.Spy;
   let resetPoints: jasmine.Spy;
   let rollSkill: jasmine.Spy;
-  let held: { picked: jasmine.Spy; shown: jasmine.Spy; pick: jasmine.Spy };
+  let held: { loaded: WritableSignal<boolean>; picked: jasmine.Spy; shown: jasmine.Spy; pick: jasmine.Spy };
   let panel: { activeTool: jasmine.Spy; openTool: jasmine.Spy };
   let toast: jasmine.SpyObj<ToastService>;
   const craft = { id: 'r1', skill: 'Mechanik', currentPoints: 50, requiredPoints: 100, threshold: 20 };
@@ -34,6 +34,7 @@ describe('ProjectSummaryComponent', () => {
     resetPoints = jasmine.createSpy('resetPoints').and.resolveTo(true);
     rollSkill = jasmine.createSpy('rollSkill').and.returnValue({ success: true, fumble: false, points: 9 });
     held = {
+      loaded: signal(true),
       picked: jasmine.createSpy('picked').and.returnValue(katun),
       shown: jasmine.createSpy('shown').and.returnValue(katun),
       pick: jasmine.createSpy('pick'),
@@ -137,6 +138,26 @@ describe('ProjectSummaryComponent', () => {
       panel.activeTool.and.returnValue('held');
       await fixture.componentInstance.roll(craft);
       expect(rollSkill).toHaveBeenCalled();
+    });
+
+    it('waits until people and rules are there', async () => {
+      held.loaded.set(false);
+      held.picked.and.returnValue(null);
+      fixture.detectChanges();
+      expect(probe().disabled).toBeTrue();
+      await fixture.componentInstance.roll(craft);
+      expect(panel.openTool).not.toHaveBeenCalled();
+      expect(held.pick).not.toHaveBeenCalled();
+      held.loaded.set(true);
+      fixture.detectChanges();
+      expect(probe().disabled).toBeFalse();
+    });
+
+    it('is gone once the requirement has its points, so a Patzer cannot undo it', () => {
+      fixture.componentRef.setInput('project', { ...project, requirements: [{ ...craft, currentPoints: 100 }] });
+      fixture.detectChanges();
+      expect(probe()).toBeNull();
+      expect(text()).toContain('+ TaP*');
     });
 
     it('says when the character lacks the skill or an attribute', async () => {

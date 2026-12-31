@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { PersonSelectorComponent } from './person-selector.component';
@@ -7,6 +7,7 @@ import { createComponentTestProviders } from '../../../testing/supabase-test-hel
 import { AuthService } from '../../../core/services/auth.service';
 import { HeldService } from '../../services/held.service';
 import { PeopleService } from '../../services/people.service';
+import { RulesService } from '../../../rules/services/rules.service';
 import type { Person } from '../../models';
 
 describe('PersonSelectorComponent', () => {
@@ -20,6 +21,7 @@ describe('PersonSelectorComponent', () => {
   let fixture: ComponentFixture<PersonSelectorComponent>;
   let user$: BehaviorSubject<any>;
   let held: HeldService;
+  const rulesLoaded = signal(true);
 
   async function setup(user: { id: string; isGM?: boolean }) {
     localStorage.removeItem('sidebar-selected-person');
@@ -29,7 +31,8 @@ describe('PersonSelectorComponent', () => {
       providers: [
         ...createComponentTestProviders(),
         { provide: AuthService, useValue: { user, user$ } },
-        { provide: PeopleService, useValue: { getPeople: () => of(people) } },
+        { provide: PeopleService, useValue: { getPeople: () => of(people), loaded: signal(true) } },
+        { provide: RulesService, useValue: { loaded: rulesLoaded } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -67,6 +70,16 @@ describe('PersonSelectorComponent', () => {
     user$.next({ id: 'gm-1', isGM: true });
     const listed = held.options();
     expect(listed.map(p => p.id)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('counts as loaded only with the role, the people and the rules', async () => {
+    await setup({ id: 'user-1' });
+    expect(held.loaded()).toBeFalse();
+    user$.next({ id: 'user-1', isGM: false });
+    expect(held.loaded()).toBeTrue();
+    rulesLoaded.set(false);
+    expect(held.loaded()).toBeFalse();
+    rulesLoaded.set(true);
   });
 
   it('only keeps shared choices while viewStats is granted, without revealing surnames', async () => {

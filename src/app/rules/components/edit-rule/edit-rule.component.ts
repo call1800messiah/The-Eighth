@@ -7,7 +7,7 @@ import { PanelService } from '../../../core/services/panel.service';
 import type { PopoverChild } from '../../../shared';
 import { countTokens } from '../../../shared/ui/token-field/tokens';
 import type { AddableRule, Rules } from '../../models';
-import { RulesService } from '../../services/rules.service';
+import { RulesService, type RuleUsage } from '../../services/rules.service';
 
 interface RuleField {
   key: string;
@@ -105,11 +105,16 @@ export class EditRuleComponent implements OnInit, PopoverChild {
   ));
 
   /** Null while unknown: then the rule cannot be deleted either. */
-  protected readonly usage = signal<{ used: boolean; count: number | null } | null>(null);
+  protected readonly usage = signal<RuleUsage | null>(null);
   protected readonly usageText = computed(() => {
     const usage = this.usage();
     if (!usage?.used) return '';
-    return usage.count == null ? 'Wird noch verwendet' : `Wird noch verwendet: ${usage.count} ${usage.count === 1 ? 'Person' : 'Personen'}`;
+    const parts = [
+      usage.people && `${usage.people} ${usage.people === 1 ? 'Person' : 'Personen'}`,
+      usage.enemies && `${usage.enemies} Gegner`,
+      usage.combatants && `${usage.combatants} im Kampf`,
+    ].filter(Boolean);
+    return parts.length ? `Wird noch verwendet: ${parts.join(', ')}` : 'Wird noch verwendet';
   });
   protected readonly confirmingDelete = signal(false);
 
@@ -182,7 +187,7 @@ export class EditRuleComponent implements OnInit, PopoverChild {
       return;
     }
     if (result === 'used') await this.loadUsage(id);
-    this.error.set(result === 'used' ? 'Inzwischen hat jemand diese Regel.' : 'Die Regel wurde nicht gelöscht.');
+    this.error.set(result === 'used' ? 'Die Regel wird inzwischen verwendet.' : 'Die Regel wurde nicht gelöscht.');
   }
 
   private async loadUsage(id: string): Promise<void> {

@@ -36,4 +36,9 @@ describe('tokens', () => {
     expect(matchTokens('schr', values).map(v => v.value)).toEqual(['Sprache / Schrift']);
     expect(matchTokens('', values)).toEqual(values);
   });
+
+  it('offers the value typed out in full before a more common longer one', () => {
+    const values = [{ value: 'Eigenschaften', count: 7 }, { value: 'eigenschaft', count: 2 }, { value: 'Eigenschaft', count: 1 }];
+    expect(matchTokens('Eigenschaft ', values).map(v => v.value)).toEqual(['Eigenschaft', 'eigenschaft', 'Eigenschaften']);
+  });
 });

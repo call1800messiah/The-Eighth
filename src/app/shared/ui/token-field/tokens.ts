@@ -49,15 +49,17 @@ export function nearDuplicate(value: string, values: TokenSuggestion[]): string 
   return null;
 }
 
-/** Values in which a word starts with the text, or that are written almost like it. */
+/** Values in which a word starts with the text, or that are written almost like it; the typed one itself comes first. */
 export function matchTokens(text: string, values: TokenSuggestion[]): TokenSuggestion[] {
   const typed = fold(text);
   if (!typed) return values;
-  const rank = (value: string) => fold(value).startsWith(typed) ? 0
-    : isSimilar(text, value) ? 1
-    : value.split(/[^\p{L}\p{N}]+/u).some(word => word && fold(word).startsWith(typed)) ? 2 : 3;
+  const rank = (value: string) => value === text.trim() ? 0
+    : fold(value) === typed ? 1
+    : fold(value).startsWith(typed) ? 2
+    : isSimilar(text, value) ? 3
+    : value.split(/[^\p{L}\p{N}]+/u).some(word => word && fold(word).startsWith(typed)) ? 4 : 5;
   return values.map(value => ({ value, rank: rank(value.value) }))
-    .filter(entry => entry.rank < 3)
+    .filter(entry => entry.rank < 5)
     .sort((a, b) => a.rank - b.rank)
     .map(entry => entry.value);
 }

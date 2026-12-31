@@ -42,8 +42,8 @@ describe('RulesService', () => {
     beforeEach(() => spyOn(console, 'error'));
 
     it('asks the database who has a rule; an error means unknown', async () => {
-      mockApi.rpc.and.resolveTo({ data: { used: true, count: 2 }, error: null });
-      expect(await service.getUsage('r')).toEqual({ used: true, count: 2 });
+      mockApi.rpc.and.resolveTo({ data: { used: true, people: 2, enemies: 0, combatants: 0 }, error: null });
+      expect(await service.getUsage('r')).toEqual({ used: true, people: 2, enemies: 0, combatants: 0 });
       expect(mockApi.rpc).toHaveBeenCalledOnceWith('rule_usage', { p_rule_id: 'r' });
       mockApi.rpc.and.resolveTo({ data: null, error: { message: 'no' } });
       expect(await service.getUsage('r')).toBeNull();

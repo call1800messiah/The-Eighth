@@ -12,6 +12,14 @@ import { RealtimeService } from '../../core/services/supabase-realtime.service';
 
 
 
+/** The numbers are only for GMs, null for everyone else. */
+export interface RuleUsage {
+  used: boolean;
+  people: number | null;
+  enemies: number | null;
+  combatants: number | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -119,11 +127,11 @@ export class RulesService {
   }
 
 
-  /** Whether anyone has the rule, hidden characters included; `count` only for GMs. Null when unknown. */
-  async getUsage(id: string): Promise<{ used: boolean; count: number | null } | null> {
+  /** Whether a person, an enemy or a combatant has the rule, hidden ones included. Null when unknown. */
+  async getUsage(id: string): Promise<RuleUsage | null> {
     const { data, error } = await this.api.rpc('rule_usage', { p_rule_id: id });
     if (error) console.error(error);
-    return error ? null : data as { used: boolean; count: number | null };
+    return error ? null : data as unknown as RuleUsage;
   }
 
 

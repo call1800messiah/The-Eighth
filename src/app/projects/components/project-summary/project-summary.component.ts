@@ -24,7 +24,7 @@ export class ProjectSummaryComponent {
   private readonly injector = inject(Injector);
   private readonly projects = inject(ProjectService);
   private readonly toast = inject(ToastService);
-  private readonly held = inject(HeldService);
+  protected readonly held = inject(HeldService);
   private readonly panel = inject(PanelService);
   private readonly rolls = inject(CheckRollService);
 
@@ -59,7 +59,7 @@ export class ProjectSummaryComponent {
    * Erschwernis. A success adds its TaP*, a Patzer takes all of the project's points.
    */
   async roll(requirement: ProjectRequirement): Promise<void> {
-    if (this.saving()) return;
+    if (this.saving() || !this.held.loaded()) return;
     const person = this.panel.activeTool() === 'held' ? this.held.shown() : this.held.picked();
     if (!person) {
       this.askForCharacter();

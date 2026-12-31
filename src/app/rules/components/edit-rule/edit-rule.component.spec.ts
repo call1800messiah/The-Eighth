@@ -52,7 +52,7 @@ describe('EditRuleComponent', () => {
         { id: '3', type: 'spell', name: 'C', category: 'Form' },
       ])),
       store: jasmine.createSpy().and.resolveTo({ success: false }),
-      getUsage: jasmine.createSpy().and.resolveTo({ used: false, count: null }),
+      getUsage: jasmine.createSpy().and.resolveTo({ used: false, people: null, enemies: null, combatants: null }),
       delete: jasmine.createSpy().and.resolveTo('deleted'),
     };
     lookup = { current: jasmine.createSpy().and.returnValue(null), back: jasmine.createSpy() };
@@ -139,11 +139,11 @@ describe('EditRuleComponent', () => {
   });
 
   it('cannot delete a rule in use; only the GM gets the number', async () => {
-    service['getUsage'].and.resolveTo({ used: true, count: 3 });
+    service['getUsage'].and.resolveTo({ used: true, people: 3, enemies: 1, combatants: 0 });
     await render({ id: 'a', type: 'advantage', name: 'Begabung' });
     expect(button('Löschen').disabled).toBeTrue();
-    expect(root().textContent).toContain('Wird noch verwendet: 3 Personen');
-    service['getUsage'].and.resolveTo({ used: true, count: null });
+    expect(root().textContent).toContain('Wird noch verwendet: 3 Personen, 1 Gegner');
+    service['getUsage'].and.resolveTo({ used: true, people: null, enemies: null, combatants: null });
     await component.ngOnInit();
     fixture.detectChanges();
     expect(root().querySelector('.usage')!.textContent).toBe('Wird noch verwendet');
@@ -182,7 +182,7 @@ describe('EditRuleComponent', () => {
     await component.delete();
     await component.delete();
     expect(closed).not.toHaveBeenCalled();
-    expect(component.error()).toBe('Inzwischen hat jemand diese Regel.');
+    expect(component.error()).toBe('Die Regel wird inzwischen verwendet.');
     expect(service['getUsage']).toHaveBeenCalledTimes(2);
   });
 
