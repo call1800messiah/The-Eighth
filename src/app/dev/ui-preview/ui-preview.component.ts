@@ -1,4 +1,5 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { applyTextSize, cachedTextSize } from '../../core/text-size';
@@ -39,6 +40,7 @@ import { UiImageWidgetComponent } from '../../shared/ui/image-widget/image-widge
 import { UiPageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { TagTargetService } from '../../core/services/tag-target.service';
 import { UiFilterChipsComponent } from '../../shared/ui/filter-chips/filter-chips.component';
+import { UiTokenFieldComponent } from '../../shared/ui/token-field/token-field.component';
 import { UiTimelineComponent } from '../../shared/ui/timeline/timeline.component';
 import { UiTreeComponent } from '../../shared/ui/tree/tree.component';
 import type { GalleryImage } from '../../core/models/gallery-image';
@@ -59,7 +61,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
     UiAccessComponent, UiAvatarComponent, UiFilterChipsComponent, UiImageGridComponent, UiImageWidgetComponent, UiPageHeaderComponent,
     UiTimelineComponent, UiTreeComponent, UiAccessPopoverComponent, UiEnergyStripComponent, UiImagePickerComponent,
     UiInfoAddComponent, UiInfoWidgetComponent, UiValuesComponent, UiRollModifierComponent, UiLastRollComponent,
-    UiEntityViewComponent, IconComponent,
+    UiEntityViewComponent, IconComponent, ReactiveFormsModule, UiTokenFieldComponent,
   ],
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },
@@ -117,6 +119,10 @@ export class UiPreviewComponent implements AfterViewInit, OnDestroy {
   protected readonly textSize = signal<16 | 18>(cachedTextSize() ?? 18);
   protected readonly chips = [{ key: 'a', label: 'Artefakte', count: 6 }, { key: 'z', label: 'Zitat', count: 3 }];
   protected readonly chip = signal<string | null>(null);
+  protected readonly traits = new FormControl('Form, Heilung');
+  protected readonly traitsInUse = [
+    { value: 'Eigenschaft', count: 7 }, { value: 'Einfluss', count: 6 }, { value: 'Eigenschaften', count: 1 },
+  ];
   protected readonly treeFilter = signal('');
   protected readonly selecting = signal(false);
   protected readonly selected = signal<ReadonlySet<string>>(new Set(['3']));

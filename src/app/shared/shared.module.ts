@@ -46,6 +46,7 @@ import { UiImagePickerComponent } from './ui/image-picker/image-picker.component
 import { UiInfoAddComponent } from './ui/info-add/info-add.component';
 import { UiInfoWidgetComponent } from './ui/info-widget/info-widget.component';
 import { UiFilterChipsComponent } from './ui/filter-chips/filter-chips.component';
+import { UiTokenFieldComponent } from './ui/token-field/token-field.component';
 import { UiAvatarComponent } from './ui/avatar/avatar.component';
 import { UiPageHeaderComponent } from './ui/page-header/page-header.component';
 import { UiTreeComponent } from './ui/tree/tree.component';
@@ -140,6 +141,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     UiAccessComponent,
     UiAvatarComponent,
     UiFilterChipsComponent,
+    UiTokenFieldComponent,
     UiPageHeaderComponent,
     IconComponent,
     CommonModule,
@@ -171,6 +173,7 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     UiAccessComponent,
     UiAvatarComponent,
     UiFilterChipsComponent,
+    UiTokenFieldComponent,
     UiPageHeaderComponent,
     IconComponent,
     ImageFallbackDirective,

@@ -1,0 +1,12 @@
+:host { display: block; }
+
+.te-sugg {
+  max-height: 20rem;
+  overflow-y: auto;
+
+  small { flex-shrink: 0; }
+}
+
+.te-error { margin-top: var(--space-1); }
+
+.te-token__tag app-icon { display: flex; }

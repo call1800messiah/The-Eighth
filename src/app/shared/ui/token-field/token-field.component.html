@@ -1,0 +1,27 @@
+<div class="te-token">
+  @for (token of tokens(); track token) {
+    <span class="te-token__tag">{{ token }}
+      <button type="button" [attr.aria-label]="token + ' entfernen'" [disabled]="disabled()" (click)="remove(token)"><app-icon name="x" /></button>
+    </span>
+  }
+  <input #field type="text" autocomplete="off" role="combobox" aria-autocomplete="list" [id]="inputId()" [disabled]="disabled()"
+    [attr.aria-expanded]="options().length > 0" [attr.aria-controls]="inputId() + '-list'"
+    [attr.aria-activedescendant]="options()[active()] ? inputId() + '-' + active() : null"
+    [value]="text()" (input)="type(field.value)" (keydown)="keydown($event)" (focus)="focus()" (blur)="blur()" />
+  @if (options().length) {
+    <ul class="te-sugg" role="listbox" aria-label="Vorschläge" [id]="inputId() + '-list'" (mousedown)="$event.preventDefault()">
+      @for (option of options(); track option.isNew + option.value; let index = $index) {
+        <li role="option" [id]="inputId() + '-' + index" [class.te-sugg__new]="option.isNew" [attr.aria-selected]="index === active()"
+          (click)="pick(option.value)">
+          <span>{{ option.isNew ? '„' + option.value + '“ als ' + newLabel() + ' anlegen' : option.value }}
+            @if (option.similar) { <span class="te-sugg__warn">ähnlich wie „{{ option.similar }}“</span> }
+          </span>
+          @if (option.use) { <small>{{ option.use }}</small> }
+        </li>
+      }
+    </ul>
+  }
+</div>
+@if (text().trim() && !focused()) {
+  <p class="te-error" role="alert">„{{ text().trim() }}“ ist noch nicht übernommen: auswählen, anlegen oder löschen.</p>
+}

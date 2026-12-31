@@ -136,7 +136,9 @@ FILES=(
   scripts/convert-dates.ts
   scripts/convert-dates.lib.ts
   scripts/backfill-images.ts
+  scripts/clean-rules.ts
   scripts/backfill-images.lib.ts
+  scripts/clean-rules.lib.ts
   libs/fantasy-calendar
   data/export
   src/assets

@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
+import { LookupService } from '../../../core/services/lookup.service';
+import { PanelService } from '../../../core/services/panel.service';
 import type { PopoverChild } from '../../../shared';
-import type { AddableRule } from '../../models';
+import { countTokens } from '../../../shared/ui/token-field/tokens';
+import type { AddableRule, Rules } from '../../models';
 import { RulesService } from '../../services/rules.service';
 
 interface RuleField {
@@ -12,9 +16,7 @@ interface RuleField {
 
 /** Two in a row where there is room; the order of the form. */
 const SHORT_FIELDS: readonly RuleField[] = [
-  { key: 'category', label: 'Kategorie / Merkmal' },
   { key: 'modifier', label: 'Aufschlag (z. B. MR)' },
-  { key: 'increaseFactor', label: 'Steigerung' },
   { key: 'encumbrance', label: 'Behinderung' },
   { key: 'castingTime', label: 'Zauber- / Liturgiedauer' },
   { key: 'cost', label: 'Kosten' },
@@ -40,10 +42,20 @@ const TEXT_FIELDS: readonly RuleField[] = [
   { key: 'reversalis', label: 'Reversalis' },
 ];
 
+const CHECK_FIELDS = ['attributeOne', 'attributeTwo', 'attributeThree'];
+
+/** These have several Merkmale; the others have one category. */
+const WITH_TRAITS = ['spell', 'cantrip'];
+
+const INCREASE_FACTORS = { 4: ['A*', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], 5: ['A', 'B', 'C', 'D', 'E'] } as const;
+
 /** Every rule has these, whatever its type. */
 const COMMON = ['name', 'rules', 'type'];
 
 const EMPTY: Record<string, unknown> = { string: '', number: 0, boolean: false };
+
+const withStored = (options: readonly string[], stored: unknown): string[] =>
+  typeof stored === 'string' && stored && !options.includes(stored) ? [...options, stored] : [...options];
 
 /** A rule's fields in the panel; which ones there are follows the type and the game system. */
 @Component({
@@ -55,6 +67,9 @@ const EMPTY: Record<string, unknown> = { string: '', number: 0, boolean: false }
 })
 export class EditRuleComponent implements OnInit, PopoverChild {
   private readonly rulesService = inject(RulesService);
+  private readonly lookup = inject(LookupService);
+  private readonly panel = inject(PanelService);
+  private readonly rules = toSignal(this.rulesService.getDynamicRules(), { initialValue: [] as AddableRule[] });
 
   @Input() props: AddableRule;
   @Output() dismissPopover = new EventEmitter<boolean>();
@@ -70,6 +85,34 @@ export class EditRuleComponent implements OnInit, PopoverChild {
   protected readonly textFields = computed(() => TEXT_FIELDS.filter(({ key }) => key === 'rules' || this.has(key)));
   protected readonly usages = Object.entries(RulesService.featUsageTypes);
 
+  protected readonly checkFields = CHECK_FIELDS;
+  private readonly config = signal<Rules | null>(null);
+  private readonly stored = signal<Record<string, unknown>>({});
+  /** Per field: the game system's attributes, and whatever else the rule holds, so that saving never drops it. */
+  protected readonly attributeOptions = computed(() => {
+    const codes = (this.config()?.allowedAttributes ?? []).filter(({ group }) => group === 'main')
+      .map(({ shortCode }) => shortCode.toUpperCase());
+    return CHECK_FIELDS.map(field => withStored(codes, this.stored()[field]));
+  });
+  protected readonly factorOptions = computed(() =>
+    withStored(INCREASE_FACTORS[this.config()?.edition === 5 ? 5 : 4], this.stored()['increaseFactor']));
+
+  protected readonly hasTraits = computed(() => WITH_TRAITS.includes(this.type()));
+  protected readonly typeLabel = computed(() => RulesService.ruleTypes[this.type()]?.label ?? '');
+  protected readonly categories = computed(() => countTokens(
+    this.rules().filter(rule => rule.type === this.type()).map(rule => 'category' in rule ? rule.category : ''),
+    this.hasTraits(),
+  ));
+
+  /** Null while unknown: then the rule cannot be deleted either. */
+  protected readonly usage = signal<{ used: boolean; count: number | null } | null>(null);
+  protected readonly usageText = computed(() => {
+    const usage = this.usage();
+    if (!usage?.used) return '';
+    return usage.count == null ? 'Wird noch verwendet' : `Wird noch verwendet: ${usage.count} ${usage.count === 1 ? 'Person' : 'Personen'}`;
+  });
+  protected readonly confirmingDelete = signal(false);
+
   readonly ruleForm = new UntypedFormGroup({
     // Not only spaces: they are trimmed away.
     name: new UntypedFormControl('', [Validators.required, Validators.pattern(/\S/)]),
@@ -80,10 +123,21 @@ export class EditRuleComponent implements OnInit, PopoverChild {
   readonly error = signal('');
 
   async ngOnInit(): Promise<void> {
-    const { addableRuleTypes } = await this.rulesService.getRulesConfig();
+    if (this.props?.id) this.loadUsage(this.props.id);
+    const config = await this.rulesService.getRulesConfig();
+    const { addableRuleTypes } = config;
+    this.config.set(config);
     if (this.props?.id) this.setType(this.props.type, addableRuleTypes);
     this.addableRuleTypes.set(addableRuleTypes);
-    if (this.props?.id) this.ruleForm.patchValue(this.props);
+    if (this.props?.id) {
+      const rule: Record<string, unknown> = { ...this.props };
+      // Older rules have them in lower case.
+      for (const field of CHECK_FIELDS) {
+        if (typeof rule[field] === 'string') rule[field] = (rule[field] as string).trim().toUpperCase();
+      }
+      this.stored.set(rule);
+      this.ruleForm.patchValue(rule);
+    }
   }
 
   protected has(field: string): boolean {
@@ -104,6 +158,35 @@ export class EditRuleComponent implements OnInit, PopoverChild {
       if (!this.ruleForm.contains(field)) this.ruleForm.addControl(field, new UntypedFormControl(EMPTY[fieldType]));
     }
     this.type.set(type);
+  }
+
+  /** The first click asks, the second deletes. */
+  async delete(): Promise<void> {
+    const id = this.props?.id;
+    if (!id || this.saving() || this.usage()?.used !== false) return;
+    if (!this.confirmingDelete()) {
+      this.confirmingDelete.set(true);
+      return;
+    }
+    this.saving.set(true);
+    this.error.set('');
+    const result = await this.rulesService.delete(id);
+    this.saving.set(false);
+    this.confirmingDelete.set(false);
+    if (result === 'deleted') {
+      const current = this.lookup.current();
+      if (current?.type === 'rule' && current.id === id) this.lookup.back();
+      this.dismissPopover.emit(true);
+      // The form returns to the rule it was opened from, which is gone.
+      if (this.panel.rule()?.ruleId === id) this.panel.close();
+      return;
+    }
+    if (result === 'used') await this.loadUsage(id);
+    this.error.set(result === 'used' ? 'Inzwischen hat jemand diese Regel.' : 'Die Regel wurde nicht gelöscht.');
+  }
+
+  private async loadUsage(id: string): Promise<void> {
+    this.usage.set(await this.rulesService.getUsage(id));
   }
 
   async save(): Promise<void> {

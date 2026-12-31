@@ -3,17 +3,20 @@ import { HttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
 
 import { RulesService } from './rules.service';
+import { ApiService } from '../../core/services/api.service';
 import { DataService } from '../../core/services/data.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
-import { createMockDataService, createMockRealtimeService } from '../../testing/supabase-test-helpers';
+import { createMockApiService, createMockDataService, createMockRealtimeService } from '../../testing/supabase-test-helpers';
 
 describe('RulesService', () => {
   let service: RulesService;
+  let mockApi: ReturnType<typeof createMockApiService>;
   let mockData: ReturnType<typeof createMockDataService>;
   let mockRealtime: ReturnType<typeof createMockRealtimeService>;
   let mockHttp: jasmine.SpyObj<HttpClient>;
 
   beforeEach(() => {
+    mockApi = createMockApiService();
     mockData = createMockDataService();
     mockRealtime = createMockRealtimeService();
     mockHttp = jasmine.createSpyObj('HttpClient', ['get']);
@@ -22,6 +25,7 @@ describe('RulesService', () => {
     TestBed.configureTestingModule({
       providers: [
         RulesService,
+        { provide: ApiService, useValue: mockApi },
         { provide: DataService, useValue: mockData },
         { provide: RealtimeService, useValue: mockRealtime },
         { provide: HttpClient, useValue: mockHttp },
@@ -32,6 +36,28 @@ describe('RulesService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  describe('deleting', () => {
+    beforeEach(() => spyOn(console, 'error'));
+
+    it('asks the database who has a rule; an error means unknown', async () => {
+      mockApi.rpc.and.resolveTo({ data: { used: true, count: 2 }, error: null });
+      expect(await service.getUsage('r')).toEqual({ used: true, count: 2 });
+      expect(mockApi.rpc).toHaveBeenCalledOnceWith('rule_usage', { p_rule_id: 'r' });
+      mockApi.rpc.and.resolveTo({ data: null, error: { message: 'no' } });
+      expect(await service.getUsage('r')).toBeNull();
+    });
+
+    it('tells a deleted rule from one in use and from a failure', async () => {
+      mockApi.rpc.and.resolveTo({ data: true, error: null });
+      expect(await service.delete('r')).toBe('deleted');
+      expect(mockApi.rpc).toHaveBeenCalledOnceWith('delete_rule', { p_rule_id: 'r' });
+      mockApi.rpc.and.resolveTo({ data: false, error: null });
+      expect(await service.delete('r')).toBe('used');
+      mockApi.rpc.and.resolveTo({ data: null, error: { message: 'no' } });
+      expect(await service.delete('r')).toBe('failed');
+    });
   });
 
   describe('getDynamicRules()', () => {
