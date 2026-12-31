@@ -52,7 +52,10 @@
                   <button type="button" class="te-icon" aria-label="Abbrechen" [disabled]="saving()" (click)="adding.set(null)"><app-icon name="x" /></button>
                 </form>
               } @else {
-                <button type="button" class="te-btn te-btn--ghost te-btn--sm" [attr.aria-label]="'TaP* für ' + requirement.skill + ' eintragen'" (click)="startAdding(requirement)">+ TaP*</button>
+                <span class="actions">
+                  <button type="button" class="te-btn te-btn--secondary te-btn--sm" [attr.aria-label]="'Probe auf ' + requirement.skill" [disabled]="saving()" (click)="roll(requirement)">Probe</button>
+                  <button type="button" class="te-btn te-btn--ghost te-btn--sm" [attr.aria-label]="'TaP* für ' + requirement.skill + ' eintragen'" (click)="startAdding(requirement)">+ TaP*</button>
+                </span>
               }
             }
           }

@@ -149,6 +149,12 @@ small { font-size: .75rem; color: var(--ink-muted); }
   text-align: right;
 }
 
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
 .add {
   display: flex;
   align-items: center;

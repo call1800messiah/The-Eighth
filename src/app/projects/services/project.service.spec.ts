@@ -69,6 +69,22 @@ describe('ProjectService', () => {
     });
   });
 
+  describe('resetPoints()', () => {
+    it('takes the points of all requirements of the project', async () => {
+      const builder = createMockQueryBuilder({ data: [{ id: 'r1' }, { id: 'r2' }], error: null });
+      mockApi.from.and.returnValue(builder);
+      expect(await service.resetPoints('p1')).toBeTrue();
+      expect(mockApi.from).toHaveBeenCalledOnceWith('project_requirements');
+      expect(builder.update).toHaveBeenCalledOnceWith({ current_points: 0 });
+      expect(builder.eq).toHaveBeenCalledOnceWith('project_id', 'p1');
+    });
+
+    it('fails when no row was changed', async () => {
+      mockApi.from.and.returnValue(createMockQueryBuilder({ data: [], error: null }));
+      expect(await service.resetPoints('p1')).toBeFalse();
+    });
+  });
+
   describe('getProjects()', () => {
     it('should call realtime.watch with nested select for milestones and requirements', () => {
       service.getProjects().subscribe();
