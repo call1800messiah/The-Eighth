@@ -39,8 +39,9 @@ export function overviewSessions(flows: Flow[], targets: MentionTarget[] | null,
     kind,
     flow,
     groups: ORDER.flatMap(type => {
-      const items = flow.items.filter(item => item.type === type).flatMap((item): LookupRef[] => {
-        const id = entityIdOf(item);
+      // Older sessions may hold an entry twice; it is listed once.
+      const ids = [...new Set(flow.items.filter(item => item.type === type).map(entityIdOf))];
+      const items = ids.flatMap((id): LookupRef[] => {
         const target = visible.get(lookupKey({ type, id }));
         if (!target) return [];
         const name = type === 'person' ? visibleName(viewer, { name: target.name, owner: target.owner }) : target.name;

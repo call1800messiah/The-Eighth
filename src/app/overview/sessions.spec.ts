@@ -55,6 +55,11 @@ describe('overviewSessions', () => {
     expect(picked(overviewSessions(upcoming, targets, gm, now))).toEqual([['next', 'today']]);
   });
 
+  it('lists an entry once when the session holds it twice', () => {
+    const twice = flow('twice', new Date(2026, 11, 20), '', [item('quest', 'q1', 0), item('place', 'h1', 1), item('quest', 'q1', 2)]);
+    expect(groups(overviewSessions([twice], targets, player, now))).toEqual([['quest', ['Logbuch']], ['place', ['Havena']]]);
+  });
+
   it('gives nothing before the viewer is known', () => {
     expect(overviewSessions(flows, targets, null, now)).toEqual([]);
   });
