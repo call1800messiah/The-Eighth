@@ -1,8 +1,0 @@
-@if (user?.isGM || (user && user.id === item?.owner)) {
-  <button
-    type="button"
-    class="btn-icon access-indicator"
-    [ngClass]="accessState" [title]="usersWithAccess.join(', ')"
-    (click)="editAccess($event)"
-  ></button>
-}

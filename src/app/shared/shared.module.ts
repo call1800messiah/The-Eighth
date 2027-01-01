@@ -5,30 +5,19 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ImageCropperModule } from 'ngx-img-cropper';
 
-import { AvatarComponent } from './components/avatar/avatar.component';
 import { DeleteImageComponent } from './components/delete-image/delete-image.component';
 import { EditImageComponent } from './components/edit-image/edit-image.component';
 import { AudioPlayerListComponent } from './components/audio-player-list/audio-player-list.component';
 import { AudioPlayerComponent } from './components/audio-player/audio-player.component';
-import { EditInfoComponent } from './components/edit-info/edit-info.component';
 import { SelectOnFocusDirective } from './directives/select-on-focus.directive';
-import { BarComponent } from './components/bar/bar.component';
-import { EditAttributeComponent } from './components/edit-attribute/edit-attribute.component';
-import { InfoBoxComponent } from './components/info-box/info-box.component';
 import { EstimatedAgePipe } from './pipes/estimated-age.pipe';
 import { CalendarDatePipe } from './pipes/calendar-date.pipe';
 import { DateInputComponent } from './components/date-input/date-input.component';
 import { InGameDateComponent } from './components/in-game-date/in-game-date.component';
 import { PlainTextPipe } from './pipes/plain-text.pipe';
-import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { EntityLinkDirective } from './directives/entity-link.directive';
-import { FocusOnInitDirective } from './directives/focus-on-init.directive';
 import { ImageFallbackDirective } from './directives/image-fallback.directive';
 import { UnlockButtonComponent } from './components/unlock-button/unlock-button.component';
-import { ProgressBarComponent } from './components/progress-bar/progress-bar.component';
-import { BoxGridComponent } from './components/box-grid/box-grid.component';
-import { TopBarFilterComponent } from './components/top-bar-filter/top-bar-filter.component';
-import { ContainerComponent } from './components/container/container.component';
 import { IconComponent } from './icon/icon.component';
 import { UiAccessComponent } from './ui/access/access.component';
 import { UiAccessPopoverComponent } from './ui/access-popover/access-popover.component';
@@ -51,14 +40,8 @@ import { UiTreeComponent } from './ui/tree/tree.component';
 import { UiTimelineComponent } from './ui/timeline/timeline.component';
 import { UiImageGridComponent } from './ui/image-grid/image-grid.component';
 import { UiImageWidgetComponent } from './ui/image-widget/image-widget.component';
-import { ContextMenuComponent } from './components/context-menu/context-menu.component';
 import { EditAccessComponent } from './components/edit-access/edit-access.component';
-import { EditTagsComponent } from './components/edit-tags/edit-tags.component';
-import { AccessIndicatorComponent } from './components/access-indicator/access-indicator.component';
 import { LoadingTriggerComponent } from './components/loading-trigger/loading-trigger.component';
-import { BarAttributesComponent } from './components/bar-attributes/bar-attributes.component';
-import { TabsComponent } from './components/tabs/tabs.component';
-import { TabPanelComponent } from './components/tabs/tab-panel.component';
 import { RichTextEditorComponent } from './components/rich-text-editor/rich-text-editor.component';
 import { LightboxComponent } from '../gallery/components/lightbox/lightbox.component';
 import { MarkdownComponent } from './components/markdown/markdown.component';
@@ -76,38 +59,21 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
   declarations: [
     AudioPlayerComponent,
     AudioPlayerListComponent,
-    AvatarComponent,
     BacklinksComponent,
-    BarComponent,
-    BarAttributesComponent,
-    BoxGridComponent,
     DateInputComponent,
-    ContainerComponent,
-    DashboardComponent,
     DraftBannerComponent,
     UploadImagesComponent,
     ImageStripComponent,
-    EditAttributeComponent,
     DeleteImageComponent,
     EditImageComponent,
-    EditInfoComponent,
     EstimatedAgePipe,
-    FocusOnInitDirective,
-    InfoBoxComponent,
     LoadingTriggerComponent,
     StatBlockComponent,
     StatFieldsComponent,
     PlainTextPipe,
-    ProgressBarComponent,
     SelectOnFocusDirective,
-    TopBarFilterComponent,
     UnlockButtonComponent,
-    ContextMenuComponent,
     EditAccessComponent,
-    EditTagsComponent,
-    AccessIndicatorComponent,
-    TabsComponent,
-    TabPanelComponent,
   ],
   imports: [
     LightboxComponent,
@@ -173,34 +139,21 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     UiPageHeaderComponent,
     IconComponent,
     ImageFallbackDirective,
-    AccessIndicatorComponent,
     AudioPlayerListComponent,
-    AvatarComponent,
     BacklinksComponent,
-    BarComponent,
-    BarAttributesComponent,
-    BoxGridComponent,
     CalendarDatePipe,
     DateInputComponent,
     InGameDateComponent,
-    ContainerComponent,
-    ContextMenuComponent,
-    DashboardComponent,
     DraftBannerComponent,
     TagPickerComponent,
     UploadImagesComponent,
     ImageStripComponent,
     EditAccessComponent,
-    EditAttributeComponent,
     DeleteImageComponent,
     EditImageComponent,
-    EditInfoComponent,
-    EditTagsComponent,
     EstimatedAgePipe,
-    FocusOnInitDirective,
     FontAwesomeModule,
     FormsModule,
-    InfoBoxComponent,
     LoadingTriggerComponent,
     LightboxComponent,
     MarkdownComponent,
@@ -208,13 +161,9 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     StatFieldsComponent,
     NgOptimizedImage,
     PlainTextPipe,
-    ProgressBarComponent,
     ReactiveFormsModule,
     RichTextEditorComponent,
     SelectOnFocusDirective,
-    TabsComponent,
-    TabPanelComponent,
-    TopBarFilterComponent,
     UnlockButtonComponent,
   ],
 })
