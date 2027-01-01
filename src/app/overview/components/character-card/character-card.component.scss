@@ -1,18 +1,18 @@
 @use "../../../../scss/variables" as *;
 @use "../../../../scss/entity-page" as *;
 
-// docs/design/components/bundle.css "te-hc"
+// docs/design/components/bundle.css "te-hc"; the portrait is the group card's
+// size for one's own characters too (the design has 8.25rem there).
 :host {
   @include tool-card;
   display: grid;
-  grid-template-columns: 8.25rem minmax(0, 1fr);
+  grid-template-columns: 6rem minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
   border-color: tint(teal, 35%);
 }
 
 :host(.small) {
-  grid-template-columns: 6rem minmax(0, 1fr);
   border-color: tint(ink, 8%);
 
   h3 { font-size: 1.3rem; }
