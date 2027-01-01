@@ -18,8 +18,11 @@
   h3 { font-size: 1.3rem; }
 }
 
+// On a phone the portrait stands above the stats, so they get the whole width.
 @include phone {
-  :host, :host(.small) { grid-template-columns: 5rem minmax(0, 1fr); }
+  :host, :host(.small) { grid-template-columns: minmax(0, 1fr); }
+
+  .picture { width: 6rem; }
 }
 
 .picture {
