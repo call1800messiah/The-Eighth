@@ -57,7 +57,7 @@ describe('OverviewComponent', () => {
   });
 
   it('gives a player their characters, quests, pins and notes, but no AP and no pencil', () => {
-    expect(headings()).toEqual(['Deine Charaktere', 'Offene Abenteuer', 'Sessions', 'Angepinnt', 'Deine Notizen']);
+    expect(headings()).toEqual(['Deine Charaktere', 'Sessions', 'Offene Abenteuer', 'Angepinnt', 'Deine Notizen']);
     expect(el().querySelector('.facts')!.textContent).toContain('Isidas Hoffnung');
     expect(el().querySelector('.facts')!.textContent).not.toContain('AP');
     expect(el().querySelector('.facts button')).toBeNull();
@@ -107,11 +107,12 @@ describe('OverviewComponent', () => {
     expect((el().querySelector('app-quick-note') as any).categories).toEqual(['Brief']);
   });
 
-  it('puts the sessions beside the open quests, neither in two columns', () => {
+  it('puts the sessions first and the open quests beside them, neither in two columns', () => {
     user$.next({ id: 'gm', isGM: true });
     pins$.next([]);
     fixture.detectChanges();
-    const sessions = el().querySelector('.columns > .side > .sessions app-overview-sessions') as any;
+    expect(el().querySelector('.columns > .side > .quests ui-tree')).not.toBeNull();
+    const sessions = el().querySelector('.columns > .sessions:first-child app-overview-sessions') as any;
     expect(sessions.sessions.map((session: any) => [session.kind, session.flow.id, session.groups[0].items[0].name])).toEqual([['last', 'f', 'Offen']]);
     expect(el().querySelector('.columns')!.classList).not.toContain('single');
     expect((el().querySelector('ui-tree') as any).columns).toBe(1);

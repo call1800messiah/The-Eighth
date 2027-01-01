@@ -35,18 +35,18 @@
   </section>
 }
 
-<div class="columns" [class.single]="isGM() && !pinned().length && !sessions().length">
-  @if (openQuests().length) {
-    <section class="quests">
-      <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
-      <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" />
+<div class="columns" [class.single]="!sessions().length || (isGM() && !pinned().length && !openQuests().length)">
+  @if (sessions().length) {
+    <section class="sessions">
+      <h2 class="te-label">Sessions <a class="te-small" routerLink="/flow">Alle Sessions</a></h2>
+      <app-overview-sessions [sessions]="sessions()" />
     </section>
   }
   <div class="side">
-    @if (sessions().length) {
-      <section class="sessions">
-        <h2 class="te-label">Sessions <a class="te-small" routerLink="/flow">Alle Sessions</a></h2>
-        <app-overview-sessions [sessions]="sessions()" />
+    @if (openQuests().length) {
+      <section class="quests">
+        <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
+        <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" />
       </section>
     }
     @if (pinned().length) {

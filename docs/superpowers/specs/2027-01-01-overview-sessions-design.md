@@ -10,7 +10,7 @@ one click away from its entry.
 
 ## What
 
-A "Sessions" block on the Übersicht, beside "Offene Abenteuer" (first in the side column) where there is room, below it otherwise; neither widget ever gets two columns (changed at execution, by request).
+A "Sessions" block on the Übersicht in the wide first column, with "Offene Abenteuer" on top of the side column beside it where there is room, below it otherwise; neither widget ever gets two columns (changed at execution, by request).
 
 - **Players:** the last session shared with them.
 - **GMs:** the last session and the next one.
