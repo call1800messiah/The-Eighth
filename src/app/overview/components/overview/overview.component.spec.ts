@@ -57,7 +57,7 @@ describe('OverviewComponent', () => {
   });
 
   it('gives a player their characters, quests, pins and notes, but no AP and no pencil', () => {
-    expect(headings()).toEqual(['Deine Charaktere', 'Sessions', 'Offene Abenteuer', 'Angepinnt', 'Deine Notizen']);
+    expect(headings()).toEqual(['Deine Charaktere', 'Sessions', 'Angepinnt', 'Offene Abenteuer', 'Deine Notizen']);
     expect(el().querySelector('.facts')!.textContent).toContain('Isidas Hoffnung');
     expect(el().querySelector('.facts')!.textContent).not.toContain('AP');
     expect(el().querySelector('.facts button')).toBeNull();
@@ -113,11 +113,10 @@ describe('OverviewComponent', () => {
   const areas = () => board().style.getPropertyValue('--board-areas');
   const blocks = () => Array.from(board().children).map(child => child.className.split(' ')[0]);
 
-  it('gives a player half columns: characters beside sessions, quests beside pins and notes', () => {
-    expect(blocks()).toEqual(['characters-block', 'sessions', 'quests', 'side']);
-    expect(areas()).toBe('"characters sessions" "quests side"');
+  it('gives a player half columns: sessions and pins beside the characters, quests beside notes', () => {
+    expect(blocks()).toEqual(['characters-block', 'sessions', 'pins', 'quests', 'notes']);
+    expect(areas()).toBe('"characters sessions" "characters pins" "quests notes"');
     expect(board().style.getPropertyValue('--board-columns')).toBe('minmax(0, 1fr) minmax(0, 1fr)');
-    expect(el().querySelector('.side .notes')).not.toBeNull();
     expect((el().querySelector('ui-tree') as any).columns).toBe(1);
   });
 
@@ -128,7 +127,7 @@ describe('OverviewComponent', () => {
     const sessions = el().querySelector('.board > .sessions app-overview-sessions') as any;
     expect(sessions.sessions.map((session: any) => [session.kind, session.flow.id, session.groups[0].items[0].name])).toEqual([['last', 'f', 'Offen']]);
     expect(areas()).toContain('"sessions quests"');
-    expect(el().querySelector('.side')).toBeNull();
+    expect(el().querySelector('.pins, .notes')).toBeNull();
     expect((el().querySelector('ui-tree') as any).columns).toBe(1);
   });
 

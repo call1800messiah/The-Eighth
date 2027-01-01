@@ -41,37 +41,33 @@
       <app-overview-sessions [sessions]="sessions()" />
     </section>
   }
+  @if (pinned().length) {
+    <section class="pins">
+      <h2 class="te-label">Angepinnt</h2>
+      <div class="cards">
+        @for (person of pinned(); track person.id) {
+          <app-pin-card [person]="person" [viewer]="user()" (unpin)="unpin(person)" />
+        }
+      </div>
+    </section>
+  }
   @if (openQuests().length) {
     <section class="quests">
       <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
       <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" [typeEnd]="true" />
     </section>
   }
-  @if (hasSide()) {
-    <div class="side">
-      @if (pinned().length) {
-        <section class="pins">
-          <h2 class="te-label">Angepinnt</h2>
-          <div class="cards">
-            @for (person of pinned(); track person.id) {
-              <app-pin-card [person]="person" [viewer]="user()" (unpin)="unpin(person)" />
-            }
-          </div>
-        </section>
+  @if (isPlayer()) {
+    <section class="notes">
+      <h2 class="te-label">Deine Notizen <a class="te-small" routerLink="/notes">Alle Notizen</a></h2>
+      <app-quick-note [categories]="categories()" />
+      @for (note of notes(); track note.id) {
+        <app-note-card [note]="note" [canEdit]="true" [hasImages]="withImages().has(note.id)" [editing]="edited.has(note.id)"
+          (edit)="edited.start(note)" (done)="edited.stop(note.id)" />
+      } @empty {
+        @if (notesLoaded()) { <p class="quiet">Noch keine eigenen Notizen.</p> }
       }
-      @if (isPlayer()) {
-        <section class="notes">
-          <h2 class="te-label">Deine Notizen <a class="te-small" routerLink="/notes">Alle Notizen</a></h2>
-          <app-quick-note [categories]="categories()" />
-          @for (note of notes(); track note.id) {
-            <app-note-card [note]="note" [canEdit]="true" [hasImages]="withImages().has(note.id)" [editing]="edited.has(note.id)"
-              (edit)="edited.start(note)" (done)="edited.stop(note.id)" />
-          } @empty {
-            @if (notesLoaded()) { <p class="quiet">Noch keine eigenen Notizen.</p> }
-          }
-        </section>
-      }
-    </div>
+    </section>
   }
 </div>
 

@@ -10,7 +10,7 @@ one click away from its entry.
 
 ## What
 
-A "Sessions" block on the Übersicht. Where it stands was changed at execution, by request, and is now `overviewLayout()` (`src/app/overview/layout.ts`): for players half columns, their characters beside the sessions and the quests beside pins and notes; for GMs the group full width, then the sessions beside a stack of quests and pins; one column on narrow panes. Neither the sessions nor "Offene Abenteuer" ever gets two columns.
+A "Sessions" block on the Übersicht. Where it stands was changed at execution, by request, and is now `overviewLayout()` (`src/app/overview/layout.ts`): pins follow the sessions; for players half columns, sessions and pins beside their characters and the quests beside the notes; for GMs the group full width, then sessions and pins beside the quests; one column on narrow panes. Neither the sessions nor "Offene Abenteuer" ever gets two columns.
 
 - **Players:** the last session shared with them.
 - **GMs:** the last session and the next one.

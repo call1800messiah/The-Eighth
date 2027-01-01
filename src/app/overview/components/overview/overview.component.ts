@@ -65,15 +65,14 @@ export class OverviewComponent {
     return this.pinnedIds().map(id => people.get(id)).filter(person => !!person);
   });
 
-  /** Pins, and for a player the notes. */
-  protected readonly hasSide = computed(() => !!this.pinned().length || this.isPlayer());
   /** Where the blocks stand on a wide pane; one column in source order below that. */
   protected readonly layout = computed(() => overviewLayout({
     isGM: this.user()?.isGM,
     characters: !!this.characters().length,
     sessions: !!this.sessions().length,
+    pins: !!this.pinned().length,
     quests: !!this.openQuests().length,
-    side: this.hasSide(),
+    notes: this.isPlayer(),
   }));
 
   private readonly noteService = inject(NotesService);
