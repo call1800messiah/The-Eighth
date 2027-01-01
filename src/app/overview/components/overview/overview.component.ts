@@ -4,9 +4,12 @@ import * as GSheetReader from 'g-sheets-api';
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
+import { MentionService } from '../../../core/services/mention.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { UserService } from '../../../core/services/user.service';
+import type { Flow } from '../../../flow/models';
+import { FlowService } from '../../../flow/services/flow.service';
 import type { Note } from '../../../notes/models/note';
 import { NotesService } from '../../../notes/services/notes.service';
 import type { Person } from '../../../people/models/person';
@@ -17,6 +20,7 @@ import { QuestsService } from '../../../quests/services/quests.service';
 import { EditedItems } from '../../../shared/utils/edited-items';
 import { overviewCharacters } from '../../characters';
 import type { CampaignData } from '../../models/campaign-data';
+import { overviewSessions } from '../../sessions';
 import { CampaignService } from '../../services/campaign.service';
 
 /** Übersicht: where the campaign stands, for a player around their characters, for a GM around the group. */
@@ -44,6 +48,10 @@ export class OverviewComponent {
   private readonly people = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
   private readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
   protected readonly characters = computed(() => overviewCharacters(this.people(), this.users(), this.user()));
+
+  private readonly flows = toSignal(inject(FlowService).getFlows(), { initialValue: [] as Flow[] });
+  private readonly targets = toSignal(inject(MentionService).getTargets(), { initialValue: null });
+  protected readonly sessions = computed(() => overviewSessions(this.flows(), this.targets(), this.user(), new Date()));
 
   private readonly quests = toSignal(inject(QuestsService).getQuests(), { initialValue: [] });
   /** Never with progress: the page is the same for everyone, and a number would tell of hidden quests. */

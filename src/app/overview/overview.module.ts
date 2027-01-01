@@ -7,6 +7,7 @@ import { CharacterCardComponent } from './components/character-card/character-ca
 import { EditCampaignComponent } from './components/edit-campaign/edit-campaign.component';
 import { EditEventComponent } from './components/edit-event/edit-event.component';
 import { OverviewComponent } from './components/overview/overview.component';
+import { OverviewSessionsComponent } from './components/overview-sessions/overview-sessions.component';
 import { PinCardComponent } from './components/pin-card/pin-card.component';
 import { QuickNoteComponent } from './components/quick-note/quick-note.component';
 import { TimelineComponent } from './components/timeline/timeline.component';
@@ -20,6 +21,7 @@ import { OverviewRoutingModule } from './overview-routing.module';
     EditCampaignComponent,
     EditEventComponent,
     OverviewComponent,
+    OverviewSessionsComponent,
     PinCardComponent,
     QuickNoteComponent,
     TimelineComponent,

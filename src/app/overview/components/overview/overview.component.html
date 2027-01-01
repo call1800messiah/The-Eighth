@@ -35,14 +35,20 @@
   </section>
 }
 
-<div class="columns" [class.single]="isGM() && !pinned().length">
+<div class="columns" [class.single]="isGM() && !pinned().length && !sessions().length">
   @if (openQuests().length) {
     <section class="quests">
       <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
-      <ui-tree [nodes]="openQuests()" [columns]="isGM() && !pinned().length ? 2 : 1" [expanded]="true" />
+      <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" />
     </section>
   }
   <div class="side">
+    @if (sessions().length) {
+      <section class="sessions">
+        <h2 class="te-label">Sessions <a class="te-small" routerLink="/flow">Alle Sessions</a></h2>
+        <app-overview-sessions [sessions]="sessions()" />
+      </section>
+    }
     @if (pinned().length) {
       <section class="pins">
         <h2 class="te-label">Angepinnt</h2>

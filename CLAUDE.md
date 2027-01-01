@@ -359,6 +359,7 @@ Design in `docs/superpowers/specs/2026-12-30-redesign-tools-design.md`.
 Design in `docs/superpowers/specs/2026-12-31-redesign-overview-settings-design.md`.
 
 - `overviewCharacters()` (`overview/characters.ts`) picks the characters, sorted by name: a player's own living PCs; for a GM also those of every other user but the assistant, labelled with the owner's name (the GM's own as own, full card). Parts that depend on the role wait for `user.isGM !== undefined`, because `AuthService.user$` first emits without roles.
+- `overviewSessions()` (`overview/sessions.ts`) picks the Sessions block beside "Offene Abenteuer": the newest session before today for everyone, the next one (`nextFlow()`) for GMs; items only if they are in `MentionService.getTargets()` (a shared session's item rows are all readable, their entities are not), person names through `visibleName`. Neither widget gets two columns: the quest tree is always `[columns]="1"`.
 - "Offene Abenteuer" passes `isGM = false` to `questNodes()` for everyone, so it never carries ticks or counts. `ui-tree [expanded]="true"` opens every level.
 - Pins go through `PersonPinsService` (migration 046); the pin button is on the person page for everyone. A pinned person the viewer can no longer see is hidden, and is back once shared again.
 - `NoteCardModule` holds the note card and its form for `/notes` and the Übersicht; never import `NotesModule` elsewhere, it brings its routes.

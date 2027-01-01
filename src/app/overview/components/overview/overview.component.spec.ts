@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
+import { MentionService } from '../../../core/services/mention.service';
+import { FlowService } from '../../../flow/services/flow.service';
 import { NotesService } from '../../../notes/services/notes.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { PersonPinsService } from '../../../people/services/person-pins.service';
@@ -16,6 +18,7 @@ describe('OverviewComponent', () => {
   let user$: BehaviorSubject<any>;
   let pins$: BehaviorSubject<string[]>;
   let toggle: jasmine.Spy;
+  let flows$: BehaviorSubject<any[]>;
   const el = () => fixture.nativeElement as HTMLElement;
   const headings = () => Array.from(el().querySelectorAll('h2')).map(h => h.firstChild!.textContent!.trim());
 
@@ -30,6 +33,7 @@ describe('OverviewComponent', () => {
     user$ = new BehaviorSubject<any>({ id: 'p1', isGM: false });
     pins$ = new BehaviorSubject(['npc', 'verborgen']);
     toggle = jasmine.createSpy('toggle').and.resolveTo(true);
+    flows$ = new BehaviorSubject<any[]>([{ id: 'f', date: new Date(2020, 0, 1), title: 'Damals', items: [{ id: 'i', order: 0, type: 'quest', questId: 'Offen' }] }]);
     TestBed.configureTestingModule({
       declarations: [OverviewComponent],
       providers: [
@@ -37,6 +41,8 @@ describe('OverviewComponent', () => {
         { provide: AuthService, useValue: { user$ } },
         { provide: CampaignService, useValue: { getCampaignInfo: () => of({ id: 'c', date: { day: 1, precision: 'day' }, ship: 'Isidas Hoffnung', crewcount: 89, xp: 1200, timelineId: 't' }) } },
         { provide: PeopleService, useValue: { getPeople: () => of([{ id: 'npc', name: 'Meral', owner: 'gm' }, { id: 'pc', name: 'Katun', owner: 'p1', pc: true }]) } },
+        { provide: FlowService, useValue: { getFlows: () => flows$ } },
+        { provide: MentionService, useValue: { getTargets: () => of([{ entityType: 'quest', entityId: 'Offen', name: 'Offen' }]) } },
         { provide: PersonPinsService, useValue: { watch: () => pins$, toggle } },
         { provide: QuestsService, useValue: { getQuests: () => of(quests) } },
         { provide: NotesService, useValue: {
@@ -51,7 +57,7 @@ describe('OverviewComponent', () => {
   });
 
   it('gives a player their characters, quests, pins and notes, but no AP and no pencil', () => {
-    expect(headings()).toEqual(['Deine Charaktere', 'Offene Abenteuer', 'Angepinnt', 'Deine Notizen']);
+    expect(headings()).toEqual(['Deine Charaktere', 'Offene Abenteuer', 'Sessions', 'Angepinnt', 'Deine Notizen']);
     expect(el().querySelector('.facts')!.textContent).toContain('Isidas Hoffnung');
     expect(el().querySelector('.facts')!.textContent).not.toContain('AP');
     expect(el().querySelector('.facts button')).toBeNull();
@@ -99,5 +105,25 @@ describe('OverviewComponent', () => {
   it('lists the viewer\'s own notes, newest first', () => {
     expect(Array.from(el().querySelectorAll('app-note-card')).map((card: any) => card.note.id)).toEqual(['neu', 'alt']);
     expect((el().querySelector('app-quick-note') as any).categories).toEqual(['Brief']);
+  });
+
+  it('puts the sessions beside the open quests, neither in two columns', () => {
+    user$.next({ id: 'gm', isGM: true });
+    pins$.next([]);
+    fixture.detectChanges();
+    const sessions = el().querySelector('.columns > .side > .sessions app-overview-sessions') as any;
+    expect(sessions.sessions.map((session: any) => [session.kind, session.flow.id, session.groups[0].items[0].name])).toEqual([['last', 'f', 'Offen']]);
+    expect(el().querySelector('.columns')!.classList).not.toContain('single');
+    expect((el().querySelector('ui-tree') as any).columns).toBe(1);
+  });
+
+  it('gives the open quests the whole width, in one column, when there is nothing beside them', () => {
+    user$.next({ id: 'gm', isGM: true });
+    pins$.next([]);
+    flows$.next([]);
+    fixture.detectChanges();
+    expect(el().querySelector('.sessions')).toBeNull();
+    expect(el().querySelector('.columns')!.classList).toContain('single');
+    expect((el().querySelector('ui-tree') as any).columns).toBe(1);
   });
 });
