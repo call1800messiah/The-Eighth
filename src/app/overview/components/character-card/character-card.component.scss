@@ -22,7 +22,7 @@
 @include phone {
   :host, :host(.small) { grid-template-columns: minmax(0, 1fr); }
 
-  .picture { width: 6rem; }
+  .picture { width: 6rem; justify-self: center; }
 }
 
 .picture {
