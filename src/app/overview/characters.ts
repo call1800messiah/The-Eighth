@@ -9,14 +9,18 @@ export interface OverviewCharacter {
 }
 
 /**
- * The characters on the Übersicht: a player's own living ones; for a GM those
- * of every player, not the GMs' own.
+ * The characters on the Übersicht, by name: a player's own living ones; for a
+ * GM also those of every other user, with the owner's name.
  */
 export function overviewCharacters(people: Person[], users: User[], viewer: AuthUser | null): OverviewCharacter[] {
-  const living = people.filter(person => person.pc && person.owner && !isDead(person) && person.status !== 'draft');
+  const living = people
+    .filter(person => person.pc && person.owner && !isDead(person) && person.status !== 'draft')
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   if (!viewer?.isGM) {
     return living.filter(person => person.owner === viewer?.id).map(person => ({ person, player: null }));
   }
-  const players = new Map(users.filter(user => !user.isGM && !user.isAssistant).map(user => [user.id, user.name]));
-  return living.filter(person => players.has(person.owner)).map(person => ({ person, player: players.get(person.owner)! }));
+  const others = new Map(users.filter(user => !user.isAssistant && user.id !== viewer.id).map(user => [user.id, user.name]));
+  return living
+    .filter(person => person.owner === viewer.id || others.has(person.owner))
+    .map(person => ({ person, player: person.owner === viewer.id ? null : others.get(person.owner)! }));
 }
