@@ -50,6 +50,7 @@ export const MERGES: Record<string, Merges> = {
       'Kampf': 'Kampfsonderfertigkeit',
       'Kampfsonderfertigkeiten': 'Kampfsonderfertigkeit',
       'Magie': 'Magische Sonderfertigkeit',
+      'Magische Sonderfertigkeiten': 'Magische Sonderfertigkeit',
     },
     spell: {
       'Eigenschaften': 'Eigenschaft',

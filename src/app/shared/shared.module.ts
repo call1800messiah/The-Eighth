@@ -24,8 +24,6 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { EntityLinkDirective } from './directives/entity-link.directive';
 import { FocusOnInitDirective } from './directives/focus-on-init.directive';
 import { ImageFallbackDirective } from './directives/image-fallback.directive';
-import { TimelineComponent } from './components/timeline/timeline.component';
-import { EditEventComponent } from './components/edit-event/edit-event.component';
 import { UnlockButtonComponent } from './components/unlock-button/unlock-button.component';
 import { ProgressBarComponent } from './components/progress-bar/progress-bar.component';
 import { BoxGridComponent } from './components/box-grid/box-grid.component';
@@ -90,7 +88,6 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     UploadImagesComponent,
     ImageStripComponent,
     EditAttributeComponent,
-    EditEventComponent,
     DeleteImageComponent,
     EditImageComponent,
     EditInfoComponent,
@@ -103,7 +100,6 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     PlainTextPipe,
     ProgressBarComponent,
     SelectOnFocusDirective,
-    TimelineComponent,
     TopBarFilterComponent,
     UnlockButtonComponent,
     ContextMenuComponent,
@@ -218,7 +214,6 @@ import { ImageStripComponent } from './components/image-strip/image-strip.compon
     SelectOnFocusDirective,
     TabsComponent,
     TabPanelComponent,
-    TimelineComponent,
     TopBarFilterComponent,
     UnlockButtonComponent,
   ],

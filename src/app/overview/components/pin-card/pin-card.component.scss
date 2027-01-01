@@ -1,0 +1,27 @@
+@use "../../../../scss/variables" as *;
+@use "../../../../scss/entity-page" as *;
+
+:host {
+  @include tool-card;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.625rem;
+
+  &:hover { border-color: tint(ornament, 50%); }
+}
+
+div { flex: 1; min-width: 0; }
+
+a {
+  color: var(--ink);
+  font: 600 1.05rem/1.3 var(--font-display);
+
+  // The whole card opens the person; the pin lies above.
+  &::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+}
+
+small { display: block; color: var(--ink-muted); font-size: .72rem; line-height: 1.35; }
+
+.te-toggle { position: relative; align-self: flex-start; width: 34px; height: 34px; }

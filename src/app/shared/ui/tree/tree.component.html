@@ -1,4 +1,4 @@
-@if (nested()) {
+@if (nested() && !expanded()) {
   <div class="ui-tree__tools">
     <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="openAll()">Alle aufklappen</button>
     <button type="button" class="te-btn te-btn--ghost te-btn--sm" (click)="closeAll()">Alle zuklappen</button>
@@ -63,7 +63,7 @@
   }
 </ng-template>
 
-<ul class="ui-tree" [class.ui-tree--single]="columns() === 1">
+<ul class="ui-tree" [class.ui-tree--single]="columns() === 1" [class.ui-tree--type-end]="typeEnd()">
   @for (node of shown(); track node.id) {
     <li class="ui-tree__block"><ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: node }" /></li>
   }

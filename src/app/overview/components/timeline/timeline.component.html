@@ -1,0 +1,18 @@
+@if (entries().length || canEdit()) {
+  <section>
+    <h2 class="te-label">Zeitleiste
+      @if (canEdit()) {
+        <button type="button" class="te-icon" aria-label="Ereignis hinzufügen" title="Ereignis hinzufügen" (click)="add()"><app-icon name="plus" /></button>
+      }
+    </h2>
+    @if (entries().length) {
+      <ui-timeline [entries]="entries()" [canEdit]="canEdit()" (edit)="edit($event)">
+        <ng-template #editor let-id>
+          <app-edit-event [props]="{ event: event(id), parent: timelineId() }" (dismissPopover)="edited.stop(id)" />
+        </ng-template>
+      </ui-timeline>
+    } @else if (loaded()) {
+      <p class="quiet">Noch keine Ereignisse.</p>
+    }
+  </section>
+}

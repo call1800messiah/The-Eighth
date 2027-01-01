@@ -10,7 +10,7 @@ const n = (id: string, name: string, children: TreeNode[] = [], extra: Partial<T
 
 @Component({
   imports: [UiTreeComponent],
-  template: `<ui-tree [nodes]="nodes()" [checks]="checks()" [filter]="filter()" [currentId]="current()"
+  template: `<ui-tree [nodes]="nodes()" [checks]="checks()" [filter]="filter()" [currentId]="current()" [expanded]="expanded()"
     (toggleDone)="toggled.push($event)" />`,
 })
 class HostComponent {
@@ -22,6 +22,7 @@ class HostComponent {
     n('b', 'Bernstein'),
   ]);
   checks = signal(false);
+  expanded = signal(false);
   filter = signal('');
   current = signal<string | undefined>(undefined);
   toggled: TreeNode[] = [];
@@ -42,6 +43,13 @@ describe('UiTreeComponent', () => {
 
   it('opens the top level and keeps deeper levels closed', () => {
     expect(names()).toEqual(['Armada der Meere', 'Der Hafen', 'Die Flotte', 'Bernstein']);
+  });
+
+  it('opens every level when asked to', () => {
+    fixture.componentInstance.expanded.set(true);
+    fixture.detectChanges();
+    expect(names()).toContain('Werft');
+    expect(button('Alle aufklappen')).toBeUndefined();
   });
 
   it('opens and closes a branch with its chevron', () => {
@@ -158,5 +166,14 @@ describe('UiTreeComponent', () => {
     expect(ticks[1].getAttribute('aria-checked')).toBe('true');
     ticks[1].click();
     expect(fixture.componentInstance.toggled.map(t => t.id)).toEqual(['a2']);
+  });
+
+  it('puts the types at the end of the rows when asked', () => {
+    expect(el().querySelector('.ui-tree--type-end')).toBeNull();
+    const tree = TestBed.createComponent(UiTreeComponent);
+    tree.componentRef.setInput('nodes', [n('x', 'Xeno', [], { type: 'Hauptqueste' })]);
+    tree.componentRef.setInput('typeEnd', true);
+    tree.detectChanges();
+    expect((tree.nativeElement as HTMLElement).querySelector('ul.ui-tree')!.classList).toContain('ui-tree--type-end');
   });
 });

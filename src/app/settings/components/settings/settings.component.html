@@ -1,5 +1,39 @@
+<h1 class="te-page">Einstellungen</h1>
+
+<ng-template #nameForm let-id="id" let-value="value" let-label="label" let-save="save">
+  <form class="name" (submit)="$event.preventDefault(); save(field.value)">
+    <input #field type="text" class="te-input" [id]="id" [value]="value" [attr.aria-label]="label" maxlength="100" autocomplete="off" />
+    <button type="button" class="te-btn te-btn--secondary te-btn--sm" [disabled]="busy()" (click)="edit(null)">Abbrechen</button>
+    <button type="submit" class="te-btn te-btn--primary te-btn--sm" [disabled]="busy()">Speichern</button>
+    @if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
+  </form>
+</ng-template>
+
 <section>
-  <h2 class="te-section">Konto</h2>
+  <h2 class="te-section">Konto <a class="te-btn te-btn--secondary te-btn--sm" routerLink="/auth/logout"><app-icon name="log-out" /> Abmelden</a></h2>
+  <div class="setting">
+    <span class="key">Anzeigename</span>
+    @if (editing() === 'name') {
+      <ng-container [ngTemplateOutlet]="nameForm"
+        [ngTemplateOutletContext]="{ id: 'account-name', value: user()?.name ?? '', label: 'Anzeigename', save: saveName }" />
+    } @else {
+      <span>{{ user()?.name }}</span>
+      <button type="button" class="te-icon" aria-label="Anzeigename bearbeiten" (click)="edit('name')"><app-icon name="pencil" /></button>
+    }
+  </div>
+  <div class="setting">
+    <span class="key">E-Mail</span>
+    <span>{{ user()?.email }} <small class="hint">Zum Anmelden; ändert die Spielleitung.</small></span>
+  </div>
+  <div class="setting">
+    <span class="key">Passwort</span>
+    @if (editing() === 'password') {
+      <app-password-form class="wide" (closed)="passwordClosed($event)" />
+    } @else {
+      <span aria-hidden="true">••••••••</span>
+      <button type="button" class="te-btn te-btn--secondary" (click)="edit('password')">Passwort ändern</button>
+    }
+  </div>
   <div class="setting">
     <span class="key" id="text-size">Textgröße</span>
     <span class="hint">Gilt auf allen deinen Geräten.</span>
@@ -9,32 +43,55 @@
       }
     </div>
   </div>
-</section>
-
-@if (isGM$ | async) {
-  <section>
-    <h2 class="te-section">Spotify</h2>
-    @if (!enabled) {
-      <p class="hint">Spotify ist für diese Kampagne nicht eingerichtet.</p>
-    } @else if (connected$ | async) {
-      <div class="setting">
-        <span class="key">Verbindung</span>
+  @if (isGM()) {
+    <div class="setting">
+      <span class="key">Spotify</span>
+      @if (!enabled) {
+        <span class="hint">Spotify ist für diese Kampagne nicht eingerichtet.</span>
+      } @else if (connected()) {
         <span>Verbunden
           <small class="hint">Um den Zugriff ganz zu entziehen, entferne die App auf spotify.com unter Konto → Apps.</small>
         </span>
         <div class="action">
-          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy" (click)="connect()">Neu verbinden</button>
-          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy" (click)="disconnect()">Trennen</button>
+          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="connect()">Neu verbinden</button>
+          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="disconnect()">Trennen</button>
         </div>
-      </div>
-    } @else {
-      <div class="setting">
-        <span class="key">Verbindung</span>
+      } @else {
         <span>Nicht verbunden</span>
         <div class="action">
-          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy" (click)="connect()">Spotify verbinden</button>
+          <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="connect()">Spotify verbinden</button>
         </div>
+      }
+    </div>
+  }
+</section>
+
+@if (isGM()) {
+  @if (campaign(); as campaign) {
+    <section>
+      <h2 class="te-section">Kampagne</h2>
+      <div class="setting">
+        <span class="key">Name</span>
+        @if (editing() === 'campaign') {
+          <ng-container [ngTemplateOutlet]="nameForm"
+            [ngTemplateOutletContext]="{ id: 'campaign-name', value: campaign.name, label: 'Name der Kampagne', save: saveCampaignName }" />
+        } @else {
+          <span>{{ campaign.name }}</span>
+          <button type="button" class="te-icon" aria-label="Name der Kampagne bearbeiten" (click)="edit('campaign')"><app-icon name="pencil" /></button>
+        }
       </div>
-    }
+      @if (edition(); as edition) {
+        <div class="setting">
+          <span class="key">Spielsystem</span>
+          <span>DSA {{ edition }} <small class="hint">Fest eingerichtet.</small></span>
+        </div>
+      }
+      <p class="hint">Datum, Schiff, Kapitän, Besatzung und AP änderst du auf der <a routerLink="/overview">Übersicht</a>.</p>
+    </section>
+  }
+  <section>
+    <h2 class="te-section">Mitglieder</h2>
+    <p class="hint">Was Spieler bei Personen sehen, die ihnen nicht gehören. Nur zur Ansicht: Mitglieder anlegen und ändern geht hier noch nicht.</p>
+    <app-member-table />
   </section>
 }

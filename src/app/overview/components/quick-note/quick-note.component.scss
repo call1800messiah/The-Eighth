@@ -1,0 +1,8 @@
+@use "../../../../scss/entity-page" as *;
+
+@include tool-form;
+
+:host { @include tool-card; }
+
+// Side by side only where the whole choice of who sees it is readable.
+.pair { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }

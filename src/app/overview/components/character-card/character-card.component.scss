@@ -1,0 +1,58 @@
+@use "../../../../scss/variables" as *;
+@use "../../../../scss/entity-page" as *;
+
+// docs/design/components/bundle.css "te-hc"; the portrait is the group card's
+// size for one's own characters too (the design has 8.25rem there).
+:host {
+  @include tool-card;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  border-color: tint(teal, 35%);
+}
+
+:host(.small) {
+  border-color: tint(ink, 8%);
+
+  h3 { font-size: 1.3rem; }
+}
+
+// On a phone the portrait stands above the stats, so they get the whole width.
+@include phone {
+  :host, :host(.small) { grid-template-columns: minmax(0, 1fr); }
+
+  .picture { width: 6rem; justify-self: center; }
+}
+
+.picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--teal-deep);
+  box-shadow: 0 0 0 1px var(--ornament);
+  color: var(--ink);
+  font: 600 1.6rem/1 var(--font-display);
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+
+  &:hover { box-shadow: 0 0 0 2px var(--accent); }
+}
+
+.text { min-width: 0; }
+
+h3 {
+  margin: 0;
+  font: 600 1.45rem/1.15 var(--font-display);
+
+  a { color: var(--ink); }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+p { margin: 2px 0 0; color: var(--ink-muted); font-size: .78rem; }
+.player { color: var(--teal); }
+
+ui-energy-strip { display: block; margin-top: var(--space-3); }
+.links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }

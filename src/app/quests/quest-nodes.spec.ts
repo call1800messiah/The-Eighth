@@ -20,6 +20,13 @@ describe('questNodes', () => {
     expect(a.meta).toBe('1 von 2');
   });
 
+  it('can give access without progress or count, for the Übersicht', () => {
+    const [a] = questNodes(quests, false, true);
+    expect(a.access).toBe(quests[0]);
+    expect(a.progress).toBeUndefined();
+    expect(a.meta).toBeUndefined();
+  });
+
   it('gives a player no progress and no count', () => {
     const [a] = questNodes(quests, false);
     expect(a.progress).toBeUndefined();

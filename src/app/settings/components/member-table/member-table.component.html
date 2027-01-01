@@ -1,0 +1,39 @@
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Mitglied</th>
+      <th scope="col">Rolle</th>
+      <th scope="col">Charaktere</th>
+      @for (flag of flags; track flag.key) { <th scope="col" class="flag">{{ flag.label }}</th> }
+    </tr>
+  </thead>
+  <tbody>
+    @for (member of members(); track member.user.id) {
+      <tr>
+        <th scope="row">{{ member.user.name }}</th>
+        <td>{{ member.role }}</td>
+        <td>
+          <div class="characters">
+            @for (person of member.characters; track person.id) {
+              <ui-avatar [name]="person.name" [imageUrl]="person.imageThumb" />
+            } @empty { – }
+          </div>
+        </td>
+        @if (member.sees) {
+          <td class="sees" [attr.colspan]="flags.length">{{ member.sees }}</td>
+        } @else {
+          @for (flag of flags; track flag.key) {
+            <td class="flag" [class.off]="!member.user[flag.key]">
+              <span class="flag-label" aria-hidden="true">{{ flag.label }}</span>
+              @if (member.user[flag.key]) {
+                <app-icon name="check" role="img" aria-label="sichtbar" />
+              } @else {
+                <span role="img" aria-label="verborgen">–</span>
+              }
+            </td>
+          }
+        }
+      </tr>
+    }
+  </tbody>
+</table>

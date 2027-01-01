@@ -75,7 +75,7 @@ export class AppShellComponent {
   });
 
   /** Converted pages bring their own header instead of the title line. */
-  protected readonly ownHeader = computed(() => /^\/(people\/[^/?#]+|(flow|combat|enemies|places|quests|gallery|notes|inventory|projects|achievements|rules|drafts)(?![^/?#]))/.test(this.url()));
+  protected readonly ownHeader = computed(() => /^\/(people\/[^/?#]+|(overview|settings|flow|combat|enemies|places|quests|gallery|notes|inventory|projects|achievements|rules|drafts)(?![^/?#]))/.test(this.url()));
   protected readonly pageLabel = toSignal(this.navigation.pageLabel$, { initialValue: '' });
   protected readonly showBack = toSignal(this.navigation.showBackButton$, { initialValue: false });
 

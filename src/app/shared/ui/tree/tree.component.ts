@@ -26,6 +26,10 @@ export class UiTreeComponent {
   readonly filter = input('');
   /** 1 in a side column; by default two on wide screens. */
   readonly columns = input<1 | 2>(2);
+  /** Everything open to begin with, instead of the top level only, and no buttons to open or close all. */
+  readonly expanded = input(false);
+  /** The type at the end of each row, right-aligned, instead of after the name. */
+  readonly typeEnd = input(false);
   readonly toggleDone = output<TreeNode>();
 
   protected readonly sorted = computed(() => sortTree(this.nodes()));
@@ -36,7 +40,7 @@ export class UiTreeComponent {
   /** The user's choice without a filter; by default the top level and the path to the current entry. */
   private readonly opened = signal<ReadonlySet<string> | null>(null);
   private readonly defaultOpen = computed<ReadonlySet<string>>(() => new Set([
-    ...this.sorted().map(node => node.id),
+    ...(this.expanded() ? treeIds(this.sorted()) : this.sorted().map(node => node.id)),
     ...(this.currentId() ? ancestorIds(this.sorted(), this.currentId()!) : []),
   ]));
   /** While filtering: what the user opened or closed since the filter changed; it outlasts new data. */

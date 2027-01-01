@@ -27,6 +27,7 @@ test('attributes become capitals; empty and missing ones stay as they are', () =
 test('categories are merged per rule type', () => {
   assert.equal(cleanRule('skill', { category: 'Kampf' }, merges)[0].to, 'Kampftechniken');
   assert.equal(cleanRule('feat', { category: 'Kampf' }, merges)[0].to, 'Kampfsonderfertigkeit');
+  assert.equal(cleanRule('feat', { category: 'Magische Sonderfertigkeiten' }, merges)[0].to, 'Magische Sonderfertigkeit');
   assert.deepEqual(cleanRule('liturgy', { category: 'Allgemein, nur für Hochgeweihte' }, merges), []);
 });
 

@@ -1,0 +1,19 @@
+@for (session of sessions(); track session.kind) {
+  <article class="session">
+    <a class="head" [routerLink]="['/flow', session.flow.id]">{{ head(session) }}</a>
+    @if (session.groups.length) {
+      <dl>
+        @for (group of session.groups; track group.type) {
+          <div class="group">
+            <dt>{{ group.label }}</dt>
+            <dd>
+              @for (item of group.items; track item.id; let lastItem = $last) {
+                <a [entityLink]="item">{{ item.name }}</a>@if (!lastItem) {<span aria-hidden="true"> · </span>}
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+  </article>
+}

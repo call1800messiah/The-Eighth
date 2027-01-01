@@ -21,6 +21,7 @@ button.portrait:hover {
 .banner { max-width: 100%; }
 .row, nav, dl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .row a { margin-right: auto; }
+.pin { width: 34px; height: 34px; }
 .tag { padding: var(--space-1) var(--space-2); font: var(--text-small); border-radius: var(--radius-pill); background: var(--glass-item); }
 dl { gap: var(--space-3) var(--space-6); margin-block: var(--space-3); }
 dt { color: var(--ink-muted); font: var(--text-small); }

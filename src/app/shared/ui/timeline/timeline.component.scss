@@ -8,7 +8,7 @@
 
   li {
     display: grid;
-    grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr) auto;
     gap: 1.125rem;
     padding: 0.625rem 0;
     border-top: 1px solid tint(ink, 6%);
@@ -18,13 +18,25 @@
     }
 
     @include phone {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: var(--space-1);
+
+      // Date and buttons in one row, the text below them.
+      time { align-self: center; }
+      app-markdown { grid-row: 2; grid-column: 1 / -1; }
     }
   }
+
+  .ui-timeline__edit { display: block; }
 
   time {
     color: var(--ornament);
     font-size: .83rem;
   }
+}
+
+.ui-timeline__actions {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
 }

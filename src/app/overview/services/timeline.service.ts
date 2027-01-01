@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, switchMap } from 'rxjs';
-import { debounceTime, map, tap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import type { Timeline } from '../models/timeline';
 import type { HistoricEvent } from '../models/historic-event';
@@ -19,39 +19,23 @@ export class TimelineService {
 
   static readonly collection = 'timelines';
   static readonly eventsCollection = 'historic_events';
-  private pageSize = 10;
-  private readonly timelineEvents: Record<string, Observable<HistoricEvent[]>>
-  private readonly timelineLimit: Record<string, BehaviorSubject<number>>;
-  private readonly timelineTotal: Record<string, number>;
-
-  constructor() {
-    this.timelineEvents = {};
-    this.timelineLimit = {};
-    this.timelineTotal = {};
-  }
+  private readonly timelineEvents: Record<string, Observable<HistoricEvent[]>> = {};
 
 
 
+  /** Every event the viewer can see, newest first; undated ones on top. */
   getEvents(timelineId: string): Observable<HistoricEvent[]> {
     if (!this.timelineEvents[timelineId]) {
-      this.timelineLimit[timelineId] = new BehaviorSubject<number>(this.pageSize);
-      this.timelineTotal[timelineId] = 0;
-      this.timelineEvents[timelineId] = this.timelineLimit[timelineId].pipe(
-        debounceTime(300),
-        // switchMap: a larger page replaces the smaller one. Keeping both open
-        // (mergeMap) left a channel per page and let a stale page shrink the list.
-        switchMap((limit) => this.realtime.watch<any>(
-          'historic_events',
-          query => query
-            .select('*')
-            .eq('timeline_id', timelineId)
-            .order('date_day', { ascending: false, nullsFirst: true })
-            .order('created_at', { ascending: false })
-            .limit(limit),
-          `historic_events:${timelineId}:${limit}`,
-        )),
+      this.timelineEvents[timelineId] = this.realtime.watch<any>(
+        'historic_events',
+        query => query
+          .select('*')
+          .eq('timeline_id', timelineId)
+          .order('date_day', { ascending: false, nullsFirst: true })
+          .order('created_at', { ascending: false }),
+        `historic_events:${timelineId}`,
+      ).pipe(
         map((rows) => this.transformEvents(rows)),
-        tap((events) => this.timelineTotal[timelineId] = events.length),
       );
     }
     return this.timelineEvents[timelineId];
@@ -63,17 +47,10 @@ export class TimelineService {
       map((row) => ({
         id: row.id,
         name: row.name,
+        owner: row.owner_id,
         events: this.getEvents(row.id),
       })),
     );
-  }
-
-
-  loadMoreEvents(timelineId: string) {
-    const limit = this.timelineLimit[timelineId].value;
-    if (limit < this.timelineTotal[timelineId] + this.pageSize) {
-      this.timelineLimit[timelineId].next(limit + this.pageSize);
-    }
   }
 
 

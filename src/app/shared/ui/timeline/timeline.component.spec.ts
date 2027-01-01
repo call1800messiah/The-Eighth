@@ -31,4 +31,14 @@ describe('UiTimelineComponent', () => {
     const texts = Array.from(fixture.nativeElement.querySelectorAll('app-markdown'));
     expect(texts.length).toBe(3);
   });
+
+  it('has a pencil per entry only for who can edit', () => {
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    const edited: string[] = [];
+    fixture.componentInstance.edit.subscribe(id => edited.push(id));
+    fixture.componentRef.setInput('canEdit', true);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelectorAll('button')[1].click();
+    expect(edited).toEqual(['2']);
+  });
 });
