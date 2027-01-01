@@ -5,7 +5,7 @@ import { EditAchievementComponent } from './edit-achievement.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { AchievementService } from '../../services/achievement.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ConfigService } from '../../../core/services/config.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
 
@@ -32,8 +32,8 @@ describe('EditAchievementComponent', () => {
 
     achievementService = TestBed.inject(AchievementService);
     achievementService.store.and.returnValue(Promise.resolve({ success: true, id: 'new-id' }));
-    popover = TestBed.inject(PopoverService);
-    popover.canShow = jasmine.createSpy('canShow').and.returnValue(true);
+    popover = TestBed.inject(PanelService);
+    popover.canOpenForm = jasmine.createSpy('canOpenForm').and.returnValue(true);
   });
 
   it('should create', () => {
@@ -90,7 +90,7 @@ describe('EditAchievementComponent', () => {
       await Promise.all([first, second]);
 
       expect(achievementService.store).toHaveBeenCalledTimes(1);
-      expect(popover.showPopover).toHaveBeenCalledTimes(1);
+      expect(popover.openForm).toHaveBeenCalledTimes(1);
       expect(component.saving()).toBe(false);
     });
 
@@ -133,7 +133,7 @@ describe('EditAchievementComponent', () => {
 
       expect(achievementService.store).not.toHaveBeenCalled();
       expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
-      expect(popover.showPopover).toHaveBeenCalledWith('Bild ändern', EditImageComponent, {
+      expect(popover.openForm).toHaveBeenCalledWith('Bild ändern', EditImageComponent, {
         target: { entityType: 'achievement', entityId: 'a1', role: 'icon', kind: 'icon' },
         cropperSettings: ConfigService.imageSettings.achievement,
         imageUrl: existing.icon,
@@ -143,7 +143,7 @@ describe('EditAchievementComponent', () => {
 
     it('stays open, saves nothing and says so while the panel holds another form', async () => {
       const toast = spyOn(TestBed.inject(ToastService), 'show');
-      popover.canShow.and.returnValue(false);
+      popover.canOpenForm.and.returnValue(false);
       create(existing);
       component.achievementForm.markAsDirty();
 
@@ -152,7 +152,7 @@ describe('EditAchievementComponent', () => {
       expect(toast).toHaveBeenCalled();
       expect(achievementService.store).not.toHaveBeenCalled();
       expect(component.dismissPopover.emit).not.toHaveBeenCalled();
-      expect(popover.showPopover).not.toHaveBeenCalled();
+      expect(popover.openForm).not.toHaveBeenCalled();
     });
 
     it('saves unsaved edits of an existing achievement before opening the cropper', async () => {
@@ -162,7 +162,7 @@ describe('EditAchievementComponent', () => {
       await component.editImage();
 
       expect(achievementService.store).toHaveBeenCalledWith(jasmine.objectContaining({ owner: 'u2' }), 'a1');
-      expect(popover.showPopover).toHaveBeenCalled();
+      expect(popover.openForm).toHaveBeenCalled();
     });
 
     it('saves a new achievement first and uploads against its new id', async () => {
@@ -172,7 +172,7 @@ describe('EditAchievementComponent', () => {
       await component.editImage();
 
       expect(achievementService.store).toHaveBeenCalledWith(jasmine.any(Object), undefined);
-      const props = popover.showPopover.calls.mostRecent().args[2];
+      const props = popover.openForm.calls.mostRecent().args[2];
       expect(props.target).toEqual({ entityType: 'achievement', entityId: 'new-id', role: 'icon', kind: 'icon' });
       expect(props.imageUrl).toBeUndefined();
     });
@@ -185,7 +185,7 @@ describe('EditAchievementComponent', () => {
       await component.editImage();
 
       expect(component.dismissPopover.emit).not.toHaveBeenCalled();
-      expect(popover.showPopover).not.toHaveBeenCalled();
+      expect(popover.openForm).not.toHaveBeenCalled();
     });
   });
 });

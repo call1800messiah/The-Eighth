@@ -8,7 +8,7 @@ import { PanelService } from '../../services/panel.service';
 import type { PopoverChild } from '../../../shared/models';
 
 /**
- * The right panel: a rule, the open tool, a view, or an edit form that PopoverService opened.
+ * The right panel: a rule, the open tool, a view, or an edit form.
  * The shell overlays it below the docking breakpoint.
  */
 @Component({
@@ -34,7 +34,7 @@ export class PanelComponent implements OnDestroy {
     effect(() => {
       const content = this.panel.content();
       const host = this.formHost();
-      if ((content?.kind !== 'popover' && content?.kind !== 'view') || !host) {
+      if ((content?.kind !== 'form' && content?.kind !== 'view') || !host) {
         this.clearForm();
         return;
       }
@@ -57,7 +57,7 @@ export class PanelComponent implements OnDestroy {
   onEscape(event: Event): void {
     // Pristine note forms close like tools; changed forms keep their input.
     // Something above the panel may already have handled Escape.
-    if ((this.panel.content()?.kind === 'popover' && !this.panel.canDismissForm()) || event.defaultPrevented) {
+    if ((this.panel.content()?.kind === 'form' && !this.panel.canDismissForm()) || event.defaultPrevented) {
       return;
     }
     this.close();

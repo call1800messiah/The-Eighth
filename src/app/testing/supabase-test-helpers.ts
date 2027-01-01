@@ -6,7 +6,7 @@ import { ApiService } from '../core/services/api.service';
 import { DataService } from '../core/services/data.service';
 import { StorageService } from '../core/services/storage.service';
 import { NavigationService } from '../core/services/navigation.service';
-import { PopoverService } from '../core/services/popover.service';
+import { PanelService } from '../core/services/panel.service';
 import { UserService } from '../core/services/user.service';
 import { UtilService } from '../core/services/util.service';
 import { PeopleService } from '../people/services/people.service';
@@ -304,11 +304,12 @@ export function createComponentTestProviders() {
       },
     },
     {
-      provide: PopoverService,
-      useValue: {
-        isPopoverVisible$: new BehaviorSubject(false),
-        dismissPopover: jasmine.createSpy('dismissPopover'),
-        showPopover: jasmine.createSpy('showPopover'),
+      // The real panel, but forms are only recorded, not opened.
+      provide: PanelService,
+      useFactory: () => {
+        const panel = new PanelService();
+        spyOn(panel, 'openForm').and.returnValue(true);
+        return panel;
       },
     },
     {

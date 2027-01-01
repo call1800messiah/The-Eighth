@@ -46,7 +46,7 @@ const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
 
 /**
  * Chooses an entity's portrait, banner or title image, in the right panel
- * (opened through PopoverService): images tagged with the entity first, then
+ * (opened in the panel): images tagged with the entity first, then
  * every other image of the kind. docs/design/components/ImagePicker.
  */
 @Component({

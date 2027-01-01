@@ -101,6 +101,6 @@ export class RuleCardComponent {
   }
 
   edit(rule: AddableRule): void {
-    this.panel.openPopover('Regel bearbeiten', EditRuleComponent, rule, this.personId() ? this.panel.rule() : undefined);
+    this.panel.openForm('Regel bearbeiten', EditRuleComponent, rule, this.personId() ? this.panel.rule() : undefined);
   }
 }

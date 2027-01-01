@@ -5,7 +5,7 @@ import Konva from 'konva';
 import { CombatMapComponent } from './combat-map.component';
 import { CombatMap, CombatMapService } from '../../services/combat-map.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { CombatMapPickerComponent } from '../combat-map-picker/combat-map-picker.component';
 import type { Combatant } from '../../models/combatant';
 
@@ -16,7 +16,7 @@ describe('CombatMapComponent', () => {
   let tokens$: BehaviorSubject<Map<string, { x: number; y: number }>>;
   let maps: any;
   let user$: BehaviorSubject<any>;
-  let popover: jasmine.SpyObj<PopoverService>;
+  let popover: jasmine.SpyObj<PanelService>;
 
   const combatant = (id: string, extra: Partial<Combatant> = {}): Combatant =>
     ({ id, active: true, initiative: 0, attributes: [], hasActed: false, name: id, ...extra });
@@ -37,13 +37,13 @@ describe('CombatMapComponent', () => {
       moveToken: jasmine.createSpy('moveToken').and.returnValue(Promise.resolve(true)),
       updateGrid: jasmine.createSpy('updateGrid').and.returnValue(Promise.resolve(true)),
     };
-    popover = jasmine.createSpyObj('PopoverService', ['showPopover']);
+    popover = jasmine.createSpyObj('PanelService', ['openForm']);
     await TestBed.configureTestingModule({
       imports: [CombatMapComponent],
       providers: [
         { provide: CombatMapService, useValue: maps },
         { provide: AuthService, useValue: { user$ } },
-        { provide: PopoverService, useValue: popover },
+        { provide: PanelService, useValue: popover },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CombatMapComponent);
@@ -165,7 +165,7 @@ describe('CombatMapComponent', () => {
   it('opens the map picker with the current map', () => {
     map$.next({ ...map$.value!, imageId: 'img1' });
     component.chooseMap();
-    expect(popover.showPopover).toHaveBeenCalledWith('Karte wählen', CombatMapPickerComponent, { currentImageId: 'img1' });
+    expect(popover.openForm).toHaveBeenCalledWith('Karte wählen', CombatMapPickerComponent, { currentImageId: 'img1' });
   });
 
   it('rings the token on turn in gold and the viewer\'s own in teal', () => {

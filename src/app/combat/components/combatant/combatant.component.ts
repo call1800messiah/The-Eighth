@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { Stats } from '@the-eighth/stat-blocks';
 
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import type { CombatState } from '../../../shared/models/combat-state';
@@ -38,7 +38,7 @@ const FAILED = 'Änderung ist fehlgeschlagen.';
 })
 export class CombatantComponent {
   private readonly combat = inject(CombatService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly toast = inject(ToastService);
   protected readonly rolls = inject(AttackRollService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
@@ -111,7 +111,7 @@ export class CombatantComponent {
   }
 
   protected editStats(): void {
-    this.popover.showPopover(`Werte: ${this.name()}`, EditCombatantStatsComponent, this.combatant());
+    this.panel.openForm(`Werte: ${this.name()}`, EditCombatantStatsComponent, this.combatant());
   }
 
   protected check(attack: Stats, kind: 'attack' | 'parry'): void {

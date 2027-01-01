@@ -4,7 +4,7 @@ import { BehaviorSubject, of } from 'rxjs';
 
 import { StoryBeatBarComponent } from './story-beat-bar.component';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { StoryBeatSettingsComponent } from '../story-beat-settings/story-beat-settings.component';
 import { StoryBeatService, StoryBeatState } from '../../services/story-beat.service';
 import type { BeatSession } from '../../models';
@@ -132,10 +132,10 @@ describe('StoryBeatBarComponent', () => {
     }));
 
     it('passes its flow to the settings popover', () => {
-      const popover = TestBed.inject(PopoverService);
-      spyOn(popover, 'showPopover');
+      const popover = TestBed.inject(PanelService);
+      spyOn(popover, 'openForm');
       component.openSettings();
-      expect(popover.showPopover).toHaveBeenCalledWith('Spotlight', StoryBeatSettingsComponent, { flowId: 'f1' });
+      expect(popover.openForm).toHaveBeenCalledWith('Spotlight', StoryBeatSettingsComponent, { flowId: 'f1' });
     });
 
     it('asks for a kind and only logs once one is chosen', fakeAsync(() => {

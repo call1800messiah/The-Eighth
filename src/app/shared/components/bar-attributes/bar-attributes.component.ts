@@ -3,7 +3,7 @@ import { Component, Input, OnChanges, ChangeDetectionStrategy, inject } from '@a
 import type { Attribute, EditAttributeProps } from '../../models';
 import type { AllowedAttribute } from '../../../rules';
 import { EditAttributeComponent } from '../edit-attribute/edit-attribute.component';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import { UtilService } from '../../../core/services/util.service';
 
@@ -17,7 +17,7 @@ import { UtilService } from '../../../core/services/util.service';
   standalone: false
 })
 export class BarAttributesComponent implements OnChanges {
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private rulesService = inject(RulesService);
 
   @Input() attributeValues: Attribute[] = [];
@@ -48,7 +48,7 @@ export class BarAttributesComponent implements OnChanges {
 
   editAttribute(attribute: Attribute) {
     if (this.canEdit) {
-      this.popover.showPopover<EditAttributeProps>('Wert editieren', EditAttributeComponent, {
+      this.panel.openForm<EditAttributeProps>('Wert editieren', EditAttributeComponent, {
         personId: this.personId,
         attribute,
         altCollection: this.altCollection,

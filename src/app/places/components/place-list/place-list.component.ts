@@ -4,7 +4,7 @@ import { map } from 'rxjs/operators';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { filterTree } from '../../../shared/ui/tree/tree-node';
 import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
 import { placeNodes } from '../../place-nodes';
@@ -22,7 +22,7 @@ const FILTER = 'places-filter';
   standalone: false,
 })
 export class PlaceListComponent {
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
 
   private readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => !!user?.isGM)), { initialValue: false });
   private readonly placeService = inject(PlaceService);
@@ -45,6 +45,6 @@ export class PlaceListComponent {
   }
 
   add(): void {
-    this.popover.showPopover('Neuer Ort', EditPlaceComponent, {});
+    this.panel.openForm('Neuer Ort', EditPlaceComponent, {});
   }
 }

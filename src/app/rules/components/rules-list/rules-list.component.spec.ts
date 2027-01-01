@@ -26,7 +26,7 @@ describe('RulesListComponent', () => {
         ...createComponentTestProviders(),
         { provide: RulesService, useValue: { getDynamicRules: () => rules$, loaded: () => true } },
         { provide: LookupService, useValue: lookup },
-        { provide: PanelService, useValue: { activeTool: signal('search') } },
+        { provide: PanelService, useValue: { activeTool: signal('search'), openForm: jasmine.createSpy('openForm') } },
         { provide: PeopleService, useValue: { getPeople: () => of([
           { id: 'p', owner: 'user-1', spells: [{ id: 'c' }] }, { id: 'q', owner: 'other', advantages: [{ id: 'a' }] },
         ]) } },

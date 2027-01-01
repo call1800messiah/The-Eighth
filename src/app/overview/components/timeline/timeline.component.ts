@@ -4,7 +4,7 @@ import { switchMap } from 'rxjs/operators';
 
 import { CalendarService } from '../../../core/calendar/calendar.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import type { TimelineEntry } from '../../../shared/ui/timeline/timeline.component';
 import { EditedItems } from '../../../shared/utils/edited-items';
 import type { HistoricEvent } from '../../models/historic-event';
@@ -21,7 +21,7 @@ import { EditEventComponent } from '../edit-event/edit-event.component';
 })
 export class TimelineComponent {
   private readonly calendar = inject(CalendarService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly service = inject(TimelineService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
   private readonly displayCalendar = toSignal(this.calendar.displayCalendar$);
@@ -61,6 +61,6 @@ export class TimelineComponent {
   }
 
   add(): void {
-    this.popover.showPopover('Neues Ereignis', EditEventComponent, { parent: this.timelineId() });
+    this.panel.openForm('Neues Ereignis', EditEventComponent, { parent: this.timelineId() });
   }
 }

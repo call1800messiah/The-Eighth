@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import { AttackRollService } from '../../services/attack-roll.service';
@@ -37,7 +37,7 @@ describe('CombatantComponent', () => {
     Object.values(combat).forEach((spy: any) => spy.and.resolveTo(true));
     rolls = { busy: signal(false), check: jasmine.createSpy('check'), damage: jasmine.createSpy('damage').and.resolveTo(true), state: () => ({ check: null, damage: null }) };
     toast = { show: jasmine.createSpy('show') };
-    popover = { showPopover: jasmine.createSpy('showPopover') };
+    popover = { openForm: jasmine.createSpy('openForm') };
     TestBed.configureTestingModule({
       imports: [CombatantComponent],
       providers: [
@@ -46,7 +46,7 @@ describe('CombatantComponent', () => {
         { provide: AttackRollService, useValue: rolls },
         { provide: ToastService, useValue: toast },
         { provide: RulesService, useValue: { getRulesConfig: async () => ({ allowedAttributes: [{ shortCode: 'lep', name: 'LE', displayStyle: 'bar', order: 1 }] }) } },
-        { provide: PopoverService, useValue: popover },
+        { provide: PanelService, useValue: popover },
       ],
     });
     fixture = TestBed.createComponent(CombatantComponent);
@@ -161,7 +161,7 @@ describe('CombatantComponent', () => {
     const button = Array.from(fixture.nativeElement.querySelectorAll('.te-menu button') as NodeListOf<HTMLElement>)
       .find(b => b.textContent!.includes('Werte bearbeiten'))!;
     button.click();
-    expect(popover.showPopover).toHaveBeenCalledWith('Werte: Ork Hauptmann', EditCombatantStatsComponent, jasmine.objectContaining({ id: 'c1' }));
+    expect(popover.openForm).toHaveBeenCalledWith('Werte: Ork Hauptmann', EditCombatantStatsComponent, jasmine.objectContaining({ id: 'c1' }));
   });
 
   it('says when a change could not be saved', async () => {

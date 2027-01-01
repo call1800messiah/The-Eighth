@@ -5,7 +5,7 @@ import type { PopoverChild } from '../../models/popover-child';
 import type { EditImageProps } from '../../models/edit-image-props';
 import type { EditAccessProps } from '../../models/edit-access-props';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { EditAccessComponent } from '../edit-access/edit-access.component';
 import { UtilService } from '../../../core/services/util.service';
 import type { ImageRecord } from '../../../core/models/image';
@@ -24,7 +24,7 @@ export class EditImageComponent implements OnInit, PopoverChild {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private images = inject(ImageService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private util = inject(UtilService);
 
   @Input() props: EditImageProps;
@@ -66,7 +66,7 @@ export class EditImageComponent implements OnInit, PopoverChild {
    */
   editAccess(): void {
     this.dismissPopover.emit(true);
-    this.popover.showPopover<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
+    this.panel.openForm<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
       collection: 'images',
       documentId: this.props.imageId,
       ownerId: this.imageOwner ?? undefined,

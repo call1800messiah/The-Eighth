@@ -6,7 +6,7 @@ import type { EditImageProps } from '../../models/edit-image-props';
 import { ImageService } from '../../../core/services/image.service';
 import { UtilService } from '../../../core/services/util.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { EditAccessComponent } from '../edit-access/edit-access.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
@@ -166,7 +166,7 @@ describe('EditImageComponent', () => {
       shareButton(fresh)!.click();
 
       expect(images.ownerOf).toHaveBeenCalledWith('old');
-      expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Zugriff regeln', EditAccessComponent, {
+      expect(TestBed.inject(PanelService).openForm).toHaveBeenCalledWith('Zugriff regeln', EditAccessComponent, {
         collection: 'images', documentId: 'old', ownerId: 'user-1',
       });
       expect(closed).toEqual([true]);

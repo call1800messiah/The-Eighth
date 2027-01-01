@@ -4,7 +4,7 @@ import { map } from 'rxjs/operators';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 import type { Enemy } from '../../models/enemy';
 import { EnemyService } from '../../services/enemy.service';
@@ -52,7 +52,7 @@ export function filterEnemies(enemies: Enemy[], text: string): Enemy[] {
 })
 export class EnemyListComponent {
   private readonly enemyService = inject(EnemyService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
 
   /** undefined until the users table has loaded. */
   protected readonly isGM = toSignal(inject(AuthService).user$.pipe(map(user => user?.isGM)));
@@ -78,7 +78,7 @@ export class EnemyListComponent {
   }
 
   protected showAddDialog(): void {
-    this.popover.showPopover('Neuer Gegner', EditEnemyComponent, {});
+    this.panel.openForm('Neuer Gegner', EditEnemyComponent, {});
   }
 
   protected retrySchema(): void {

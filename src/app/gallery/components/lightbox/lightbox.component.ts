@@ -11,7 +11,7 @@ import type { AccessControlledItem } from '../../../core/models/access-controlle
 import { KIND_LABEL_SINGULAR, ROLE_LABELS } from '../../../core/models/image';
 import { AuthService } from '../../../core/services/auth.service';
 import { ImageService } from '../../../core/services/image.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { UserService } from '../../../core/services/user.service';
 import { TAG_TYPE_LABELS, TagTarget, tagKey, tagRoute } from '../../../core/services/tag-target.service';
 import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
@@ -67,7 +67,7 @@ export class LightboxComponent implements OnChanges {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private imageService = inject(ImageService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
   private names = computed(() => new Map(this.users().map(user => [user.id, user.name])));
 
@@ -149,7 +149,7 @@ export class LightboxComponent implements OnChanges {
   keydown(event: KeyboardEvent): void {
     // A dialog on top, typing in a field (a tag, a caption) or an open list is not navigation
     const target = event.target as HTMLElement | null;
-    if (this.popover.isPopoverVisible$.value
+    if (this.panel.formOpen$.value
       || target && ['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(target.tagName) || target?.isContentEditable) {
       return;
     }
@@ -280,14 +280,14 @@ export class LightboxComponent implements OnChanges {
 
   edit(): void {
     if (this.image) {
-      this.popover.showPopover<EditImageMetaProps>('Bild bearbeiten', EditImageMetaComponent, { image: this.image });
+      this.panel.openForm<EditImageMetaProps>('Bild bearbeiten', EditImageMetaComponent, { image: this.image });
     }
   }
 
 
   remove(): void {
     if (this.image) {
-      this.popover.showPopover('Bild löschen', DeleteImageComponent, { image: this.image });
+      this.panel.openForm('Bild löschen', DeleteImageComponent, { image: this.image });
     }
   }
 

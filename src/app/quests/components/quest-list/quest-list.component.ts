@@ -4,7 +4,7 @@ import { map } from 'rxjs/operators';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { TreeNode, filterTree } from '../../../shared/ui/tree/tree-node';
 import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
@@ -24,7 +24,7 @@ const SHOW_DONE = 'quests-showCompleted';
   standalone: false,
 })
 export class QuestListComponent {
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly questsService = inject(QuestsService);
   private readonly toast = inject(ToastService);
 
@@ -62,6 +62,6 @@ export class QuestListComponent {
   }
 
   add(): void {
-    this.popover.showPopover('Neues Abenteuer', EditQuestComponent, {});
+    this.panel.openForm('Neues Abenteuer', EditQuestComponent, {});
   }
 }

@@ -5,7 +5,7 @@ import { map, tap } from 'rxjs/operators';
 import type { Attribute, EditAttributeProps } from '../../../shared';
 import type { AllowedAttribute } from '../../../rules';
 import { RulesService } from '../../../rules/services/rules.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { EditAttributeComponent } from '../../../shared/components/edit-attribute/edit-attribute.component';
 import { DiceRollerService } from '../../../dice/services/dice-roller.service';
 import { UtilService } from '../../../core/services/util.service';
@@ -21,7 +21,7 @@ import { UtilService } from '../../../core/services/util.service';
 })
 export class AttributesComponent implements OnInit {
   private dice = inject(DiceRollerService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private rulesService = inject(RulesService);
 
   @Input() attributeValues$: Observable<Attribute[]>;
@@ -63,7 +63,7 @@ export class AttributesComponent implements OnInit {
 
   editAttribute(attribute: Attribute) {
     if (this.canEdit) {
-      this.popover.showPopover<EditAttributeProps>('Wert editieren', EditAttributeComponent, {
+      this.panel.openForm<EditAttributeProps>('Wert editieren', EditAttributeComponent, {
         personId: this.personId,
         attribute,
       });

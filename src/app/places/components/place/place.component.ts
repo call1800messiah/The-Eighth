@@ -8,7 +8,7 @@ import type { InfoType } from '../../../core/enums/info-type.enum';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfigService } from '../../../core/services/config.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { canSee, visibleName } from '../../../people/person-access';
 import { PeopleService } from '../../../people/services/people.service';
 import type { Info } from '../../../shared/models/info';
@@ -33,7 +33,7 @@ const link = (place: { id: string; name?: string }) => ({ label: place.name ?? '
 export class PlaceComponent {
   private readonly navigation = inject(NavigationService);
   private readonly placeService = inject(PlaceService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
 
   protected readonly collection = PlaceService.collection;
   protected readonly categories = Object.entries(ConfigService.infoTypes)
@@ -107,13 +107,13 @@ export class PlaceComponent {
   }
 
   addPart(place: Place): void {
-    this.popover.showPopover<EditPlaceProps>(`Neuer Ort in ${place.name}`, EditPlaceComponent, {
+    this.panel.openForm<EditPlaceProps>(`Neuer Ort in ${place.name}`, EditPlaceComponent, {
       parent: { id: place.id, name: place.name },
     });
   }
 
   pickCover(place: Place): void {
-    this.popover.showPopover<ImagePickerProps>('Titelbild wählen', UiImagePickerComponent, {
+    this.panel.openForm<ImagePickerProps>('Titelbild wählen', UiImagePickerComponent, {
       entityType: 'place', entityId: place.id, role: 'cover', currentId: place.imageId,
     });
   }

@@ -6,7 +6,6 @@ import { BehaviorSubject, of } from 'rxjs';
 
 import { PanelComponent } from './panel.component';
 import { PanelService } from '../../services/panel.service';
-import { PopoverService } from '../../services/popover.service';
 import { AuthService } from '../../services/auth.service';
 import { DataService } from '../../services/data.service';
 import { MentionService } from '../../services/mention.service';
@@ -40,7 +39,7 @@ describe('PanelComponent with the note form', () => {
 
   async function open() {
     const created = spyOn(EditNoteComponent.prototype, 'ngOnInit').and.callThrough();
-    TestBed.inject(PopoverService).showPopover('Notiz bearbeiten', EditNoteComponent,
+    TestBed.inject(PanelService).openForm('Notiz bearbeiten', EditNoteComponent,
       { id: 'n1', title: 'Hafen', category: 'Orte', content: 'Am **Kai**.', owner: 'u1' });
     fixture.detectChanges();
     await fixture.whenStable();

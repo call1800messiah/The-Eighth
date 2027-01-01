@@ -13,7 +13,7 @@ import type { User } from '../../../core/models/user';
 import { AuthService } from '../../../core/services/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EditNoteComponent } from '../../../notes/components/edit-note/edit-note.component';
 import { canSee, visibleName } from '../../../people/person-access';
@@ -38,7 +38,7 @@ interface ItemsSource {
 export class FlowViewComponent {
   private readonly flowService = inject(FlowService);
   private readonly data = inject(DataService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly toast = inject(ToastService);
   private readonly lookup = inject(LookupService);
 
@@ -142,7 +142,7 @@ export class FlowViewComponent {
 
   addNote(): void {
     const flowId = this.flowId();
-    this.popover.showPopover('Neue Notiz', EditNoteComponent, {
+    this.panel.openForm('Neue Notiz', EditNoteComponent, {
       onSave: async (note: { id: string }) => {
         if (!await this.flowService.addItem(flowId, { type: 'note', noteId: note.id })) {
           this.toast.show('Die Notiz ist gespeichert, konnte aber nicht in den Ablauf.');

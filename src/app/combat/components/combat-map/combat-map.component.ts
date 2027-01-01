@@ -22,7 +22,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 import { combatantName, isOwn, portraitOf } from '../../combatant-view';
 import { StorageService } from '../../../core/services/storage.service';
 import { CombatMap, CombatMapService } from '../../services/combat-map.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { CombatMapPickerComponent, CombatMapPickerProps } from '../combat-map-picker/combat-map-picker.component';
 import {
   BLANK_MAP,
@@ -68,7 +68,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private maps = inject(CombatMapService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private zone = inject(NgZone);
 
   @Input() combatants: Combatant[] | null = [];
@@ -197,7 +197,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
 
   chooseMap() {
-    this.popover.showPopover<CombatMapPickerProps>('Karte wählen', CombatMapPickerComponent, {
+    this.panel.openForm<CombatMapPickerProps>('Karte wählen', CombatMapPickerComponent, {
       currentImageId: this.map?.imageId ?? null,
     });
   }

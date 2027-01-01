@@ -1,5 +1,5 @@
 <div class="shell" [class.shell--bare]="bare()" [class.shell--nav-open]="navOpen()" [class.shell--panel-open]="panel.isOpen()"
-  [class.shell--form-open]="panel.content()?.kind === 'popover'"
+  [class.shell--form-open]="panel.content()?.kind === 'form'"
   [class.shell--notes-open]="panel.activeTool() === 'notes'">
   @if (!bare()) {
     <header class="shell__top">

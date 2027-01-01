@@ -11,7 +11,7 @@ export interface StoryBeatSettingsProps {
 }
 
 
-/** Changes the session of a flow. Shown in the app popover. */
+/** Changes the session of a flow. Shown in the panel. */
 @Component({
   selector: 'app-story-beat-settings',
   templateUrl: './story-beat-settings.component.html',

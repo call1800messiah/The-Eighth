@@ -58,9 +58,9 @@ describe('PanelComponent', () => {
   });
 
   it('protects unsaved changes when a rule is requested', () => {
-    panel.openPopover('Bearbeiten', FormComponent);
+    panel.openForm('Bearbeiten', FormComponent);
     expect(panel.openRule('r', 'p', false)).toBeFalse();
-    expect(panel.content()?.kind).toBe('popover');
+    expect(panel.content()?.kind).toBe('form');
   });
 
   it('shows the dice tools', () => {
@@ -70,14 +70,14 @@ describe('PanelComponent', () => {
     expect(element.querySelector('app-hit-location-die')).not.toBeNull();
   });
 
-  it('creates a popover form with its props', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+  it('creates a form with its props', () => {
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     expect(element.querySelector('.form')?.textContent).toBe('Katun');
   });
 
   it('closes when the form dismisses itself', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const form = fixture.debugElement.query(el => el.componentInstance instanceof FormComponent).componentInstance as FormComponent;
     form.dismissPopover.emit(true);
@@ -99,7 +99,7 @@ describe('PanelComponent', () => {
   });
 
   it('leaves Escape to a component that handled it (e.g. an editor suggestion)', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     event.preventDefault();
@@ -108,7 +108,7 @@ describe('PanelComponent', () => {
   });
 
   it('does not close a form on Escape while typing in it', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const input = document.createElement('input');
     element.appendChild(input);
@@ -131,7 +131,7 @@ describe('PanelComponent', () => {
   });
 
   it('never closes a form on Escape, wherever the focus is', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(panel.content()).not.toBeNull();

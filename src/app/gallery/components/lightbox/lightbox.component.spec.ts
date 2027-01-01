@@ -7,7 +7,7 @@ import { LightboxComponent } from './lightbox.component';
 import type { TagTarget } from '../../../core/services/tag-target.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ImageService } from '../../../core/services/image.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { DeleteImageComponent } from '../../../shared/components/delete-image/delete-image.component';
 import { EditImageMetaComponent } from '../edit-image-meta/edit-image-meta.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
@@ -72,7 +72,7 @@ describe('LightboxComponent', () => {
         { provide: ImageService, useValue: images },
       ],
     }).overrideComponent(LightboxComponent, { set: { imports: [DatePipe], schemas: [NO_ERRORS_SCHEMA] } }).compileComponents();
-    popover = TestBed.inject(PopoverService);
+    popover = TestBed.inject(PanelService);
     user = (TestBed.inject(AuthService) as any).user;
   });
 
@@ -95,7 +95,7 @@ describe('LightboxComponent', () => {
     document.body.appendChild(input);
     key('ArrowRight', input);
     input.remove();
-    popover.isPopoverVisible$.next(true);
+    popover.formOpen$.next(true);
     key('Escape');
     expect(steps).toEqual([]);
     expect(closed).toBe(0);
@@ -195,7 +195,7 @@ describe('LightboxComponent', () => {
     render(true);
     component.edit();
     component.remove();
-    const shown = popover.showPopover.calls.allArgs().map((args: any[]) => args[1]);
+    const shown = popover.openForm.calls.allArgs().map((args: any[]) => args[1]);
     expect(shown).toEqual([EditImageMetaComponent, DeleteImageComponent]);
   });
 

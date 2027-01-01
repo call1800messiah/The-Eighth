@@ -74,7 +74,7 @@ describe('LookupService', () => {
   });
 
   it('is refused with a toast while a form is open', () => {
-    panel.openPopover('X', DummyComponent);
+    panel.openForm('X', DummyComponent);
     expect(lookup.open(ref('a'))).toBeFalse();
     expect(lookup.openSearch()).toBeFalse();
     expect(trail()).toEqual([]);
@@ -84,7 +84,7 @@ describe('LookupService', () => {
 
   it('returns to the entry when a form opened from the panel closes', () => {
     lookup.open(ref('a'));
-    panel.openPopover('Zugriff regeln', DummyComponent);
+    panel.openForm('Zugriff regeln', DummyComponent);
     panel.close();
     expect(panel.activeTool()).toBe('search');
     expect(trail()).toEqual(['a']);

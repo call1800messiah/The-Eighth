@@ -7,7 +7,7 @@ import type { GalleryImage } from '../../core/models/gallery-image';
 import { ImageEntityType, ImageKind } from '../../core/models/image';
 import { DEFAULT_FILTER, GalleryFilter, galleryQueryParams } from '../../core/models/gallery-filter';
 import { GalleryService } from '../../core/services/gallery.service';
-import { PopoverService } from '../../core/services/popover.service';
+import { PanelService } from '../../core/services/panel.service';
 import { UploadImagesComponent, UploadImagesProps } from '../components/upload-images/upload-images.component';
 
 /** How many images an entity's page shows; the gallery has the rest. */
@@ -40,7 +40,7 @@ export interface AllEntityImages {
 @Injectable({ providedIn: 'root' })
 export class EntityImagesService {
   private gallery = inject(GalleryService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
 
   /**
    * The Bilder tab includes every page, even when there are more than 200
@@ -92,7 +92,7 @@ export class EntityImagesService {
 
   /** Upload images tagged with the entity, as `kind` or the kind that fits the entity. */
   add(type: ImageEntityType, id: string, kind?: ImageKind): void {
-    this.popover.showPopover<UploadImagesProps>('Bilder hinzufügen', UploadImagesComponent, {
+    this.panel.openForm<UploadImagesProps>('Bilder hinzufügen', UploadImagesComponent, {
       kind: kind ?? KIND_FOR[type] ?? 'other',
       tags: [{ entityType: type, entityId: id }],
     });

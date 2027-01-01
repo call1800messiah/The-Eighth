@@ -6,7 +6,7 @@ import { AccessIndicatorComponent } from './access-indicator.component';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserService } from '../../../core/services/user.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { RealtimeService } from '../../../core/services/supabase-realtime.service';
 import {
   createMockQueryBuilder,
@@ -71,10 +71,10 @@ describe('AccessIndicatorComponent', () => {
           },
         },
         {
-          provide: PopoverService,
+          provide: PanelService,
           useValue: {
-            isPopoverVisible$: mockPopoverVisible$,
-            showPopover: jasmine.createSpy('showPopover'),
+            formOpen$: mockPopoverVisible$,
+            openForm: jasmine.createSpy('openForm'),
           },
         },
         // The component watches document_access via RealtimeService, which

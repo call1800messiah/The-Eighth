@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 import { PlaceListComponent } from './place-list.component';
 import { EditPlaceComponent } from '../edit-place/edit-place.component';
 import { PlaceService } from '../../services/place.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { UiTreeComponent } from '../../../shared/ui/tree/tree.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
@@ -84,6 +84,6 @@ describe('PlaceListComponent', () => {
     render([]);
     expect(el().querySelector('.quiet')!.textContent).toContain('Noch keine Orte.');
     el().querySelector('button')!.click();
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Neuer Ort', EditPlaceComponent, {});
+    expect(TestBed.inject(PanelService).openForm).toHaveBeenCalledWith('Neuer Ort', EditPlaceComponent, {});
   });
 });

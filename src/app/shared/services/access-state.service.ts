@@ -3,7 +3,7 @@ import { Observable, combineLatest, from, merge, of } from 'rxjs';
 import { filter, map, pairwise, retry, skip, startWith, switchMap } from 'rxjs/operators';
 
 import { ApiService } from '../../core/services/api.service';
-import { PopoverService } from '../../core/services/popover.service';
+import { PanelService } from '../../core/services/panel.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { UserService } from '../../core/services/user.service';
 import { EditAccessComponent } from '../components/edit-access/edit-access.component';
@@ -48,7 +48,7 @@ const NO_ACCESS: AccessState = { state: 'none', names: [], sharedWith: [], owner
 @Injectable({ providedIn: 'root' })
 export class AccessStateService {
   private api = inject(ApiService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private realtime = inject(RealtimeService);
   private userService = inject(UserService);
   /** Per entity type, the read that is about to start and still takes ids. */
@@ -118,7 +118,7 @@ export class AccessStateService {
       skip(1),
     );
     // The access form just closed: it may have changed this item.
-    const formClosed$ = this.popover.isPopoverVisible$.pipe(
+    const formClosed$ = this.panel.formOpen$.pipe(
       pairwise(),
       filter(([before, now]) => before && !now),
     );
@@ -148,7 +148,7 @@ export class AccessStateService {
   }
 
   edit(item: AccessControlledItem): void {
-    this.popover.showPopover('Zugriff regeln', EditAccessComponent, {
+    this.panel.openForm('Zugriff regeln', EditAccessComponent, {
       collection: item.collection,
       documentId: item.id,
       ownerId: item.owner,

@@ -140,7 +140,7 @@ describe('AppShellComponent', () => {
 
   it('keeps an open form while navigating', async () => {
     await render();
-    panel.openPopover('Notiz bearbeiten', PageComponent, { id: 'n1' });
+    panel.openForm('Notiz bearbeiten', PageComponent, { id: 'n1' });
     await router.navigateByUrl('/places');
     fixture.detectChanges();
     expect(panel.content()?.title).toBe('Notiz bearbeiten');
@@ -218,7 +218,7 @@ describe('AppShellComponent', () => {
 
   it('says why a tool does not open while a form is open', async () => {
     await render();
-    panel.openPopover('Notiz bearbeiten', PageComponent);
+    panel.openForm('Notiz bearbeiten', PageComponent);
     tool('Würfeln')!.click();
     expect(panel.content()?.title).toBe('Notiz bearbeiten');
     expect(toast.show).toHaveBeenCalledWith('Erst das Formular speichern oder abbrechen.');
@@ -245,7 +245,7 @@ describe('AppShellComponent', () => {
     panel.openView('Ork', PageComponent);
     (element.querySelector('.shell__scrim') as HTMLElement).click();
     expect(panel.content()).toBeNull();
-    panel.openPopover('Notiz bearbeiten', PageComponent);
+    panel.openForm('Notiz bearbeiten', PageComponent);
     (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();
     (element.querySelector('.shell__scrim') as HTMLElement).click();
     fixture.detectChanges();
@@ -268,7 +268,7 @@ describe('AppShellComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('.shell')?.classList).not.toContain('shell--form-open');
     panel.close();
-    panel.openPopover('Bild bearbeiten', PageComponent);
+    panel.openForm('Bild bearbeiten', PageComponent);
     fixture.detectChanges();
     expect(element.querySelector('.shell')?.classList).toContain('shell--form-open');
   });

@@ -3,7 +3,7 @@ import { BehaviorSubject, defer, of, throwError } from 'rxjs';
 
 import { AccessStateService, AccessState, MemberAccess } from './access-state.service';
 import { ApiService } from '../../core/services/api.service';
-import { PopoverService } from '../../core/services/popover.service';
+import { PanelService } from '../../core/services/panel.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { UserService } from '../../core/services/user.service';
 import type { AccessControlledItem } from '../../core/models/access-controlled-item';
@@ -39,7 +39,7 @@ describe('AccessStateService', () => {
         { provide: ApiService, useValue: api },
         { provide: RealtimeService, useValue: realtime },
         { provide: UserService, useValue: { getUsers: () => of([gm, owner, alice, bob, claude]) } },
-        { provide: PopoverService, useValue: { isPopoverVisible$: popoverVisible$, showPopover: jasmine.createSpy('showPopover') } },
+        { provide: PanelService, useValue: { formOpen$: popoverVisible$, openForm: jasmine.createSpy('openForm') } },
       ],
     });
     service = TestBed.inject(AccessStateService);
@@ -236,8 +236,8 @@ describe('AccessStateService', () => {
 
   it('opens the access form for the item', () => {
     service.edit(item);
-    const popover = TestBed.inject(PopoverService) as any;
-    expect(popover.showPopover).toHaveBeenCalledWith('Zugriff regeln', jasmine.any(Function),
+    const popover = TestBed.inject(PanelService) as any;
+    expect(popover.openForm).toHaveBeenCalledWith('Zugriff regeln', jasmine.any(Function),
       { collection: 'people', documentId: 'doc-1', ownerId: 'owner-1' });
   });
 });

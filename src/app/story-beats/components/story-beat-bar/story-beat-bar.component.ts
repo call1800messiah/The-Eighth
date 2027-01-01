@@ -5,7 +5,7 @@ import { distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import type { BeatKind, BeatSession, BeatTracker } from '../../models';
 import { BEAT_KINDS } from '../../models';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { StoryBeatService, StoryBeatState } from '../../services/story-beat.service';
 import { formatIdle, idleRatio, idleSeconds, sessionActiveSeconds } from '../../services/beat-clock';
 import { StoryBeatSettingsComponent } from '../story-beat-settings/story-beat-settings.component';
@@ -56,7 +56,7 @@ const IDLE_CHECK_MS = 60_000;
 export class StoryBeatBarComponent {
   private auth = inject(AuthService);
   private beats = inject(StoryBeatService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
 
   readonly kinds = BEAT_KINDS;
 
@@ -188,7 +188,7 @@ export class StoryBeatBarComponent {
 
 
   openSettings(): void {
-    this.popover.showPopover('Spotlight', StoryBeatSettingsComponent, { flowId: this.currentFlowId });
+    this.panel.openForm('Spotlight', StoryBeatSettingsComponent, { flowId: this.currentFlowId });
   }
 
 

@@ -8,7 +8,7 @@ import { EditPlaceComponent } from '../edit-place/edit-place.component';
 import { PlaceService } from '../../services/place.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { UiImagePickerComponent } from '../../../shared/ui/image-picker/image-picker.component';
 import { UiPageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
@@ -107,12 +107,12 @@ describe('PlaceComponent', () => {
 
   it('picks the title image and adds a place in the panel', () => {
     render({ isGM: true });
-    const popover = TestBed.inject(PopoverService);
+    const popover = TestBed.inject(PanelService);
     click('Titelbild wählen');
-    expect(popover.showPopover).toHaveBeenCalledWith('Titelbild wählen', UiImagePickerComponent,
+    expect(popover.openForm).toHaveBeenCalledWith('Titelbild wählen', UiImagePickerComponent,
       { entityType: 'place', entityId: 'n', role: 'cover', currentId: 'img' });
     fixture.componentInstance.addPart(city as any);
-    expect(popover.showPopover).toHaveBeenCalledWith('Neuer Ort in Nequaria', EditPlaceComponent, { parent: { id: 'n', name: 'Nequaria' } });
+    expect(popover.openForm).toHaveBeenCalledWith('Neuer Ort in Nequaria', EditPlaceComponent, { parent: { id: 'n', name: 'Nequaria' } });
   });
 
   it('keeps its parts when the places or infos are reloaded, so an open entry is not lost', () => {
