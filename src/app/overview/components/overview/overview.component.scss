@@ -25,6 +25,16 @@ dl {
   dt, dd { display: inline; }
   dt { color: var(--ink-muted); }
   dd { margin: 0 0 0 4px; }
+
+  // On a phone one fact per line, the values lined up as at a tab stop.
+  @include phone {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+
+    > div { display: contents; }
+    dd { margin: 0; }
+  }
 }
 
 h2 a {
