@@ -1,13 +1,14 @@
-<div class="dice d{{type}}">
-  @for (die of rolls; track $index; let i = $index) {
-    <app-die
-      [type]="type"
-      [currentNumber]="die"
-      (rolled)="onDiceRolled(i)"
-    ></app-die>
-  }
-
-  @if (total) {
-    <div class="total">{{total}}</div>
-  }
+<div class="dice">
+  <span class="dice__label te-label">W{{ type }}</span>
+  <div class="dice__row">
+    @for (value of rolls(); track $index; let i = $index) {
+      <button type="button" class="te-value dice__die" [attr.aria-label]="(i + 1) + 'W' + type + ' würfeln'"
+        (click)="roll(i)">
+        <span [class.dice__place]="!value" [class.dice__low]="value === 1" [class.dice__high]="value === type">{{ value || i + 1 }}</span>
+      </button>
+    }
+    @if (total()) {
+      <output class="dice__result" aria-live="polite">= {{ total() }}</output>
+    }
+  </div>
 </div>

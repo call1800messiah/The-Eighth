@@ -1,1 +1,15 @@
+:host {
+  display: block;
+}
 
+.clip {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
+
+.clip__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

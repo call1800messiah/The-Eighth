@@ -1,153 +1,25 @@
-@if (rolls$) {
-  @for (roll of rolls$ | async; track roll.id) {
-    <div class="box" [ngClass]="{'own': roll.owner === userId}">
-      <div class="user">
-        {{roll.user}}
-      </div>
-
-      <div class="created">
-        {{roll.created | date : 'short' : undefined : 'de-DE' }}
-      </div>
-
-
-      @switch (roll.type) {
-        @case ('attribute') {
-          <div>
-            hat eine {{roll.name ? roll.name : 'Attribut'}}-Probe
-            @if (roll.modifier !== 0) {
-              <!-- Stored as an Erschwernis; shown in the house rule, + is easier. -->
-              <span>(@if (roll.modifier < 0) {<span>+</span>}{{-roll.modifier}})</span>
-            }
-            gewürfelt:<br>
-            @switch (roll.roll) {
-              @case (1) {
-                <span class="success">Meisterlich!</span>
-              }
-              @case (20) {
-                <span class="failure">Patzer!</span>
-              }
-              @default {
-                @if (roll.roll + roll.modifier <= roll.attribute) {
-                  <span class="success">Erfolg!</span>
-                } @else {
-                  <span class="failure">Verkackt!</span>
-                }
-              }
-            }
-            <div class="details">
-              ({{roll.attribute - (roll.roll + roll.modifier)}} | {{roll.roll}}/{{roll.attribute}})
-            </div>
-          </div>
-        }
-
-        @case ('attack') {
-          <div>
-            @let check = checkLabel(roll);
-            {{roll.name}}: {{check.short}} {{roll.attribute}}@if (roll.modifier !== 0) { ({{roll.modifier > 0 ? '+' : ''}}{{roll.modifier}})} gewürfelt {{roll.roll}} – <span [class.success]="check.outcome === 'Erfolg'" [class.failure]="check.outcome !== 'Erfolg'">{{check.outcome}}</span>
-          </div>
-        }
-
-        @case ('parry') {
-          <div>
-            @let check = checkLabel(roll);
-            {{roll.name}}: {{check.short}} {{roll.attribute}}@if (roll.modifier !== 0) { ({{roll.modifier > 0 ? '+' : ''}}{{roll.modifier}})} gewürfelt {{roll.roll}} – <span [class.success]="check.outcome === 'Erfolg'" [class.failure]="check.outcome !== 'Erfolg'">{{check.outcome}}</span>
-          </div>
-        }
-
-        @case ('damage') {
-          @if (roll.expression) {
-            <div>{{roll.name}}: {{roll.total}} TP ({{roll.expression}})</div>
-          } @else {
-          <div>
-            hat {{roll.rolls.length}} W{{roll.diceType}}
-            @if (roll.modifier !== 0) {
-              <span>@if (roll.modifier > 0) {<span>+</span>}{{roll.modifier}}</span>
-            }
-            Schaden gewürfelt:<br>
-            {{total(roll.rolls, roll.modifier)}}
-            <div class="details">
-              ({{roll.rolls.join(', ')}})
-            </div>
-          </div>
+@if (rolls$ | async; as rolls) {
+  <ol class="rolls">
+    @for (roll of rolls; track roll.id) {
+      <li class="roll" [class.roll--own]="roll.own">
+        <div class="roll__head">
+          <span class="roll__who te-label">{{ roll.user }}</span>
+          <time class="roll__when">{{ roll.created | date: 'dd.MM. HH:mm' : undefined : 'de-DE' }}</time>
+        </div>
+        <div class="roll__main">
+          <span class="roll__what">{{ roll.entry.what }}</span>
+          @if (roll.entry.result) {
+            <span class="roll__result"
+              [class.roll__result--success]="roll.entry.tone === 'success'"
+              [class.roll__result--failure]="roll.entry.tone === 'failure'">{{ roll.entry.result }}</span>
           }
+        </div>
+        @if (roll.entry.details) {
+          <div class="roll__details">{{ roll.entry.details }}</div>
         }
-
-        @case ('dice') {
-          @if (roll.expression) {
-            <div>{{roll.name}}: {{roll.total}} ({{roll.expression}})</div>
-          } @else {
-          <div>
-            hat
-            {{roll.rolls.length}} W{{roll.diceType}}
-            gewürfelt:<br>
-            {{total(roll.rolls)}}
-            <div class="details">
-              {{roll.rolls.join(', ')}}
-            </div>
-          </div>
-          }
-        }
-
-        @case ('skill') {
-          <div>
-            hat eine {{roll.name ? roll.name : 'Talent'}}-Probe
-            @if (roll.modifier !== 0) {
-              <!-- Stored as an Erschwernis; shown in the house rule, + is easier. -->
-              <span>(@if (roll.modifier < 0) {<span>+</span>}{{-roll.modifier}})</span>
-            }
-            gewürfelt:<br>
-            @let netSkill = validateSkillCheck(roll);
-            @switch (getSkillCheckResultType(roll)) {
-              @case (1) {
-                <span class="success">Meisterlich!</span>
-              }
-              @case (-1) {
-                <span class="failure">Patzer!</span>
-              }
-              @default {
-                @if (netSkill > 0) {
-                  <span class="success">Erfolg!</span>
-                } @else {
-                  <span class="failure">Verkackt!</span>
-                }
-              }
-            }
-            <div class="details">
-              ({{netSkill}}/{{roll.skillPoints}} | {{roll.rolls[0]}}/{{roll.attributes[0]}}, {{roll.rolls[1]}}/{{roll.attributes[1]}}, {{roll.rolls[2]}}/{{roll.attributes[2]}})
-            </div>
-          </div>
-        }
-
-        @case ('skill5') {
-          <div>
-            hat eine {{roll.name ? roll.name : 'Talent'}}-Probe
-            @if (roll.modifier !== 0) {
-              <span>(@if (roll.modifier > 0) {<span>+</span>}{{roll.modifier}})</span>
-            }
-            gewürfelt:<br>
-            @let netSkill = validateSkill5Check(roll);
-            @switch (getSkillCheckResultType(roll)) {
-              @case (1) {
-                <span class="success">Meisterlich!</span>
-              }
-              @case (-1) {
-                <span class="failure">Patzer!</span>
-              }
-              @default {
-                <!-- DSA 5: 0 FP left still passes (QS 1). -->
-                @if (netSkill >= 0) {
-                  <span class="success">Erfolg!</span>
-                } @else {
-                  <span class="failure">Verkackt!</span>
-                }
-              }
-            }
-            <div class="details">
-              ({{netSkill}}/{{roll.skillPoints}} | {{roll.rolls[0]}}/{{roll.attributes[0]}}, {{roll.rolls[1]}}/{{roll.attributes[1]}}, {{roll.rolls[2]}}/{{roll.attributes[2]}})
-            </div>
-          </div>
-        }
-      }
-    </div>
-  }
+      </li>
+    } @empty {
+      <li class="rolls__empty">Noch keine Würfe.</li>
+    }
+  </ol>
 }

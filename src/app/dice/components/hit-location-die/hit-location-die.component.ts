@@ -1,36 +1,33 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { faMale } from '@fortawesome/free-solid-svg-icons';
+import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+
 import { DiceRollerService } from '../../services/dice-roller.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import { Die } from '../../enums/die.enum';
 
+/** The Würfeln tool's hit location: a W20 and the zone from rules.json. */
 @Component({
   selector: 'app-hit-location-die',
   templateUrl: './hit-location-die.component.html',
   styleUrls: ['./hit-location-die.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class HitLocationDieComponent implements OnInit {
+export class HitLocationDieComponent {
   private dice = inject(DiceRollerService);
-  private rulesService = inject(RulesService);
 
-  faMale = faMale;
-  currentNumber: number;
-  hit = '';
-  locations: Record<string, string>;
+  readonly current = signal(0);
+  readonly hit = signal('');
+  private locations: Record<string, string> = {};
 
   constructor() {
-    this.rulesService.getRulesConfig().then((rules) => {
-      this.locations = rules.hitLocations;
+    inject(RulesService).getRulesConfig().then(rules => {
+      this.locations = rules.hitLocations ?? {};
     });
   }
 
-  ngOnInit(): void {
-  }
-
-  rollHitLocationDie() {
-    this.currentNumber = this.dice.rollDice(1, Die.D20)[0];
-    this.hit = this.locations[this.currentNumber];
+  roll(): void {
+    const value = this.dice.rollDice(1, Die.D20)[0];
+    this.current.set(value);
+    this.hit.set(this.locations[value] ?? '');
   }
 }

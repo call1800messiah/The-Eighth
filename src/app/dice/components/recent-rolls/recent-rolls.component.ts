@@ -1,95 +1,66 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
-import { combineLatest, Observable } from 'rxjs';
+import { Component, Input, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { DiceRollerService } from '../../services/dice-roller.service';
 import { UserService } from '../../../core/services/user.service';
 import { User } from '../../../core/models/user';
 import { UtilService } from '../../../core/services/util.service';
-import { CheckRoll, SkillRoll } from '../../models/roll';
-import { checkResult, DEFAULT_COMBAT_ROLL_RULES, type CombatRollRules } from '../../../combat/attack-rolls';
+import { DEFAULT_COMBAT_ROLL_RULES, type CombatRollRules } from '../../../combat/attack-rolls';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { rollEntry, type RollEntry } from '../../roll-entry';
 
+export interface RollRow {
+  id: string;
+  user: string;
+  created: Date;
+  own: boolean;
+  entry: RollEntry;
+}
 
-
+/** The Würfe tool: everyone's recent rolls, newest first, your own marked. */
 @Component({
   selector: 'app-recent-rolls',
   templateUrl: './recent-rolls.component.html',
   styleUrls: ['./recent-rolls.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
 export class RecentRollsComponent implements OnInit {
   private auth = inject(AuthService);
   private dice = inject(DiceRollerService);
   private enemySchema = inject(EnemySchemaService);
-  private cdr = inject(ChangeDetectorRef);
   private userService = inject(UserService);
 
   @Input() amount = 100;
-  rolls$: Observable<any>;
-  userId: string;
-  private combatRules: CombatRollRules = DEFAULT_COMBAT_ROLL_RULES;
-
-  constructor() {
-    this.userId = this.auth.user.id;
-  }
+  rolls$: Observable<RollRow[]>;
+  private readonly combatRules$ = new BehaviorSubject<CombatRollRules>(DEFAULT_COMBAT_ROLL_RULES);
 
   ngOnInit(): void {
-    this.enemySchema.getCombatRollRules().then(rules => {
-      this.combatRules = rules;
-      this.cdr.markForCheck();
-    }).catch(error => console.error(error));
+    this.enemySchema.getCombatRollRules()
+      .then(rules => this.combatRules$.next(rules))
+      .catch(error => console.error(error));
     this.rolls$ = combineLatest([
       this.dice.getRecentRolls(this.amount),
       this.userService.getUsers(),
+      this.auth.user$,
+      this.combatRules$,
     ]).pipe(
-      map(this.transformRolls),
+      map(([rolls, users, user, combatRules]) => {
+        const context = {
+          combatRules,
+          skillPointsLeft: (roll: any) => this.dice.validateSkillCheck(roll),
+          skill5PointsLeft: (roll: any) => this.dice.validateSkill5Check(roll),
+        };
+        return [...rolls].sort(UtilService.orderByCreated).map((roll: any) => ({
+          id: roll.id,
+          user: users.find((entry: User) => entry.id === roll.owner)?.name ?? 'Irgendwer',
+          created: roll.created,
+          own: !!user && roll.owner === user.id,
+          entry: rollEntry(roll, context),
+        }));
+      }),
     );
-  }
-
-
-
-  total(rolls: number[], modifier: number = 0) {
-    return rolls.reduce((total, roll) => total + roll, 0) + modifier;
-  }
-
-
-  /** "AT"/"PA" and the result of an attack or parry, by the tenant's crit and fumble rules. */
-  checkLabel(roll: CheckRoll & { type: string }): { short: string; outcome: string } {
-    const kind = roll.type === 'parry' ? 'parry' : 'attack';
-    const result = checkResult(kind, roll.roll, roll.attribute, roll.modifier, this.combatRules);
-    return { short: kind === 'parry' ? 'PA' : 'AT', outcome: result.success ? 'Erfolg' : 'Misserfolg' };
-  }
-
-
-  validateSkillCheck(roll: SkillRoll): number {
-    return this.dice.validateSkillCheck(roll);
-  }
-
-
-  validateSkill5Check(roll: SkillRoll): number {
-    return this.dice.validateSkill5Check(roll);
-  }
-
-
-  /** 1 Meisterlich, -1 Patzer, 0 neither: the same rule the value toasts use. */
-  getSkillCheckResultType(roll: { rolls: number[] }): number {
-    return DiceRollerService.specialResult(roll.rolls);
-  }
-
-
-
-  private transformRolls(data: any[]): any[] {
-    const [rolls, users] = data;
-    return rolls.map((roll) => {
-      const userData = users.find((user: User) => user.id === roll.owner);
-
-      return {
-        ...roll,
-        user: userData ? userData.name : 'Irgendwer',
-      };
-    }).sort(UtilService.orderByCreated);
   }
 }
