@@ -35,6 +35,22 @@ describe('overviewLayout', () => {
     expect(overviewLayout({ isGM: true, ...all, quests: false, side: false }).areas).toBe('"characters characters" "sessions sessions"');
   });
 
+  it('gives a GM with sessions and pins but no quests the pins beside the sessions, without a gap', () => {
+    expect(overviewLayout({ isGM: true, ...all, quests: false })).toEqual({
+      areas: '"characters characters" "sessions side"',
+      columns: 'minmax(0, 3fr) minmax(0, 2fr)',
+      rows: 'auto 1fr',
+    });
+  });
+
+  it('stacks every block in one column until the role is known', () => {
+    expect(overviewLayout({ isGM: undefined, ...all, quests: false })).toEqual({
+      areas: '"characters" "sessions" "side"',
+      columns: 'minmax(0, 1fr)',
+      rows: 'auto auto auto',
+    });
+  });
+
   it('gives no areas when nothing is there', () => {
     expect(overviewLayout({ isGM: true, characters: false, sessions: false, quests: false, side: false }).areas).toBe('none');
   });

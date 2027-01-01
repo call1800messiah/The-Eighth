@@ -24,7 +24,7 @@
   }
 </header>
 
-<div class="board" [style.--board-areas]="layout().areas" [style.--board-columns]="layout().columns" [style.--board-rows]="layout().rows">
+<div class="columns board" [style.--board-areas]="layout().areas" [style.--board-columns]="layout().columns" [style.--board-rows]="layout().rows">
   @if (characters().length) {
     <section class="characters-block">
       <h2 class="te-label">{{ isGM() ? 'Die Gruppe' : 'Deine Charaktere' }}</h2>

@@ -1,7 +1,9 @@
+/** The grid-area names; overview.component.scss gives each block its area under the same name. */
 export type OverviewArea = 'characters' | 'sessions' | 'quests' | 'side';
 
 export interface OverviewBlocks {
-  isGM: boolean;
+  /** Undefined until the roles have arrived (AuthService.user$ first emits without them). */
+  isGM: boolean | undefined;
   characters: boolean;
   sessions: boolean;
   quests: boolean;
@@ -28,6 +30,11 @@ const pair = (left: OverviewArea | null, right: OverviewArea | null): string | n
  */
 export function overviewLayout(blocks: OverviewBlocks): OverviewLayout {
   const has = (area: OverviewArea) => (blocks[area] ? area : null);
+  if (blocks.isGM === undefined) {
+    // Neither arrangement yet: a GM would first get the player's.
+    const rows = (['characters', 'sessions', 'quests', 'side'] as const).filter(area => blocks[area]).map(area => `"${area}"`);
+    return { areas: rows.join(' ') || 'none', columns: 'minmax(0, 1fr)', rows: rows.map(() => 'auto').join(' ') || 'auto' };
+  }
   let rows: string[];
   let sizes: string[];
   if (!blocks.isGM) {

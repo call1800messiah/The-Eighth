@@ -141,4 +141,12 @@ describe('OverviewComponent', () => {
     expect(areas()).toContain('"quests quests"');
     expect((el().querySelector('ui-tree') as any).columns).toBe(1);
   });
+
+  it('keeps one column until the role is known', () => {
+    user$.next({ id: 'gm' });
+    fixture.detectChanges();
+    expect(areas()).not.toBe('');
+    expect(areas()).not.toMatch(/"\w+ \w+"/);
+    expect(board().style.getPropertyValue('--board-columns')).toBe('minmax(0, 1fr)');
+  });
 });

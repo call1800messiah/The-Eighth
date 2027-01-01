@@ -10,7 +10,7 @@ one click away from its entry.
 
 ## What
 
-A "Sessions" block on the Übersicht in the wide first column, with "Offene Abenteuer" on top of the side column beside it where there is room, below it otherwise; neither widget ever gets two columns (changed at execution, by request).
+A "Sessions" block on the Übersicht. Where it stands was changed at execution, by request, and is now `overviewLayout()` (`src/app/overview/layout.ts`): for players half columns, their characters beside the sessions and the quests beside pins and notes; for GMs the group full width, then the sessions beside a stack of quests and pins; one column on narrow panes. Neither the sessions nor "Offene Abenteuer" ever gets two columns.
 
 - **Players:** the last session shared with them.
 - **GMs:** the last session and the next one.

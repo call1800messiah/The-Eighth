@@ -42,7 +42,8 @@ h2 a {
 }
 
 .side { gap: var(--space-5); }
-// Level with the heading in the column beside it.
+// Like the other blocks' headings, so a player's pins line up with the
+// quests beside them.
 .side section > h2 { padding-bottom: 0; }
 
 .notes {
@@ -59,14 +60,9 @@ h2 a {
   gap: 0.625rem;
 }
 
-// One grid for every role; overviewLayout() says where the blocks stand.
-.board {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-5);
-}
-
+// One grid for every role (the shared .columns below 52rem: one column in
+// source order); overviewLayout() in overview/layout.ts says where the blocks
+// stand, by the area names given here.
 @container (min-width: 52rem) {
   .board {
     grid-template-areas: var(--board-areas);

@@ -69,7 +69,7 @@ export class OverviewComponent {
   protected readonly hasSide = computed(() => !!this.pinned().length || this.isPlayer());
   /** Where the blocks stand on a wide pane; one column in source order below that. */
   protected readonly layout = computed(() => overviewLayout({
-    isGM: this.isGM(),
+    isGM: this.user()?.isGM,
     characters: !!this.characters().length,
     sessions: !!this.sessions().length,
     quests: !!this.openQuests().length,
