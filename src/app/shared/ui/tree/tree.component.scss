@@ -149,6 +149,12 @@
   font-size: .72rem;
 }
 
+// The text takes the free width, so the type lands at the row's end, before
+// the access indicator; on a line of its own when the name needs the width.
+.ui-tree--type-end .ui-tree__type {
+  margin-left: auto;
+}
+
 .ui-tree__meta {
   display: inline-flex;
   align-items: center;

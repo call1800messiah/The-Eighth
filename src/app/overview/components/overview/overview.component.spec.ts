@@ -80,15 +80,17 @@ describe('OverviewComponent', () => {
     expect(el().querySelector('app-quick-note, .facts button')).toBeNull();
   });
 
-  it('shows only open quests, without counts, drafts or access, for a GM too', () => {
+  it('shows only open quests, without counts or drafts, types at the end, access for a GM only', () => {
     for (const isGM of [false, true]) {
       user$.next({ id: 'x', isGM });
       fixture.detectChanges();
       const tree = el().querySelector('ui-tree') as any;
       expect(tree.expanded).toBeTrue();
+      expect(tree.typeEnd).toBeTrue();
       expect(tree.checks).toBeFalsy();
       expect(tree.nodes.map((node: any) => [node.name, node.children.map((child: any) => child.name)])).toEqual([['Offen', ['Teil']]]);
-      expect(tree.nodes[0].progress ?? tree.nodes[0].meta ?? tree.nodes[0].access).toBeUndefined();
+      expect(tree.nodes[0].progress ?? tree.nodes[0].meta).toBeUndefined();
+      expect(tree.nodes[0].access?.id).toBe(isGM ? 'Offen' : undefined);
     }
   });
 

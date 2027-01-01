@@ -28,6 +28,8 @@ export class UiTreeComponent {
   readonly columns = input<1 | 2>(2);
   /** Everything open to begin with, instead of the top level only, and no buttons to open or close all. */
   readonly expanded = input(false);
+  /** The type at the end of each row, right-aligned, instead of after the name. */
+  readonly typeEnd = input(false);
   readonly toggleDone = output<TreeNode>();
 
   protected readonly sorted = computed(() => sortTree(this.nodes()));

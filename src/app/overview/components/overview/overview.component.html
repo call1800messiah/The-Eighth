@@ -46,7 +46,7 @@
     @if (openQuests().length) {
       <section class="quests">
         <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
-        <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" />
+        <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" [typeEnd]="true" />
       </section>
     }
     @if (pinned().length) {

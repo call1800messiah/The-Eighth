@@ -54,9 +54,9 @@ export class OverviewComponent {
   protected readonly sessions = computed(() => overviewSessions(this.flows(), this.targets(), this.user(), new Date()));
 
   private readonly quests = toSignal(inject(QuestsService).getQuests(), { initialValue: [] });
-  /** Never with progress: the page is the same for everyone, and a number would tell of hidden quests. */
+  /** Never with progress: a number would tell of hidden quests. GMs get the access indicator. */
   protected readonly openQuests = computed(() =>
-    withoutDone(questNodes(this.quests().filter(quest => quest.status !== 'draft'), false)));
+    withoutDone(questNodes(this.quests().filter(quest => quest.status !== 'draft'), false, this.isGM())));
 
   private readonly pinnedIds = toSignal(this.pins.watch(), { initialValue: [] as string[] });
   protected readonly pinned = computed(() => {

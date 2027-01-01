@@ -167,4 +167,13 @@ describe('UiTreeComponent', () => {
     ticks[1].click();
     expect(fixture.componentInstance.toggled.map(t => t.id)).toEqual(['a2']);
   });
+
+  it('puts the types at the end of the rows when asked', () => {
+    expect(el().querySelector('.ui-tree--type-end')).toBeNull();
+    const tree = TestBed.createComponent(UiTreeComponent);
+    tree.componentRef.setInput('nodes', [n('x', 'Xeno', [], { type: 'Hauptqueste' })]);
+    tree.componentRef.setInput('typeEnd', true);
+    tree.detectChanges();
+    expect((tree.nativeElement as HTMLElement).querySelector('ul.ui-tree')!.classList).toContain('ui-tree--type-end');
+  });
 });
