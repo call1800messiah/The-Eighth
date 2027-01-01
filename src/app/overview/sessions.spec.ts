@@ -26,8 +26,8 @@ describe('overviewSessions', () => {
     expect(picked(overviewSessions(flows, targets, player, now))).toEqual([['last', 'last']]);
   });
 
-  it('gives a GM the last and the next session, today counting as next', () => {
-    expect(picked(overviewSessions(flows, targets, gm, now))).toEqual([['last', 'last'], ['next', 'today']]);
+  it('gives a GM the next session on top of the last one, today counting as next', () => {
+    expect(picked(overviewSessions(flows, targets, gm, now))).toEqual([['next', 'today'], ['last', 'last']]);
   });
 
   it('groups the visible items by type in a fixed order, each in session order', () => {
@@ -38,7 +38,7 @@ describe('overviewSessions', () => {
   });
 
   it('shows a GM the full name of a person', () => {
-    const person = overviewSessions(flows, targets, gm, now)[0].groups.find(group => group.type === 'person')!;
+    const person = overviewSessions(flows, targets, gm, now).find(session => session.kind === 'last')!.groups.find(group => group.type === 'person')!;
     expect(person.items[0].name).toBe('Rondrian Sturmfels');
   });
 

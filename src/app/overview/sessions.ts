@@ -51,5 +51,6 @@ export function overviewSessions(flows: Flow[], targets: MentionTarget[] | null,
     }),
   });
 
-  return [...(last ? [session('last', last)] : []), ...(next ? [session('next', next)] : [])];
+  // A GM prepares the next one, so it comes first.
+  return [...(next ? [session('next', next)] : []), ...(last ? [session('last', last)] : [])];
 }
