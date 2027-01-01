@@ -24,54 +24,55 @@
   }
 </header>
 
-@if (characters().length) {
-  <section>
-    <h2 class="te-label">{{ isGM() ? 'Die Gruppe' : 'Deine Charaktere' }}</h2>
-    <div class="characters" [class.group]="isGM()">
-      @for (character of characters(); track character.person.id) {
-        <app-character-card [person]="character.person" [player]="character.player" />
-      }
-    </div>
-  </section>
-}
-
-<div class="columns" [class.single]="!sessions().length || (isGM() && !pinned().length && !openQuests().length)">
+<div class="board" [style.--board-areas]="layout().areas" [style.--board-columns]="layout().columns" [style.--board-rows]="layout().rows">
+  @if (characters().length) {
+    <section class="characters-block">
+      <h2 class="te-label">{{ isGM() ? 'Die Gruppe' : 'Deine Charaktere' }}</h2>
+      <div class="characters" [class.group]="isGM()">
+        @for (character of characters(); track character.person.id) {
+          <app-character-card [person]="character.person" [player]="character.player" />
+        }
+      </div>
+    </section>
+  }
   @if (sessions().length) {
     <section class="sessions">
       <h2 class="te-label">Sessions <a class="te-small" routerLink="/flow">Alle Sessions</a></h2>
       <app-overview-sessions [sessions]="sessions()" />
     </section>
   }
-  <div class="side">
-    @if (openQuests().length) {
-      <section class="quests">
-        <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
-        <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" [typeEnd]="true" />
-      </section>
-    }
-    @if (pinned().length) {
-      <section class="pins">
-        <h2 class="te-label">Angepinnt</h2>
-        <div class="cards">
-          @for (person of pinned(); track person.id) {
-            <app-pin-card [person]="person" [viewer]="user()" (unpin)="unpin(person)" />
+  @if (openQuests().length) {
+    <section class="quests">
+      <h2 class="te-label">Offene Abenteuer <a class="te-small" routerLink="/quests">Alle Abenteuer</a></h2>
+      <ui-tree [nodes]="openQuests()" [columns]="1" [expanded]="true" [typeEnd]="true" />
+    </section>
+  }
+  @if (hasSide()) {
+    <div class="side">
+      @if (pinned().length) {
+        <section class="pins">
+          <h2 class="te-label">Angepinnt</h2>
+          <div class="cards">
+            @for (person of pinned(); track person.id) {
+              <app-pin-card [person]="person" [viewer]="user()" (unpin)="unpin(person)" />
+            }
+          </div>
+        </section>
+      }
+      @if (isPlayer()) {
+        <section class="notes">
+          <h2 class="te-label">Deine Notizen <a class="te-small" routerLink="/notes">Alle Notizen</a></h2>
+          <app-quick-note [categories]="categories()" />
+          @for (note of notes(); track note.id) {
+            <app-note-card [note]="note" [canEdit]="true" [hasImages]="withImages().has(note.id)" [editing]="edited.has(note.id)"
+              (edit)="edited.start(note)" (done)="edited.stop(note.id)" />
+          } @empty {
+            @if (notesLoaded()) { <p class="quiet">Noch keine eigenen Notizen.</p> }
           }
-        </div>
-      </section>
-    }
-    @if (isPlayer()) {
-      <section class="notes">
-        <h2 class="te-label">Deine Notizen <a class="te-small" routerLink="/notes">Alle Notizen</a></h2>
-        <app-quick-note [categories]="categories()" />
-        @for (note of notes(); track note.id) {
-          <app-note-card [note]="note" [canEdit]="true" [hasImages]="withImages().has(note.id)" [editing]="edited.has(note.id)"
-            (edit)="edited.start(note)" (done)="edited.stop(note.id)" />
-        } @empty {
-          @if (notesLoaded()) { <p class="quiet">Noch keine eigenen Notizen.</p> }
-        }
-      </section>
-    }
-  </div>
+        </section>
+      }
+    </div>
+  }
 </div>
 
 @if (campaign()?.timelineId; as timelineId) {

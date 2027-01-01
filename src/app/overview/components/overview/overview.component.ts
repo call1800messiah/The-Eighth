@@ -20,6 +20,7 @@ import { QuestsService } from '../../../quests/services/quests.service';
 import { EditedItems } from '../../../shared/utils/edited-items';
 import { overviewCharacters } from '../../characters';
 import type { CampaignData } from '../../models/campaign-data';
+import { overviewLayout } from '../../layout';
 import { overviewSessions } from '../../sessions';
 import { CampaignService } from '../../services/campaign.service';
 
@@ -63,6 +64,17 @@ export class OverviewComponent {
     const people = new Map(this.people().map(person => [person.id, person]));
     return this.pinnedIds().map(id => people.get(id)).filter(person => !!person);
   });
+
+  /** Pins, and for a player the notes. */
+  protected readonly hasSide = computed(() => !!this.pinned().length || this.isPlayer());
+  /** Where the blocks stand on a wide pane; one column in source order below that. */
+  protected readonly layout = computed(() => overviewLayout({
+    isGM: this.isGM(),
+    characters: !!this.characters().length,
+    sessions: !!this.sessions().length,
+    quests: !!this.openQuests().length,
+    side: this.hasSide(),
+  }));
 
   private readonly noteService = inject(NotesService);
   protected readonly edited = new EditedItems<Note>();

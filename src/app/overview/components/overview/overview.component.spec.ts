@@ -109,24 +109,36 @@ describe('OverviewComponent', () => {
     expect((el().querySelector('app-quick-note') as any).categories).toEqual(['Brief']);
   });
 
-  it('puts the sessions first and the open quests beside them, neither in two columns', () => {
-    user$.next({ id: 'gm', isGM: true });
-    pins$.next([]);
-    fixture.detectChanges();
-    expect(el().querySelector('.columns > .side > .quests ui-tree')).not.toBeNull();
-    const sessions = el().querySelector('.columns > .sessions:first-child app-overview-sessions') as any;
-    expect(sessions.sessions.map((session: any) => [session.kind, session.flow.id, session.groups[0].items[0].name])).toEqual([['last', 'f', 'Offen']]);
-    expect(el().querySelector('.columns')!.classList).not.toContain('single');
+  const board = () => el().querySelector<HTMLElement>('.board')!;
+  const areas = () => board().style.getPropertyValue('--board-areas');
+  const blocks = () => Array.from(board().children).map(child => child.className.split(' ')[0]);
+
+  it('gives a player half columns: characters beside sessions, quests beside pins and notes', () => {
+    expect(blocks()).toEqual(['characters-block', 'sessions', 'quests', 'side']);
+    expect(areas()).toBe('"characters sessions" "quests side"');
+    expect(board().style.getPropertyValue('--board-columns')).toBe('minmax(0, 1fr) minmax(0, 1fr)');
+    expect(el().querySelector('.side .notes')).not.toBeNull();
     expect((el().querySelector('ui-tree') as any).columns).toBe(1);
   });
 
-  it('gives the open quests the whole width, in one column, when there is nothing beside them', () => {
+  it('gives a GM the sessions beside the open quests, neither in two columns', () => {
+    user$.next({ id: 'gm', isGM: true });
+    pins$.next([]);
+    fixture.detectChanges();
+    const sessions = el().querySelector('.board > .sessions app-overview-sessions') as any;
+    expect(sessions.sessions.map((session: any) => [session.kind, session.flow.id, session.groups[0].items[0].name])).toEqual([['last', 'f', 'Offen']]);
+    expect(areas()).toContain('"sessions quests"');
+    expect(el().querySelector('.side')).toBeNull();
+    expect((el().querySelector('ui-tree') as any).columns).toBe(1);
+  });
+
+  it('gives a GM the open quests the whole width, in one column, when there is nothing beside them', () => {
     user$.next({ id: 'gm', isGM: true });
     pins$.next([]);
     flows$.next([]);
     fixture.detectChanges();
     expect(el().querySelector('.sessions')).toBeNull();
-    expect(el().querySelector('.columns')!.classList).toContain('single');
+    expect(areas()).toContain('"quests quests"');
     expect((el().querySelector('ui-tree') as any).columns).toBe(1);
   });
 });

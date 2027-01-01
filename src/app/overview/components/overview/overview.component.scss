@@ -42,7 +42,6 @@ h2 a {
 }
 
 .side { gap: var(--space-5); }
-.side:empty { display: none; }
 // Level with the heading in the column beside it.
 .side section > h2 { padding-bottom: 0; }
 
@@ -60,7 +59,23 @@ h2 a {
   gap: 0.625rem;
 }
 
+// One grid for every role; overviewLayout() says where the blocks stand.
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
 @container (min-width: 52rem) {
-  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .columns.single { grid-template-columns: minmax(0, 1fr); }
+  .board {
+    grid-template-areas: var(--board-areas);
+    grid-template-columns: var(--board-columns);
+    grid-template-rows: var(--board-rows);
+  }
+
+  .characters-block { grid-area: characters; }
+  .sessions { grid-area: sessions; }
+  .quests { grid-area: quests; }
+  .side { grid-area: side; }
 }
