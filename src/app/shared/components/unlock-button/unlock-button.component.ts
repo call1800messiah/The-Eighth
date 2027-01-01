@@ -1,28 +1,19 @@
-import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
-import { faLock, faUnlock } from '@fortawesome/free-solid-svg-icons';
+import { Component, EventEmitter, Output, ChangeDetectionStrategy, signal } from '@angular/core';
 
-
-
+/** A lock in front of a destructive button: open it to enable the button. */
 @Component({
   selector: 'app-unlock-button',
   templateUrl: './unlock-button.component.html',
   styleUrls: ['./unlock-button.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class UnlockButtonComponent implements OnInit {
+export class UnlockButtonComponent {
   @Output() toggle = new EventEmitter<boolean>();
-  faLock = faLock;
-  faUnlock = faUnlock;
-  state = false;
+  readonly state = signal(false);
 
-  constructor() { }
-
-  ngOnInit(): void {
-  }
-
-  toggleState() {
-    this.state = !this.state;
-    this.toggle.emit(this.state);
+  toggleState(): void {
+    this.state.set(!this.state());
+    this.toggle.emit(this.state());
   }
 }

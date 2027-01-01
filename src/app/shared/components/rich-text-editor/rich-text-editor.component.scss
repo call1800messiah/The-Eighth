@@ -19,9 +19,6 @@
   border-bottom: 1px solid tint(ink, 8%);
 }
 
-// In a form that still has the old styles, the label sits on the top border.
-:host-context(.form-group) .toolbar { padding-top: 10px; }
-
 .toolbar .tool {
   margin: 0;
 

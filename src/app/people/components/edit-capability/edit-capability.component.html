@@ -64,7 +64,7 @@
     }
 
     @if (props.capability) {
-      <div class="locked-input">
+      <div class="delete">
         <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
         <button type="button" class="te-btn te-btn--secondary" (click)="delete()" [disabled]="deleteDisabled">
           Löschen

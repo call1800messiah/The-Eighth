@@ -1,3 +1,3 @@
-<button type="button" class="btn-icon" (click)="toggleState()">
-  <fa-icon [icon]="state ? faLock : faUnlock" [fixedWidth]="true"></fa-icon>
+<button type="button" class="te-icon" aria-label="Löschen freigeben" [attr.aria-pressed]="state()" (click)="toggleState()">
+  <app-icon [name]="state() ? 'lock-open' : 'lock'" />
 </button>

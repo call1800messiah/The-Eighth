@@ -42,9 +42,7 @@
               "node_modules/@fontsource/inter/700.css",
               "node_modules/@fontsource/inter/700-italic.css",
               "node_modules/@fontsource/spectral/600.css",
-              "src/scss/styles.scss",
-              "src/scss/tde5.scss",
-              "src/scss/the-eighth.scss"
+              "src/scss/styles.scss"
             ],
             "scripts": [],
             "extractLicenses": false,
@@ -129,9 +127,7 @@
               "node_modules/@fontsource/inter/700.css",
               "node_modules/@fontsource/inter/700-italic.css",
               "node_modules/@fontsource/spectral/600.css",
-              "src/scss/styles.scss",
-              "src/scss/tde5.scss",
-              "src/scss/the-eighth.scss"
+              "src/scss/styles.scss"
             ],
             "scripts": []
           }
