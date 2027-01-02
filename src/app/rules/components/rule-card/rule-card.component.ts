@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
 import { PanelService } from '../../../core/services/panel.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { canSee, visibleName } from '../../../people/person-access';
+import { isDead } from '../../../people/models/person';
 import { CheckRollService } from '../../../shared/services/check-roll.service';
 import { attributeCheck, checkValues } from '../../../shared/ui/values/rule-rows';
 import type { AddableRule } from '../../models';
@@ -86,6 +87,7 @@ export class RuleCardComponent {
       const name = visibleName(user, person);
       return [{
         id: person.id, name, image: person.imageThumb,
+        dead: isDead(person),
         value,
         label: value != null ? ({ skill: 'Talentwert', spell: 'Zauberwert', liturgy: 'Liturgiewert' }[rule.type] || 'Wert')
           : [level, details && 'gewählt: ' + details].filter(Boolean).join(' · '),
@@ -95,6 +97,11 @@ export class RuleCardComponent {
     });
   });
   protected readonly current = computed(() => this.holders().find(person => person.id === this.personId()));
+  /** The dead are left out of "Bei" unless asked for. */
+  protected readonly showDead = signal(false);
+  protected readonly anyDead = computed(() => this.holders().some(holder => holder.dead));
+  protected readonly shownHolders = computed(() =>
+    this.showDead() ? this.holders() : this.holders().filter(holder => !holder.dead));
 
   leavePanel(): void {
     if (this.personId()) this.panel.dismissRule();

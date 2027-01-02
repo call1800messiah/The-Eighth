@@ -18,6 +18,7 @@ describe('RuleCardComponent', () => {
   const own = { id: 'a1', name: 'Alrik Beispiel', owner: 'player', skills: [{ id: 's', value: 0 }],
     advantages: [{ id: 'a', details: 'Mechanik' }] };
   const shared = { id: 'b1', name: 'Berta Beispiel', owner: 'other', skills: [{ id: 's', value: 12 }] };
+  const dead = { id: 'd1', name: 'Dora Beispiel', owner: 'other', deathLegacy: 'gestern', skills: [{ id: 's', value: 9 }] };
   const user = new BehaviorSubject({ id: 'player', isGM: false, viewStats: false });
 
   beforeEach(() => {
@@ -26,7 +27,7 @@ describe('RuleCardComponent', () => {
       declarations: [RuleCardComponent],
       providers: [
         { provide: AuthService, useValue: { user$: user } },
-        { provide: PeopleService, useValue: { getPeople: () => of([own, shared]) } },
+        { provide: PeopleService, useValue: { getPeople: () => of([own, shared, dead]) } },
         { provide: RulesService, useValue: { getDynamicRules: () => of([skill, advantage]) } },
         { provide: CheckRollService, useValue: {} },
       ],
@@ -62,6 +63,25 @@ describe('RuleCardComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('.character')).toBeNull();
     expect(root.textContent).not.toContain('Berta');
+  });
+
+  it('leaves the dead out of "Bei" until "Tote zeigen" is ticked', () => {
+    user.next({ ...user.value, isGM: true });
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Bei · 2');
+    expect(root.textContent).not.toContain('Dora');
+    const toggle = root.querySelector<HTMLInputElement>('.holders-head input[type="checkbox"]')!;
+    expect(toggle.checked).toBeFalse();
+    toggle.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Bei · 3');
+    const row = Array.from(root.querySelectorAll('.holder')).find(holder => holder.textContent!.includes('Dora'))!;
+    expect(row.querySelector('app-icon[name="skull"]')?.getAttribute('aria-label')).toBe('Verstorben');
+  });
+
+  it('offers no toggle when no holder the viewer sees is dead', () => {
+    expect(root.textContent).not.toContain('Dora');
+    expect(root.querySelector('.holders-head input')).toBeNull();
   });
 
   it('shows the chosen detail and rule text instead of the empty state', () => {

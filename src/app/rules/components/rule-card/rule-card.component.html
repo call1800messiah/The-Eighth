@@ -50,8 +50,13 @@
       </button>
     </div>
   }
-  <h3 class="te-label">Bei · {{ holders().length }}</h3>
-  @for (holder of holders(); track holder.id) {
+  <div class="holders-head">
+    <h3 class="te-label">Bei · {{ shownHolders().length }}</h3>
+    @if (anyDead()) {
+      <label class="te-check"><input type="checkbox" [checked]="showDead()" (change)="showDead.set(!showDead())" /> Tote zeigen</label>
+    }
+  </div>
+  @for (holder of shownHolders(); track holder.id) {
     @if (inLookup()) {
       <a class="holder" [entityLink]="{ type: 'person', id: holder.id, name: holder.name }">
         <ng-container [ngTemplateOutlet]="holderRow" [ngTemplateOutletContext]="{ $implicit: holder }" />
@@ -65,6 +70,7 @@
   <ng-template #holderRow let-holder>
     <ui-avatar aria-hidden="true" [name]="holder.name" [imageUrl]="holder.image" />
     {{ holder.name }}
+    @if (holder.dead) { <app-icon class="deceased" name="skull" role="img" aria-label="Verstorben" title="Verstorben" /> }
     <strong>{{ holder.summary }}</strong>
   </ng-template>
 }
