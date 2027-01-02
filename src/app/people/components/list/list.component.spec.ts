@@ -58,7 +58,6 @@ describe('ListComponent', () => {
   });
 
   it('keeps the name alone, orders card details and puts all tags in the footer', () => {
-    component.showAsList = false;
     component.filteredPeople$ = of([{
       id: 'a', owner: component.auth.user.id, name: 'Alrik', pc: true, deathLegacy: 'gestern',
       title: 'Ritter', profession: 'Krieger', race: 'Mensch', birth: { day: 1, precision: 'day' },
@@ -82,7 +81,6 @@ describe('ListComponent', () => {
   it('shows a square banner below the portrait only while banner access is granted', async () => {
     const user = component.auth.user;
     user.isGM = false;
-    component.showAsList = false;
     const artwork = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"/>');
     component.filteredPeople$ = of([
       { id: 'a', owner: 'other', name: 'Alrik', banner: artwork },
@@ -108,13 +106,10 @@ describe('ListComponent', () => {
     expect(banner.height).toBe(portrait.height);
     expect(getComputedStyle(banners[0]).borderWidth).toBe('0px');
     expect(render(false).length).toBe(0);
-    component.showAsList = true;
-    expect(render(true).length).toBe(0);
   });
 
   it('uses the card tags to set and clear the people filter', () => {
     spyOn(Storage.prototype, 'setItem');
-    component.showAsList = false;
     component.filterText.next('');
     component.filteredPeople$ = of([{ id: 'a', name: 'Alrik', tags: ['Hoher Adel'] } as Person]);
     fixture.componentRef.changeDetectorRef.markForCheck();
