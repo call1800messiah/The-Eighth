@@ -44,6 +44,7 @@ import { UiTokenFieldComponent } from '../../shared/ui/token-field/token-field.c
 import { UiTimelineComponent } from '../../shared/ui/timeline/timeline.component';
 import { UiTreeComponent } from '../../shared/ui/tree/tree.component';
 import type { GalleryImage } from '../../core/models/gallery-image';
+import { PanelService } from '../../core/services/panel.service';
 import {
   SAMPLE_ACCESS, SAMPLE_BANNER, SAMPLE_ENERGIES, SAMPLE_IMAGES, SAMPLE_INFOS, SAMPLE_PLACES, SAMPLE_PORTRAIT, SAMPLE_PROVIDER_VALUES, SAMPLE_QUESTS,
   SAMPLE_TIMELINE, SAMPLE_DICE, SAMPLE_PERSON, SamplePins,
@@ -66,6 +67,7 @@ const SPOTIFY_ID = '4cOdK2wGLETKBW3PvgPWqT';
   providers: [
     { provide: AccessStateService, useValue: SAMPLE_PROVIDER_VALUES.accessState },
     { provide: EntityImagesService, useValue: SAMPLE_PROVIDER_VALUES.entityImages },
+    { provide: PanelService, useValue: SAMPLE_PROVIDER_VALUES.panel },
     { provide: TagTargetService, useValue: SAMPLE_PROVIDER_VALUES.tagTargets },
     { provide: AuthService, useValue: SAMPLE_PROVIDER_VALUES.auth },
     { provide: DataService, useValue: SAMPLE_PROVIDER_VALUES.data },

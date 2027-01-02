@@ -1,15 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { UiImagePickerComponent, PICKER_PAGE } from './image-picker.component';
+import { UiImagePickerComponent, PICKER_PAGE, cropFor } from './image-picker.component';
 import { GalleryService } from '../../../core/services/gallery.service';
 import { ImageService } from '../../../core/services/image.service';
-import { EntityImagesService } from '../../services/entity-images.service';
+import { PanelService } from '../../../core/services/panel.service';
+import { ConfigService } from '../../../core/services/config.service';
+import { EditImageComponent } from '../../components/edit-image/edit-image.component';
 
 describe('UiImagePickerComponent', () => {
   let fixture: ComponentFixture<UiImagePickerComponent>;
   let gallery: { search: jasmine.Spy };
   let images: { setDisplayImage: jasmine.Spy; clearDisplayImage: jasmine.Spy };
-  let entityImages: { add: jasmine.Spy };
+  let panel: { openForm: jasmine.Spy };
   let dismissed: number;
   const el = () => fixture.nativeElement as HTMLElement;
   const image = (id: string) => ({ id, kind: 'portrait', altText: `Bild ${id}`, caption: '', thumbUrl: `https://example.test/${id}.webp` });
@@ -17,13 +19,13 @@ describe('UiImagePickerComponent', () => {
   async function render(role: 'portrait' | 'banner' | 'cover', tagged: any[], others: any[], currentId?: string) {
     gallery = { search: jasmine.createSpy('search').and.callFake((filter: any) => Promise.resolve(filter.tags.length ? tagged : others)) };
     images = { setDisplayImage: jasmine.createSpy('setDisplayImage').and.resolveTo(), clearDisplayImage: jasmine.createSpy('clearDisplayImage').and.resolveTo() };
-    entityImages = { add: jasmine.createSpy('add') };
+    panel = { openForm: jasmine.createSpy('openForm').and.returnValue(true) };
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         { provide: GalleryService, useValue: gallery },
         { provide: ImageService, useValue: images },
-        { provide: EntityImagesService, useValue: entityImages },
+        { provide: PanelService, useValue: panel },
       ],
     });
     fixture = TestBed.createComponent(UiImagePickerComponent);
@@ -121,7 +123,7 @@ describe('UiImagePickerComponent', () => {
       providers: [
         { provide: GalleryService, useValue: gallery },
         { provide: ImageService, useValue: { setDisplayImage: jasmine.createSpy() } },
-        { provide: EntityImagesService, useValue: { add: jasmine.createSpy() } },
+        { provide: PanelService, useValue: { openForm: jasmine.createSpy() } },
       ],
     });
     spyOn(console, 'error');
@@ -143,10 +145,21 @@ describe('UiImagePickerComponent', () => {
     expect(gallery.search).toHaveBeenCalledTimes(1);
   });
 
-  it('uploads a banner as a banner', async () => {
+  it('uploads a banner as a banner, cropped in the banner ratio', async () => {
     await render('banner', [], []);
     (el().querySelector('.ui-pick__upload') as HTMLButtonElement).click();
-    expect(entityImages.add).toHaveBeenCalledWith('person', 'p1', 'banner');
+    expect(panel.openForm).toHaveBeenCalledWith('Banner hochladen', EditImageComponent, {
+      target: { entityType: 'person', entityId: 'p1', role: 'banner', kind: 'banner' },
+      cropperSettings: ConfigService.imageSettings.banner,
+    });
+  });
+
+  it('crops a portrait and an enemy title image square, other title images freely', () => {
+    const props = (entityType: any, role: any) => ({ entityType, entityId: 'x', role });
+    expect(cropFor(props('person', 'portrait'))).toBe(ConfigService.imageSettings.person);
+    expect(cropFor(props('enemy', 'cover'))).toBe(ConfigService.imageSettings.person);
+    expect(cropFor(props('place', 'cover'))).toBe(ConfigService.imageSettings.place);
+    expect(cropFor(props('quest', 'cover'))).toBe(ConfigService.imageSettings.place);
   });
 
   it('loads more on request', async () => {
@@ -161,10 +174,13 @@ describe('UiImagePickerComponent', () => {
     expect(el().querySelector('.ui-pick__more')).toBeNull();
   });
 
-  it('uploads a new image tagged with the entity, after closing the picker', async () => {
+  it('crops and sets a new portrait in the image form, after closing the picker', async () => {
     await render('portrait', [], []);
     (el().querySelector('.ui-pick__upload') as HTMLButtonElement).click();
     expect(dismissed).toBe(1);
-    expect(entityImages.add).toHaveBeenCalledWith('person', 'p1', 'portrait');
+    expect(panel.openForm).toHaveBeenCalledWith('Porträt hochladen', EditImageComponent, {
+      target: { entityType: 'person', entityId: 'p1', role: 'portrait', kind: 'portrait' },
+      cropperSettings: ConfigService.imageSettings.person,
+    });
   });
 });

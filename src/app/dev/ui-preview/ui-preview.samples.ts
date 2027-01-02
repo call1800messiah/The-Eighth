@@ -149,6 +149,8 @@ export const SAMPLE_PROVIDER_VALUES = {
     galleryParams: () => ({}),
     add: () => undefined,
   },
+  /** The image picker's upload opens no form on the sample page. */
+  panel: { openForm: () => false },
   tagTargets: { getTargets: () => of([]), getTargetMap: () => of(new Map()) },
   auth: { user$: of({ id: 'gm', name: 'Spielleitung', isGM: true }) },
 };
