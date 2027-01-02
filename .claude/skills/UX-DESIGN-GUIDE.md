@@ -21,7 +21,7 @@ Where this guide and the design README disagree, the issue of the step you are w
 | --- | --- | --- |
 | Desktop | above 1100 px | nav rail · main view · right panel · tool strip |
 | Tablet | 700–1100 px | top bar with tool buttons; the right panel overlays the main view as a side sheet (430 px) |
-| Phone | below 700 px | top bar, tab bar (Übersicht, Kampf, Personen, Held, Mehr), bottom sheets |
+| Phone | below 700 px | no top bar; tab bar (Übersicht, Kampf, Personen, Held, Mehr), bottom sheets; Mehr holds the nav and the tools except Held |
 
 - Breakpoints are written in **em** (`43.75em`, `68.75em`), tied to the browser default, so the user's text size does not switch layouts. Use the mixins from `src/scss/_breakpoints.scss` (through `variables.scss`): `@include phone`, `tablet`, `tablet-up`, `desktop`; never a bare pixel media query.
 - On smaller screens side columns move under the main column and two-column blocks become one. Every target is at least 40 px on phones (44 px `touch-min` for full buttons).
@@ -33,7 +33,7 @@ Where this guide and the design README disagree, the issue of the step you are w
 
 ## The shell
 
-The frame is `AppShellComponent` (one template, arranged per breakpoint): nav rail, main pane, right panel, tool strip on desktop; top bar and sheets below 1100 px; tabs on phones. A page renders inside the main pane and must not add its own frame, nav or tool buttons. Lookups and tools open in the right panel through `PanelService`; edit forms open there through `PanelService.openForm()`. Icons are `<app-icon name="…">` (Lucide, `shared/icon/icons.ts`; add an icon by copying its SVG children there).
+The frame is `AppShellComponent` (one template, arranged per breakpoint): nav rail, main pane, right panel, tool strip on desktop; top bar and sheets on tablets; tabs and sheets, no top bar, on phones. A page renders inside the main pane and must not add its own frame, nav or tool buttons. Lookups and tools open in the right panel through `PanelService`; edit forms open there through `PanelService.openForm()`. Icons are `<app-icon name="…">` (Lucide, `shared/icon/icons.ts`; add an icon by copying its SVG children there).
 
 ## Building blocks
 

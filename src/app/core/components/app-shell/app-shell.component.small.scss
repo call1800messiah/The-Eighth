@@ -59,9 +59,11 @@
 }
 
 @include phone {
+  // No top bar: the Mehr tab opens the menu, and the campaign name is not
+  // needed on the small screen.
   .shell:not(.shell--bare) {
-    grid-template-areas: 'top' 'main' 'tabs';
-    grid-template-rows: 56px minmax(0, 1fr) 64px;
+    grid-template-areas: 'main' 'tabs';
+    grid-template-rows: minmax(0, 1fr) 64px;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -69,14 +71,14 @@
     padding: 0 var(--space-4) var(--space-5);
   }
 
-  // The rail and the tools share one bottom sheet (menu button, Mehr tab).
+  // The rail and the tools share one bottom sheet (the Mehr tab).
   .shell__drawer {
     position: fixed;
     inset: auto 0 64px;
     z-index: 9;
     display: flex;
     flex-direction: column;
-    max-height: calc(100% - 64px - 56px);
+    max-height: calc(100% - 64px - var(--space-6));
     padding: var(--space-2) 0 var(--space-3);
     border-top: 1px solid tint(ornament, 45%);
     border-radius: 16px 16px 0 0;
@@ -118,6 +120,11 @@
     .te-tool {
       min-height: 52px;
     }
+
+    // Held is a tab of its own on phones.
+    .shell__tool--held {
+      display: none;
+    }
   }
 
   .shell__tabs {
@@ -140,7 +147,7 @@
   }
 }
 
-// Top bar (tablet and phone): menu, campaign name, crest below.
+// Top bar (tablets only; phones have none): menu, campaign name, crest below.
 @include tablet-down {
   // The ornament of the top bar hangs into the pane.
   .shell:not(.shell--bare) .shell__scroll { padding-top: var(--space-4); }
@@ -202,5 +209,17 @@
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
+  }
+}
+
+// After the top bar rules above, which would show it again.
+@include phone {
+  .shell:not(.shell--bare) .shell__top {
+    display: none;
+  }
+
+  // Without the bar, only the notch (if any) needs room above the page.
+  .shell:not(.shell--bare) .shell__scroll {
+    padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
   }
 }

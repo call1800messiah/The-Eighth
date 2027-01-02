@@ -205,6 +205,22 @@ describe('AppShellComponent', () => {
     expect(tabs).toEqual(['Übersicht', 'Kampf', 'Personen', 'Held', 'Mehr']);
   });
 
+  for (const [width, phone] of [[390, true], [800, false]] as const) {
+    it(`${phone ? 'has no top bar and no Held tool' : 'keeps the top bar and Held tool'} at ${width}px`, async () => {
+      await render();
+      withViewport(width, doc => {
+        const shell = element.querySelector('.shell')!.cloneNode(true) as HTMLElement;
+        doc.body.append(shell);
+        const shown = (selector: string) => shell.querySelector(selector)!.getBoundingClientRect().height > 0;
+        expect(shown('.shell__top')).toBe(!phone);
+        // In the Mehr sheet on phones: opened, so its tools have a size.
+        shell.classList.add('shell--nav-open');
+        expect(shown('.shell__tool--held')).toBe(!phone);
+        expect(shown('.shell__tools .te-tool:not(.shell__tool--held)')).toBeTrue();
+      });
+    });
+  }
+
   it('keeps working when the campaign cannot be read', async () => {
     await render({ campaignFails: true });
     expect(() => fixture.detectChanges()).not.toThrow();
