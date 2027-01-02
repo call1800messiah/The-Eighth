@@ -58,14 +58,14 @@
   @switch (editing()) {
     @case ('initiative') {
       <form class="edit" (submit)="$event.preventDefault(); saveInitiative(ini.value, down.checked)">
-        <label class="te-field">Initiative <input #ini class="te-input" type="number" step="1" [value]="fighter.initiative" /></label>
+        <label class="te-field">Initiative <input #ini class="te-input" type="number" step="1" appFocusOnInit [value]="fighter.initiative" /></label>
         <label class="te-check"><input #down type="checkbox" [checked]="!fighter.active" /> Kampfunfähig</label>
         <ng-container [ngTemplateOutlet]="buttons" />
       </form>
     }
     @case ('name') {
       <form class="edit" (submit)="$event.preventDefault(); rename(newName.value)">
-        <label class="te-field">Name <input #newName class="te-input" type="text" [value]="fighter.name ?? ''" /></label>
+        <label class="te-field">Name <input #newName class="te-input" type="text" appFocusOnInit [value]="fighter.name ?? ''" /></label>
         <ng-container [ngTemplateOutlet]="buttons" />
       </form>
     }

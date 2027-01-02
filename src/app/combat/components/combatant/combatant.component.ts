@@ -19,6 +19,7 @@ import type { Combatant } from '../../models/combatant';
 import { AttackRollService, attackerOf } from '../../services/attack-roll.service';
 import { CombatService } from '../../services/combat.service';
 import { EditCombatantStatsComponent } from '../edit-combatant-stats/edit-combatant-stats.component';
+import { FocusOnInitDirective } from '../../../shared/directives/focus-on-init.directive';
 
 const FAILED = 'Änderung ist fehlgeschlagen.';
 
@@ -30,7 +31,7 @@ const FAILED = 'Änderung ist fehlgeschlagen.';
  */
 @Component({
   selector: 'app-combatant',
-  imports: [IconComponent, NgTemplateOutlet, UiEnergyStripComponent, UiValueButtonComponent],
+  imports: [FocusOnInitDirective, IconComponent, NgTemplateOutlet, UiEnergyStripComponent, UiValueButtonComponent],
   templateUrl: './combatant.component.html',
   styleUrl: './combatant.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

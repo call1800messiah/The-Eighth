@@ -90,6 +90,23 @@ describe('CombatantComponent', () => {
     expect(query('form.edit')).toBeNull();
   });
 
+  it('focuses the initiative with its value selected, and Enter saves the form', async () => {
+    document.body.append(fixture.nativeElement);
+    render(enemy, gm);
+    query('button.initiative').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input: HTMLInputElement = query('form.edit input[type="number"]');
+    expect(document.activeElement).toBe(input);
+    // Enter submits a form only through its submit button (implicit submission).
+    expect(query('form.edit button[type="submit"]')).not.toBeNull();
+    input.value = '18';
+    (query('form.edit') as HTMLFormElement).requestSubmit();
+    await fixture.whenStable();
+    expect(combat.setInitiative).toHaveBeenCalledWith('c1', 18, true);
+    fixture.nativeElement.remove();
+  });
+
   it('lists states with their sum, and treats the levels of a wound as one', async () => {
     const at = (name: string, value: number) => ({ name, modifiers: [{ target: 'AT', value }] });
     const states = [at('Armwunde Links 1', -2), at('Armwunde Links 2', -2), at('Liegend', -3)];
