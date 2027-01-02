@@ -11,6 +11,7 @@ import { RichTextEditorComponent } from '../../components/rich-text-editor/rich-
 import { UiAccessComponent } from '../access/access.component';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import type { Info } from '../../models/info';
+import { withViewport } from '../../../testing/viewport';
 
 /** Stands in for the rich-text editor (it has its own spec). */
 @Component({
@@ -70,6 +71,29 @@ describe('UiInfoWidgetComponent', () => {
     expect(entries()[0].querySelector('app-markdown')).not.toBeNull();
     expect(entries()[0].querySelector('ui-access')).not.toBeNull();
   });
+
+  for (const [width, phone] of [[390, true], [1200, false]] as const) {
+    it(`${phone ? 'floats the access indicator into the text' : 'keeps the access indicator beside the text'} at ${width}px`, () => {
+      render([info('a', 'Eine lange Narbe zieht sich über das Kinn bis zum linken Ohr, fast verdeckt vom Bart.')]);
+      withViewport(width, doc => {
+        const section = el().cloneNode(true) as HTMLElement;
+        doc.body.append(section);
+        // The indicator is stubbed here; give it its real size.
+        section.querySelectorAll<HTMLElement>('ui-access').forEach(access => {
+          access.style.display = 'block';
+          access.style.width = access.style.height = '28px';
+        });
+        const rect = (selector: string) => section.querySelector(selector)!.getBoundingClientRect();
+        const entry = rect('.ui-entry');
+        const access = rect('.ui-entry > ui-access');
+        const text = rect('.ui-entry__text');
+        expect(access.right).toBeCloseTo(entry.right, 0);
+        expect(access.top).toBeCloseTo(entry.top + parseFloat(getComputedStyle(section.querySelector('.ui-entry')!).paddingTop), 0);
+        // On phones the text runs under the indicator, so no column is kept free for it.
+        expect(text.right > access.left).toBe(phone);
+      });
+    });
+  }
 
   it('edits an entry in place and saves it', async () => {
     render([info('a', 'Groß')]);
