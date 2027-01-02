@@ -23,6 +23,7 @@ import { DEFAULT_THRESHOLDS, POOL_ATTRIBUTES } from '../../health';
 import type { Combatant } from '../../models/combatant';
 import { CombatService } from '../../services/combat.service';
 import { AttacksComponent } from '../attacks/attacks.component';
+import { UserService } from '../../../core/services/user.service';
 
 /**
  * A combatant in the right panel. The GM (and a character's owner) rolls
@@ -42,6 +43,7 @@ export class CombatantPanelComponent {
   private readonly checks = inject(CheckRollService);
   private readonly schemas = inject(EnemySchemaService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
+  private readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
 
   readonly props = input.required<{ combatantId: string }>();
   @Output() readonly closeForm = new EventEmitter<boolean>();
@@ -67,7 +69,7 @@ export class CombatantPanelComponent {
       combatant,
       enemy,
       name: combatantName(user, combatant),
-      kind: kindLabel(user, combatant),
+      kind: kindLabel(user, combatant, this.users()),
       image: portraitOf(combatant) ?? enemy?.image ?? null,
       canPlay: canPlay(user, combatant),
       numbers,

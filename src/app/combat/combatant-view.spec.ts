@@ -1,4 +1,4 @@
-import { canPlay, combatantName, healthOf, kindLabel, nextOwnTurn, seesEnergies, statsOf, turnHint } from './combatant-view';
+import { canPlay, combatantName, healthOf, isYours, kindLabel, nextOwnTurn, seesEnergies, statsOf, turnHint } from './combatant-view';
 
 describe('combatant view', () => {
   const gm = { id: 'gm', isGM: true } as any;
@@ -26,6 +26,21 @@ describe('combatant view', () => {
     expect(combatantName(player, enemy())).toBe('Ork 1');
     expect(kindLabel(player, pc('p'))).toBe('Du');
     expect(kindLabel(gm, enemy())).toBe('Gegner');
+  });
+
+  it('calls only your own player character "Du": an NPC is "NSC" for its GM, others show their player', () => {
+    const npc = { id: 'n', active: true, person: { id: 'y', name: 'Mholur', pc: false, owner: 'gm' }, attributes: [] } as any;
+    const users = [{ id: 'p', name: 'Papstschlumpf' }, { id: 'other', name: 'Messiah' }] as any[];
+    expect(kindLabel(gm, npc, users)).toBe('NSC');
+    expect(isYours(gm, npc)).toBeFalse();
+    expect(canPlay(gm, npc)).toBeTrue();
+    expect(kindLabel(player, pc('p'), users)).toBe('Du');
+    expect(kindLabel(player, pc('other'), users)).toBe('Messiah');
+    expect(kindLabel(gm, pc('p'), users)).toBe('Papstschlumpf');
+    // Until the users are read.
+    expect(kindLabel(gm, pc('p'))).toBe('Spielercharakter');
+    // The GM's NPCs never count as the GM's next turn.
+    expect(nextOwnTurn(gm, [npc], null)).toBeNull();
   });
 
   it('describes the health of others, and whoever is out as kampfunfähig', () => {

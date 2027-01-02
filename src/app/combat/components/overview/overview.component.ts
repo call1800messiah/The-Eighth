@@ -14,7 +14,7 @@ import { EnemyService } from '../../../enemies/services/enemy.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { UiRollModifierComponent } from '../../../shared/ui/roll-modifier/roll-modifier.component';
-import { combatantName, isOwn } from '../../combatant-view';
+import { combatantName, isYours } from '../../combatant-view';
 import { attacksOf } from '../../attack-rolls';
 import { DEFAULT_THRESHOLDS } from '../../health';
 import type { Combatant } from '../../models/combatant';
@@ -74,7 +74,7 @@ export class OverviewComponent {
   /** Players on small screens: their own characters large, everybody as a short list below. */
   protected readonly ownFirst = computed(() => this.compact() && !this.isGM());
   protected readonly cardsLabel = computed(() => this.ownFirst() ? 'Reihenfolge' : 'Karten');
-  protected readonly own = computed(() => this.combatants().filter(combatant => isOwn(this.user(), combatant)));
+  protected readonly own = computed(() => this.combatants().filter(combatant => isYours(this.user(), combatant)));
   protected readonly cards = computed(() => this.ownFirst() ? this.own() : this.combatants());
 
   constructor() {

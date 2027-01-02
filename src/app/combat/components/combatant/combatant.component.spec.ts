@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { PanelService } from '../../../core/services/panel.service';
+import { UserService } from '../../../core/services/user.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import { AttackRollService } from '../../services/attack-roll.service';
@@ -48,6 +49,7 @@ describe('CombatantComponent', () => {
         { provide: ToastService, useValue: toast },
         { provide: RulesService, useValue: { getRulesConfig: async () => ({ allowedAttributes: [{ shortCode: 'lep', name: 'LE', displayStyle: 'bar', order: 1 }] }) } },
         { provide: PanelService, useValue: panelMock },
+        { provide: UserService, useValue: { getUsers: () => of([]) } },
       ],
     });
     fixture = TestBed.createComponent(CombatantComponent);

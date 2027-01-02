@@ -11,7 +11,8 @@ import type { CombatState } from '../../../shared/models/combat-state';
 import { UiEnergyStripComponent, type EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { UiValueButtonComponent } from '../../../shared/ui/value-button/value-button.component';
 import { attacksOf } from '../../attack-rolls';
-import { canPlay, combatantName, healthOf, isFoe, isOwn, kindLabel, portraitOf, seesEnergies } from '../../combatant-view';
+import { canPlay, combatantName, healthOf, isFoe, isYours, kindLabel, portraitOf, seesEnergies } from '../../combatant-view';
+import { UserService } from '../../../core/services/user.service';
 import { modifierText, sameWound, stateRows, sumText } from '../../state-modifiers';
 import { DEFAULT_THRESHOLDS } from '../../health';
 import { initials } from '../../map/geometry';
@@ -43,6 +44,8 @@ export class CombatantComponent {
   private readonly toast = inject(ToastService);
   protected readonly rolls = inject(AttackRollService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
+  /** For the owner's name on other players' characters. */
+  private readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
 
   readonly combatant = input.required<Combatant>();
   readonly now = input(false);
@@ -61,8 +64,8 @@ export class CombatantComponent {
   protected readonly name = computed(() => combatantName(this.user(), this.combatant()));
   protected readonly initials = computed(() => initials(this.name()));
   protected readonly portrait = computed(() => portraitOf(this.combatant()) ?? this.image());
-  protected readonly kind = computed(() => kindLabel(this.user(), this.combatant()));
-  protected readonly own = computed(() => isOwn(this.user(), this.combatant()));
+  protected readonly kind = computed(() => kindLabel(this.user(), this.combatant(), this.users()));
+  protected readonly own = computed(() => isYours(this.user(), this.combatant()));
   protected readonly foe = computed(() => isFoe(this.combatant()));
   protected readonly canChange = computed(() => canPlay(this.user(), this.combatant()));
   protected readonly numbers = computed(() => seesEnergies(this.user(), this.combatant()));

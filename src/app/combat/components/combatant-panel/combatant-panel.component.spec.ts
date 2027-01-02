@@ -11,6 +11,7 @@ import { RulesService } from '../../../rules/services/rules.service';
 import { CheckRollService } from '../../../shared/services/check-roll.service';
 import { CombatService } from '../../services/combat.service';
 import { CombatantPanelComponent } from './combatant-panel.component';
+import { UserService } from '../../../core/services/user.service';
 
 // A plain element has a read-only `attributes` of its own.
 @Component({ selector: 'ui-energy-strip', template: '' })
@@ -47,6 +48,7 @@ describe('CombatantPanelComponent', () => {
         { provide: RulesService, useValue: { getRulesConfig: async () => ({ allowedAttributes: [{ shortCode: 'mu', name: 'Mut', group: 'main', order: 1 }] }) } },
         { provide: CheckRollService, useValue: checks },
         { provide: ToastService, useValue: {} },
+        { provide: UserService, useValue: { getUsers: () => of([]) } },
       ],
     }).overrideComponent(CombatantPanelComponent, { set: { imports: [EnergyStripStub], schemas: [NO_ERRORS_SCHEMA] } }).compileComponents();
     fixture = TestBed.createComponent(CombatantPanelComponent);
