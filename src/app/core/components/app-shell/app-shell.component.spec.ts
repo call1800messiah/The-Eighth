@@ -221,6 +221,24 @@ describe('AppShellComponent', () => {
     });
   }
 
+  it('lines the tools in the Mehr sheet up with the tab bar on phones', async () => {
+    await render();
+    withViewport(390, doc => {
+      const shell = element.querySelector('.shell')!.cloneNode(true) as HTMLElement;
+      shell.classList.add('shell--nav-open');
+      doc.body.append(shell);
+      const tools = Array.from(shell.querySelectorAll<HTMLElement>('.shell__tools .te-tool'))
+        .map(button => button.getBoundingClientRect()).filter(rect => rect.width > 0);
+      const tabs = Array.from(shell.querySelectorAll<HTMLElement>('.shell__tabs .te-tab')).map(tab => tab.getBoundingClientRect());
+      expect(shell.querySelector('.shell__tools')!.getBoundingClientRect().height)
+        .toBeCloseTo(shell.querySelector('.shell__tabs')!.getBoundingClientRect().height, 0);
+      tools.forEach((tool, i) => {
+        expect(tool.left).withContext(`tool ${i}`).toBeCloseTo(tabs[i].left, 0);
+        expect(tool.width).withContext(`tool ${i}`).toBeCloseTo(tabs[i].width, 0);
+      });
+    });
+  });
+
   it('keeps working when the campaign cannot be read', async () => {
     await render({ campaignFails: true });
     expect(() => fixture.detectChanges()).not.toThrow();

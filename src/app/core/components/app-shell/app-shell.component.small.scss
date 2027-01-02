@@ -79,7 +79,8 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100% - 64px - var(--space-6));
-    padding: var(--space-2) 0 var(--space-3);
+    // No bottom padding: the tools row meets the tab bar.
+    padding: var(--space-2) 0 0;
     border-top: 1px solid tint(ornament, 45%);
     border-radius: 16px 16px 0 0;
     background: var(--surface-rail);
@@ -110,15 +111,29 @@
     display: none;
   }
 
+  // The tools sit right above the tab bar and are laid out like it: five
+  // equal columns, 64px high, icon over label, so each icon lines up with
+  // the tab below it.
   .shell__tools {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-top: var(--space-3);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: stretch;
+    gap: 0;
+    // Never squeezed by the sheet's max height; the nav above scrolls instead.
+    flex: 0 0 64px;
+    height: 64px;
+    padding: 0;
     border-top: 1px solid var(--ornament-hair);
 
     .te-tool {
-      min-height: 52px;
+      justify-content: center;
+      gap: 3px;
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      border-radius: 0;
+      font: 600 .7rem/1 var(--font-sans);
+      letter-spacing: normal;
     }
 
     // Held is a tab of its own on phones.
