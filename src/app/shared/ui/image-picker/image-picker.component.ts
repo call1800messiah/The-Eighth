@@ -46,12 +46,15 @@ const uploadKind = (props: ImagePickerProps): ImageKind =>
 
 /**
  * How a new upload is cropped: a portrait square, a banner in its own
- * ratio, a title image freely; an enemy's title image shows the creature,
- * so it is square like a portrait.
+ * ratio, an enemy's title image (the creature) upright 4:5, other title
+ * images freely.
  */
 export const cropFor = (props: ImagePickerProps): ICropperSettings => {
-  if (props.role === 'portrait' || (props.role === 'cover' && props.entityType === 'enemy')) {
+  if (props.role === 'portrait') {
     return ConfigService.imageSettings.person;
+  }
+  if (props.role === 'cover' && props.entityType === 'enemy') {
+    return ConfigService.imageSettings.enemy;
   }
   return props.role === 'banner' ? ConfigService.imageSettings.banner : ConfigService.imageSettings.place;
 };

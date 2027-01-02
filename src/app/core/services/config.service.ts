@@ -34,6 +34,15 @@ export class ConfigService {
       height: 100,
       width: 100,
     },
+    // An enemy's title image: portrait, as on the enemy page and its combat card.
+    enemy: {
+      compressRatio: 0.9,
+      croppedHeight: 500,
+      croppedWidth: 400,
+      fileType: 'image/jpg',
+      height: 100,
+      width: 80,
+    },
     banner: {
       croppedHeight: 150,
       croppedWidth: 142.5,

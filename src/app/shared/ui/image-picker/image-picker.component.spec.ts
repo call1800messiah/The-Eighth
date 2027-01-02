@@ -154,10 +154,10 @@ describe('UiImagePickerComponent', () => {
     });
   });
 
-  it('crops a portrait and an enemy title image square, other title images freely', () => {
+  it('crops a portrait square, an enemy title image upright, other title images freely', () => {
     const props = (entityType: any, role: any) => ({ entityType, entityId: 'x', role });
     expect(cropFor(props('person', 'portrait'))).toBe(ConfigService.imageSettings.person);
-    expect(cropFor(props('enemy', 'cover'))).toBe(ConfigService.imageSettings.person);
+    expect(cropFor(props('enemy', 'cover'))).toBe(ConfigService.imageSettings.enemy);
     expect(cropFor(props('place', 'cover'))).toBe(ConfigService.imageSettings.place);
     expect(cropFor(props('quest', 'cover'))).toBe(ConfigService.imageSettings.place);
   });

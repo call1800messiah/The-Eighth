@@ -9,8 +9,9 @@ header { display: flex; flex-wrap: wrap; gap: var(--space-5); }
 
 .picture {
   position: relative;
-  flex: 0 1 300px;
-  aspect-ratio: 4 / 3;
+  // Portrait, like the enemy's picture on its combat card.
+  flex: 0 1 240px;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: radial-gradient(ellipse at 30% 25%, var(--bg-light), transparent 70%), linear-gradient(170deg, var(--surface), var(--ground));

@@ -337,7 +337,7 @@ Design in `docs/superpowers/specs/2026-12-29-redesign-places-quests-images-desig
 - Only GMs mark a quest done, through `QuestsService.setCompleted()`; the edit form never sends `completed`. This is the UI only: RLS still lets an owner write it.
 - "Personen hier" goes through `canSee(…, 'viewLocation')` and `visibleName`, since RLS hides neither. `TagTargetService` cuts person names the same way.
 - "Beteiligt" on a quest is what its description and visible entries mention; nothing is stored for it.
-- Title images are picked in the panel (`ui-image-picker`), which also removes them. Its "Neues Bild hochladen" opens `EditImageComponent`, which crops the file before it is stored (`cropFor()`: portrait and enemy title image square, banner in its ratio, other title images free; sizes in `ConfigService.imageSettings`).
+- Title images are picked in the panel (`ui-image-picker`), which also removes them. Its "Neues Bild hochladen" opens `EditImageComponent`, which crops the file before it is stored (`cropFor()`: portrait square, enemy title image 4:5 like its picture on the enemy page and combat card, banner in its ratio, other title images free; sizes in `ConfigService.imageSettings`).
 
 ### Notes, inventory, projects, achievements, rules and drafts (#119)
 

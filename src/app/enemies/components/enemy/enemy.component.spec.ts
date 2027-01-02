@@ -83,6 +83,16 @@ describe('EnemyComponent', () => {
     expect(openView).toHaveBeenCalledWith('Zum Kampf hinzufügen', AddCombatantsComponent, { enemyId: 'enemy-1' });
   });
 
+  it('shows the picture upright, 4:5 like the combat card', () => {
+    const { fixture, result, element } = render({ fields: [] });
+    result.next(enemy);
+    fixture.detectChanges();
+    document.body.append(element);
+    const picture = element.querySelector('.picture')!.getBoundingClientRect();
+    expect(picture.height / picture.width).toBeCloseTo(5 / 4, 2);
+    element.remove();
+  });
+
   it('edits name and category without touching a variant\'s inherited values', async () => {
     store.and.resolveTo({ success: true });
     const { fixture, result, element } = render({ fields: [] });
