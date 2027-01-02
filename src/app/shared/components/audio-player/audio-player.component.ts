@@ -1,32 +1,22 @@
-import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { faStop } from '@fortawesome/free-solid-svg-icons';
+import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
 
+/** One clip of the Sounds tool: plays on a tap, stops (and rewinds) on the next. */
 @Component({
   selector: 'app-audio-player',
   templateUrl: './audio-player.component.html',
   styleUrls: ['./audio-player.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
 export class AudioPlayerComponent implements OnInit, OnDestroy {
   @Input() fileUrl: string;
   @Input() name: string;
-  @Input() private icon: any;
-  showIcon: any;
-  private audio;
-  private isPlaying = false;
-
-  constructor() { }
+  readonly playing = signal(false);
+  private audio: HTMLAudioElement;
 
   ngOnInit(): void {
-    this.showIcon = this.icon;
     this.audio = new Audio(this.fileUrl);
-    this.audio.addEventListener('ended', () => {
-      this.showIcon = this.icon;
-      this.audio.pause();
-      this.audio.currentTime = 0;
-      this.isPlaying = false;
-    });
+    this.audio.addEventListener('ended', () => this.stop());
   }
 
 
@@ -36,16 +26,19 @@ export class AudioPlayerComponent implements OnInit, OnDestroy {
   }
 
 
-  togglePlayback() {
-    if (this.isPlaying) {
-      this.showIcon = this.icon;
-      this.audio.pause();
-      this.audio.currentTime = 0;
+  togglePlayback(): void {
+    if (this.playing()) {
+      this.stop();
     } else {
-      this.showIcon = faStop;
-      this.audio.play();
+      this.playing.set(true);
+      this.audio.play()?.catch(() => this.playing.set(false));
     }
+  }
 
-    this.isPlaying = !this.isPlaying;
+
+  private stop(): void {
+    this.audio.pause();
+    this.audio.currentTime = 0;
+    this.playing.set(false);
   }
 }

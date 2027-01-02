@@ -18,7 +18,7 @@ describe('EditEventComponent', () => {
     component = fixture.componentInstance;
     component.props = props;
     closed = jasmine.createSpy('closed');
-    component.dismissPopover.subscribe(closed);
+    component.closeForm.subscribe(closed);
     fixture.detectChanges();
   }
 

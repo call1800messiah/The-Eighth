@@ -1,12 +1,16 @@
-app-die {
-  display: inline-block;
-  margin-bottom: 5px;
-  margin-right: 5px;
+@use "../../dice-group" as *;
+
+@include dice-group;
+
+.dice__place {
+  color: var(--ink-muted);
+  font-weight: 400;
 }
 
-.total {
-  display: inline-block;
-  line-height: var(--mobile-interactive-height);
-  text-align: center;
-  width: var(--mobile-interactive-height);
+.dice__low {
+  color: var(--teal);
+}
+
+.dice__high {
+  color: var(--alert-ink);
 }

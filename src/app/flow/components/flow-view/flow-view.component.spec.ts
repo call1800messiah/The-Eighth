@@ -10,7 +10,7 @@ import { FlowService } from '../../services/flow.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import { LookupService } from '../../../core/services/lookup.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 registerLocaleData(localeDe, 'de');
@@ -24,7 +24,7 @@ describe('FlowViewComponent', () => {
   let params$: BehaviorSubject<any>;
   let flows: any;
   let data: { getInfosOf: jasmine.Spy };
-  let popover: { showPopover: jasmine.Spy };
+  let panelMock: { openForm: jasmine.Spy };
   let toast: { show: jasmine.Spy };
   const alrik = { id: 'i1', type: 'person', personId: 'p1', order: 0, entity: { id: 'p1', name: 'Alrik', description: 'Ritter aus Gareth' } };
   const note = { id: 'i2', type: 'note', noteId: 'n1', order: 1, entity: { id: 'n1', title: 'Gerücht', content: 'Gareth brennt' } };
@@ -58,7 +58,7 @@ describe('FlowViewComponent', () => {
       reorderItems: jasmine.createSpy('reorderItems').and.resolveTo(true),
     };
     data = { getInfosOf: jasmine.createSpy('getInfosOf').and.returnValue(of(new Map())) };
-    popover = { showPopover: jasmine.createSpy('showPopover') };
+    panelMock = { openForm: jasmine.createSpy('openForm') };
     toast = { show: jasmine.createSpy('show') };
     TestBed.configureTestingModule({
       declarations: [FlowViewComponent],
@@ -67,7 +67,7 @@ describe('FlowViewComponent', () => {
         { provide: FlowService, useValue: flows },
         { provide: AuthService, useValue: { user$ } },
         { provide: DataService, useValue: data },
-        { provide: PopoverService, useValue: popover },
+        { provide: PanelService, useValue: panelMock },
         { provide: ToastService, useValue: toast },
         { provide: LookupService, useValue: { openSearch: jasmine.createSpy('openSearch') } },
         { provide: ActivatedRoute, useValue: { paramMap: params$ } },
@@ -141,7 +141,7 @@ describe('FlowViewComponent', () => {
   it('adds a new note to the flow it was written in', async () => {
     component.addNote();
     params$.next(convertToParamMap({ id: 'f2' }));
-    await popover.showPopover.calls.mostRecent().args[2].onSave({ id: 'n9' });
+    await panelMock.openForm.calls.mostRecent().args[2].onSave({ id: 'n9' });
     expect(flows.addItem).toHaveBeenCalledOnceWith('f1', { type: 'note', noteId: 'n9' });
   });
 

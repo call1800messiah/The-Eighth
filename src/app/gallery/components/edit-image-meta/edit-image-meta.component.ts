@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 
-import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { PanelForm } from '../../../shared/models/panel-form';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import { ImageService } from '../../../core/services/image.service';
 
@@ -17,11 +17,11 @@ export interface EditImageMetaProps {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class EditImageMetaComponent implements OnInit, PopoverChild {
+export class EditImageMetaComponent implements OnInit, PanelForm {
   private images = inject(ImageService);
 
   @Input() props: EditImageMetaProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   form = new UntypedFormGroup({
     caption: new UntypedFormControl(''),
@@ -54,7 +54,7 @@ export class EditImageMetaComponent implements OnInit, PopoverChild {
         credit: (credit ?? '').trim(),
         date: date ?? null,
       });
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch {
       this.error = 'Das Bild konnte nicht gespeichert werden.';
     } finally {

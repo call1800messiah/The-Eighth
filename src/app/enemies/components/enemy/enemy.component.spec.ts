@@ -8,7 +8,6 @@ import type { Enemy } from '../../models/enemy';
 import { EnemyService } from '../../services/enemy.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { PanelService } from '../../../core/services/panel.service';
-import { PopoverService } from '../../../core/services/popover.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CombatService } from '../../../combat/services/combat.service';
 import { AddCombatantsComponent } from '../../../combat/components/add-combatants/add-combatants.component';
@@ -39,11 +38,10 @@ describe('EnemyComponent', () => {
           getEnemyById: (id: string) => id === enemy.id ? result : of(null),
         } },
         { provide: NavigationService, useValue: { setPageLabel: jasmine.createSpy('setPageLabel') } },
-        { provide: PanelService, useValue: { openView } },
+        { provide: PanelService, useValue: { openView, openForm: jasmine.createSpy('openForm') } },
         { provide: ToastService, useValue: { show: () => {} } },
         { provide: CombatService, useValue: { getCombatants: () => of([{ id: 'c1', enemyId: 'enemy-1' }]) } },
         { provide: RulesService, useValue: { getRulesConfig: async () => ({ allowedAttributes: [] }) } },
-        { provide: PopoverService, useValue: { showPopover: jasmine.createSpy('showPopover') } },
       ],
     });
     const fixture = TestBed.createComponent(EnemyComponent);
@@ -83,6 +81,16 @@ describe('EnemyComponent', () => {
     expect(element.textContent).toContain('1 im Kampf');
     (element.querySelector('.to-combat') as HTMLElement).click();
     expect(openView).toHaveBeenCalledWith('Zum Kampf hinzufügen', AddCombatantsComponent, { enemyId: 'enemy-1' });
+  });
+
+  it('shows the picture upright, 4:5 like the combat card', () => {
+    const { fixture, result, element } = render({ fields: [] });
+    result.next(enemy);
+    fixture.detectChanges();
+    document.body.append(element);
+    const picture = element.querySelector('.picture')!.getBoundingClientRect();
+    expect(picture.height / picture.width).toBeCloseTo(5 / 4, 2);
+    element.remove();
   });
 
   it('edits name and category without touching a variant\'s inherited values', async () => {

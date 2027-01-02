@@ -4,14 +4,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { Stats } from '@the-eighth/stat-blocks';
 
 import { AuthService } from '../../../core/services/auth.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import type { CombatState } from '../../../shared/models/combat-state';
 import { UiEnergyStripComponent, type EnergyChange } from '../../../shared/ui/energy-strip/energy-strip.component';
 import { UiValueButtonComponent } from '../../../shared/ui/value-button/value-button.component';
 import { attacksOf } from '../../attack-rolls';
-import { canPlay, combatantName, healthOf, isFoe, isOwn, kindLabel, portraitOf, seesEnergies } from '../../combatant-view';
+import { canPlay, combatantName, healthOf, isFoe, isYours, kindLabel, portraitOf, seesEnergies } from '../../combatant-view';
+import { UserService } from '../../../core/services/user.service';
 import { modifierText, sameWound, stateRows, sumText } from '../../state-modifiers';
 import { DEFAULT_THRESHOLDS } from '../../health';
 import { initials } from '../../map/geometry';
@@ -19,6 +20,7 @@ import type { Combatant } from '../../models/combatant';
 import { AttackRollService, attackerOf } from '../../services/attack-roll.service';
 import { CombatService } from '../../services/combat.service';
 import { EditCombatantStatsComponent } from '../edit-combatant-stats/edit-combatant-stats.component';
+import { FocusOnInitDirective } from '../../../shared/directives/focus-on-init.directive';
 
 const FAILED = 'Änderung ist fehlgeschlagen.';
 
@@ -30,7 +32,7 @@ const FAILED = 'Änderung ist fehlgeschlagen.';
  */
 @Component({
   selector: 'app-combatant',
-  imports: [IconComponent, NgTemplateOutlet, UiEnergyStripComponent, UiValueButtonComponent],
+  imports: [FocusOnInitDirective, IconComponent, NgTemplateOutlet, UiEnergyStripComponent, UiValueButtonComponent],
   templateUrl: './combatant.component.html',
   styleUrl: './combatant.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,10 +40,12 @@ const FAILED = 'Änderung ist fehlgeschlagen.';
 })
 export class CombatantComponent {
   private readonly combat = inject(CombatService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly toast = inject(ToastService);
   protected readonly rolls = inject(AttackRollService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
+  /** For the owner's name on other players' characters. */
+  private readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
 
   readonly combatant = input.required<Combatant>();
   readonly now = input(false);
@@ -60,8 +64,8 @@ export class CombatantComponent {
   protected readonly name = computed(() => combatantName(this.user(), this.combatant()));
   protected readonly initials = computed(() => initials(this.name()));
   protected readonly portrait = computed(() => portraitOf(this.combatant()) ?? this.image());
-  protected readonly kind = computed(() => kindLabel(this.user(), this.combatant()));
-  protected readonly own = computed(() => isOwn(this.user(), this.combatant()));
+  protected readonly kind = computed(() => kindLabel(this.user(), this.combatant(), this.users()));
+  protected readonly own = computed(() => isYours(this.user(), this.combatant()));
   protected readonly foe = computed(() => isFoe(this.combatant()));
   protected readonly canChange = computed(() => canPlay(this.user(), this.combatant()));
   protected readonly numbers = computed(() => seesEnergies(this.user(), this.combatant()));
@@ -111,7 +115,7 @@ export class CombatantComponent {
   }
 
   protected editStats(): void {
-    this.popover.showPopover(`Werte: ${this.name()}`, EditCombatantStatsComponent, this.combatant());
+    this.panel.openForm(`Werte: ${this.name()}`, EditCombatantStatsComponent, this.combatant());
   }
 
   protected check(attack: Stats, kind: 'attack' | 'parry'): void {

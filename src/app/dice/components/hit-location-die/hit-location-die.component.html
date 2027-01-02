@@ -1,16 +1,11 @@
-<div>
-  <button class="btn-icon" type="button" (click)="rollHitLocationDie()">
-    <fa-icon [icon]="faMale" [fixedWidth]="true" size="lg"></fa-icon>
-
-    @if (currentNumber) {
-      <div class="result">
-        {{currentNumber}}
-      </div>
+<div class="dice">
+  <span class="dice__label te-label">Trefferzone</span>
+  <div class="dice__row">
+    <button type="button" class="te-value dice__die" aria-label="Trefferzone würfeln" (click)="roll()">
+      {{ current() || 'W20' }}
+    </button>
+    @if (hit()) {
+      <output class="dice__result" aria-live="polite">{{ hit() }}</output>
     }
-  </button>
-  @if (hit !== '') {
-    <div class="hit">
-      {{hit}}
-    </div>
-  }
+  </div>
 </div>

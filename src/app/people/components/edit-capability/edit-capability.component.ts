@@ -3,7 +3,7 @@ import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import type { EditCapabilityProps } from '../../models';
 import type { AddableRule } from '../../../rules';
 import { RulesService } from '../../../rules/services/rules.service';
@@ -18,12 +18,12 @@ import { PeopleService } from '../../services/people.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class EditCapabilityComponent implements OnInit, PopoverChild {
+export class EditCapabilityComponent implements OnInit, PanelForm {
   private peopleService = inject(PeopleService);
   private rulesService = inject(RulesService);
 
   @Input() props: EditCapabilityProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
   addableRuleTypes: Record<string, Record<string, string>>;
   capabilityForm = new UntypedFormGroup({
     rule: new UntypedFormControl(''),
@@ -83,7 +83,7 @@ export class EditCapabilityComponent implements OnInit, PopoverChild {
         this.error = 'Änderung ist fehlgeschlagen.';
         return;
       }
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     });
   }
 
@@ -141,7 +141,7 @@ export class EditCapabilityComponent implements OnInit, PopoverChild {
         this.error = 'Änderung ist fehlgeschlagen.';
         return;
       }
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     });
   }
 

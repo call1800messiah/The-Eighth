@@ -158,24 +158,24 @@ describe('DiceRollerService', () => {
     // A negative TaW: a passed check still succeeds with 1 TaP*, a failed
     // one stays negative. The cap at the TaW must not turn a pass into -2.
     it('passes a check on a negative talent value with 1 point', () => {
-      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: 0 })).toBe(1);
+      expect(DiceRollerService.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: 0 })).toBe(1);
     });
 
     it('caps an eased check on a negative talent value at 1, not at the talent value', () => {
-      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: -5 })).toBe(1);
+      expect(DiceRollerService.validateSkillCheck({ attributes: [14, 14, 14], rolls: [10, 10, 10], skillPoints: -2, modifier: -5 })).toBe(1);
     });
 
     it('passes Etikette 0 with -2 against 15/15/13 on 2, 1, 7 (reported from /dev/ui)', () => {
       // House rule -2 (harder) is stored as +2 for edition 4.
-      expect(service.validateSkillCheck({ attributes: [15, 15, 13], rolls: [2, 1, 7], skillPoints: 0, modifier: 2 })).toBe(1);
+      expect(DiceRollerService.validateSkillCheck({ attributes: [15, 15, 13], rolls: [2, 1, 7], skillPoints: 0, modifier: 2 })).toBe(1);
     });
 
     it('still fails a check on a negative talent value when a die is too high', () => {
-      expect(service.validateSkillCheck({ attributes: [14, 14, 14], rolls: [13, 10, 10], skillPoints: -2, modifier: 0 })).toBeLessThan(0);
+      expect(DiceRollerService.validateSkillCheck({ attributes: [14, 14, 14], rolls: [13, 10, 10], skillPoints: -2, modifier: 0 })).toBeLessThan(0);
     });
 
     it('should return positive skill points when all rolls pass', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [14, 14, 14],
         rolls: [10, 10, 10],
         skillPoints: 8,
@@ -185,7 +185,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should spend skill points when rolls exceed attributes', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [12, 12, 12],
         rolls: [14, 14, 12],
         skillPoints: 8,
@@ -196,7 +196,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should return 1 when skill points just barely cover excess', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [10, 10, 10],
         rolls: [10, 10, 10],
         skillPoints: 5,
@@ -206,7 +206,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should handle negative effective skill (modifier > skillPoints)', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [14, 14, 14],
         rolls: [10, 10, 10],
         skillPoints: 2,
@@ -218,7 +218,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should return negative when roll fails completely', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [10, 10, 10],
         rolls: [20, 20, 20],
         skillPoints: 5,
@@ -229,7 +229,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should cap net skill at skillPoints', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [20, 20, 20],
         rolls: [1, 1, 1],
         skillPoints: 3,
@@ -239,7 +239,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should return 1 when netSkill is exactly 0', () => {
-      const result = service.validateSkillCheck({
+      const result = DiceRollerService.validateSkillCheck({
         attributes: [10, 10, 10],
         rolls: [13, 13, 14],
         skillPoints: 10,
@@ -252,7 +252,7 @@ describe('DiceRollerService', () => {
 
   describe('validateSkill5Check()', () => {
     it('should return full skill points when all rolls pass', () => {
-      const result = service.validateSkill5Check({
+      const result = DiceRollerService.validateSkill5Check({
         attributes: [14, 14, 14],
         rolls: [10, 10, 10],
         skillPoints: 8,
@@ -262,7 +262,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should add modifier to attributes (not subtract from skill)', () => {
-      const result = service.validateSkill5Check({
+      const result = DiceRollerService.validateSkill5Check({
         attributes: [10, 10, 10],
         rolls: [13, 13, 13],
         skillPoints: 5,
@@ -273,7 +273,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should reduce skill points by excess roll over effective attribute', () => {
-      const result = service.validateSkill5Check({
+      const result = DiceRollerService.validateSkill5Check({
         attributes: [12, 12, 12],
         rolls: [15, 12, 12],
         skillPoints: 10,
@@ -284,7 +284,7 @@ describe('DiceRollerService', () => {
     });
 
     it('should go negative when excess exceeds skill points', () => {
-      const result = service.validateSkill5Check({
+      const result = DiceRollerService.validateSkill5Check({
         attributes: [10, 10, 10],
         rolls: [20, 20, 20],
         skillPoints: 5,

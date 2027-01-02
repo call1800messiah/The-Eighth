@@ -268,7 +268,7 @@ export class DiceRollerService {
       type: roll.type,
     });
 
-    const result = fifth ? this.validateSkill5Check(roll) : this.validateSkillCheck(roll);
+    const result = fifth ? DiceRollerService.validateSkill5Check(roll) : DiceRollerService.validateSkillCheck(roll);
     const special = DiceRollerService.specialResult(rollResults);
     // Edition 4 returns at least 1 on a success; edition 5 may leave 0 points.
     const passed = fifth ? result >= 0 : result > 0;
@@ -284,7 +284,7 @@ export class DiceRollerService {
   }
 
 
-  validateSkillCheck(roll: Partial<SkillRoll>): number {
+  static validateSkillCheck(roll: Partial<SkillRoll>): number {
     const effectiveSkill = roll.skillPoints - roll.modifier;
     let netSkill = effectiveSkill;
     let effectiveAttributes: [number, number, number];
@@ -328,7 +328,7 @@ export class DiceRollerService {
   }
 
 
-  validateSkill5Check(roll: Partial<SkillRoll>): number {
+  static validateSkill5Check(roll: Partial<SkillRoll>): number {
     const effectiveAttributes = roll.attributes.map((attr) => attr + roll.modifier);
     let netSkill = roll.skillPoints;
 

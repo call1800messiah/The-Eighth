@@ -40,7 +40,7 @@ describe('DeleteImageComponent', () => {
     fixture = TestBed.createComponent(DeleteImageComponent);
     fixture.componentInstance.props = { image };
     dismissed = [];
-    fixture.componentInstance.dismissPopover.subscribe(value => dismissed.push(value));
+    fixture.componentInstance.closeForm.subscribe(value => dismissed.push(value));
     fixture.detectChanges();
     await settle();
   }

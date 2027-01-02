@@ -9,7 +9,6 @@ import { CombatService } from '../../../combat/services/combat.service';
 import type { Combatant } from '../../../combat/models/combatant';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { PanelService } from '../../../core/services/panel.service';
-import { PopoverService } from '../../../core/services/popover.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RulesService } from '../../../rules/services/rules.service';
 import { ImagePickerProps, UiImagePickerComponent } from '../../../shared/ui/image-picker/image-picker.component';
@@ -35,7 +34,6 @@ export class EnemyComponent {
   private readonly enemyService = inject(EnemyService);
   private readonly navigation = inject(NavigationService);
   private readonly panel = inject(PanelService);
-  private readonly popover = inject(PopoverService);
   private readonly toast = inject(ToastService);
 
   protected readonly schema = toSignal(this.enemyService.schema$, { initialValue: 'loading' as const });
@@ -117,21 +115,21 @@ export class EnemyComponent {
   }
 
   protected editImage(enemy: Enemy): void {
-    this.popover.showPopover<ImagePickerProps>('Bild wählen', UiImagePickerComponent, {
+    this.panel.openForm<ImagePickerProps>('Bild wählen', UiImagePickerComponent, {
       entityType: 'enemy', entityId: enemy.id, role: 'cover', currentId: enemy.imageId,
     });
   }
 
   protected createNpc(enemy: Enemy): void {
-    this.popover.showPopover('Als NSC anlegen', CreateNpcComponent, { enemy });
+    this.panel.openForm('Als NSC anlegen', CreateNpcComponent, { enemy });
   }
 
   protected createVariant(base: Enemy): void {
-    this.popover.showPopover(`Variante von ${base.name}`, EditEnemyComponent, { base });
+    this.panel.openForm(`Variante von ${base.name}`, EditEnemyComponent, { base });
   }
 
   protected remove(enemy: Enemy): void {
-    this.popover.showPopover('Gegner löschen', DeleteEnemyComponent, { enemy });
+    this.panel.openForm('Gegner löschen', DeleteEnemyComponent, { enemy });
   }
 
   protected retrySchema(): void {

@@ -6,7 +6,6 @@ import { PeopleRoutingModule } from './people-routing.module';
 import { SharedModule } from '../shared/shared.module';
 import { EditPersonComponent } from './components/edit-person/edit-person.component';
 import { PersonComponent } from './components/person/person.component';
-import { AttributesComponent } from './components/attributes/attributes.component';
 import { EditCapabilityComponent } from './components/edit-capability/edit-capability.component';
 import { EditAttacksComponent } from './components/edit-attacks/edit-attacks.component';
 import { StatsComponent } from './components/stats/stats.component';
@@ -19,7 +18,6 @@ import { RulesModule } from '../rules/rules.module';
 
 @NgModule({
   declarations: [
-    AttributesComponent,
     EditAttacksComponent,
     EditCapabilityComponent,
     EditPersonComponent,
@@ -38,7 +36,6 @@ import { RulesModule } from '../rules/rules.module';
   ],
   exports: [
     RulesModule,
-    AttributesComponent,
     EditPersonComponent,
     PersonSelectorComponent,
     StatsComponent,

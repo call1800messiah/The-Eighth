@@ -149,6 +149,8 @@ export const SAMPLE_PROVIDER_VALUES = {
     galleryParams: () => ({}),
     add: () => undefined,
   },
+  /** The image picker's upload opens no form on the sample page. */
+  panel: { openForm: () => false },
   tagTargets: { getTargets: () => of([]), getTargetMap: () => of(new Map()) },
   auth: { user$: of({ id: 'gm', name: 'Spielleitung', isGM: true }) },
 };
@@ -202,7 +204,7 @@ export const SAMPLE_DICE = {
     const dice: [number, number, number] = [d20(), d20(), d20()];
     // The real edition 4 validation (stored sign: positive is harder), so the
     // preview rolls exactly as the app does, negative talent values included.
-    const result = DiceRollerService.prototype.validateSkillCheck.call(null,
+    const result = DiceRollerService.validateSkillCheck(
       { attributes: [first, second, third], rolls: dice, skillPoints: skill, modifier: -modifier });
     const special = DiceRollerService.specialResult(dice);
     return { dice, result, special, success: special === 1 || (special === 0 && result > 0), saved: Promise.resolve(true) };

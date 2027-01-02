@@ -11,7 +11,7 @@ import { ConfigService } from '../../../core/services/config.service';
 import { DataService } from '../../../core/services/data.service';
 import { MentionService } from '../../../core/services/mention.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { visibleName } from '../../../people/person-access';
 import { extractMentions, mentionKey } from '../../../shared/markdown/mentions';
@@ -34,7 +34,7 @@ import { EditQuestComponent, EditQuestProps } from '../edit-quest/edit-quest.com
 export class QuestComponent {
   private readonly data = inject(DataService);
   private readonly navigation = inject(NavigationService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly questsService = inject(QuestsService);
   private readonly toast = inject(ToastService);
 
@@ -116,7 +116,7 @@ export class QuestComponent {
   }
 
   addSub(quest: Quest): void {
-    this.popover.showPopover<EditQuestProps>(`Neues Teilabenteuer von ${quest.name}`, EditQuestComponent, {
+    this.panel.openForm<EditQuestProps>(`Neues Teilabenteuer von ${quest.name}`, EditQuestComponent, {
       parent: { id: quest.id, name: quest.name },
     });
   }

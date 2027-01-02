@@ -1,5 +1,5 @@
 @if (editing()) {
-  <app-edit-achievement [props]="achievement()" (dismissPopover)="done.emit()" />
+  <app-edit-achievement [props]="achievement()" (closeForm)="done.emit()" />
 } @else {
   <span class="medal">
     @if (achievement().icon; as icon) {

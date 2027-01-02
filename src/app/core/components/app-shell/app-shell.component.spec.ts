@@ -140,7 +140,7 @@ describe('AppShellComponent', () => {
 
   it('keeps an open form while navigating', async () => {
     await render();
-    panel.openPopover('Notiz bearbeiten', PageComponent, { id: 'n1' });
+    panel.openForm('Notiz bearbeiten', PageComponent, { id: 'n1' });
     await router.navigateByUrl('/places');
     fixture.detectChanges();
     expect(panel.content()?.title).toBe('Notiz bearbeiten');
@@ -205,6 +205,68 @@ describe('AppShellComponent', () => {
     expect(tabs).toEqual(['Übersicht', 'Kampf', 'Personen', 'Held', 'Mehr']);
   });
 
+  for (const [width, phone] of [[390, true], [800, false]] as const) {
+    it(`${phone ? 'has no top bar and no Held tool' : 'keeps the top bar and Held tool'} at ${width}px`, async () => {
+      await render();
+      withViewport(width, doc => {
+        const shell = element.querySelector('.shell')!.cloneNode(true) as HTMLElement;
+        doc.body.append(shell);
+        const shown = (selector: string) => shell.querySelector(selector)!.getBoundingClientRect().height > 0;
+        expect(shown('.shell__top')).toBe(!phone);
+        // In the Mehr sheet on phones: opened, so its tools have a size.
+        shell.classList.add('shell--nav-open');
+        expect(shown('.shell__tool--held')).toBe(!phone);
+        expect(shown('.shell__tools .te-tool:not(.shell__tool--held)')).toBeTrue();
+      });
+    });
+  }
+
+  it('lines the tools in the Mehr sheet up with the tab bar on phones', async () => {
+    await render();
+    withViewport(390, doc => {
+      const shell = element.querySelector('.shell')!.cloneNode(true) as HTMLElement;
+      shell.classList.add('shell--nav-open');
+      doc.body.append(shell);
+      const tools = Array.from(shell.querySelectorAll<HTMLElement>('.shell__tools .te-tool'))
+        .map(button => button.getBoundingClientRect()).filter(rect => rect.width > 0);
+      const tabs = Array.from(shell.querySelectorAll<HTMLElement>('.shell__tabs .te-tab')).map(tab => tab.getBoundingClientRect());
+      expect(shell.querySelector('.shell__tools')!.getBoundingClientRect().height)
+        .toBeCloseTo(shell.querySelector('.shell__tabs')!.getBoundingClientRect().height, 0);
+      tools.forEach((tool, i) => {
+        expect(tool.left).withContext(`tool ${i}`).toBeCloseTo(tabs[i].left, 0);
+        expect(tool.width).withContext(`tool ${i}`).toBeCloseTo(tabs[i].width, 0);
+      });
+    });
+  });
+
+  it('highlights the Mehr tab while its sheet is open, like an active tab', async () => {
+    await render();
+    const mehr = Array.from(element.querySelectorAll<HTMLButtonElement>('.shell__tabs button'))
+      .find(tab => tab.textContent?.includes('Mehr'))!;
+    const idle = getComputedStyle(mehr).color;
+    mehr.click();
+    fixture.detectChanges();
+    expect(mehr.getAttribute('aria-expanded')).toBe('true');
+    expect(getComputedStyle(mehr).color).not.toBe(idle);
+    const held = Array.from(element.querySelectorAll<HTMLButtonElement>('.shell__tabs button'))
+      .find(tab => tab.textContent?.includes('Held'))!;
+    held.setAttribute('aria-pressed', 'true');
+    expect(getComputedStyle(mehr).color).toBe(getComputedStyle(held).color);
+  });
+
+  for (const [width, leading] of [[390, 1.2], [1200, 1.5]] as const) {
+    it(`sets body text with a line height of ${leading} at ${width}px`, () => {
+      withViewport(width, doc => {
+        const style = getComputedStyle(doc.body);
+        expect(parseFloat(style.lineHeight) / parseFloat(style.fontSize)).toBeCloseTo(leading, 2);
+        const input = doc.createElement('input');
+        input.className = 'te-input';
+        doc.body.append(input);
+        expect(getComputedStyle(input).lineHeight).toBe(style.lineHeight);
+      });
+    });
+  }
+
   it('keeps working when the campaign cannot be read', async () => {
     await render({ campaignFails: true });
     expect(() => fixture.detectChanges()).not.toThrow();
@@ -218,7 +280,7 @@ describe('AppShellComponent', () => {
 
   it('says why a tool does not open while a form is open', async () => {
     await render();
-    panel.openPopover('Notiz bearbeiten', PageComponent);
+    panel.openForm('Notiz bearbeiten', PageComponent);
     tool('Würfeln')!.click();
     expect(panel.content()?.title).toBe('Notiz bearbeiten');
     expect(toast.show).toHaveBeenCalledWith('Erst das Formular speichern oder abbrechen.');
@@ -245,7 +307,7 @@ describe('AppShellComponent', () => {
     panel.openView('Ork', PageComponent);
     (element.querySelector('.shell__scrim') as HTMLElement).click();
     expect(panel.content()).toBeNull();
-    panel.openPopover('Notiz bearbeiten', PageComponent);
+    panel.openForm('Notiz bearbeiten', PageComponent);
     (element.querySelector('button[aria-label="Menü"]') as HTMLButtonElement).click();
     (element.querySelector('.shell__scrim') as HTMLElement).click();
     fixture.detectChanges();
@@ -268,7 +330,7 @@ describe('AppShellComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('.shell')?.classList).not.toContain('shell--form-open');
     panel.close();
-    panel.openPopover('Bild bearbeiten', PageComponent);
+    panel.openForm('Bild bearbeiten', PageComponent);
     fixture.detectChanges();
     expect(element.querySelector('.shell')?.classList).toContain('shell--form-open');
   });

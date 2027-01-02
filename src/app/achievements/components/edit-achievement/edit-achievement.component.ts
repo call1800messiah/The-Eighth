@@ -5,12 +5,12 @@ import { DateTime } from 'luxon';
 
 import type { Achievement } from '../../models/achievement';
 import type { Person } from '../../../people/models/person';
-import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { PanelForm } from '../../../shared/models/panel-form';
 import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfigService } from '../../../core/services/config.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { AchievementService } from '../../services/achievement.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { EditImageComponent } from '../../../shared/components/edit-image/edit-image.component';
@@ -25,15 +25,15 @@ let count = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditAchievementComponent implements OnInit, PopoverChild {
+export class EditAchievementComponent implements OnInit, PanelForm {
   private readonly achievementService = inject(AchievementService);
   private readonly auth = inject(AuthService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly toast = inject(ToastService);
   private readonly allPeople = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
 
   @Input() props: Partial<Achievement>;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** Several achievements can be open at once, so their field ids must differ. */
   protected readonly uid = `achievement-${++count}`;
@@ -85,7 +85,7 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
     if (this.saving()) return;
     let id = this.props?.id;
     // An existing one is edited on its card, so the panel may hold another form.
-    if (id && !this.popover.canShow()) {
+    if (id && !this.panel.canOpenForm()) {
       this.toast.show('Erst das Formular im Panel speichern oder abbrechen.');
       return;
     }
@@ -95,8 +95,8 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
       id = result.id;
     }
 
-    this.dismissPopover.emit(true);
-    this.popover.showPopover<EditImageProps>('Bild ändern', EditImageComponent, {
+    this.closeForm.emit(true);
+    this.panel.openForm<EditImageProps>('Bild ändern', EditImageComponent, {
       target: { entityType: 'achievement', entityId: id, role: 'icon', kind: 'icon' },
       cropperSettings: ConfigService.imageSettings.achievement,
       imageUrl: this.props?.icon ?? undefined,
@@ -106,7 +106,7 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
 
   async save(): Promise<void> {
     if (this.saving() || this.achievementForm.invalid) return;
-    if ((await this.persist()).success) this.dismissPopover.emit(true);
+    if ((await this.persist()).success) this.closeForm.emit(true);
   }
 
   private async persist(): Promise<{ success: boolean; id?: string }> {

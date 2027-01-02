@@ -42,9 +42,13 @@
   flex: 1 1 auto;
   min-width: 0;
   max-width: var(--measure);
+}
 
-  // Beside a short measure in a wide widget: at the edge, under the head's +.
-  + ui-access { margin-left: auto; }
+// After the text on wider screens, at the edge under the head's +, also
+// beside a short measure in a wide widget.
+.ui-entry > ui-access {
+  order: 1;
+  margin-left: auto;
 }
 
 .ui-entry__text--editable {
@@ -76,4 +80,12 @@
 
 @include phone {
   .ui-entry__text--editable { min-height: var(--touch-min); }
+
+  // The indicator sits in the text's top right and the text flows around
+  // it, instead of taking a column of its own.
+  .ui-entry { display: flow-root; }
+  .ui-entry > ui-access {
+    float: right;
+    margin: 0 0 var(--space-1) var(--space-2);
+  }
 }

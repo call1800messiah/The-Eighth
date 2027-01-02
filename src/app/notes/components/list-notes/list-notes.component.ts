@@ -5,7 +5,7 @@ import type { Note } from '../../models/note';
 import { NotesService } from '../../services/notes.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { NO_CATEGORY, groupByCategory } from '../../../shared/ui/values/rule-rows';
 import type { FilterChip } from '../../../shared/ui/filter-chips/filter-chips.component';
 import { EditedItems } from '../../../shared/utils/edited-items';
@@ -26,7 +26,7 @@ const FILTER = 'notes-filter';
 })
 export class ListNotesComponent {
   private readonly noteService = inject(NotesService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   protected readonly edited = new EditedItems<Note>();
@@ -76,6 +76,6 @@ export class ListNotesComponent {
 
   add(): void {
     const category = this.category();
-    this.popover.showPopover('Neue Notiz', EditNoteComponent, category && category !== NO_CATEGORY ? { category } : {});
+    this.panel.openForm('Neue Notiz', EditNoteComponent, category && category !== NO_CATEGORY ? { category } : {});
   }
 }

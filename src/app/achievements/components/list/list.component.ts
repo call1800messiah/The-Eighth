@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { visibleName } from '../../../people/person-access';
 import type { FilterChip } from '../../../shared/ui/filter-chips/filter-chips.component';
 import { EditedItems } from '../../../shared/utils/edited-items';
@@ -25,7 +25,7 @@ const FILTER = 'achievements-filter';
   standalone: false
 })
 export class ListComponent {
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   protected readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   protected readonly edited = new EditedItems<Achievement>();
@@ -74,6 +74,6 @@ export class ListComponent {
   }
 
   add(): void {
-    this.popover.showPopover('Neues Achievement', EditAchievementComponent, {});
+    this.panel.openForm('Neues Achievement', EditAchievementComponent, {});
   }
 }

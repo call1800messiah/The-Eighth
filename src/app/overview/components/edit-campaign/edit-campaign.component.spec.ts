@@ -21,7 +21,7 @@ describe('EditCampaignComponent', () => {
     fixture = TestBed.createComponent(EditCampaignComponent);
     component = fixture.componentInstance;
     component.props = { id: 'c1', date: { day: 1, precision: 'day' }, ship: 'Isidas Hoffnung', captain: 'Niothia', crewcount: 89, xp: 0 } as any;
-    component.dismissPopover.subscribe(closed);
+    component.closeForm.subscribe(closed);
     fixture.detectChanges();
   });
 

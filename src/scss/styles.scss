@@ -1,5 +1,3 @@
-@use "./mixins.scss" as *;
-@use "./forms.scss";
 @use "./tokens/shared";
 @use "./tokens/themes/the-eighth";
 @use "./tokens/themes/tde5";
@@ -13,6 +11,7 @@
 @use "./ui/checkbox";
 @use "./ui/combat";
 @use "./ui/spotify";
+@use "./ui/tags";
 
 * {
   box-sizing: border-box;
@@ -25,16 +24,12 @@ html {
 }
 
 body {
-  --body-background: var(--color-dark);
-  --body-color: var(--color-primary);
-  color: var(--body-color);
+  color: var(--ink);
   display: flex;
-  font-family: var(--base-body-font-family);
-  font-size: var(--base-body-font-size);
   flex-direction: column;
+  font: var(--text-body);
   height: 100dvh;
   justify-content: stretch;
-  line-height: var(--base-body-line-height);
   margin: 0;
   min-width: 320px;
   overflow: hidden;
@@ -45,221 +40,12 @@ a {
   text-decoration: inherit;
 }
 
-
 h1 {
-  font-size: var(--headline-huge);
-  font-weight: normal;
+  font: var(--text-page);
   margin: 0;
 }
 
 h2 {
-  font-size: var(--headline-large);
-  font-weight: normal;
+  font: var(--text-section);
   margin: 0;
-}
-
-.clearfix {
-  @include clearfix;
-}
-
-.float-right { float: right; }
-.float-left { float: left; }
-
-.btn {
-  --button-border-radius: 0;
-  -webkit-appearance: none;
-  appearance: none;
-  background-color: var(--color-dark);
-  border: var(--border-line-width) solid var(--color-primary);
-  border-radius: var(--button-border-radius);
-  box-shadow: none;
-  color: var(--color-primary);
-  cursor: pointer;
-  display: block;
-  font-family: var(--base-body-font-family);
-  font-size: var(--base-body-font-size);
-  height: var(--mobile-interactive-height);
-  line-height: calc(var(--mobile-interactive-height) - 2px);
-  padding: 0 5px;
-  text-transform: uppercase;
-  transition: all var(--animation-time);
-  white-space: nowrap;
-  width: 100%;
-
-  &:active,
-  &:hover,
-  &.active {
-    background-color: var(--color-primary);
-    color: var(--color-dark);
-  }
-
-  &.borderless {
-    border: none;
-  }
-
-  // `.disabled` for a <label class="btn"> around a file input, which has no :disabled
-  &:disabled,
-  &.disabled {
-    border-color: var(--color-gray);
-    color: var(--color-gray);
-    cursor: not-allowed;
-  }
-
-  &.disabled {
-    pointer-events: none;
-  }
-}
-
-.btn-icon {
-  --button-icon-border-radius: 0;
-  -webkit-appearance: none;
-  appearance: none;
-  background-color: var(--color-dark);
-  border: var(--border-line-width) solid var(--color-primary);
-  border-radius: var(--button-icon-border-radius);
-  box-shadow: none;
-  color: var(--color-primary);
-  cursor: pointer;
-  display: inline-block;
-  font-size: var(--base-body-font-size);
-  height: var(--mobile-interactive-height);
-  line-height: calc(var(--mobile-interactive-height) - 2px);
-  padding: 0;
-  position: relative;
-  text-align: center;
-  width: var(--mobile-interactive-height);
-
-  &.borderless {
-    border: none;
-    line-height: var(--mobile-interactive-height);
-
-    &:hover {
-      background-color: var(--color-dark);
-      color: var(--color-primary);
-    }
-  }
-
-  &:disabled {
-    border-color: var(--color-gray);
-    color: var(--color-gray);
-    cursor: not-allowed;
-  }
-
-  &:hover,
-  &.active {
-    background-color: var(--color-primary);
-    color: var(--color-dark);
-  }
-
-  &.small {
-    height: calc(var(--mobile-interactive-height) * 0.8);
-    line-height: calc(var(--mobile-interactive-height) * 0.8 - 2px);
-    width: calc(var(--mobile-interactive-height) * 0.8);
-
-    &.borderless {
-      line-height: calc(var(--mobile-interactive-height) * 0.8);
-    }
-  }
-}
-
-/* A picture that is a button or link, e.g. a thumbnail. `.active` marks it selected. */
-.btn-image {
-  -webkit-appearance: none;
-  appearance: none;
-  background-color: transparent;
-  border: var(--border-line-width) solid transparent;
-  border-radius: 0;
-  color: inherit;
-  cursor: pointer;
-  display: block;
-  line-height: 0;
-  padding: 0;
-
-  &:hover,
-  &:focus-visible {
-    border-color: var(--color-primary);
-  }
-
-  &.active {
-    border-color: var(--color-primary);
-    outline: 3px solid var(--color-primary);
-    outline-offset: -3px;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: .35;
-  }
-}
-
-.btn-text {
-  -webkit-appearance: none;
-  appearance: none;
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  color: var(--color-primary);
-  font: var(--base-body-font-family);
-  font-size: var(--base-body-font-size);
-  line-height: var(--base-body-line-height);
-  padding: 0;
-}
-
-.unstyled-list {
-  @include unstyled-list;
-}
-
-
-.box {
-  --box-background: rgba(var(--color-primary-rgb), 0.15);
-  --box-border: var(--border-line-width) solid var(--color-primary);
-  --box-border-radius: 0;
-  --box-shadow: 0 0 5px var(--color-primary);
-  background: var(--box-background);
-  border: var(--box-border);
-  border-radius: var(--box-border-radius);
-  box-shadow: var(--box-shadow);
-  padding: var(--item-padding);
-  position: relative;
-
-  .heading {
-    font-weight: bold;
-    margin-bottom: var(--item-padding);
-  }
-
-  &.private {
-    box-shadow: none;
-    opacity: 0.5;
-  }
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-
-  .tag {
-    background-color: var(--color-secondary);
-    border-radius: 2px;
-    display: inline-block;
-    font-size: 13px;
-    height: var(--base-body-font-size);
-    line-height: calc(var(--base-body-font-size) - 2px);
-    padding: 1px 3px;
-
-    + .tag {
-      margin-left: 5px;
-    }
-  }
-}
-
-// Marks one of Claude's drafts in lists (only GMs see drafts).
-.draft-tag {
-  border: var(--border-line-width) dashed currentColor;
-  font-size: var(--detail-text-font-size);
-  font-weight: normal;
-  line-height: var(--detail-text-line-height);
-  margin-left: 0.5em;
-  padding: 0 4px;
-  vertical-align: middle;
 }

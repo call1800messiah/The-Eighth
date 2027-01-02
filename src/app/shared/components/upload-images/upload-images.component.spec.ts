@@ -19,7 +19,7 @@ describe('UploadImagesComponent', () => {
     component = fixture.componentInstance;
     component.props = props;
     dismissed = [];
-    component.dismissPopover.subscribe(v => dismissed.push(v));
+    component.closeForm.subscribe(v => dismissed.push(v));
     fixture.detectChanges();
   }
 

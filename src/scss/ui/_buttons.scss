@@ -240,7 +240,8 @@
 }
 
 // Phone tab bar entry: icon over a short label; accent when it is the
-// current page (.te-tab--active / aria-current) or its tool is open.
+// current page (.te-tab--active / aria-current), its tool is open
+// (aria-pressed) or the sheet it opens is open (aria-expanded).
 .te-tab {
   display: flex;
   flex-direction: column;
@@ -261,7 +262,8 @@
 
   &.te-tab--active,
   &[aria-current='page'],
-  &[aria-pressed='true'] {
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
     color: var(--accent);
   }
 }

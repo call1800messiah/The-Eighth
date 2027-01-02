@@ -30,4 +30,20 @@ describe('AudioPlayerComponent', () => {
     fixture.destroy();
     expect(pause).toHaveBeenCalled();
   });
+
+  it('plays on a tap and stops and rewinds on the next', () => {
+    const play = spyOn(HTMLMediaElement.prototype, 'play').and.returnValue(Promise.resolve());
+    const pause = spyOn(HTMLMediaElement.prototype, 'pause');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+    expect(play).toHaveBeenCalled();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    button.click();
+    fixture.detectChanges();
+    expect(pause).toHaveBeenCalled();
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+  });
 });

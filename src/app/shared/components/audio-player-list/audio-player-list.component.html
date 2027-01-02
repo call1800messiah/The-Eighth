@@ -1,4 +1,11 @@
-@for (url of audioFiles; track url) {
-  <app-audio-player [name]="'Santana'" [fileUrl]="url" [icon]="faGuitar">
-  </app-audio-player>
+@if (failed()) {
+  <p class="te-error" role="alert">Die Sounds konnten nicht geladen werden.</p>
+} @else if (clips(); as clips) {
+  <ul class="clips">
+    @for (clip of clips; track clip.url) {
+      <li><app-audio-player [name]="clip.name" [fileUrl]="clip.url" /></li>
+    } @empty {
+      <li class="clips__empty">Keine Sounds hochgeladen.</li>
+    }
+  </ul>
 }

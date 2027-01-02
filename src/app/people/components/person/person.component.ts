@@ -7,7 +7,7 @@ import type { Person } from '../../models';
 import type { Info } from '../../../shared';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import { ROLE_LABELS } from '../../../core/models/image';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { DataService } from '../../../core/services/data.service';
 import { InfoType } from '../../../core/enums/info-type.enum';
 import { ConfigService } from '../../../core/services/config.service';
@@ -33,7 +33,7 @@ export class PersonComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   private data = inject(DataService);
   readonly people = inject(PeopleService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private route = inject(ActivatedRoute);
   private readonly tags = inject(TagTargetService);
   private readonly pins = inject(PersonPinsService);
@@ -122,7 +122,7 @@ export class PersonComponent implements OnInit, OnDestroy {
   }
 
   pick(role: 'portrait' | 'banner'): void {
-    this.popover.showPopover(role === 'portrait' ? 'Porträt wählen' : 'Banner wählen', UiImagePickerComponent, {
+    this.panel.openForm(role === 'portrait' ? 'Porträt wählen' : 'Banner wählen', UiImagePickerComponent, {
       entityType: 'person', entityId: this.person.id, role,
       currentId: role === 'portrait' ? this.person.imageId : this.person.bannerId,
     });

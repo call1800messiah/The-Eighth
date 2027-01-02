@@ -14,13 +14,15 @@
       </button>
     </header>
   }
-  <div class="panel__body" [hidden]="content.kind === 'rule' || panel.activeTool() === 'held' || panel.activeTool() === 'search'">
+  <div class="panel__body" [hidden]="content.kind === 'rule' || panel.activeTool() === 'held' || panel.activeTool() === 'search' || panel.activeTool() === 'sounds'">
     @if (content.kind === 'tool') {
       @switch (content.tool) {
         @case ('dice') {
-          <app-quick-dice [type]="6" [amount]="10" />
-          <app-quick-dice [type]="20" [amount]="3" />
-          <app-hit-location-die />
+          <div class="panel__dice">
+            <app-quick-dice [type]="6" [amount]="10" />
+            <app-quick-dice [type]="20" [amount]="3" />
+            <app-hit-location-die />
+          </div>
         }
         @case ('rolls') {
           <app-recent-rolls />

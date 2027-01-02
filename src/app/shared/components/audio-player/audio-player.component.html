@@ -1,7 +1,5 @@
-<div class="audio">
-  <button type="button" class="btn borderless" (click)="togglePlayback()">
-    <fa-icon [fixedWidth]="true" [icon]="showIcon" size="lg"></fa-icon>
-
-    {{name}}
-  </button>
-</div>
+<button type="button" class="te-btn te-btn--secondary clip" [attr.aria-pressed]="playing()"
+  (click)="togglePlayback()">
+  <app-icon [name]="playing() ? 'square' : 'play'" />
+  <span class="clip__name">{{ name }}</span>
+</button>

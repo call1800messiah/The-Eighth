@@ -19,10 +19,10 @@ import type { Combatant } from '../../models/combatant';
 import type { AuthUser } from '../../../auth/models/auth-user';
 import { AuthService } from '../../../core/services/auth.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { combatantName, isOwn, portraitOf } from '../../combatant-view';
+import { combatantName, isYours, portraitOf } from '../../combatant-view';
 import { StorageService } from '../../../core/services/storage.service';
 import { CombatMap, CombatMapService } from '../../services/combat-map.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { CombatMapPickerComponent, CombatMapPickerProps } from '../combat-map-picker/combat-map-picker.component';
 import {
   BLANK_MAP,
@@ -68,7 +68,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private maps = inject(CombatMapService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private zone = inject(NgZone);
 
   @Input() combatants: Combatant[] | null = [];
@@ -197,7 +197,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
 
 
   chooseMap() {
-    this.popover.showPopover<CombatMapPickerProps>('Karte wählen', CombatMapPickerComponent, {
+    this.panel.openForm<CombatMapPickerProps>('Karte wählen', CombatMapPickerComponent, {
       currentImageId: this.map?.imageId ?? null,
     });
   }
@@ -380,7 +380,7 @@ export class CombatMapComponent implements OnInit, OnChanges, OnDestroy {
       const name = combatantName(this.user, combatant);
       const url = portraitOf(combatant) ?? this.images.get(combatant.enemyId ?? '');
       const portrait = url ? this.image(url) : null;
-      const marks = { now: combatant.id === this.activeId, own: isOwn(this.user, combatant) };
+      const marks = { now: combatant.id === this.activeId, own: isYours(this.user, combatant) };
       const kind: TokenKind = !combatant.person ? 'enemy' : combatant.person.pc ? 'pc' : 'npc';
       const look = JSON.stringify([name, kind, !!portrait, combatant.active, grid.size, this.isGM, marks]);
 

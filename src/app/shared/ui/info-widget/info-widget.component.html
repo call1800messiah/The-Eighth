@@ -31,12 +31,13 @@
         @if (editing() === info.id) {
           <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="{ $implicit: false }" />
         } @else {
+          <!-- First, so it can float into the text's top right on phones. -->
+          <ui-access [item]="info" />
           <div class="ui-entry__text" [class.ui-entry__text--editable]="canEdit()(info)"
             [attr.role]="canEdit()(info) ? 'button' : null" [attr.tabindex]="canEdit()(info) ? 0 : null"
             (click)="edit(info)" (keydown.enter)="key($event, info)" (keydown.space)="key($event, info)">
             <app-markdown [text]="info.content" />
           </div>
-          <ui-access [item]="info" />
         }
       </article>
     }

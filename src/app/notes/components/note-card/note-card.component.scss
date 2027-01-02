@@ -18,7 +18,7 @@
   background: tint(accent, 4%);
 
   app-markdown {
-    font: italic 1.05rem/1.5 var(--font-display);
+    font: italic 1.05rem/var(--leading-body) var(--font-display);
   }
 }
 

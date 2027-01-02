@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
 @Component({ selector: 'app-form', template: '<p class="form">{{props?.name}}</p>', standalone: false })
 class FormComponent {
   @Input() props: any;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 }
 
 describe('PanelComponent', () => {
@@ -58,9 +58,9 @@ describe('PanelComponent', () => {
   });
 
   it('protects unsaved changes when a rule is requested', () => {
-    panel.openPopover('Bearbeiten', FormComponent);
+    panel.openForm('Bearbeiten', FormComponent);
     expect(panel.openRule('r', 'p', false)).toBeFalse();
-    expect(panel.content()?.kind).toBe('popover');
+    expect(panel.content()?.kind).toBe('form');
   });
 
   it('shows the dice tools', () => {
@@ -70,17 +70,17 @@ describe('PanelComponent', () => {
     expect(element.querySelector('app-hit-location-die')).not.toBeNull();
   });
 
-  it('creates a popover form with its props', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+  it('creates a form with its props', () => {
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     expect(element.querySelector('.form')?.textContent).toBe('Katun');
   });
 
   it('closes when the form dismisses itself', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const form = fixture.debugElement.query(el => el.componentInstance instanceof FormComponent).componentInstance as FormComponent;
-    form.dismissPopover.emit(true);
+    form.closeForm.emit(true);
     expect(panel.content()).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe('PanelComponent', () => {
   });
 
   it('leaves Escape to a component that handled it (e.g. an editor suggestion)', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     event.preventDefault();
@@ -108,7 +108,7 @@ describe('PanelComponent', () => {
   });
 
   it('does not close a form on Escape while typing in it', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const input = document.createElement('input');
     element.appendChild(input);
@@ -130,8 +130,16 @@ describe('PanelComponent', () => {
     expect(element.querySelector('app-audio-player-list')).not.toBeNull();
   });
 
+  it('shows only the sounds body while Sounds is open, so the clips start at the top', () => {
+    panel.openTool('sounds');
+    fixture.detectChanges();
+    const shown = Array.from(element.querySelectorAll<HTMLElement>('.panel__body')).filter(body => !body.hidden);
+    expect(shown.length).toBe(1);
+    expect(shown[0].classList).toContain('panel__sounds');
+  });
+
   it('never closes a form on Escape, wherever the focus is', () => {
-    panel.openPopover('Bearbeiten', FormComponent, { name: 'Katun' });
+    panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(panel.content()).not.toBeNull();

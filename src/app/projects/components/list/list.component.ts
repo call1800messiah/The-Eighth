@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { EditedItems } from '../../../shared/utils/edited-items';
 import { matchesFilterQuery, parseFilterQuery } from '../../../shared/utils/filter-query';
 import { readSetting, storeSetting } from '../../../shared/utils/stored-setting';
@@ -24,7 +24,7 @@ const FILTER = 'projects-filter';
 })
 export class ListComponent {
   private readonly projectService = inject(ProjectService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   protected readonly edited = new EditedItems<Project>();
@@ -71,6 +71,6 @@ export class ListComponent {
   }
 
   add(): void {
-    this.popover.showPopover('Neues Projekt', EditProjectComponent, {});
+    this.panel.openForm('Neues Projekt', EditProjectComponent, {});
   }
 }

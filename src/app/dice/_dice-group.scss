@@ -1,0 +1,35 @@
+@use "../../scss/variables.scss" as *;
+
+// One group of the Würfeln tool: its label, then the dice and the result.
+@mixin dice-group {
+  :host {
+    display: block;
+  }
+
+  .dice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .dice__label {
+    color: var(--ink-soft);
+  }
+
+  .dice__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dice__die {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dice__result {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 
 import type { Person } from '../../models/person';
 import type { Place } from '../../../places/models/place';
-import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { PanelForm } from '../../../shared/models/panel-form';
 import { AuthService } from '../../../core/services/auth.service';
 import { PeopleService } from '../../services/people.service';
 import { PlaceService } from '../../../places/services/place.service';
@@ -18,7 +18,7 @@ import { PlaceService } from '../../../places/services/place.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
+export class EditPersonComponent implements OnInit, OnDestroy, PanelForm {
   private auth = inject(AuthService);
   private peopleService = inject(PeopleService);
   private placeService = inject(PlaceService);
@@ -30,7 +30,7 @@ export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
   saving = false;
   error = '';
 
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
   personForm = new UntypedFormGroup({
     birth: new UntypedFormControl(null),
     culture: new UntypedFormControl(''),
@@ -131,6 +131,6 @@ export class EditPersonComponent implements OnInit, OnDestroy, PopoverChild {
       return;
     }
     this.saving = false;
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
   }
 }

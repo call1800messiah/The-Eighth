@@ -64,7 +64,7 @@
     }
 
     @if (props.capability) {
-      <div class="locked-input">
+      <div class="delete">
         <app-unlock-button (toggle)="toggleDelete()"></app-unlock-button>
         <button type="button" class="te-btn te-btn--secondary" (click)="delete()" [disabled]="deleteDisabled">
           Löschen
@@ -73,7 +73,7 @@
     }
 
     @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
-    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--secondary cancel" (click)="closeForm.emit(false)">Abbrechen</button>
     <button type="submit" class="te-btn te-btn--primary" [disabled]="!capabilityForm.valid || !selectedRule">
       Speichern
     </button>

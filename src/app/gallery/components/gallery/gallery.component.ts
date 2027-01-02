@@ -10,7 +10,7 @@ import { GALLERY_PAGE, GalleryService } from '../../../core/services/gallery.ser
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { ImageService } from '../../../core/services/image.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { TAG_TYPE_LABELS, TagTarget, TagTargetService, tagKey } from '../../../core/services/tag-target.service';
 import { UploadImagesComponent, UploadImagesProps } from '../../../shared/components/upload-images/upload-images.component';
 
@@ -33,7 +33,7 @@ export class GalleryComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private gallery = inject(GalleryService);
   private imageService = inject(ImageService);
-  private popover = inject(PopoverService);
+  private panel = inject(PanelService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private tagTargets = inject(TagTargetService);
@@ -225,7 +225,7 @@ export class GalleryComponent implements OnInit {
 
   /** Opens the upload, pre-set from the filter: its one kind, and its tags on every new image. */
   upload(files: File[] = []): void {
-    this.popover.showPopover<UploadImagesProps>('Bilder hochladen', UploadImagesComponent, {
+    this.panel.openForm<UploadImagesProps>('Bilder hochladen', UploadImagesComponent, {
       kind: this.filter.kinds.length === 1 ? this.filter.kinds[0] : 'scene',
       tags: this.filter.tags.map(t => ({ entityType: t.type, entityId: t.id })),
       files,
@@ -235,7 +235,7 @@ export class GalleryComponent implements OnInit {
 
   @HostListener('document:dragover', ['$event'])
   dragOver(event: DragEvent): void {
-    if (!this.popover.isPopoverVisible$.value && event.dataTransfer?.types.includes('Files')) {
+    if (!this.panel.formOpen$.value && event.dataTransfer?.types.includes('Files')) {
       event.preventDefault();
     }
   }
@@ -245,7 +245,7 @@ export class GalleryComponent implements OnInit {
   @HostListener('document:drop', ['$event'])
   drop(event: DragEvent): void {
     const files = Array.from(event.dataTransfer?.files ?? []);
-    if (!this.popover.isPopoverVisible$.value && files.length) {
+    if (!this.panel.formOpen$.value && files.length) {
       event.preventDefault();
       this.upload(files);
     }
@@ -258,7 +258,7 @@ export class GalleryComponent implements OnInit {
     const target = event.target as HTMLElement | null;
     const inField = !!target && (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable);
     const files = Array.from(event.clipboardData?.files ?? []);
-    if (!this.popover.isPopoverVisible$.value && !inField && files.length) {
+    if (!this.panel.formOpen$.value && !inField && files.length) {
       event.preventDefault();
       this.upload(files);
     }

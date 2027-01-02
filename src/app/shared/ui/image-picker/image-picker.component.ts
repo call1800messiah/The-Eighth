@@ -2,15 +2,19 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { NgTemplateOutlet } from '@angular/common';
 
 import { IconComponent } from '../../icon/icon.component';
-import { EntityImagesService } from '../../services/entity-images.service';
 import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
 import { imageLabel } from '../../utils/image-label';
-import type { PopoverChild } from '../../models';
+import type { PanelForm } from '../../models';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import { DEFAULT_FILTER, GalleryFilter } from '../../../core/models/gallery-filter';
 import { ROLE_LABELS, type ImageEntityType, type ImageKind } from '../../../core/models/image';
 import { GalleryService } from '../../../core/services/gallery.service';
 import { ImageService } from '../../../core/services/image.service';
+import { PanelService } from '../../../core/services/panel.service';
+import { ConfigService } from '../../../core/services/config.service';
+import { EditImageComponent } from '../../components/edit-image/edit-image.component';
+import type { EditImageProps } from '../../models/edit-image-props';
+import type { ICropperSettings } from 'ngx-img-cropper';
 
 export const PICKER_PAGE = 24;
 
@@ -40,13 +44,34 @@ const COVER_KINDS: Partial<Record<ImageEntityType, ImageKind>> = { place: 'locat
 const uploadKind = (props: ImagePickerProps): ImageKind =>
   props.role === 'cover' ? COVER_KINDS[props.entityType] ?? 'scene' : props.role;
 
+/**
+ * How a new upload is cropped: a portrait square, a banner in its own
+ * ratio, an enemy's title image (the creature) upright 4:5, other title
+ * images freely.
+ */
+export const cropFor = (props: ImagePickerProps): ICropperSettings => {
+  if (props.role === 'portrait') {
+    return ConfigService.imageSettings.person;
+  }
+  if (props.role === 'cover' && props.entityType === 'enemy') {
+    return ConfigService.imageSettings.enemy;
+  }
+  return props.role === 'banner' ? ConfigService.imageSettings.banner : ConfigService.imageSettings.place;
+};
+
+const UPLOAD_TITLES: Record<PickerRole, string> = {
+  portrait: 'Porträt hochladen',
+  banner: 'Banner hochladen',
+  cover: 'Titelbild hochladen',
+};
+
 const PICK_FAILED = 'Das Bild wurde nicht gesetzt.';
 const REMOVE_FAILED = 'Das Bild wurde nicht entfernt.';
 const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
 
 /**
  * Chooses an entity's portrait, banner or title image, in the right panel
- * (opened through PopoverService): images tagged with the entity first, then
+ * (opened in the panel): images tagged with the entity first, then
  * every other image of the kind. docs/design/components/ImagePicker.
  */
 @Component({
@@ -56,12 +81,12 @@ const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
   styleUrl: './image-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UiImagePickerComponent implements PopoverChild {
+export class UiImagePickerComponent implements PanelForm {
   private readonly gallery = inject(GalleryService);
   private readonly images = inject(ImageService);
-  private readonly entityImages = inject(EntityImagesService);
+  private readonly panel = inject(PanelService);
 
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** Set by the panel when it opens the picker. */
   @Input() set props(props: ImagePickerProps) {
@@ -93,7 +118,7 @@ export class UiImagePickerComponent implements PopoverChild {
     this.error.set(null);
     try {
       await this.images.setDisplayImage(props.entityType, props.entityId, props.role, image.id);
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch (error) {
       // ImageService throws an Error with a message for the user (a hidden
       // image already set); a database error is a plain object.
@@ -113,7 +138,7 @@ export class UiImagePickerComponent implements PopoverChild {
     this.error.set(null);
     try {
       await this.images.clearDisplayImage(props.entityType, props.entityId, props.role);
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch (error) {
       console.error('Removing the display image failed', error);
       this.error.set(REMOVE_FAILED);
@@ -140,14 +165,20 @@ export class UiImagePickerComponent implements PopoverChild {
     }
   }
 
-  /** One form at a time in the panel: the picker closes, then the upload form opens. */
+  /**
+   * One form at a time in the panel: the picker closes, then the image form
+   * opens, which crops the new file for the role and sets it.
+   */
   upload(): void {
     const props = this.current();
     if (!props) {
       return;
     }
-    this.dismissPopover.emit(false);
-    this.entityImages.add(props.entityType, props.entityId, uploadKind(props));
+    this.closeForm.emit(false);
+    this.panel.openForm<EditImageProps>(UPLOAD_TITLES[props.role], EditImageComponent, {
+      target: { entityType: props.entityType, entityId: props.entityId, role: props.role, kind: uploadKind(props) },
+      cropperSettings: cropFor(props),
+    });
   }
 
   private async load(): Promise<void> {

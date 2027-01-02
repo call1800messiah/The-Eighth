@@ -1,5 +1,5 @@
 <div class="shell" [class.shell--bare]="bare()" [class.shell--nav-open]="navOpen()" [class.shell--panel-open]="panel.isOpen()"
-  [class.shell--form-open]="panel.content()?.kind === 'popover'"
+  [class.shell--form-open]="panel.content()?.kind === 'form'"
   [class.shell--notes-open]="panel.activeTool() === 'notes'">
   @if (!bare()) {
     <header class="shell__top">
@@ -50,7 +50,8 @@
 
       <div class="shell__tools" role="toolbar" aria-label="Werkzeuge">
         @for (tool of tools; track tool.id) {
-          <button type="button" class="te-tool" [attr.aria-pressed]="panel.activeTool() === tool.id" (click)="openTool(tool.id)">
+          <button type="button" class="te-tool" [class.shell__tool--held]="tool.id === 'held'" [attr.aria-pressed]="panel.activeTool() === tool.id"
+            (click)="openTool(tool.id)">
             <app-icon [name]="tool.icon" />
             <span>{{ tool.label }}</span>
           </button>

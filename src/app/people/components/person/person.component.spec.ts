@@ -11,6 +11,7 @@ import { PersonComponent } from './person.component';
 import { PeopleService } from '../../services/people.service';
 import { AchievementService } from '../../../achievements/services/achievement.service';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
+import { withViewport } from '../../../testing/viewport';
 
 describe('PersonComponent', () => {
   let component: PersonComponent;
@@ -154,6 +155,20 @@ describe('PersonComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('ui-image-grid')).not.toBeNull();
   });
+
+  for (const [width, phone] of [[390, true], [1200, false]] as const) {
+    it(`${phone ? 'puts the Bilder label above' : 'keeps the Bilder label beside'} the buttons at ${width}px`, () => {
+      fixture.nativeElement.querySelector('nav button:last-child').click();
+      fixture.detectChanges();
+      withViewport(width, doc => {
+        const head = fixture.nativeElement.querySelector('.photos-head').cloneNode(true) as HTMLElement;
+        doc.body.append(head);
+        const label = head.querySelector('h2')!.getBoundingClientRect();
+        const add = head.querySelector('.add-photos')!.getBoundingClientRect();
+        expect(add.top >= label.bottom).toBe(phone);
+      });
+    });
+  }
 
   it('uses the full image grid on Bilder', () => {
     fixture.nativeElement.querySelector('nav button:last-child').click();

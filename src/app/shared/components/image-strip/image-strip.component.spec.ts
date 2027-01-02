@@ -4,7 +4,7 @@ import { Subject } from 'rxjs';
 
 import { ImageStripComponent, STRIP_SIZE } from './image-strip.component';
 import { GalleryService } from '../../../core/services/gallery.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { UploadImagesComponent } from '../upload-images/upload-images.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 
@@ -86,7 +86,7 @@ describe('ImageStripComponent', () => {
   it('adds images tagged with the entity, as the kind that fits it', async () => {
     await render([]);
     component.add();
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
+    expect(TestBed.inject(PanelService).openForm).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
       kind: 'location',
       tags: [{ entityType: 'place', entityId: 'pl1' }],
     });

@@ -1,3 +1,5 @@
+@use "../variables" as *;
+
 // Type styles (docs/design/README.md, "Type"). Prefixed: .title, .page,
 // .small and .label are taken by old components.
 .te-title { font: var(--text-title); }
@@ -18,4 +20,18 @@
   letter-spacing: .03em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+// Body text leading: 1.5, tighter on phones, where more fits on the screen.
+// --text-body (a token) is rebuilt from it there; text that sets its own
+// size but reads as body text uses --leading-body too.
+:root {
+  --leading-body: 1.5;
+}
+
+@include phone {
+  :root {
+    --leading-body: 1.2;
+    --text-body: 400 1rem/var(--leading-body) var(--font-sans);
+  }
 }

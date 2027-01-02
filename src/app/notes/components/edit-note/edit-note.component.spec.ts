@@ -45,7 +45,7 @@ describe('EditNoteComponent saving', () => {
     });
     fixture = TestBed.createComponent(EditNoteComponent);
     fixture.componentRef.setInput('props', props);
-    fixture.componentInstance.dismissPopover.subscribe(closed);
+    fixture.componentInstance.closeForm.subscribe(closed);
     fixture.detectChanges();
     return fixture.componentInstance;
   }

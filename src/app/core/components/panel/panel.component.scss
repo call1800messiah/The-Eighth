@@ -27,6 +27,12 @@
   padding: 0 var(--space-4) var(--space-5);
 }
 
+.panel__dice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 @include phone {
   :host:has(app-rule-card)::before {
     content: "";

@@ -2,4 +2,6 @@ form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); pa
 .field { display: grid; flex: 1 1 14rem; min-width: 0; gap: var(--space-1); }
 label { font: var(--text-small); color: var(--ink-muted); }
 input, select { min-width: 0; }
-button[type=button] { margin-left: auto; }
+.delete { display: flex; align-items: center; gap: var(--space-2); }
+// Löschen stays at the start, Abbrechen and Speichern go to the end.
+.cancel { margin-left: auto; }

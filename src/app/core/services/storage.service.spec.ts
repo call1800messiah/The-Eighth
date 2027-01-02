@@ -260,30 +260,26 @@ describe('StorageService', () => {
   });
 
   describe('listFiles()', () => {
-    it('should return file paths from the folder', async () => {
+    const file = (name: string) => ({ id: `id-${name}`, name });
+
+    it('should return file paths from the folder, sorted by name', async () => {
       const storageBucket = mockApi.storage.from('');
       storageBucket.list.and.returnValue(
-        Promise.resolve({
-          data: [
-            { name: 'track1.mp3' },
-            { name: 'track2.mp3' },
-          ],
-          error: null,
-        })
+        Promise.resolve({ data: [file('track1.mp3'), file('track2.mp3')], error: null })
       );
 
       const files = await service.listFiles('audio');
       expect(files).toEqual(['audio/track1.mp3', 'audio/track2.mp3']);
+      expect(storageBucket.list).toHaveBeenCalledWith('audio', jasmine.objectContaining({
+        offset: 0, sortBy: { column: 'name', order: 'asc' },
+      }));
     });
 
-    it('should filter out .emptyFolderPlaceholder', async () => {
+    it('should leave out subfolders and .emptyFolderPlaceholder', async () => {
       const storageBucket = mockApi.storage.from('');
       storageBucket.list.and.returnValue(
         Promise.resolve({
-          data: [
-            { name: '.emptyFolderPlaceholder' },
-            { name: 'track1.mp3' },
-          ],
+          data: [{ id: null, name: 'ambient' }, file('.emptyFolderPlaceholder'), file('track1.mp3')],
           error: null,
         })
       );
@@ -292,14 +288,27 @@ describe('StorageService', () => {
       expect(files).toEqual(['audio/track1.mp3']);
     });
 
-    it('should return empty array on error', async () => {
+    it('should read every page of a large folder', async () => {
+      const storageBucket = mockApi.storage.from('');
+      const full = Array.from({ length: 1000 }, (_, i) => file(`clip${i}.mp3`));
+      storageBucket.list.and.returnValues(
+        Promise.resolve({ data: full, error: null }),
+        Promise.resolve({ data: [file('last.mp3')], error: null }),
+      );
+
+      const files = await service.listFiles('audio');
+      expect(files.length).toBe(1001);
+      expect(files[1000]).toBe('audio/last.mp3');
+      expect(storageBucket.list.calls.mostRecent().args[1].offset).toBe(1000);
+    });
+
+    it('should reject when the folder cannot be read', async () => {
       const storageBucket = mockApi.storage.from('');
       storageBucket.list.and.returnValue(
         Promise.resolve({ data: null, error: { message: 'Error' } })
       );
 
-      const files = await service.listFiles('audio');
-      expect(files).toEqual([]);
+      await expectAsync(service.listFiles('audio')).toBeRejected();
     });
   });
 });

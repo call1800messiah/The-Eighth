@@ -5,10 +5,10 @@ import {
 import { Subscription } from 'rxjs';
 
 import { PanelService } from '../../services/panel.service';
-import type { PopoverChild } from '../../../shared/models';
+import type { PanelForm } from '../../../shared/models';
 
 /**
- * The right panel: a rule, the open tool, a view, or an edit form that PopoverService opened.
+ * The right panel: a rule, the open tool, a view, or an edit form.
  * The shell overlays it below the docking breakpoint.
  */
 @Component({
@@ -34,15 +34,15 @@ export class PanelComponent implements OnDestroy {
     effect(() => {
       const content = this.panel.content();
       const host = this.formHost();
-      if ((content?.kind !== 'popover' && content?.kind !== 'view') || !host) {
+      if ((content?.kind !== 'form' && content?.kind !== 'view') || !host) {
         this.clearForm();
         return;
       }
       this.clearForm();
       this.form = host.createComponent(content.component);
-      const child = this.form.instance as PopoverChild;
+      const child = this.form.instance as PanelForm;
       this.form.setInput('props', content.props);
-      child.dismissPopover.subscribe(() => this.panel.close());
+      child.closeForm.subscribe(() => this.panel.close());
       this.formDirtySubscription = child.dirtyChange?.subscribe(dirty => this.panel.setFormDirty(dirty))
         ?? new Subscription();
       this.form.changeDetectorRef.detectChanges();
@@ -57,7 +57,7 @@ export class PanelComponent implements OnDestroy {
   onEscape(event: Event): void {
     // Pristine note forms close like tools; changed forms keep their input.
     // Something above the panel may already have handled Escape.
-    if ((this.panel.content()?.kind === 'popover' && !this.panel.canDismissForm()) || event.defaultPrevented) {
+    if ((this.panel.content()?.kind === 'form' && !this.panel.canDismissForm()) || event.defaultPrevented) {
       return;
     }
     this.close();

@@ -31,6 +31,7 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   providedIn: 'root'
 })
 export class StorageService {
+  private static readonly LIST_PAGE = 1000;
   private api = inject(ApiService);
 
   private bucket = environment.tenant;
@@ -247,17 +248,29 @@ export class StorageService {
 
 
   /**
-   * List files in a storage folder. Used by audio-player-list to dynamically
-   * discover audio files instead of reading from environment config.
+   * Paths of the files directly in a storage folder (the Sounds tool's clips),
+   * read page by page, so a folder of any size comes back whole. Subfolders
+   * and the placeholder that keeps an empty folder are left out. Rejects when
+   * the folder cannot be read, so a caller can tell that from an empty one.
    */
   async listFiles(folder: string): Promise<string[]> {
-    const { data, error } = await this.api.storage.from(this.bucket).list(folder);
-    if (error) {
-      console.error('Storage list error:', error);
-      return [];
+    const files: string[] = [];
+    for (let offset = 0; ; offset += StorageService.LIST_PAGE) {
+      const { data, error } = await this.api.storage.from(this.bucket).list(folder, {
+        limit: StorageService.LIST_PAGE,
+        offset,
+        sortBy: { column: 'name', order: 'asc' },
+      });
+      if (error) {
+        throw new Error(`Storage list error: ${error.message}`);
+      }
+      files.push(...data
+        // A subfolder is listed without an id.
+        .filter(f => f.id !== null && f.name !== '.emptyFolderPlaceholder')
+        .map(f => `${folder}/${f.name}`));
+      if (data.length < StorageService.LIST_PAGE) {
+        return files;
+      }
     }
-    return data
-      .filter(f => f.name !== '.emptyFolderPlaceholder')
-      .map(f => `${folder}/${f.name}`);
   }
 }

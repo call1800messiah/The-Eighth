@@ -35,7 +35,7 @@ export class AddCombatantsComponent {
   private readonly combat = inject(CombatService);
 
   readonly props = input<AddCombatantsProps>({});
-  @Output() readonly dismissPopover = new EventEmitter<boolean>();
+  @Output() readonly closeForm = new EventEmitter<boolean>();
 
   protected readonly maxCount = MAX_ENEMY_COUNT;
   private readonly enemies = toSignal(inject(EnemyService).getEnemies(), { initialValue: [] as Enemy[] });
@@ -128,7 +128,7 @@ export class AddCombatantsComponent {
     this.saving.set(true);
     this.error.set('');
     try {
-      if (await this.add()) this.dismissPopover.emit(true);
+      if (await this.add()) this.closeForm.emit(true);
       else this.error.set('Das Hinzufügen ist fehlgeschlagen.');
     } catch (error) {
       console.error(error);

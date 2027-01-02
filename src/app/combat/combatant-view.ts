@@ -12,9 +12,17 @@ export function combatantName(user: User | null, combatant: Combatant): string {
   return combatant.person ? visibleName(user, combatant.person) : combatant.name ?? 'Unbekannt';
 }
 
-/** The viewer's own character ("Du"). */
+/** A person the viewer owns: their characters, and for the GM the NPCs. Decides rights, not labels. */
 export function isOwn(user: User | null, combatant: Combatant): boolean {
   return !!user && !!combatant.person && combatant.person.owner === user.id;
+}
+
+/**
+ * The viewer's own player character: labelled "Du", marked teal, its turns
+ * counted. An NPC is never "yours", not even for the GM who owns it.
+ */
+export function isYours(user: User | null, combatant: Combatant): boolean {
+  return isOwn(user, combatant) && !!combatant.person?.pc;
 }
 
 /** Rolls for the combatant, changes its energies, initiative and states: the GM and its owner. */
@@ -35,9 +43,18 @@ export function seesEnergies(user: User | null, combatant: Combatant): boolean {
   return !!combatant.person?.pc || canPlay(user, combatant);
 }
 
-export function kindLabel(user: User | null, combatant: Combatant): string {
-  if (isOwn(user, combatant)) return 'Du';
-  if (combatant.person) return combatant.person.pc ? 'Spielercharakter' : 'NSC';
+/**
+ * "Du" for the viewer's own player character, the owner's name for anyone
+ * else's ("Spielercharakter" until the users are read), "NSC", "Gegner" or
+ * "Frei" for the rest.
+ */
+export function kindLabel(user: User | null, combatant: Combatant, users: readonly User[] = []): string {
+  if (isYours(user, combatant)) return 'Du';
+  const person = combatant.person;
+  if (person) {
+    if (!person.pc) return 'NSC';
+    return users.find(entry => entry.id === person.owner)?.name ?? 'Spielercharakter';
+  }
   return combatant.enemyId ? 'Gegner' : 'Frei';
 }
 
@@ -63,7 +80,7 @@ export function nextOwnTurn(
   user: User | null, combatants: Combatant[], activeId: string | null,
 ): { name: string; turns: number } | null {
   const waiting = combatants.filter(c => c.active && !c.hasActed && c.id !== activeId);
-  const index = waiting.findIndex(c => isOwn(user, c));
+  const index = waiting.findIndex(c => isYours(user, c));
   return index < 0 ? null : { name: combatantName(user, waiting[index]), turns: index + 1 };
 }
 

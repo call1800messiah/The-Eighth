@@ -1,5 +1,5 @@
 @if (editing()) {
-  <app-edit-project [props]="project()" (dismissPopover)="done.emit()" />
+  <app-edit-project [props]="project()" (closeForm)="done.emit()" />
 } @else {
   <div class="head">
     <div class="title">

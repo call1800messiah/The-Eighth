@@ -21,7 +21,7 @@ Where this guide and the design README disagree, the issue of the step you are w
 | --- | --- | --- |
 | Desktop | above 1100 px | nav rail · main view · right panel · tool strip |
 | Tablet | 700–1100 px | top bar with tool buttons; the right panel overlays the main view as a side sheet (430 px) |
-| Phone | below 700 px | top bar, tab bar (Übersicht, Kampf, Personen, Held, Mehr), bottom sheets |
+| Phone | below 700 px | no top bar; tab bar (Übersicht, Kampf, Personen, Held, Mehr), bottom sheets; Mehr holds the nav and the tools except Held |
 
 - Breakpoints are written in **em** (`43.75em`, `68.75em`), tied to the browser default, so the user's text size does not switch layouts. Use the mixins from `src/scss/_breakpoints.scss` (through `variables.scss`): `@include phone`, `tablet`, `tablet-up`, `desktop`; never a bare pixel media query.
 - On smaller screens side columns move under the main column and two-column blocks become one. Every target is at least 40 px on phones (44 px `touch-min` for full buttons).
@@ -33,7 +33,7 @@ Where this guide and the design README disagree, the issue of the step you are w
 
 ## The shell
 
-The frame is `AppShellComponent` (one template, arranged per breakpoint): nav rail, main pane, right panel, tool strip on desktop; top bar and sheets below 1100 px; tabs on phones. A page renders inside the main pane and must not add its own frame, nav or tool buttons. Lookups and tools open in the right panel through `PanelService`; old edit forms still open there through `PopoverService`. Icons are `<app-icon name="…">` (Lucide, `shared/icon/icons.ts`; add an icon by copying its SVG children there).
+The frame is `AppShellComponent` (one template, arranged per breakpoint): nav rail, main pane, right panel, tool strip on desktop; top bar and sheets on tablets; tabs and sheets, no top bar, on phones. A page renders inside the main pane and must not add its own frame, nav or tool buttons. Lookups and tools open in the right panel through `PanelService`; edit forms open there through `PanelService.openForm()`. Icons are `<app-icon name="…">` (Lucide, `shared/icon/icons.ts`; add an icon by copying its SVG children there).
 
 ## Building blocks
 
@@ -42,7 +42,7 @@ Pages are assembled from the shared redesign components in `src/app/shared/ui/` 
 ## Tokens, not values
 
 - **Tokens** are generated into `src/scss/tokens/` by `npm run tokens` from `docs/design/tokens.json`; never edit them by hand. A partial-strength colour is `tint(accent, 16%)` (`src/scss/ui/_mix.scss`, a `color-mix()` on the token), never an rgba literal.
-- **Every colour, space, radius and size comes from a token** (`var(--accent)`, `var(--space-4)`, `var(--radius-md)`). No hex values, no `rgba()` literals, no variables from the old tenant files (`src/scss/the-eighth.scss`, `tde5.scss`) in new code.
+- **Every colour, space, radius and size comes from a token** (`var(--accent)`, `var(--space-4)`, `var(--radius-md)`). No hex values, no `rgba()` literals.
 - **Type and spacing are rem.** The root size is the user's text size (16 or 18 px, default 18). Nothing may assume a fixed pixel size for text. Use the type classes `te-title`, `te-page`, `te-section`, `te-entry`, `te-body`, `te-small`, `te-label` (or `font: var(--text-<style>)` in SCSS); prose is capped at `measure`.
 - **Themes** (one per campaign: `the-eighth` = Tiefsee, `tde5` = Wald) may change only background colours, background image, accent, glass edge and ornament set. Everything else is shared, so never put type, spacing, layout or status colours in a theme file. The tenant body class switches the theme.
 - **Status colours are fixed:** `accent` (gold) = the one primary action, the active entry, on turn; `teal` = you, your own characters, done, in range; `alert` = wounds, penalties, enemies, needs attention. One accent per screen region: if two things carry it, one is wrong. Ornament colours decorate and never carry meaning.
@@ -79,7 +79,7 @@ One set of button kinds; pick by what the action weighs, not where it sits. Full
 - Focus ring: 2 px `accent` outline, 2 px offset, on every kind.
 - Component SCSS arranges buttons (flex, gap, width); it never restyles them.
 
-**Transition:** the `te-*` classes live in `src/scss/ui/`; `/dev/ui` (development builds only) shows every one of them. Pages not yet converted keep the old `.btn`, `.btn-icon`, `.btn-text`, `.btn-image` and `forms.scss`; don't mix old and new classes on one page, and convert a page whole.
+The `te-*` classes live in `src/scss/ui/`; `/dev/ui` (development builds only) shows every one of them. The old `.btn*` classes and `forms.scss` are gone.
 
 ## Forms
 
@@ -116,7 +116,7 @@ See `components/FormField/README.md`, `TokenField`, `AccessIndicator`.
 
 ## Filters
 
-Filters sit at the top of the list they narrow, as chips (`te-chip`) and checkboxes in one block (see the Galerie board). The old Top Bar Filter component stays on pages until they are converted.
+Filters sit at the top of the list they narrow, as chips (`te-chip`) and checkboxes in one block (see the Galerie board).
 
 ## Accessibility
 

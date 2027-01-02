@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output
 import { Observable } from 'rxjs';
 
 import type { BeatSession } from '../../models';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { StoryBeatService, StoryBeatState } from '../../services/story-beat.service';
 
 
@@ -11,7 +11,7 @@ export interface StoryBeatSettingsProps {
 }
 
 
-/** Changes the session of a flow. Shown in the app popover. */
+/** Changes the session of a flow. Shown in the panel. */
 @Component({
   selector: 'app-story-beat-settings',
   templateUrl: './story-beat-settings.component.html',
@@ -19,11 +19,11 @@ export interface StoryBeatSettingsProps {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class StoryBeatSettingsComponent implements OnInit, PopoverChild {
+export class StoryBeatSettingsComponent implements OnInit, PanelForm {
   private beats = inject(StoryBeatService);
 
   @Input() props: StoryBeatSettingsProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   state$: Observable<StoryBeatState>;
 

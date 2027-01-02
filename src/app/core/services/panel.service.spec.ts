@@ -54,7 +54,7 @@ describe('PanelService', () => {
     expect(panel.openView('Ork', DummyComponent, { combatantId: 'c1' })).toBeTrue();
     const view = panel.content();
     expect(view).toEqual({ kind: 'view', title: 'Ork', component: DummyComponent, props: { combatantId: 'c1' } });
-    panel.openPopover('Werte', DummyComponent);
+    panel.openForm('Werte', DummyComponent);
     expect(panel.openView('Goblin', DummyComponent)).toBeFalse();
     panel.close();
     expect(panel.content()).toEqual(view);
@@ -67,7 +67,7 @@ describe('PanelService', () => {
     const view = panel.content();
     panel.openRule('r', 'p', true);
     expect(panel.keepHeld()).toBeFalsy();
-    panel.openPopover('Bearbeiten', DummyComponent, {}, panel.rule());
+    panel.openForm('Bearbeiten', DummyComponent, {}, panel.rule());
     panel.close();
     expect(panel.content()?.kind).toBe('rule');
     panel.close();
@@ -87,17 +87,24 @@ describe('PanelService', () => {
     expect(panel.content()).toBeNull();
   });
 
-  it('lets a popover replace a tool', () => {
+  it('lets a form replace a tool', () => {
     panel.openTool('held');
-    expect(panel.openPopover('X', DummyComponent, { a: 1 })).toBeTrue();
-    expect(panel.content()).toEqual({ kind: 'popover', title: 'X', component: DummyComponent, props: { a: 1 } });
+    expect(panel.openForm('X', DummyComponent, { a: 1 })).toBeTrue();
+    expect(panel.content()).toEqual({ kind: 'form', title: 'X', component: DummyComponent, props: { a: 1 } });
     expect(panel.activeTool()).toBeNull();
   });
 
-  it('refuses a second popover while one is open', () => {
+  it('reports an open form at once and its closing too', () => {
+    panel.openForm('X', DummyComponent);
+    expect(panel.formOpen$.value).toBeTrue();
+    panel.close();
+    expect(panel.formOpen$.value).toBeFalse();
+  });
+
+  it('refuses a second form while one is open', () => {
     spyOn(console, 'error');
-    panel.openPopover('First', DummyComponent, { a: 1 });
-    expect(panel.openPopover('Second', DummyComponent)).toBeFalse();
+    panel.openForm('First', DummyComponent, { a: 1 });
+    expect(panel.openForm('Second', DummyComponent)).toBeFalse();
     expect(panel.content()?.title).toBe('First');
     expect(console.error).toHaveBeenCalled();
   });
@@ -108,8 +115,8 @@ describe('PanelService', () => {
     expect(panel.content()).toBeNull();
   });
 
-  it('closes an open popover when the same user stops being GM', () => {
-    panel.openPopover('X', DummyComponent);
+  it('closes an open form when the same user stops being GM', () => {
+    panel.openForm('X', DummyComponent);
     user$.next({ id: 'gm-1', isGM: false });
     expect(panel.content()).toBeNull();
   });
@@ -123,7 +130,7 @@ describe('PanelService', () => {
   it('opens notes as an active tool and lets its button close the panel', () => {
     panel.openTool('notes');
     const content = panel.content();
-    expect(content?.kind).toBe('popover');
+    expect(content?.kind).toBe('form');
     expect(panel.activeTool()).toBe('notes');
     expect(panel.openTool('notes')).toBeTrue();
     expect(panel.content()).toBeNull();
@@ -132,7 +139,7 @@ describe('PanelService', () => {
   it('drops the rule and its Held return path when the user signs out during editing', () => {
     panel.openTool('held');
     panel.openRule('r', 'p', true);
-    panel.openPopover('Bearbeiten', DummyComponent, {}, panel.rule());
+    panel.openForm('Bearbeiten', DummyComponent, {}, panel.rule());
     expect(panel.keepHeld()).toBeTrue();
     user$.next(null);
     expect(panel.content()).toBeNull();
@@ -146,13 +153,13 @@ describe('PanelService', () => {
   });
 
   it('closes an open form when another user signs in', () => {
-    panel.openPopover('X', DummyComponent, { id: 'n1' });
+    panel.openForm('X', DummyComponent, { id: 'n1' });
     user$.next({ id: 'player-2', isGM: false });
     expect(panel.content()).toBeNull();
   });
 
   it('refuses a tool while a form is open, so the form is not lost', () => {
-    panel.openPopover('X', DummyComponent, { a: 1 });
+    panel.openForm('X', DummyComponent, { a: 1 });
     expect(panel.openTool('dice')).toBeFalse();
     expect(panel.content()?.title).toBe('X');
   });

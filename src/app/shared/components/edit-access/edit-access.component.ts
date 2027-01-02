@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-import type { PopoverChild } from '../../models/popover-child';
+import type { PanelForm } from '../../models/panel-form';
 import type { User } from '../../../core/models/user';
 import type { EditAccessProps } from '../../models/edit-access-props';
 import { UserService } from '../../../core/services/user.service';
@@ -17,13 +17,13 @@ import { getEntityType } from '../../utils/entity-type';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditAccessComponent implements OnInit, PopoverChild {
+export class EditAccessComponent implements OnInit, PanelForm {
   private readonly api = inject(ApiService);
   private readonly realtime = inject(RealtimeService);
   private readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] as User[] });
 
   @Input() props: EditAccessProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /**
    * Who can be given access. GMs see everything through RLS, and agents
@@ -89,6 +89,6 @@ export class EditAccessComponent implements OnInit, PopoverChild {
       this.realtime.broadcastAccessChange(entityType);
     }
 
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
   }
 }

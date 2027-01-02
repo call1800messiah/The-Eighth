@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { PeopleService } from '../../../people/services/people.service';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
 import { InventoryService } from '../../services/inventory.service';
@@ -57,8 +57,8 @@ describe('Inventory ListComponent', () => {
     const list = create();
     expect([list.canEdit(sword), list.canEdit(rope)]).toEqual([true, false]);
     list.add('Bosper');
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Neuer Gegenstand', EditItemComponent, { character: 'Bosper' });
+    expect(TestBed.inject(PanelService).openForm).toHaveBeenCalledWith('Neuer Gegenstand', EditItemComponent, { character: 'Bosper' });
     list.add('');
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith('Neuer Gegenstand', EditItemComponent, {});
+    expect(TestBed.inject(PanelService).openForm).toHaveBeenCalledWith('Neuer Gegenstand', EditItemComponent, {});
   });
 });

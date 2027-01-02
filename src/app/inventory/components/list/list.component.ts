@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NavigationService } from '../../../core/services/navigation.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import type { Person } from '../../../people/models/person';
 import { visibleName } from '../../../people/person-access';
 import { PeopleService } from '../../../people/services/people.service';
@@ -27,7 +27,7 @@ const FILTER = 'inventory-filter';
 })
 export class ListComponent {
   private readonly inventory = inject(InventoryService);
-  private readonly popover = inject(PopoverService);
+  private readonly panel = inject(PanelService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
   private readonly people = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
 
@@ -70,6 +70,6 @@ export class ListComponent {
   }
 
   add(character?: string): void {
-    this.popover.showPopover('Neuer Gegenstand', EditItemComponent, character ? { character } : {});
+    this.panel.openForm('Neuer Gegenstand', EditItemComponent, character ? { character } : {});
   }
 }

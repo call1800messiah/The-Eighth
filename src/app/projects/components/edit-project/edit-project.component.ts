@@ -26,7 +26,7 @@ export class EditProjectComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService);
 
   @Input() props: Project;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
   /** Several projects can be open at once, so their field ids must differ. */
   protected readonly uid = `project-${++count}`;
   readonly error = signal<string | null>(null);
@@ -153,7 +153,7 @@ export class EditProjectComponent implements OnInit, OnDestroy {
     const result = await this.projectService.store(project, this.props?.id);
     this.saving.set(false);
     if (result.success) {
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } else {
       this.error.set('Das Projekt wurde nicht gespeichert.');
     }

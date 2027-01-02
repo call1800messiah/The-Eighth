@@ -4,7 +4,8 @@
 // app-shell.component.small.scss (tablet and phone) move its parts.
 // Desktop: rail · main · tools. The panel overlays main until it can dock.
 // Tablet: top bar with the tools, the rail and the panel as side sheets.
-// Phone: top bar, tabs at the bottom, the drawer and the panel as bottom sheets.
+// Phone: no top bar; tabs at the bottom, the drawer (Mehr) and the panel as
+// bottom sheets.
 // The panes cannot scroll themselves (their ornament reaches outside the
 // box), so each scrolls an inner element.
 

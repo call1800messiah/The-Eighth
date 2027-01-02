@@ -42,13 +42,11 @@ export class ListComponent {
   filteredPeople$: Observable<Person[]>;
   filterText: BehaviorSubject<string>;
   initialFilterText: string;
-  showAsList = false;
   showDead = false;
   showDead$: BehaviorSubject<boolean>;
 
   constructor() {
     this.initialFilterText = localStorage.getItem('people-filter') || '';
-    this.showAsList = localStorage.getItem('people-show-as-list') === 'true';
     this.showDead = localStorage.getItem('people-show-dead') === 'true';
     this.showDead$ = new BehaviorSubject<boolean>(this.showDead);
     this.filterText = new BehaviorSubject<string>(this.initialFilterText);
@@ -76,12 +74,6 @@ export class ListComponent {
     this.showDead = !this.showDead;
     this.showDead$.next(this.showDead);
     localStorage.setItem('people-show-dead', this.showDead.toString());
-  }
-
-
-  toggleDisplayStyle() {
-    this.showAsList = !this.showAsList;
-    localStorage.setItem('people-show-as-list', this.showAsList.toString());
   }
 
 

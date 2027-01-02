@@ -7,7 +7,7 @@ import { GalleryComponent } from './gallery.component';
 import { GALLERY_PAGE, GalleryService } from '../../../core/services/gallery.service';
 import { TagTargetService } from '../../../core/services/tag-target.service';
 import { ImageService } from '../../../core/services/image.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { UploadImagesComponent } from '../../../shared/components/upload-images/upload-images.component';
 import { UiImageGridComponent } from '../../../shared/ui/image-grid/image-grid.component';
 import { createComponentTestProviders } from '../../../testing/supabase-test-helpers';
@@ -208,15 +208,15 @@ describe('GalleryComponent', () => {
   });
 
   describe('uploading', () => {
-    let popover: any;
+    let panelMock: any;
 
     beforeEach(() => {
-      popover = TestBed.inject(PopoverService);
+      panelMock = TestBed.inject(PanelService);
     });
 
     it('opens the upload pre-set from the filter: its one kind and its tags', () => {
       component.upload();
-      expect(popover.showPopover).toHaveBeenCalledWith('Bilder hochladen', UploadImagesComponent, {
+      expect(panelMock.openForm).toHaveBeenCalledWith('Bilder hochladen', UploadImagesComponent, {
         kind: 'scene',
         tags: [{ entityType: 'person', entityId: '11111111-2222-4333-8444-555555555555' }],
         files: [],
@@ -228,12 +228,12 @@ describe('GalleryComponent', () => {
       const dropped = new DataTransfer();
       dropped.items.add(file);
       component.drop(new DragEvent('drop', { dataTransfer: dropped, cancelable: true }));
-      expect(popover.showPopover.calls.mostRecent().args[2].files).toEqual([file]);
+      expect(panelMock.openForm.calls.mostRecent().args[2].files).toEqual([file]);
 
       const pasted = new DataTransfer();
       pasted.items.add(file);
       document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: pasted }));
-      expect(popover.showPopover).toHaveBeenCalledTimes(2);
+      expect(panelMock.openForm).toHaveBeenCalledTimes(2);
     });
 
     it('leaves a paste into a field, and anything while a dialog is open, alone', () => {
@@ -245,12 +245,12 @@ describe('GalleryComponent', () => {
       input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: pasted, bubbles: true }));
       input.remove();
 
-      popover.isPopoverVisible$.next(true);
+      panelMock.formOpen$.next(true);
       const dropped = new DataTransfer();
       dropped.items.add(file);
       component.drop(new DragEvent('drop', { dataTransfer: dropped }));
 
-      expect(popover.showPopover).not.toHaveBeenCalled();
+      expect(panelMock.openForm).not.toHaveBeenCalled();
     });
   });
 

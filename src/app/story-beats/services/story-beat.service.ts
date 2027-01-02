@@ -12,7 +12,7 @@ import { RealtimeService } from '../../core/services/supabase-realtime.service';
 export interface StoryBeatState {
   /** Null until the session is first started on the flow. */
   session: BeatSession | null;
-  /** Every living PC, in name order. The settings popover lists these. */
+  /** Every living PC, in name order. The settings form lists these. */
   pcs: Person[];
   /** The PCs being tracked this session (present, not muted), in name order. */
   trackers: BeatTracker[];

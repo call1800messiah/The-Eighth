@@ -4,7 +4,7 @@ import { Subscription, combineLatest } from 'rxjs';
 import { EnemySchema, validateStats } from '@the-eighth/stat-blocks';
 
 import { SharedModule } from '../../../shared/shared.module';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import type { RuleChoice } from '../../../enemies/models/enemy';
 import { EnemyService } from '../../../enemies/services/enemy.service';
 import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
@@ -22,13 +22,13 @@ import { CombatService } from '../../services/combat.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule],
 })
-export class EditCombatantStatsComponent implements OnInit, OnDestroy, PopoverChild {
+export class EditCombatantStatsComponent implements OnInit, OnDestroy, PanelForm {
   private combatService = inject(CombatService);
   private enemyService = inject(EnemyService);
   private cdr = inject(ChangeDetectorRef);
 
   @Input() props: Combatant;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   errors: { label: string; message: string }[] = [];
   form: UntypedFormGroup;
@@ -75,6 +75,6 @@ export class EditCombatantStatsComponent implements OnInit, OnDestroy, PopoverCh
       this.cdr.markForCheck();
       return;
     }
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
   }
 }

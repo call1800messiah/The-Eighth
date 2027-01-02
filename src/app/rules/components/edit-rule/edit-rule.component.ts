@@ -4,7 +4,7 @@ import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms
 
 import { LookupService } from '../../../core/services/lookup.service';
 import { PanelService } from '../../../core/services/panel.service';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { countTokens } from '../../../shared/ui/token-field/tokens';
 import type { AddableRule, Rules } from '../../models';
 import { RulesService, type RuleUsage } from '../../services/rules.service';
@@ -65,14 +65,14 @@ const withStored = (options: readonly string[], stored: unknown): string[] =>
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditRuleComponent implements OnInit, PopoverChild {
+export class EditRuleComponent implements OnInit, PanelForm {
   private readonly rulesService = inject(RulesService);
   private readonly lookup = inject(LookupService);
   private readonly panel = inject(PanelService);
   private readonly rules = toSignal(this.rulesService.getDynamicRules(), { initialValue: [] as AddableRule[] });
 
   @Input() props: AddableRule;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** The types of the game system with their fields; null until loaded. */
   protected readonly addableRuleTypes = signal<Record<string, Record<string, string>> | null>(null);
@@ -181,7 +181,7 @@ export class EditRuleComponent implements OnInit, PopoverChild {
     if (result === 'deleted') {
       const current = this.lookup.current();
       if (current?.type === 'rule' && current.id === id) this.lookup.back();
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
       // The form returns to the rule it was opened from, which is gone.
       if (this.panel.rule()?.ruleId === id) this.panel.close();
       return;
@@ -205,7 +205,7 @@ export class EditRuleComponent implements OnInit, PopoverChild {
     };
     try {
       const result = await this.rulesService.store(rule, this.props?.id);
-      if (result.success) this.dismissPopover.emit(true);
+      if (result.success) this.closeForm.emit(true);
       else this.error.set('Die Regel wurde nicht gespeichert.');
     } catch (error) {
       console.error('Saving rule failed', error);

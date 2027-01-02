@@ -6,7 +6,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import type { Attribute } from '../../../shared/models/attribute';
-import { combatantName, healthOf, isFoe, isOwn, portraitOf, seesEnergies } from '../../combatant-view';
+import { combatantName, healthOf, isFoe, isYours, portraitOf, seesEnergies } from '../../combatant-view';
 import { DEFAULT_THRESHOLDS, POOL_ATTRIBUTES } from '../../health';
 import { initials } from '../../map/geometry';
 import type { Combatant } from '../../models/combatant';
@@ -43,7 +43,7 @@ export class InitiativeOrderComponent {
       initials: initials(name),
       image: portraitOf(combatant) ?? this.images().get(combatant.enemyId ?? '') ?? null,
       now: combatant.id === this.activeId(),
-      own: isOwn(user, combatant),
+      own: isYours(user, combatant),
       foe: isFoe(combatant),
       bars: numbers ? bars(combatant.attributes) : [],
       health: numbers && combatant.active ? null : healthOf(combatant, this.thresholds()),

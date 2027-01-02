@@ -43,7 +43,7 @@ describe('EditCombatantStatsComponent', () => {
   it('saves the edited copy with updateStats and never touches the enemy', async () => {
     const component = await create();
     const dismissed = jasmine.createSpy('dismissed');
-    component.dismissPopover.subscribe(dismissed);
+    component.closeForm.subscribe(dismissed);
     component.form.patchValue({ lep: 25 });
 
     await component.save();
@@ -78,7 +78,7 @@ describe('EditCombatantStatsComponent', () => {
     const component = await create();
     combat.updateStats.and.returnValue(Promise.resolve(false));
     const dismissed = jasmine.createSpy('dismissed');
-    component.dismissPopover.subscribe(dismissed);
+    component.closeForm.subscribe(dismissed);
     await component.save();
     expect(component.errors).toEqual([{ label: '', message: 'Speichern ist fehlgeschlagen.' }]);
     expect(dismissed).not.toHaveBeenCalled();

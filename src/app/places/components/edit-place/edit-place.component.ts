@@ -4,7 +4,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 
 import type { Place } from '../../models/place';
 import { PlaceType } from '../../models/place-type.enum';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { branchIds } from '../../../shared/ui/tree/tree-node';
 import { PlaceService } from '../../services/place.service';
 
@@ -19,11 +19,11 @@ export type EditPlaceProps = Partial<Place>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class EditPlaceComponent implements OnInit, PopoverChild {
+export class EditPlaceComponent implements OnInit, PanelForm {
   private readonly placeService = inject(PlaceService);
 
   @Input() props: EditPlaceProps = {};
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   protected readonly placeTypes = Object.entries(PlaceService.placeTypes)
     .map(([key, label]) => ({ key, label }))
@@ -58,7 +58,7 @@ export class EditPlaceComponent implements OnInit, PopoverChild {
     this.error.set(false);
     const { success } = await this.placeService.store(this.form.getRawValue() as Partial<Place>, this.props.id);
     this.saving.set(false);
-    if (success) this.dismissPopover.emit(true);
+    if (success) this.closeForm.emit(true);
     else this.error.set(true);
   }
 }

@@ -3,7 +3,7 @@ import { BehaviorSubject, defer, of, throwError } from 'rxjs';
 
 import { AccessStateService, AccessState, MemberAccess } from './access-state.service';
 import { ApiService } from '../../core/services/api.service';
-import { PopoverService } from '../../core/services/popover.service';
+import { PanelService } from '../../core/services/panel.service';
 import { RealtimeService } from '../../core/services/supabase-realtime.service';
 import { UserService } from '../../core/services/user.service';
 import type { AccessControlledItem } from '../../core/models/access-controlled-item';
@@ -22,7 +22,7 @@ describe('AccessStateService', () => {
 
   let api: { from: jasmine.Spy };
   let realtime: ReturnType<typeof createMockRealtimeService>;
-  let popoverVisible$: BehaviorSubject<boolean>;
+  let formOpen$: BehaviorSubject<boolean>;
   let service: AccessStateService;
 
   function rows(data: any[], error: any = null) {
@@ -33,13 +33,13 @@ describe('AccessStateService', () => {
     api = { from: jasmine.createSpy('from') };
     rows([]);
     realtime = createMockRealtimeService();
-    popoverVisible$ = new BehaviorSubject(false);
+    formOpen$ = new BehaviorSubject(false);
     TestBed.configureTestingModule({
       providers: [
         { provide: ApiService, useValue: api },
         { provide: RealtimeService, useValue: realtime },
         { provide: UserService, useValue: { getUsers: () => of([gm, owner, alice, bob, claude]) } },
-        { provide: PopoverService, useValue: { isPopoverVisible$: popoverVisible$, showPopover: jasmine.createSpy('showPopover') } },
+        { provide: PanelService, useValue: { formOpen$: formOpen$, openForm: jasmine.createSpy('openForm') } },
       ],
     });
     service = TestBed.inject(AccessStateService);
@@ -127,8 +127,8 @@ describe('AccessStateService', () => {
     service.watch(item).subscribe(s => state = s);
     tick();
     rows([{ user_id: 'player-a' }]);
-    popoverVisible$.next(true);
-    popoverVisible$.next(false);
+    formOpen$.next(true);
+    formOpen$.next(false);
     tick();
     expect(state?.state).toBe('some');
   }));
@@ -236,8 +236,8 @@ describe('AccessStateService', () => {
 
   it('opens the access form for the item', () => {
     service.edit(item);
-    const popover = TestBed.inject(PopoverService) as any;
-    expect(popover.showPopover).toHaveBeenCalledWith('Zugriff regeln', jasmine.any(Function),
+    const panelMock = TestBed.inject(PanelService) as any;
+    expect(panelMock.openForm).toHaveBeenCalledWith('Zugriff regeln', jasmine.any(Function),
       { collection: 'people', documentId: 'doc-1', ownerId: 'owner-1' });
   });
 });

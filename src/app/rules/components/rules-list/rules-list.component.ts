@@ -6,7 +6,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { PanelService } from '../../../core/services/panel.service';
-import { PopoverService } from '../../../core/services/popover.service';
 import type { LookupRef } from '../../../core/models/lookup';
 import type { Person } from '../../../people/models/person';
 import { PeopleService } from '../../../people/services/people.service';
@@ -46,7 +45,6 @@ const toRow = (rule: AddableRule) => ({
 export class RulesListComponent {
   private readonly lookup = inject(LookupService);
   private readonly panel = inject(PanelService);
-  private readonly popover = inject(PopoverService);
   private readonly rulesService = inject(RulesService);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
   private readonly people = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
@@ -116,6 +114,6 @@ export class RulesListComponent {
   }
 
   add(): void {
-    this.popover.showPopover('Neue Regel', EditRuleComponent, {});
+    this.panel.openForm('Neue Regel', EditRuleComponent, {});
   }
 }

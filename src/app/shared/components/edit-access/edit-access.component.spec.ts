@@ -73,7 +73,7 @@ describe('EditAccessComponent', () => {
     fixture = TestBed.createComponent(EditAccessComponent);
     component = fixture.componentInstance;
     closed = [];
-    component.dismissPopover.subscribe(value => closed.push(value));
+    component.closeForm.subscribe(value => closed.push(value));
   });
 
   it('reads the access of the entity type behind the collection', async () => {

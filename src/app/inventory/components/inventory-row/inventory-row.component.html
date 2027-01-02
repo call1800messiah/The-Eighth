@@ -1,5 +1,5 @@
 @if (editing()) {
-  <app-edit-item [props]="item()" (dismissPopover)="done.emit()" />
+  <app-edit-item [props]="item()" (closeForm)="done.emit()" />
 } @else {
   @if (typing()) {
     <input #field type="number" min="0" step="1" class="te-input" [value]="start()" [attr.aria-label]="'Anzahl ' + item().name"

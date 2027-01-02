@@ -10,7 +10,7 @@ import { InfoType } from '../../../core/enums/info-type.enum';
 import { AuthService } from '../../../core/services/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import { MentionService } from '../../../core/services/mention.service';
-import { PopoverService } from '../../../core/services/popover.service';
+import { PanelService } from '../../../core/services/panel.service';
 import { UiPageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { AccessStateService } from '../../../shared/services/access-state.service';
 import { UiTreeComponent } from '../../../shared/ui/tree/tree.component';
@@ -102,7 +102,7 @@ describe('QuestComponent', () => {
   it('adds a sub-quest under itself', () => {
     render({ isGM: true });
     (el().querySelector('.subs .te-add') as HTMLButtonElement).click();
-    expect(TestBed.inject(PopoverService).showPopover).toHaveBeenCalledWith(
+    expect(TestBed.inject(PanelService).openForm).toHaveBeenCalledWith(
       'Neues Teilabenteuer von Entführung', EditQuestComponent, { parent: { id: Q1, name: 'Entführung' } });
   });
 });

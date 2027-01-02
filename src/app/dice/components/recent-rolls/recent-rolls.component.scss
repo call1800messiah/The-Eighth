@@ -1,42 +1,77 @@
-@use '../../../../scss/mixins.scss' as *;
+@use "../../../../scss/variables.scss" as *;
 
-.box {
-  border-radius: 0 var(--item-padding) var(--item-padding) 0;
-  margin-bottom: var(--item-padding);
-  margin-right: calc(var(--item-padding) * 4);
-  position: relative;
-
-  &.own {
-    border-radius: var(--item-padding) 0 0 var(--item-padding);
-    margin-left: calc(var(--item-padding) * 4);
-    margin-right: 0;
-  }
+:host {
+  display: block;
 }
 
-.user {
-  @include text-label;
+.rolls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.created {
-  @include text-label;
-  position: absolute;
-  right: var(--item-padding);
-  top: var(--item-padding);
+.roll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid tint(glass-edge, 50%);
+  border-radius: var(--radius-md);
+  background: var(--glass-item);
+  overflow-wrap: anywhere;
 }
 
-.success {
-  color: var(--color-low);
-  font-weight: bold;
+.roll__head,
+.roll__main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.failure {
-  color: var(--color-high);
-  font-weight: bold;
+.roll__who {
+  color: var(--ink-soft);
 }
 
-.details {
-  @include text-label;
-  bottom: var(--item-padding);
-  position: absolute;
-  right: var(--item-padding);
+.roll--own .roll__who {
+  color: var(--teal);
+}
+
+.roll__when,
+.roll__details {
+  color: var(--ink-muted);
+  font: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.roll__when {
+  flex-shrink: 0;
+}
+
+.roll__what {
+  min-width: 0;
+  color: var(--ink);
+}
+
+.roll__result {
+  flex-shrink: 0;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll__result--success {
+  color: var(--teal);
+}
+
+.roll__result--failure {
+  color: var(--alert-ink);
+}
+
+.rolls__empty {
+  color: var(--ink-muted);
+  font: var(--text-small);
 }
