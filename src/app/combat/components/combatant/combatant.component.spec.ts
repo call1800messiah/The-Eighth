@@ -130,6 +130,11 @@ describe('CombatantComponent', () => {
         const body = card.querySelector('.body')!;
         expect(rect(body).top >= rect(picture).bottom).toBe(phone);
         expect(getComputedStyle(picture).borderRadius === '50%').toBe(phone);
+        // The initiative stays at the card's top left, also above a round portrait.
+        const badge = rect(card.querySelector('.initiative')!);
+        const frame = rect(card.querySelector('.card')!);
+        expect(badge.left - frame.left).toBeLessThan(12);
+        expect(badge.top - frame.top).toBeLessThan(12);
         for (const line of Array.from(card.querySelectorAll('.state'))) {
           const name = rect(line.querySelector('b')!);
           const modifiers = rect(line.querySelector('span')!);

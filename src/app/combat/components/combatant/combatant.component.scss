@@ -135,14 +135,17 @@ button.initiative:hover { border-color: var(--accent); }
 @include phone {
   // The portrait, round and centred, above the name and the energies.
   .top { flex-direction: column; }
+  // Not positioned, so the initiative sits at the card's top left (where it
+  // is on wider screens too), not on the round portrait.
   .picture {
+    position: static;
     flex: 0 0 auto;
     align-self: center;
     width: 96px;
     height: 96px;
     border-radius: 50%;
   }
-  .initiative { top: -4px; left: -4px; }
+  .initiative { top: var(--space-1); left: var(--space-1); }
   .on-turn { left: 50%; transform: translateX(-50%); }
 
   // A state's name above its modifiers; the remove button beside both.
