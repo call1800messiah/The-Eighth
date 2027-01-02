@@ -239,6 +239,21 @@ describe('AppShellComponent', () => {
     });
   });
 
+  it('highlights the Mehr tab while its sheet is open, like an active tab', async () => {
+    await render();
+    const mehr = Array.from(element.querySelectorAll<HTMLButtonElement>('.shell__tabs button'))
+      .find(tab => tab.textContent?.includes('Mehr'))!;
+    const idle = getComputedStyle(mehr).color;
+    mehr.click();
+    fixture.detectChanges();
+    expect(mehr.getAttribute('aria-expanded')).toBe('true');
+    expect(getComputedStyle(mehr).color).not.toBe(idle);
+    const held = Array.from(element.querySelectorAll<HTMLButtonElement>('.shell__tabs button'))
+      .find(tab => tab.textContent?.includes('Held'))!;
+    held.setAttribute('aria-pressed', 'true');
+    expect(getComputedStyle(mehr).color).toBe(getComputedStyle(held).color);
+  });
+
   it('keeps working when the campaign cannot be read', async () => {
     await render({ campaignFails: true });
     expect(() => fixture.detectChanges()).not.toThrow();

@@ -79,8 +79,9 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100% - 64px - var(--space-6));
-    // No bottom padding: the tools row meets the tab bar.
-    padding: var(--space-2) 0 0;
+    // Room for the crest above the handle; no bottom padding, the tools row
+    // meets the tab bar.
+    padding: var(--space-5) 0 0;
     border-top: 1px solid tint(ornament, 45%);
     border-radius: 16px 16px 0 0;
     background: var(--surface-rail);
@@ -103,8 +104,20 @@
     visibility: visible;
   }
 
+  // The nav and the account block scroll together: the account is not
+  // important enough to stay pinned on the small screen.
   .shell__rail {
     flex: 1 1 auto;
+    overflow-y: auto;
+  }
+
+  .shell__groups {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .shell__account {
+    padding-bottom: var(--space-3);
   }
 
   .shell__campaign {
@@ -156,6 +169,8 @@
     inset: auto 0 64px;
     z-index: 8;
     max-height: 80%;
+    // Room for the crest.
+    padding-top: var(--space-5);
     border-top: 1px solid tint(ornament, 45%);
     border-radius: 16px 16px 0 0;
     background: var(--surface-rail);
@@ -236,5 +251,21 @@
   // Without the bar, only the notch (if any) needs room above the page.
   .shell:not(.shell--bare) .shell__scroll {
     padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+  }
+
+  // The panes' top crest, smaller, on the edge of the menu and tool sheets,
+  // so an open sheet stands out from the page. Its middle line (24 of 40 px
+  // in the drawing) sits on the edge. A theme without ornaments shows none.
+  .shell__drawer::after,
+  .shell__panel::after {
+    content: '';
+    position: absolute;
+    top: -19px;
+    left: 50%;
+    width: 160px;
+    height: 32px;
+    background: var(--ornament-crest-top-url, none) center / contain no-repeat;
+    transform: translateX(-50%);
+    pointer-events: none;
   }
 }
