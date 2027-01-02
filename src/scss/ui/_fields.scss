@@ -26,7 +26,7 @@
   color: var(--ink);
   // The browser's own spinner, calendar and clear icons, light on dark.
   color-scheme: dark;
-  font: 400 1rem/1.5 var(--font-sans);
+  font: var(--text-body);
 
   &:focus {
     border-color: transparent;

@@ -10,7 +10,7 @@
 .lead {
   max-width: var(--measure);
   color: var(--ink-soft);
-  font: italic 1.15rem/1.5 var(--font-display);
+  font: italic 1.15rem/var(--leading-body) var(--font-display);
 }
 
 .progress {

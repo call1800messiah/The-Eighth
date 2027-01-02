@@ -254,6 +254,19 @@ describe('AppShellComponent', () => {
     expect(getComputedStyle(mehr).color).toBe(getComputedStyle(held).color);
   });
 
+  for (const [width, leading] of [[390, 1.2], [1200, 1.5]] as const) {
+    it(`sets body text with a line height of ${leading} at ${width}px`, () => {
+      withViewport(width, doc => {
+        const style = getComputedStyle(doc.body);
+        expect(parseFloat(style.lineHeight) / parseFloat(style.fontSize)).toBeCloseTo(leading, 2);
+        const input = doc.createElement('input');
+        input.className = 'te-input';
+        doc.body.append(input);
+        expect(getComputedStyle(input).lineHeight).toBe(style.lineHeight);
+      });
+    });
+  }
+
   it('keeps working when the campaign cannot be read', async () => {
     await render({ campaignFails: true });
     expect(() => fixture.detectChanges()).not.toThrow();
