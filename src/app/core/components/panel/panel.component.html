@@ -14,7 +14,7 @@
       </button>
     </header>
   }
-  <div class="panel__body" [hidden]="content.kind === 'rule' || panel.activeTool() === 'held' || panel.activeTool() === 'search'">
+  <div class="panel__body" [hidden]="content.kind === 'rule' || panel.activeTool() === 'held' || panel.activeTool() === 'search' || panel.activeTool() === 'sounds'">
     @if (content.kind === 'tool') {
       @switch (content.tool) {
         @case ('dice') {

@@ -25,4 +25,9 @@ describe('rollEntry', () => {
     expect(rollEntry({ type: RollType.Damage, rolls: [2, 5], diceType: 6, modifier: 3 }, rules))
       .toEqual({ what: '2W6+3 Schaden', result: '10 TP', tone: null, details: '2, 5' });
   });
+
+  it('shows one plain die without repeating it as detail', () => {
+    expect(rollEntry({ type: RollType.Dice, rolls: [12], diceType: 20 }, rules))
+      .toEqual({ what: '1W20', result: '12', tone: null, details: '' });
+  });
 });

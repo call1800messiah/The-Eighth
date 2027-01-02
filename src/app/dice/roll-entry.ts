@@ -70,7 +70,8 @@ export function rollEntry(roll: any, combatRules: CombatRollRules): RollEntry {
         what: `${roll.rolls.length}W${roll.diceType}`,
         result: `${sum(roll.rolls)}`,
         tone: null,
-        details: roll.rolls.join(', '),
+        // One die is its own result; repeating it says nothing.
+        details: roll.rolls.length > 1 ? roll.rolls.join(', ') : '',
       };
     case RollType.Skill: {
       const left = DiceRollerService.validateSkillCheck(roll);

@@ -130,6 +130,14 @@ describe('PanelComponent', () => {
     expect(element.querySelector('app-audio-player-list')).not.toBeNull();
   });
 
+  it('shows only the sounds body while Sounds is open, so the clips start at the top', () => {
+    panel.openTool('sounds');
+    fixture.detectChanges();
+    const shown = Array.from(element.querySelectorAll<HTMLElement>('.panel__body')).filter(body => !body.hidden);
+    expect(shown.length).toBe(1);
+    expect(shown[0].classList).toContain('panel__sounds');
+  });
+
   it('never closes a form on Escape, wherever the focus is', () => {
     panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
