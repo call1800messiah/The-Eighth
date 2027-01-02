@@ -104,6 +104,18 @@ describe('UiValuesComponent', () => {
     }
   });
 
+  it('runs the line under a rule row on to its pencil when editable', () => {
+    const line = (element: Element) => getComputedStyle(element).borderBottomWidth;
+    const row = el().querySelector('.ui-values__rows li')!;
+    expect(line(row.querySelector('.te-rule')!)).toBe('1px');
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    const editable = el().querySelector('.ui-values__rows li')!;
+    expect(editable.querySelector(':scope > .te-icon')).not.toBeNull();
+    expect(line(editable)).toBe('1px');
+    expect(line(editable.querySelector('.te-rule')!)).toBe('0px');
+  });
+
   it('lists skills and spells alphabetically across categories in Werte and Held', () => {
     fixture.componentRef.setInput('person', { ...person, spells: [
       { ...person.spells![0], id: 'z2', name: 'Zorn', category: 'Angriff' },

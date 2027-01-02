@@ -100,4 +100,10 @@ h2 {
 }
 
 .ui-values__rows li { display: flex; align-items: center; break-inside: avoid; }
+
+// With the pencil beside it the line runs under the row and the pencil.
+.ui-values__rows li:has(> .te-icon) {
+  --rule-row-line: 0;
+  border-bottom: 1px solid var(--line);
+}
 ui-rule-row { flex: 1; min-width: 0; }
