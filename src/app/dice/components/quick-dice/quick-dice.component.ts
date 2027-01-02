@@ -24,7 +24,7 @@ export class QuickDiceComponent implements OnInit {
   readonly total = computed(() => this.rolls().reduce((sum, roll) => sum + roll, 0));
 
   ngOnInit(): void {
-    this.rolls.set(new Array(this.amount).fill(0));
+    this.rolls.set(Array.from({ length: this.amount ?? 0 }, () => 0));
   }
 
   roll(index: number): void {

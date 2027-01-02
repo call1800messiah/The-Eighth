@@ -10,13 +10,6 @@ export interface RollEntry {
   details: string;
 }
 
-export interface RollEntryContext {
-  combatRules: CombatRollRules;
-  /** Points left of an edition 4 talent check. */
-  skillPointsLeft: (roll: any) => number;
-  /** Points left of an edition 5 talent check; 0 still passes. */
-  skill5PointsLeft: (roll: any) => number;
-}
 
 /** " (+3)" for a modifier in the house rule (+ is easier), nothing for 0. */
 const modifierText = (easier: number) => easier === 0 ? '' : ` (${easier > 0 ? '+' : ''}${easier})`;
@@ -38,7 +31,7 @@ const talentDetails = (roll: any, pointsLeft: number) =>
  * store the modifier as an Erschwernis (positive is harder) and are shown
  * negated; edition 5 talents, attacks and parries are shown as stored.
  */
-export function rollEntry(roll: any, context: RollEntryContext): RollEntry {
+export function rollEntry(roll: any, combatRules: CombatRollRules): RollEntry {
   switch (roll.type) {
     case RollType.Attribute: {
       const special = roll.roll === 1 ? 1 : roll.roll === 20 ? -1 : 0;
@@ -51,7 +44,7 @@ export function rollEntry(roll: any, context: RollEntryContext): RollEntry {
     case RollType.Attack:
     case RollType.Parry: {
       const kind = roll.type === RollType.Parry ? 'parry' : 'attack';
-      const check = checkResult(kind, roll.roll, roll.attribute, roll.modifier, context.combatRules);
+      const check = checkResult(kind, roll.roll, roll.attribute, roll.modifier, combatRules);
       return {
         what: `${roll.name}: ${kind === 'parry' ? 'PA' : 'AT'} ${roll.attribute}${modifierText(roll.modifier)}`,
         result: check.success ? 'Erfolg' : 'Misserfolg',
@@ -80,7 +73,7 @@ export function rollEntry(roll: any, context: RollEntryContext): RollEntry {
         details: roll.rolls.join(', '),
       };
     case RollType.Skill: {
-      const left = context.skillPointsLeft(roll);
+      const left = DiceRollerService.validateSkillCheck(roll);
       return {
         what: `${roll.name || 'Talent'}-Probe${modifierText(-roll.modifier)}`,
         ...checkOutcome(DiceRollerService.specialResult(roll.rolls), left > 0),
@@ -88,7 +81,7 @@ export function rollEntry(roll: any, context: RollEntryContext): RollEntry {
       };
     }
     case RollType.Skill5: {
-      const left = context.skill5PointsLeft(roll);
+      const left = DiceRollerService.validateSkill5Check(roll);
       return {
         what: `${roll.name || 'Talent'}-Probe${modifierText(roll.modifier)}`,
         ...checkOutcome(DiceRollerService.specialResult(roll.rolls), left >= 0),

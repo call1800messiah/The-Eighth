@@ -7,12 +7,12 @@ import { StorageService } from '../../../core/services/storage.service';
 describe('AudioPlayerListComponent', () => {
   let fixture: ComponentFixture<AudioPlayerListComponent>;
 
-  async function setup(files: string[]) {
+  async function setup(files: string[] | Error) {
     await TestBed.configureTestingModule({
       declarations: [AudioPlayerListComponent],
       providers: [{
         provide: StorageService,
-        useValue: { listFiles: () => Promise.resolve(files), getPublicURL: (path: string) => `https://files/${path}` },
+        useValue: { listFiles: () => files instanceof Error ? Promise.reject(files) : Promise.resolve(files), getPublicURL: (path: string) => `https://files/${path}` },
       }],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -34,6 +34,13 @@ describe('AudioPlayerListComponent', () => {
   it('says so when no clip is stored', async () => {
     await setup([]);
     expect(fixture.nativeElement.textContent).toContain('Keine Sounds hochgeladen.');
+  });
+
+  it('says so when the folder cannot be read, instead of calling it empty', async () => {
+    spyOn(console, 'error');
+    await setup(new Error('denied'));
+    expect(fixture.nativeElement.textContent).toContain('Die Sounds konnten nicht geladen werden.');
+    expect(fixture.nativeElement.textContent).not.toContain('Keine Sounds hochgeladen.');
   });
 
   it('names a clip after its file', () => {

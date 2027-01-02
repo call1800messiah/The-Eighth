@@ -55,4 +55,11 @@ describe('QuickDiceComponent', () => {
     expect(shown).toEqual(['2', '6', '1', '4']);
     expect(several.nativeElement.querySelector('.dice__result').textContent.trim()).toBe('= 9');
   });
+
+  it('draws no dice without an amount', () => {
+    const none = TestBed.createComponent(QuickDiceComponent);
+    none.componentInstance.type = 6;
+    none.detectChanges();
+    expect(none.nativeElement.querySelectorAll('.dice__die').length).toBe(0);
+  });
 });

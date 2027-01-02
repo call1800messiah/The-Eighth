@@ -13,7 +13,7 @@ app-markdown {
   h1, h2, h3, h4, h5, h6 { margin: 0.5em 0; }
   h1 { font: var(--text-section); }
   h2 { font: var(--text-entry); }
-  h3, h4, h5, h6 { font: 600 1rem/1.4 var(--font-sans); }
+  h3, h4, h5, h6 { font: var(--text-body); font-weight: 600; }
   ul, ol { margin: 0 0 0.5em; padding-left: 2em; }
   blockquote {
     border-left: 3px solid currentColor;

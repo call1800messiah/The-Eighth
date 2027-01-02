@@ -21,23 +21,9 @@
 .month,
 .calendar { flex: 2 1 8rem; }
 
-// Also in a form that still has the old styles, whose .form-group hides the
-// checkbox and lifts every label onto the field's border.
 .fields .before {
-  position: static;
   flex: 0 0 auto;
-  gap: var(--space-2);
-  padding: 0;
-  background: none;
-  color: var(--ink);
   font: var(--text-small);
-
-  input[type='checkbox'] {
-    display: inline-grid;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-  }
 }
 
 .legacy,

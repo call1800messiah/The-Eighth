@@ -5,7 +5,6 @@ import { map } from 'rxjs/operators';
 import { DiceRollerService } from '../../services/dice-roller.service';
 import { UserService } from '../../../core/services/user.service';
 import { User } from '../../../core/models/user';
-import { UtilService } from '../../../core/services/util.service';
 import { DEFAULT_COMBAT_ROLL_RULES, type CombatRollRules } from '../../../combat/attack-rolls';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -47,20 +46,14 @@ export class RecentRollsComponent implements OnInit {
       this.auth.user$,
       this.combatRules$,
     ]).pipe(
-      map(([rolls, users, user, combatRules]) => {
-        const context = {
-          combatRules,
-          skillPointsLeft: (roll: any) => this.dice.validateSkillCheck(roll),
-          skill5PointsLeft: (roll: any) => this.dice.validateSkill5Check(roll),
-        };
-        return [...rolls].sort(UtilService.orderByCreated).map((roll: any) => ({
-          id: roll.id,
-          user: users.find((entry: User) => entry.id === roll.owner)?.name ?? 'Irgendwer',
-          created: roll.created,
-          own: !!user && roll.owner === user.id,
-          entry: rollEntry(roll, context),
-        }));
-      }),
+      // getRecentRolls() already returns the newest first.
+      map(([rolls, users, user, combatRules]) => rolls.map((roll: any) => ({
+        id: roll.id,
+        user: users.find((entry: User) => entry.id === roll.owner)?.name ?? 'Irgendwer',
+        created: roll.created,
+        own: !!user && roll.owner === user.id,
+        entry: rollEntry(roll, combatRules),
+      }))),
     );
   }
 }

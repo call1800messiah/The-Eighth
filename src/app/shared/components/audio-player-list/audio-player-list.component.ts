@@ -26,11 +26,17 @@ export class AudioPlayerListComponent implements OnInit {
 
   /** Null while the folder is being read. */
   readonly clips = signal<SoundClip[] | null>(null);
+  readonly failed = signal(false);
 
   async ngOnInit(): Promise<void> {
-    const files = await this.storage.listFiles('audio');
-    this.clips.set(files
-      .map(file => ({ url: this.storage.getPublicURL(file), name: clipName(file) }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de')));
+    try {
+      const files = await this.storage.listFiles('audio');
+      this.clips.set(files
+        .map(file => ({ url: this.storage.getPublicURL(file), name: clipName(file) }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de')));
+    } catch (error) {
+      console.error(error);
+      this.failed.set(true);
+    }
   }
 }
