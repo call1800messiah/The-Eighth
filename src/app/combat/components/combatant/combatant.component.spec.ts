@@ -10,6 +10,7 @@ import { AttackRollService } from '../../services/attack-roll.service';
 import { CombatService } from '../../services/combat.service';
 import { EditCombatantStatsComponent } from '../edit-combatant-stats/edit-combatant-stats.component';
 import { CombatantComponent } from './combatant.component';
+import { withViewport } from '../../../testing/viewport';
 
 describe('CombatantComponent', () => {
   let fixture: ComponentFixture<CombatantComponent>;
@@ -114,6 +115,29 @@ describe('CombatantComponent', () => {
     expect(combat.addState).not.toHaveBeenCalled();
     expect(combat.removeState.calls.allArgs()).toEqual([['c1', 'Armwunde Links 2']]);
   });
+
+  for (const [width, phone] of [[390, true], [1200, false]] as const) {
+    it(`${phone ? 'stacks a round portrait and state names' : 'keeps the portrait and state names beside'} at ${width}px`, () => {
+      const at = (name: string, value: number) => ({ name, modifiers: [{ target: 'AT', value }] });
+      const states = [at('Liegend', -3), at('Betäubt', -1)];
+      fixture.componentRef.setInput('allStates', states);
+      render({ ...enemy, states }, gm);
+      withViewport(width, doc => {
+        const card = fixture.nativeElement.cloneNode(true) as HTMLElement;
+        doc.body.append(card);
+        const rect = (element: Element) => element.getBoundingClientRect();
+        const picture = card.querySelector('.picture')!;
+        const body = card.querySelector('.body')!;
+        expect(rect(body).top >= rect(picture).bottom).toBe(phone);
+        expect(getComputedStyle(picture).borderRadius === '50%').toBe(phone);
+        for (const line of Array.from(card.querySelectorAll('.state'))) {
+          const name = rect(line.querySelector('b')!);
+          const modifiers = rect(line.querySelector('span')!);
+          expect(modifiers.top >= name.bottom).withContext(line.textContent!).toBe(phone);
+        }
+      });
+    });
+  }
 
   it('lets players change initiative and states of their own character only', async () => {
     const states = [{ name: 'Liegend', modifiers: [] }];
