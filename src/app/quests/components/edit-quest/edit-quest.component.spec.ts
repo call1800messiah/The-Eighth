@@ -40,7 +40,7 @@ describe('EditQuestComponent', () => {
     component = fixture.componentInstance;
     component.props = props;
     dismissed = [];
-    component.dismissPopover.subscribe(saved => dismissed.push(saved));
+    component.closeForm.subscribe(saved => dismissed.push(saved));
     fixture.detectChanges();
   }
 

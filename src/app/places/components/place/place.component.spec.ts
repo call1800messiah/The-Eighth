@@ -107,12 +107,12 @@ describe('PlaceComponent', () => {
 
   it('picks the title image and adds a place in the panel', () => {
     render({ isGM: true });
-    const popover = TestBed.inject(PanelService);
+    const panelMock = TestBed.inject(PanelService);
     click('Titelbild wählen');
-    expect(popover.openForm).toHaveBeenCalledWith('Titelbild wählen', UiImagePickerComponent,
+    expect(panelMock.openForm).toHaveBeenCalledWith('Titelbild wählen', UiImagePickerComponent,
       { entityType: 'place', entityId: 'n', role: 'cover', currentId: 'img' });
     fixture.componentInstance.addPart(city as any);
-    expect(popover.openForm).toHaveBeenCalledWith('Neuer Ort in Nequaria', EditPlaceComponent, { parent: { id: 'n', name: 'Nequaria' } });
+    expect(panelMock.openForm).toHaveBeenCalledWith('Neuer Ort in Nequaria', EditPlaceComponent, { parent: { id: 'n', name: 'Nequaria' } });
   });
 
   it('keeps its parts when the places or infos are reloaded, so an open entry is not lost', () => {

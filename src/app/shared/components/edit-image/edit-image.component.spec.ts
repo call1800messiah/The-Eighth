@@ -63,7 +63,7 @@ describe('EditImageComponent', () => {
     // A file was picked; Speichern stays disabled until then
     component.imageName = 'pick.png';
     dismissed = [];
-    component.dismissPopover.subscribe(value => dismissed.push(value));
+    component.closeForm.subscribe(value => dismissed.push(value));
     fixture.detectChanges();
   });
 
@@ -161,7 +161,7 @@ describe('EditImageComponent', () => {
     it('the owner opens the access dialog for the image itself', async () => {
       const fresh = await render(props);
       const closed: boolean[] = [];
-      fresh.componentInstance.dismissPopover.subscribe(v => closed.push(v));
+      fresh.componentInstance.closeForm.subscribe(v => closed.push(v));
 
       shareButton(fresh)!.click();
 

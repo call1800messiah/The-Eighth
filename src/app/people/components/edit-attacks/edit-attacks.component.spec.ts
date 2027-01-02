@@ -56,7 +56,7 @@ describe('EditAttacksComponent', () => {
   it('saves valid attacks and dismisses', async () => {
     const component = await create();
     const dismissed = jasmine.createSpy('dismissed');
-    component.dismissPopover.subscribe(dismissed);
+    component.closeForm.subscribe(dismissed);
     await component.save();
     expect(people.updateAttacks).toHaveBeenCalledWith(
       'p1',
@@ -70,7 +70,7 @@ describe('EditAttacksComponent', () => {
     const component = await create();
     people.updateAttacks.and.returnValue(Promise.resolve(false));
     const dismissed = jasmine.createSpy('dismissed');
-    component.dismissPopover.subscribe(dismissed);
+    component.closeForm.subscribe(dismissed);
     await component.save();
     expect(component.errors).toEqual([{ label: '', message: 'Speichern ist fehlgeschlagen.' }]);
     expect(dismissed).not.toHaveBeenCalled();

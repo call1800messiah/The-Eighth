@@ -8,7 +8,7 @@
     @if (entries().length) {
       <ui-timeline [entries]="entries()" [canEdit]="canEdit()" (edit)="edit($event)">
         <ng-template #editor let-id>
-          <app-edit-event [props]="{ event: event(id), parent: timelineId() }" (dismissPopover)="edited.stop(id)" />
+          <app-edit-event [props]="{ event: event(id), parent: timelineId() }" (closeForm)="edited.stop(id)" />
         </ng-template>
       </ui-timeline>
     } @else if (loaded()) {

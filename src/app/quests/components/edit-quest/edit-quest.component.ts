@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { QuestType, type Quest } from '../../models';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { branchIds } from '../../../shared/ui/tree/tree-node';
 import { QuestsService } from '../../services/quests.service';
 
@@ -22,11 +22,11 @@ export type EditQuestProps = Partial<Quest>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class EditQuestComponent implements OnInit, PopoverChild {
+export class EditQuestComponent implements OnInit, PanelForm {
   private readonly questsService = inject(QuestsService);
 
   @Input() props: EditQuestProps = {};
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   protected readonly questTypes = Object.entries(QuestsService.questTypes).map(([key, label]) => ({ key, label }));
   private readonly questId = signal<string | undefined>(undefined);
@@ -63,7 +63,7 @@ export class EditQuestComponent implements OnInit, PopoverChild {
     this.error.set(false);
     const { success } = await this.questsService.store(this.form.getRawValue() as Partial<Quest>, this.props.id);
     this.saving.set(false);
-    if (success) this.dismissPopover.emit(true);
+    if (success) this.closeForm.emit(true);
     else this.error.set(true);
   }
 }

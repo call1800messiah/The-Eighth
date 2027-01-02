@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
 @Component({ selector: 'app-form', template: '<p class="form">{{props?.name}}</p>', standalone: false })
 class FormComponent {
   @Input() props: any;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 }
 
 describe('PanelComponent', () => {
@@ -80,7 +80,7 @@ describe('PanelComponent', () => {
     panel.openForm('Bearbeiten', FormComponent, { name: 'Katun' });
     fixture.detectChanges();
     const form = fixture.debugElement.query(el => el.componentInstance instanceof FormComponent).componentInstance as FormComponent;
-    form.dismissPopover.emit(true);
+    form.closeForm.emit(true);
     expect(panel.content()).toBeNull();
   });
 

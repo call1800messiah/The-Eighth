@@ -73,7 +73,7 @@
       @if (tagWarning) { <span role="alert">{{ tagWarning }}</span> }
     </div>
     @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
-    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--secondary" (click)="closeForm.emit(false)">Abbrechen</button>
     <button type="submit" class="te-btn te-btn--primary" [disabled]="!personForm.valid || saving">
       Speichern
     </button>

@@ -1,7 +1,7 @@
 <header>
   <h1 class="te-page">Übersicht</h1>
   @if (editing(); as values) {
-    <app-edit-campaign class="edit" [props]="values" (dismissPopover)="editing.set(null)" />
+    <app-edit-campaign class="edit" [props]="values" (closeForm)="editing.set(null)" />
   } @else if (campaign(); as campaign) {
     <div class="facts">
       <dl>

@@ -13,13 +13,13 @@ describe('EditAchievementComponent', () => {
   let component: EditAchievementComponent;
   let fixture: ComponentFixture<EditAchievementComponent>;
   let achievementService: any;
-  let popover: any;
+  let panelMock: any;
 
   function create(props: any) {
     fixture = TestBed.createComponent(EditAchievementComponent);
     component = fixture.componentInstance;
     component.props = props;
-    spyOn(component.dismissPopover, 'emit');
+    spyOn(component.closeForm, 'emit');
     fixture.detectChanges();
   }
 
@@ -32,8 +32,8 @@ describe('EditAchievementComponent', () => {
 
     achievementService = TestBed.inject(AchievementService);
     achievementService.store.and.returnValue(Promise.resolve({ success: true, id: 'new-id' }));
-    popover = TestBed.inject(PanelService);
-    popover.canOpenForm = jasmine.createSpy('canOpenForm').and.returnValue(true);
+    panelMock = TestBed.inject(PanelService);
+    panelMock.canOpenForm = jasmine.createSpy('canOpenForm').and.returnValue(true);
   });
 
   it('should create', () => {
@@ -90,7 +90,7 @@ describe('EditAchievementComponent', () => {
       await Promise.all([first, second]);
 
       expect(achievementService.store).toHaveBeenCalledTimes(1);
-      expect(popover.openForm).toHaveBeenCalledTimes(1);
+      expect(panelMock.openForm).toHaveBeenCalledTimes(1);
       expect(component.saving()).toBe(false);
     });
 
@@ -110,7 +110,7 @@ describe('EditAchievementComponent', () => {
     create({});
     component.achievementForm.patchValue({ name: 'Neu' });
     await component.save();
-    expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+    expect(component.closeForm.emit).not.toHaveBeenCalled();
     expect((component as any).error()).toContain('nicht gespeichert');
   });
 
@@ -132,8 +132,8 @@ describe('EditAchievementComponent', () => {
       await component.editImage();
 
       expect(achievementService.store).not.toHaveBeenCalled();
-      expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
-      expect(popover.openForm).toHaveBeenCalledWith('Bild ändern', EditImageComponent, {
+      expect(component.closeForm.emit).toHaveBeenCalledWith(true);
+      expect(panelMock.openForm).toHaveBeenCalledWith('Bild ändern', EditImageComponent, {
         target: { entityType: 'achievement', entityId: 'a1', role: 'icon', kind: 'icon' },
         cropperSettings: ConfigService.imageSettings.achievement,
         imageUrl: existing.icon,
@@ -143,7 +143,7 @@ describe('EditAchievementComponent', () => {
 
     it('stays open, saves nothing and says so while the panel holds another form', async () => {
       const toast = spyOn(TestBed.inject(ToastService), 'show');
-      popover.canOpenForm.and.returnValue(false);
+      panelMock.canOpenForm.and.returnValue(false);
       create(existing);
       component.achievementForm.markAsDirty();
 
@@ -151,8 +151,8 @@ describe('EditAchievementComponent', () => {
 
       expect(toast).toHaveBeenCalled();
       expect(achievementService.store).not.toHaveBeenCalled();
-      expect(component.dismissPopover.emit).not.toHaveBeenCalled();
-      expect(popover.openForm).not.toHaveBeenCalled();
+      expect(component.closeForm.emit).not.toHaveBeenCalled();
+      expect(panelMock.openForm).not.toHaveBeenCalled();
     });
 
     it('saves unsaved edits of an existing achievement before opening the cropper', async () => {
@@ -162,7 +162,7 @@ describe('EditAchievementComponent', () => {
       await component.editImage();
 
       expect(achievementService.store).toHaveBeenCalledWith(jasmine.objectContaining({ owner: 'u2' }), 'a1');
-      expect(popover.openForm).toHaveBeenCalled();
+      expect(panelMock.openForm).toHaveBeenCalled();
     });
 
     it('saves a new achievement first and uploads against its new id', async () => {
@@ -172,7 +172,7 @@ describe('EditAchievementComponent', () => {
       await component.editImage();
 
       expect(achievementService.store).toHaveBeenCalledWith(jasmine.any(Object), undefined);
-      const props = popover.openForm.calls.mostRecent().args[2];
+      const props = panelMock.openForm.calls.mostRecent().args[2];
       expect(props.target).toEqual({ entityType: 'achievement', entityId: 'new-id', role: 'icon', kind: 'icon' });
       expect(props.imageUrl).toBeUndefined();
     });
@@ -184,8 +184,8 @@ describe('EditAchievementComponent', () => {
 
       await component.editImage();
 
-      expect(component.dismissPopover.emit).not.toHaveBeenCalled();
-      expect(popover.openForm).not.toHaveBeenCalled();
+      expect(component.closeForm.emit).not.toHaveBeenCalled();
+      expect(panelMock.openForm).not.toHaveBeenCalled();
     });
   });
 });

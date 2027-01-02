@@ -8,7 +8,7 @@
 @for (place of place() ? [place()!] : []; track place.id) {
   <app-draft-banner entityType="place" [entity]="place" />
   @if (editing() && canEdit()) {
-    <app-edit-place class="edit" [props]="place" (dismissPopover)="editing.set(false)" />
+    <app-edit-place class="edit" [props]="place" (closeForm)="editing.set(false)" />
   } @else {
     <ui-page-header [title]="place.name" [imageUrl]="place.image" [crumbs]="crumbs()" [kind]="kind()" [facts]="facts()">
       <ng-container actions>

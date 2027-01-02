@@ -25,7 +25,7 @@ describe('EditImageMetaComponent', () => {
       image: { id: 'i1', caption: 'Am Hafen', altText: '', credit: 'Selbst', date: { day: 5, precision: 'year' } } as any,
     };
     dismissed = [];
-    component.dismissPopover.subscribe(v => dismissed.push(v));
+    component.closeForm.subscribe(v => dismissed.push(v));
     fixture.detectChanges();
   });
 

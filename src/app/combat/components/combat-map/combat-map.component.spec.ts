@@ -16,7 +16,7 @@ describe('CombatMapComponent', () => {
   let tokens$: BehaviorSubject<Map<string, { x: number; y: number }>>;
   let maps: any;
   let user$: BehaviorSubject<any>;
-  let popover: jasmine.SpyObj<PanelService>;
+  let panelMock: jasmine.SpyObj<PanelService>;
 
   const combatant = (id: string, extra: Partial<Combatant> = {}): Combatant =>
     ({ id, active: true, initiative: 0, attributes: [], hasActed: false, name: id, ...extra });
@@ -37,13 +37,13 @@ describe('CombatMapComponent', () => {
       moveToken: jasmine.createSpy('moveToken').and.returnValue(Promise.resolve(true)),
       updateGrid: jasmine.createSpy('updateGrid').and.returnValue(Promise.resolve(true)),
     };
-    popover = jasmine.createSpyObj('PanelService', ['openForm']);
+    panelMock = jasmine.createSpyObj('PanelService', ['openForm']);
     await TestBed.configureTestingModule({
       imports: [CombatMapComponent],
       providers: [
         { provide: CombatMapService, useValue: maps },
         { provide: AuthService, useValue: { user$ } },
-        { provide: PanelService, useValue: popover },
+        { provide: PanelService, useValue: panelMock },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CombatMapComponent);
@@ -165,7 +165,7 @@ describe('CombatMapComponent', () => {
   it('opens the map picker with the current map', () => {
     map$.next({ ...map$.value!, imageId: 'img1' });
     component.chooseMap();
-    expect(popover.openForm).toHaveBeenCalledWith('Karte wählen', CombatMapPickerComponent, { currentImageId: 'img1' });
+    expect(panelMock.openForm).toHaveBeenCalledWith('Karte wählen', CombatMapPickerComponent, { currentImageId: 'img1' });
   });
 
   it('rings the token on turn in gold and the viewer\'s own in teal', () => {

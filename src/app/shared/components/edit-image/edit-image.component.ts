@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CropperSettings, ImageCropperComponent } from 'ngx-img-cropper';
 
-import type { PopoverChild } from '../../models/popover-child';
+import type { PanelForm } from '../../models/panel-form';
 import type { EditImageProps } from '../../models/edit-image-props';
 import type { EditAccessProps } from '../../models/edit-access-props';
 import { AuthService } from '../../../core/services/auth.service';
@@ -20,7 +20,7 @@ import { ImageService } from '../../../core/services/image.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class EditImageComponent implements OnInit, PopoverChild {
+export class EditImageComponent implements OnInit, PanelForm {
   private auth = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private images = inject(ImageService);
@@ -28,7 +28,7 @@ export class EditImageComponent implements OnInit, PopoverChild {
   private util = inject(UtilService);
 
   @Input() props: EditImageProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
   @ViewChild('cropper') cropper: ImageCropperComponent;
   croppedImageData: any = {};
   cropperSettings: CropperSettings;
@@ -65,7 +65,7 @@ export class EditImageComponent implements OnInit, PopoverChild {
    * shared or unshared apart from its entity.
    */
   editAccess(): void {
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
     this.panel.openForm<EditAccessProps>('Zugriff regeln', EditAccessComponent, {
       collection: 'images',
       documentId: this.props.imageId,
@@ -161,13 +161,13 @@ export class EditImageComponent implements OnInit, PopoverChild {
   }
 
 
-  /** Runs a write, closes the popover on success, shows the error otherwise. */
+  /** Runs a write, closes the form on success, shows the error otherwise. */
   private async run(write: () => Promise<void>): Promise<void> {
     this.error = null;
     this.busy = true;
     try {
       await write();
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch (error) {
       this.error = EditImageComponent.message(error);
     } finally {

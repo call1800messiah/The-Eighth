@@ -10,7 +10,7 @@ import { UploadImagesComponent } from '../components/upload-images/upload-images
 describe('EntityImagesService', () => {
   let gallery: jasmine.SpyObj<GalleryService>;
   let changes$: Subject<void>;
-  let popover: { openForm: jasmine.Spy };
+  let panelMock: { openForm: jasmine.Spy };
   let service: EntityImagesService;
   const image = (id: string) => ({ id }) as any;
 
@@ -19,11 +19,11 @@ describe('EntityImagesService', () => {
     gallery = jasmine.createSpyObj<GalleryService>('GalleryService', ['search', 'changes']);
     gallery.changes.and.returnValue(changes$ as any);
     gallery.search.and.resolveTo([]);
-    popover = { openForm: jasmine.createSpy('openForm') };
+    panelMock = { openForm: jasmine.createSpy('openForm') };
     TestBed.configureTestingModule({
       providers: [
         { provide: GalleryService, useValue: gallery },
-        { provide: PanelService, useValue: popover },
+        { provide: PanelService, useValue: panelMock },
       ],
     });
     service = TestBed.inject(EntityImagesService);
@@ -109,14 +109,14 @@ describe('EntityImagesService', () => {
 
   it('adds images of a given kind, e.g. a portrait from the picker', () => {
     service.add('person', 'p1', 'portrait');
-    expect(popover.openForm).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
+    expect(panelMock.openForm).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
       kind: 'portrait', tags: [{ entityType: 'person', entityId: 'p1' }],
     });
   });
 
   it('adds images tagged with the entity, as the kind that fits it', () => {
     service.add('place', 'pl1');
-    expect(popover.openForm).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
+    expect(panelMock.openForm).toHaveBeenCalledWith('Bilder hinzufügen', UploadImagesComponent, {
       kind: 'location', tags: [{ entityType: 'place', entityId: 'pl1' }],
     });
   });

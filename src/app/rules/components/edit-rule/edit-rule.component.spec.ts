@@ -75,12 +75,12 @@ describe('EditRuleComponent', () => {
   });
 
   it('loads the configured fields before patching a rule and keeps edits on failure', async () => {
-    spyOn(component.dismissPopover, 'emit');
+    spyOn(component.closeForm, 'emit');
     component.props = { id: 'a', type: 'advantage', name: 'Begabung', cost: '5 GP' };
     await component.ngOnInit();
     expect(component.ruleForm.value.cost).toBe('5 GP');
     await component.save();
-    expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+    expect(component.closeForm.emit).not.toHaveBeenCalled();
     expect(component.error()).toContain('nicht gespeichert');
   });
 
@@ -162,7 +162,7 @@ describe('EditRuleComponent', () => {
   it('deletes with a second click and leaves the card of the deleted rule', async () => {
     lookup.current.and.returnValue({ type: 'rule', id: 'a' });
     panel.rule.and.returnValue({ ruleId: 'a' });
-    const closed = spyOn(component.dismissPopover, 'emit');
+    const closed = spyOn(component.closeForm, 'emit');
     await render({ id: 'a', type: 'advantage', name: 'Begabung' });
     button('Löschen').click();
     fixture.detectChanges();
@@ -177,7 +177,7 @@ describe('EditRuleComponent', () => {
 
   it('stays open when someone got the rule meanwhile', async () => {
     service['delete'].and.resolveTo('used');
-    const closed = spyOn(component.dismissPopover, 'emit');
+    const closed = spyOn(component.closeForm, 'emit');
     await render({ id: 'a', type: 'advantage', name: 'Begabung' });
     await component.delete();
     await component.delete();
@@ -190,7 +190,7 @@ describe('EditRuleComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const closed = spyOn(component.dismissPopover, 'emit');
+    const closed = spyOn(component.closeForm, 'emit');
     [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.trim() === 'Abbrechen').click();
     expect(closed).toHaveBeenCalledOnceWith(false);
   });

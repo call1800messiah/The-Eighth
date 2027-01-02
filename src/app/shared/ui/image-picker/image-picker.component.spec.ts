@@ -28,7 +28,7 @@ describe('UiImagePickerComponent', () => {
     });
     fixture = TestBed.createComponent(UiImagePickerComponent);
     dismissed = 0;
-    fixture.componentInstance.dismissPopover.subscribe(() => dismissed++);
+    fixture.componentInstance.closeForm.subscribe(() => dismissed++);
     fixture.componentInstance.props = { entityType: 'person', entityId: 'p1', role, currentId };
     fixture.detectChanges();
     await settle();

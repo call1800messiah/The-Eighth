@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, In
 import { Router } from '@angular/router';
 
 import type { Enemy } from '../../models/enemy';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { EnemyService } from '../../services/enemy.service';
 
 /**
@@ -16,13 +16,13 @@ import { EnemyService } from '../../services/enemy.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class DeleteEnemyComponent implements PopoverChild {
+export class DeleteEnemyComponent implements PanelForm {
   private enemyService = inject(EnemyService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   @Input() props: { enemy: Enemy };
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   busy = false;
   failed = false;
@@ -37,7 +37,7 @@ export class DeleteEnemyComponent implements PopoverChild {
     this.busy = false;
     this.cdr.markForCheck();
     if (this.failed) return;
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
     this.router.navigate(enemy.base ? ['/enemies', enemy.base.id] : ['/enemies']);
   }
 }

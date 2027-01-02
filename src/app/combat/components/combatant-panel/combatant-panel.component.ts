@@ -44,7 +44,7 @@ export class CombatantPanelComponent {
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   readonly props = input.required<{ combatantId: string }>();
-  @Output() readonly dismissPopover = new EventEmitter<boolean>();
+  @Output() readonly closeForm = new EventEmitter<boolean>();
 
   private readonly combatants = toSignal(this.combat.getCombatants());
   private readonly schemaState = toSignal(this.schemas.schema$, { initialValue: 'loading' as const });
@@ -111,7 +111,7 @@ export class CombatantPanelComponent {
   constructor() {
     // Taken out of the fight while it is open: nothing left to show.
     effect(() => {
-      if (this.loaded() && !this.combatant()) this.dismissPopover.emit(false);
+      if (this.loaded() && !this.combatant()) this.closeForm.emit(false);
     });
   }
 

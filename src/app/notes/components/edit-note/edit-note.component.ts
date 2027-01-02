@@ -4,7 +4,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
 import type { Note } from '../../models/note';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotesService } from '../../services/notes.service';
 import { DataService } from '../../../core/services/data.service';
@@ -24,13 +24,13 @@ let count = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditNoteComponent implements OnChanges, OnDestroy, OnInit, PopoverChild {
+export class EditNoteComponent implements OnChanges, OnDestroy, OnInit, PanelForm {
   private readonly auth = inject(AuthService);
   private readonly dataService = inject(DataService);
   private readonly noteService = inject(NotesService);
 
   @Input() props: EditNoteProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
   @Output() dirtyChange = new EventEmitter<boolean>();
 
   /** Several notes can be open at once, so their field ids must differ. */
@@ -75,7 +75,7 @@ export class EditNoteComponent implements OnChanges, OnDestroy, OnInit, PopoverC
     this.busy.set(true);
     const deleted = await this.dataService.delete(this.props.id, NotesService.collection);
     this.busy.set(false);
-    if (deleted) this.dismissPopover.emit(true);
+    if (deleted) this.closeForm.emit(true);
     else this.error.set('Die Notiz wurde nicht gelöscht.');
   }
 
@@ -101,7 +101,7 @@ export class EditNoteComponent implements OnChanges, OnDestroy, OnInit, PopoverC
     if (!id && result.id) {
       this.props?.onSave?.({ ...note, id: result.id, collection: NotesService.collection });
     }
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
   }
 
   private syncNoteFields(): void {

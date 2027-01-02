@@ -16,7 +16,7 @@ describe('LightboxComponent', () => {
   let fixture: ComponentFixture<LightboxComponent>;
   let component: LightboxComponent;
   let images: jasmine.SpyObj<ImageService>;
-  let popover: any;
+  let panelMock: any;
   let user: any;
   let steps: number[];
   let closed: number;
@@ -72,7 +72,7 @@ describe('LightboxComponent', () => {
         { provide: ImageService, useValue: images },
       ],
     }).overrideComponent(LightboxComponent, { set: { imports: [DatePipe], schemas: [NO_ERRORS_SCHEMA] } }).compileComponents();
-    popover = TestBed.inject(PanelService);
+    panelMock = TestBed.inject(PanelService);
     user = (TestBed.inject(AuthService) as any).user;
   });
 
@@ -95,7 +95,7 @@ describe('LightboxComponent', () => {
     document.body.appendChild(input);
     key('ArrowRight', input);
     input.remove();
-    popover.formOpen$.next(true);
+    panelMock.formOpen$.next(true);
     key('Escape');
     expect(steps).toEqual([]);
     expect(closed).toBe(0);
@@ -195,7 +195,7 @@ describe('LightboxComponent', () => {
     render(true);
     component.edit();
     component.remove();
-    const shown = popover.openForm.calls.allArgs().map((args: any[]) => args[1]);
+    const shown = panelMock.openForm.calls.allArgs().map((args: any[]) => args[1]);
     expect(shown).toEqual([EditImageMetaComponent, DeleteImageComponent]);
   });
 

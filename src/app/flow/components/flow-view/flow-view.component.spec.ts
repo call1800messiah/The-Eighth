@@ -24,7 +24,7 @@ describe('FlowViewComponent', () => {
   let params$: BehaviorSubject<any>;
   let flows: any;
   let data: { getInfosOf: jasmine.Spy };
-  let popover: { openForm: jasmine.Spy };
+  let panelMock: { openForm: jasmine.Spy };
   let toast: { show: jasmine.Spy };
   const alrik = { id: 'i1', type: 'person', personId: 'p1', order: 0, entity: { id: 'p1', name: 'Alrik', description: 'Ritter aus Gareth' } };
   const note = { id: 'i2', type: 'note', noteId: 'n1', order: 1, entity: { id: 'n1', title: 'Gerücht', content: 'Gareth brennt' } };
@@ -58,7 +58,7 @@ describe('FlowViewComponent', () => {
       reorderItems: jasmine.createSpy('reorderItems').and.resolveTo(true),
     };
     data = { getInfosOf: jasmine.createSpy('getInfosOf').and.returnValue(of(new Map())) };
-    popover = { openForm: jasmine.createSpy('openForm') };
+    panelMock = { openForm: jasmine.createSpy('openForm') };
     toast = { show: jasmine.createSpy('show') };
     TestBed.configureTestingModule({
       declarations: [FlowViewComponent],
@@ -67,7 +67,7 @@ describe('FlowViewComponent', () => {
         { provide: FlowService, useValue: flows },
         { provide: AuthService, useValue: { user$ } },
         { provide: DataService, useValue: data },
-        { provide: PanelService, useValue: popover },
+        { provide: PanelService, useValue: panelMock },
         { provide: ToastService, useValue: toast },
         { provide: LookupService, useValue: { openSearch: jasmine.createSpy('openSearch') } },
         { provide: ActivatedRoute, useValue: { paramMap: params$ } },
@@ -141,7 +141,7 @@ describe('FlowViewComponent', () => {
   it('adds a new note to the flow it was written in', async () => {
     component.addNote();
     params$.next(convertToParamMap({ id: 'f2' }));
-    await popover.openForm.calls.mostRecent().args[2].onSave({ id: 'n9' });
+    await panelMock.openForm.calls.mostRecent().args[2].onSave({ id: 'n9' });
     expect(flows.addItem).toHaveBeenCalledOnceWith('f1', { type: 'note', noteId: 'n9' });
   });
 

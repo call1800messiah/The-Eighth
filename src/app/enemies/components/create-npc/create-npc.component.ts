@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import type { PersonSplit } from '@the-eighth/stat-blocks';
 
 import type { Enemy } from '../../models/enemy';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { EnemyService } from '../../services/enemy.service';
 
 /**
@@ -17,13 +17,13 @@ import { EnemyService } from '../../services/enemy.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class CreateNpcComponent implements OnInit, PopoverChild {
+export class CreateNpcComponent implements OnInit, PanelForm {
   private enemyService = inject(EnemyService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   @Input() props: { enemy: Enemy };
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   failed = false;
   markdownAsInfo = false;
@@ -72,7 +72,7 @@ export class CreateNpcComponent implements OnInit, PopoverChild {
       this.cdr.markForCheck();
       return;
     }
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
     this.router.navigate(['/people', id]);
   }
 }

@@ -31,7 +31,7 @@ describe('CombatMapPickerComponent', () => {
     component = fixture.componentInstance;
     component.props = { currentImageId };
     dismissed = [];
-    component.dismissPopover.subscribe(value => dismissed.push(value));
+    component.closeForm.subscribe(value => dismissed.push(value));
     fixture.detectChanges();
     await tick();
     await tick();

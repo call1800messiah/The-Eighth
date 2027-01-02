@@ -29,7 +29,7 @@
 @if (error) { <p class="te-error" role="alert">{{ error }}</p> }
 
 <div class="actions">
-  <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)" [disabled]="busy">Abbrechen</button>
+  <button type="button" class="te-btn te-btn--secondary" (click)="closeForm.emit(false)" [disabled]="busy">Abbrechen</button>
   @if (!duplicate) {
     <button type="button" class="te-btn te-btn--primary" (click)="saveImage()" [disabled]="busy || !imageName">Speichern</button>
   }

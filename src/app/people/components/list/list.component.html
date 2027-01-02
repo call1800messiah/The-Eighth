@@ -9,7 +9,7 @@
   <button type="button" class="te-chip" [attr.aria-pressed]="showAsList" (click)="toggleDisplayStyle()">Liste</button>
   <button type="button" class="te-btn te-btn--primary" (click)="creating = true">Neue Person</button>
 </div>
-@if (creating) { <app-edit-person (dismissPopover)="creating = false" /> }
+@if (creating) { <app-edit-person (closeForm)="creating = false" /> }
 <div class="people" [class.compact]="showAsList">
   @for (person of filteredPeople$ | async; track person.id) {
     @let name = visibleName(auth.user, person);

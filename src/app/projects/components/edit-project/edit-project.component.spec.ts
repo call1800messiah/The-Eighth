@@ -117,27 +117,27 @@ describe('EditProjectComponent', () => {
       });
     });
 
-    it('closes the popover after a successful save', async () => {
+    it('closes the form after a successful save', async () => {
       create(existing);
-      spyOn(component.dismissPopover, 'emit');
+      spyOn(component.closeForm, 'emit');
 
       await component.save();
 
-      expect(component.dismissPopover.emit).toHaveBeenCalledWith(true);
+      expect(component.closeForm.emit).toHaveBeenCalledWith(true);
       expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
     });
 
     it('stays open and shows an error when saving fails', async () => {
       create(existing);
       (projectService.store as jasmine.Spy).and.resolveTo({ success: false });
-      spyOn(component.dismissPopover, 'emit');
+      spyOn(component.closeForm, 'emit');
 
       await component.save();
       // Zoneless TestBed: state changed outside an event needs the view marked dirty
       fixture.componentRef.changeDetectorRef.markForCheck();
       fixture.detectChanges();
 
-      expect(component.dismissPopover.emit).not.toHaveBeenCalled();
+      expect(component.closeForm.emit).not.toHaveBeenCalled();
       expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('nicht gespeichert');
     });
 

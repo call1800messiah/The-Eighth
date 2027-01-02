@@ -4,7 +4,7 @@ import type { InGameDate } from '@the-eighth/fantasy-calendar';
 
 import { HistoricEventType } from '../../../core/enums/historic-event-type.enum';
 import { DataService } from '../../../core/services/data.service';
-import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { PanelForm } from '../../../shared/models/panel-form';
 import type { HistoricEvent } from '../../models/historic-event';
 import { TimelineService } from '../../services/timeline.service';
 
@@ -25,12 +25,12 @@ let count = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditEventComponent implements OnInit, PopoverChild {
+export class EditEventComponent implements OnInit, PanelForm {
   private readonly data = inject(DataService);
   private readonly timeline = inject(TimelineService);
 
   @Input() props: EditEventProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** Several events can be open at once, so their field ids must differ. */
   protected readonly uid = `event-${++count}`;
@@ -60,7 +60,7 @@ export class EditEventComponent implements OnInit, PopoverChild {
     this.busy.set(true);
     const deleted = await this.data.delete(event.id, TimelineService.eventsCollection);
     this.busy.set(false);
-    if (deleted) this.dismissPopover.emit(true);
+    if (deleted) this.closeForm.emit(true);
     else this.error.set('Das Ereignis wurde nicht gelöscht.');
   }
 
@@ -81,7 +81,7 @@ export class EditEventComponent implements OnInit, PopoverChild {
     this.error.set(null);
     const { success } = await this.timeline.store(event, id);
     this.busy.set(false);
-    if (success) this.dismissPopover.emit(true);
+    if (success) this.closeForm.emit(true);
     else this.error.set('Das Ereignis wurde nicht gespeichert.');
   }
 }

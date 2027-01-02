@@ -34,7 +34,7 @@
   }
 
   <div class="buttons">
-    <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--secondary" (click)="closeForm.emit(false)">Abbrechen</button>
     <button type="button" class="te-btn te-btn--primary" (click)="create()" [disabled]="!name.trim() || saving || !split">
     NSC anlegen
   </button>

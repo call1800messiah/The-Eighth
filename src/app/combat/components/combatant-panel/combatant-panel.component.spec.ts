@@ -77,7 +77,7 @@ describe('CombatantPanelComponent', () => {
   it('closes when the combatant is taken out of the fight', async () => {
     await render({ id: 'gm', isGM: true });
     const dismissed = jasmine.createSpy('dismissed');
-    fixture.componentInstance.dismissPopover.subscribe(dismissed);
+    fixture.componentInstance.closeForm.subscribe(dismissed);
     combatants$.next([]);
     fixture.detectChanges();
     expect(dismissed).toHaveBeenCalled();

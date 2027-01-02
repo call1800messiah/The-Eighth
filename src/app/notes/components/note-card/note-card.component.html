@@ -1,5 +1,5 @@
 @if (editing()) {
-  <app-edit-note [props]="note()" (dismissPopover)="done.emit()" />
+  <app-edit-note [props]="note()" (closeForm)="done.emit()" />
 } @else {
   <div class="head">
     @if (quote()) { <span class="mark" aria-hidden="true">“</span> }

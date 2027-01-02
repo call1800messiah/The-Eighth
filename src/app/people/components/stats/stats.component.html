@@ -51,7 +51,7 @@
         }
         @if (hasAttacks && edit) {
           @if (editingAttacks) {
-            <app-edit-attacks [props]="person" (dismissPopover)="editingAttacks = false" />
+            <app-edit-attacks [props]="person" (closeForm)="editingAttacks = false" />
           } @else {
             <button type="button" class="te-btn te-btn--secondary edit-attacks" (click)="editingAttacks = true">
               <app-icon name="pencil" /> Angriffe bearbeiten
@@ -70,7 +70,7 @@
 @if (mode === 'values' || mode === 'held') {
   @if (edit && mode === 'values') {
     @if (capability) {
-      <app-edit-capability [props]="capability" (dismissPopover)="capability = null" />
+      <app-edit-capability [props]="capability" (closeForm)="capability = null" />
     } @else {
       <button type="button" class="te-add" (click)="capability = { person: person }">+ Fähigkeit hinzufügen</button>
     }

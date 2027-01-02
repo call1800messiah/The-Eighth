@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { EnemySchema, Stats, validateStats } from '@the-eighth/stat-blocks';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { EnemySchemaService } from '../../../core/services/enemy-schema.service';
 import { addGroupItem, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 import type { Person } from '../../models';
@@ -15,13 +15,13 @@ import { PeopleService } from '../../services/people.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class EditAttacksComponent implements OnInit, PopoverChild {
+export class EditAttacksComponent implements OnInit, PanelForm {
   private peopleService = inject(PeopleService);
   private schemas = inject(EnemySchemaService);
   private cdr = inject(ChangeDetectorRef);
 
   @Input() props: Person;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   errors: { label: string; message: string }[] = [];
   form: UntypedFormGroup;
@@ -64,6 +64,6 @@ export class EditAttacksComponent implements OnInit, PopoverChild {
       this.cdr.markForCheck();
       return;
     }
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
   }
 }

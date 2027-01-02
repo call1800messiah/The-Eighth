@@ -5,7 +5,7 @@ import { IconComponent } from '../../icon/icon.component';
 import { EntityImagesService } from '../../services/entity-images.service';
 import { ImageFallbackDirective } from '../../directives/image-fallback.directive';
 import { imageLabel } from '../../utils/image-label';
-import type { PopoverChild } from '../../models';
+import type { PanelForm } from '../../models';
 import type { GalleryImage } from '../../../core/models/gallery-image';
 import { DEFAULT_FILTER, GalleryFilter } from '../../../core/models/gallery-filter';
 import { ROLE_LABELS, type ImageEntityType, type ImageKind } from '../../../core/models/image';
@@ -56,12 +56,12 @@ const LOAD_FAILED = 'Die Bilder konnten nicht geladen werden.';
   styleUrl: './image-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UiImagePickerComponent implements PopoverChild {
+export class UiImagePickerComponent implements PanelForm {
   private readonly gallery = inject(GalleryService);
   private readonly images = inject(ImageService);
   private readonly entityImages = inject(EntityImagesService);
 
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** Set by the panel when it opens the picker. */
   @Input() set props(props: ImagePickerProps) {
@@ -93,7 +93,7 @@ export class UiImagePickerComponent implements PopoverChild {
     this.error.set(null);
     try {
       await this.images.setDisplayImage(props.entityType, props.entityId, props.role, image.id);
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch (error) {
       // ImageService throws an Error with a message for the user (a hidden
       // image already set); a database error is a plain object.
@@ -113,7 +113,7 @@ export class UiImagePickerComponent implements PopoverChild {
     this.error.set(null);
     try {
       await this.images.clearDisplayImage(props.entityType, props.entityId, props.role);
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch (error) {
       console.error('Removing the display image failed', error);
       this.error.set(REMOVE_FAILED);
@@ -146,7 +146,7 @@ export class UiImagePickerComponent implements PopoverChild {
     if (!props) {
       return;
     }
-    this.dismissPopover.emit(false);
+    this.closeForm.emit(false);
     this.entityImages.add(props.entityType, props.entityId, uploadKind(props));
   }
 

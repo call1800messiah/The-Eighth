@@ -131,11 +131,11 @@ describe('StoryBeatBarComponent', () => {
       discardPeriodicTasks();
     }));
 
-    it('passes its flow to the settings popover', () => {
-      const popover = TestBed.inject(PanelService);
-      spyOn(popover, 'openForm');
+    it('passes its flow to the settings form', () => {
+      const panelMock = TestBed.inject(PanelService);
+      spyOn(panelMock, 'openForm');
       component.openSettings();
-      expect(popover.openForm).toHaveBeenCalledWith('Spotlight', StoryBeatSettingsComponent, { flowId: 'f1' });
+      expect(panelMock.openForm).toHaveBeenCalledWith('Spotlight', StoryBeatSettingsComponent, { flowId: 'f1' });
     });
 
     it('asks for a kind and only logs once one is chosen', fakeAsync(() => {

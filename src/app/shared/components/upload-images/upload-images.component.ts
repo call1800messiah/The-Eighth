@@ -1,7 +1,7 @@
 import { Component, EventEmitter, HostListener, Input, OnInit, Output, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import type { PopoverChild } from '../../models/popover-child';
+import type { PanelForm } from '../../models/panel-form';
 import { IMAGE_KINDS, ImageEntityType, ImageKind, KIND_LABEL_SINGULAR } from '../../../core/models/image';
 import { ImageService } from '../../../core/services/image.service';
 import { TAG_TYPE_LABELS, TagTarget, TagTargetService, tagKey } from '../../../core/services/tag-target.service';
@@ -37,13 +37,13 @@ const RASTER = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class UploadImagesComponent implements OnInit, PopoverChild {
+export class UploadImagesComponent implements OnInit, PanelForm {
   private cdr = inject(ChangeDetectorRef);
   private images = inject(ImageService);
   private tagTargets = inject(TagTargetService);
 
   @Input() props: UploadImagesProps = {};
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   accept = RASTER.join(',');
   kinds = IMAGE_KINDS;
@@ -154,7 +154,7 @@ export class UploadImagesComponent implements OnInit, PopoverChild {
     }
     this.busy = false;
     if (this.entries.length && this.entries.every(e => e.status === 'done' || e.status === 'existing')) {
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     }
     this.cdr.markForCheck();
   }

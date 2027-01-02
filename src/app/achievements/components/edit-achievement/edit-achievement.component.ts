@@ -5,7 +5,7 @@ import { DateTime } from 'luxon';
 
 import type { Achievement } from '../../models/achievement';
 import type { Person } from '../../../people/models/person';
-import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { PanelForm } from '../../../shared/models/panel-form';
 import type { EditImageProps } from '../../../shared/models/edit-image-props';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfigService } from '../../../core/services/config.service';
@@ -25,7 +25,7 @@ let count = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditAchievementComponent implements OnInit, PopoverChild {
+export class EditAchievementComponent implements OnInit, PanelForm {
   private readonly achievementService = inject(AchievementService);
   private readonly auth = inject(AuthService);
   private readonly panel = inject(PanelService);
@@ -33,7 +33,7 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
   private readonly allPeople = toSignal(inject(PeopleService).getPeople(), { initialValue: [] as Person[] });
 
   @Input() props: Partial<Achievement>;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** Several achievements can be open at once, so their field ids must differ. */
   protected readonly uid = `achievement-${++count}`;
@@ -95,7 +95,7 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
       id = result.id;
     }
 
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
     this.panel.openForm<EditImageProps>('Bild ändern', EditImageComponent, {
       target: { entityType: 'achievement', entityId: id, role: 'icon', kind: 'icon' },
       cropperSettings: ConfigService.imageSettings.achievement,
@@ -106,7 +106,7 @@ export class EditAchievementComponent implements OnInit, PopoverChild {
 
   async save(): Promise<void> {
     if (this.saving() || this.achievementForm.invalid) return;
-    if ((await this.persist()).success) this.dismissPopover.emit(true);
+    if ((await this.persist()).success) this.closeForm.emit(true);
   }
 
   private async persist(): Promise<{ success: boolean; id?: string }> {

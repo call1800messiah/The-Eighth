@@ -8,7 +8,7 @@
 @for (quest of quest() ? [quest()!] : []; track quest.id) {
   <app-draft-banner entityType="quest" [entity]="quest" />
   @if (editing() && canEdit()) {
-    <app-edit-quest class="edit" [props]="quest" (dismissPopover)="editing.set(false)" />
+    <app-edit-quest class="edit" [props]="quest" (closeForm)="editing.set(false)" />
   } @else {
     <ui-page-header [class.done]="quest.completed" [title]="quest.name" [crumbs]="crumbs()" [kind]="kind()">
       <ng-container actions>

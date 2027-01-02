@@ -29,6 +29,6 @@
 @if (error(); as message) { <p class="te-error" role="alert">{{ message }}</p> }
 
 <div class="actions">
-  <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+  <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="closeForm.emit(false)">Abbrechen</button>
   <button type="button" class="te-btn te-btn--primary" [disabled]="!ready() || saving()" (click)="save()">Speichern</button>
 </div>

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import type { PopoverChild } from '../../models/popover-child';
+import type { PanelForm } from '../../models/panel-form';
 import { ImageEntityType, ImageRecord, ImageUsage, ROLE_LABELS } from '../../../core/models/image';
 import { ImageService } from '../../../core/services/image.service';
 import { MentionService } from '../../../core/services/mention.service';
@@ -44,13 +44,13 @@ const UNNAMED_DATIVE: Record<ImageEntityType, string> = {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class DeleteImageComponent implements OnInit, PopoverChild {
+export class DeleteImageComponent implements OnInit, PanelForm {
   private cdr = inject(ChangeDetectorRef);
   private images = inject(ImageService);
   private mentions = inject(MentionService);
 
   @Input() props: DeleteImageProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
   busy = false;
   error: string | null = null;
   /** Where the image is used, as sentences; null while loading. */
@@ -78,7 +78,7 @@ export class DeleteImageComponent implements OnInit, PopoverChild {
     this.error = null;
     try {
       await this.images.delete(this.props.image.id);
-      this.dismissPopover.emit(true);
+      this.closeForm.emit(true);
     } catch (error) {
       console.error('Deleting image failed', error);
       this.error = 'Das Bild konnte nicht gelöscht werden.';

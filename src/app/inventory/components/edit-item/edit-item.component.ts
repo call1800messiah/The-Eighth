@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import type { PopoverChild } from '../../../shared/models/popover-child';
+import type { PanelForm } from '../../../shared/models/panel-form';
 import { AuthService } from '../../../core/services/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import { int4 } from '../../../shared/utils/int4';
@@ -19,13 +19,13 @@ let count = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class EditItemComponent implements OnInit, PopoverChild {
+export class EditItemComponent implements OnInit, PanelForm {
   private readonly auth = inject(AuthService);
   private readonly dataService = inject(DataService);
   private readonly inventory = inject(InventoryService);
 
   @Input() props: Partial<InventoryItem>;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   /** Several items can be open at once, so their field ids must differ. */
   protected readonly uid = `item-${++count}`;
@@ -57,7 +57,7 @@ export class EditItemComponent implements OnInit, PopoverChild {
     this.busy.set(true);
     const deleted = await this.dataService.delete(this.props.id, InventoryService.collection);
     this.busy.set(false);
-    if (deleted) this.dismissPopover.emit(true);
+    if (deleted) this.closeForm.emit(true);
     else this.error.set('Der Gegenstand wurde nicht gelöscht.');
   }
 
@@ -73,7 +73,7 @@ export class EditItemComponent implements OnInit, PopoverChild {
       owner: this.props?.id ? this.props.owner : this.auth.user?.id,
     }, this.props?.id);
     this.busy.set(false);
-    if (success) this.dismissPopover.emit(true);
+    if (success) this.closeForm.emit(true);
     else this.error.set('Der Gegenstand wurde nicht gespeichert.');
   }
 }

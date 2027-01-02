@@ -25,7 +25,7 @@
       </button>
       <span class="gap"></span>
     }
-    <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="busy()" (click)="closeForm.emit(false)">Abbrechen</button>
     <button type="submit" class="te-btn te-btn--primary" [disabled]="busy() || !itemForm.valid">Speichern</button>
   </div>
 </form>

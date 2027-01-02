@@ -5,7 +5,7 @@ import {
 import { Subscription } from 'rxjs';
 
 import { PanelService } from '../../services/panel.service';
-import type { PopoverChild } from '../../../shared/models';
+import type { PanelForm } from '../../../shared/models';
 
 /**
  * The right panel: a rule, the open tool, a view, or an edit form.
@@ -40,9 +40,9 @@ export class PanelComponent implements OnDestroy {
       }
       this.clearForm();
       this.form = host.createComponent(content.component);
-      const child = this.form.instance as PopoverChild;
+      const child = this.form.instance as PanelForm;
       this.form.setInput('props', content.props);
-      child.dismissPopover.subscribe(() => this.panel.close());
+      child.closeForm.subscribe(() => this.panel.close());
       this.formDirtySubscription = child.dirtyChange?.subscribe(dirty => this.panel.setFormDirty(dirty))
         ?? new Subscription();
       this.form.changeDetectorRef.detectChanges();

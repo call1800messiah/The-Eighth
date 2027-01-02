@@ -47,7 +47,7 @@ describe('AddCombatantsComponent', () => {
       ],
     });
     fixture = TestBed.createComponent(AddCombatantsComponent);
-    fixture.componentInstance.dismissPopover.subscribe(ok => dismissed.push(ok));
+    fixture.componentInstance.closeForm.subscribe(ok => dismissed.push(ok));
     fixture.detectChanges();
   });
 

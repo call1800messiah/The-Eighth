@@ -37,7 +37,7 @@
         }
       </div>
       @if (editing && owner) {
-        <app-edit-person [props]="person" (dismissPopover)="editing = false" />
+        <app-edit-person [props]="person" (closeForm)="editing = false" />
       } @else {
         <h1 class="te-page">{{ name }}</h1>
         @if (person.title && canSee(user, person, 'viewTitle')) {

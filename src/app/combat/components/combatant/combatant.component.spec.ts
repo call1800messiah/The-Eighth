@@ -17,7 +17,7 @@ describe('CombatantComponent', () => {
   let combat: any;
   let rolls: any;
   let toast: any;
-  let popover: any;
+  let panelMock: any;
   const gm = { id: 'gm', isGM: true };
   const player = { id: 'p', isGM: false };
   const lep = [{ type: 'lep', current: 7, max: 30 }];
@@ -37,7 +37,7 @@ describe('CombatantComponent', () => {
     Object.values(combat).forEach((spy: any) => spy.and.resolveTo(true));
     rolls = { busy: signal(false), check: jasmine.createSpy('check'), damage: jasmine.createSpy('damage').and.resolveTo(true), state: () => ({ check: null, damage: null }) };
     toast = { show: jasmine.createSpy('show') };
-    popover = { openForm: jasmine.createSpy('openForm') };
+    panelMock = { openForm: jasmine.createSpy('openForm') };
     TestBed.configureTestingModule({
       imports: [CombatantComponent],
       providers: [
@@ -46,7 +46,7 @@ describe('CombatantComponent', () => {
         { provide: AttackRollService, useValue: rolls },
         { provide: ToastService, useValue: toast },
         { provide: RulesService, useValue: { getRulesConfig: async () => ({ allowedAttributes: [{ shortCode: 'lep', name: 'LE', displayStyle: 'bar', order: 1 }] }) } },
-        { provide: PanelService, useValue: popover },
+        { provide: PanelService, useValue: panelMock },
       ],
     });
     fixture = TestBed.createComponent(CombatantComponent);
@@ -161,7 +161,7 @@ describe('CombatantComponent', () => {
     const button = Array.from(fixture.nativeElement.querySelectorAll('.te-menu button') as NodeListOf<HTMLElement>)
       .find(b => b.textContent!.includes('Werte bearbeiten'))!;
     button.click();
-    expect(popover.openForm).toHaveBeenCalledWith('Werte: Ork Hauptmann', EditCombatantStatsComponent, jasmine.objectContaining({ id: 'c1' }));
+    expect(panelMock.openForm).toHaveBeenCalledWith('Werte: Ork Hauptmann', EditCombatantStatsComponent, jasmine.objectContaining({ id: 'c1' }));
   });
 
   it('says when a change could not be saved', async () => {

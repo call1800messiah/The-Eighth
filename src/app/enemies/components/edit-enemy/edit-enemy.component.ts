@@ -5,7 +5,7 @@ import { Subscription, combineLatest, of } from 'rxjs';
 import { EnemySchema, FieldError, Stats, overridesFrom, validateStats } from '@the-eighth/stat-blocks';
 
 import type { Enemy, RuleChoice } from '../../models/enemy';
-import type { PopoverChild } from '../../../shared';
+import type { PanelForm } from '../../../shared';
 import { EnemyService } from '../../services/enemy.service';
 import { RuleChoices, buildStatsForm, errorLabel, formToStats, germanMessage } from '../../../shared/utils/stat-form';
 
@@ -27,13 +27,13 @@ export interface EditEnemyProps {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
+export class EditEnemyComponent implements OnInit, OnDestroy, PanelForm {
   private enemyService = inject(EnemyService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   @Input() props: EditEnemyProps;
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   categories: string[] = [];
   errors: { label: string; message: string }[] = [];
@@ -109,7 +109,7 @@ export class EditEnemyComponent implements OnInit, OnDestroy, PopoverChild {
       this.cdr.markForCheck();
       return;
     }
-    this.dismissPopover.emit(true);
+    this.closeForm.emit(true);
     if (id) {
       this.router.navigate(['/enemies', id]);
     }

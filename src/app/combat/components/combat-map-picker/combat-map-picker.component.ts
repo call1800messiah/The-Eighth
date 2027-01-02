@@ -36,7 +36,7 @@ export class CombatMapPickerComponent implements OnInit {
   private tagTargets = inject(TagTargetService);
 
   @Input() props: CombatMapPickerProps = { currentImageId: null };
-  @Output() dismissPopover = new EventEmitter<boolean>();
+  @Output() closeForm = new EventEmitter<boolean>();
 
   acceptedTypes = MAP_IMAGE_TYPES.join(',');
   targets$: Observable<Map<string, TagTarget>> = this.tagTargets.getTargetMap();
@@ -111,7 +111,7 @@ export class CombatMapPickerComponent implements OnInit {
   async pick(image: GalleryImage): Promise<void> {
     await this.whileBusy(async () => {
       if (await this.maps.useImage(image.id)) {
-        this.dismissPopover.emit(true);
+        this.closeForm.emit(true);
       } else {
         this.message = 'Die Karte konnte nicht gesetzt werden.';
       }
@@ -123,7 +123,7 @@ export class CombatMapPickerComponent implements OnInit {
   async removeImage(): Promise<void> {
     await this.whileBusy(async () => {
       if (await this.maps.removeImage()) {
-        this.dismissPopover.emit(true);
+        this.closeForm.emit(true);
       } else {
         this.message = 'Das Kartenbild konnte nicht entfernt werden.';
       }
@@ -136,7 +136,7 @@ export class CombatMapPickerComponent implements OnInit {
     this.confirmingReset = false;
     await this.whileBusy(async () => {
       if (await this.maps.resetTokens()) {
-        this.dismissPopover.emit(true);
+        this.closeForm.emit(true);
       } else {
         this.message = 'Die Aufstellung konnte nicht zurückgesetzt werden.';
       }
@@ -160,7 +160,7 @@ export class CombatMapPickerComponent implements OnInit {
     await this.whileBusy(async () => {
       const result = await this.maps.uploadImage(file, this.placeId);
       if (result.status === 'ok') {
-        this.dismissPopover.emit(true);
+        this.closeForm.emit(true);
       } else if (result.status === 'untagged') {
         this.message = 'Die Karte ist gesetzt, konnte aber nicht dem Ort zugeordnet werden.';
         // It is the fight's map now: mark it, and list it among the maps

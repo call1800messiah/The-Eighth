@@ -17,6 +17,6 @@
 }
 
 <div class="buttons">
-  <button type="button" class="te-btn te-btn--secondary" (click)="dismissPopover.emit(false)">Abbrechen</button>
+  <button type="button" class="te-btn te-btn--secondary" (click)="closeForm.emit(false)">Abbrechen</button>
   <button type="button" class="te-btn te-btn--primary" [disabled]="busy" (click)="delete()">Löschen</button>
 </div>

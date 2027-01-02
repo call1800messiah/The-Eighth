@@ -30,7 +30,7 @@
 
   @if (error()) { <p class="te-error" role="alert">Das Abenteuer wurde nicht gespeichert.</p> }
   <div class="actions">
-    <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="dismissPopover.emit(false)">Abbrechen</button>
+    <button type="button" class="te-btn te-btn--secondary" [disabled]="saving()" (click)="closeForm.emit(false)">Abbrechen</button>
     <button type="submit" class="te-btn te-btn--primary" [disabled]="saving() || form.invalid">Speichern</button>
   </div>
 </form>
