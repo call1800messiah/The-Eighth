@@ -9,10 +9,15 @@ describe('navGroups', () => {
     expect(labels(false)).toEqual(['Spieltisch', 'Welt', 'Werkzeuge']);
   });
 
-  it('adds Spielleitung for GMs', () => {
+  it('adds Spielleitung for GMs, with Gegner under Welt as for players', () => {
     expect(labels(true)).toEqual(['Spieltisch', 'Welt', 'Werkzeuge', 'Spielleitung']);
-    expect(entries(true, 'Spielleitung')).toEqual(['Gegner /enemies', 'Entwürfe /drafts']);
-    expect(entries(true, 'Welt')).not.toContain('Gegner /enemies');
+    expect(entries(true, 'Spielleitung')).toEqual(['Entwürfe /drafts']);
+    expect(entries(true, 'Welt')).toEqual(entries(false, 'Welt'));
+  });
+
+  it('gives Gegner an icon of its own, not the skull that marks the dead', () => {
+    const enemies = navGroups(true).flatMap(group => group.entries).find(entry => entry.link === '/enemies')!;
+    expect(enemies.icon).toBe('crosshair');
   });
 
   it('orders each group as the design does', () => {
